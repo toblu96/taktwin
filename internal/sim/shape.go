@@ -160,3 +160,60 @@ func profileTop(points [][2]float64, height, r float64, upsideDown bool) (float6
 	}
 	return top, ok
 }
+
+// profile is the outline of a round body as a lathe turns it: points of radius and height
+// above its base, the way up the body is. It is nil for a plain cylinder or a block.
+type profile [][2]float64
+
+// widest is the largest radius of the profile between the heights lo and hi above its base.
+func (pr profile) widest(lo, hi float64) float64 {
+	r := 0.0
+	for i := 1; i < len(pr); i++ {
+		r1, z1, r2, z2 := pr[i-1][0], pr[i-1][1], pr[i][0], pr[i][1]
+		a, b := math.Max(lo, math.Min(z1, z2)), math.Min(hi, math.Max(z1, z2))
+		if a > b {
+			continue
+		}
+		if z1 == z2 {
+			r = math.Max(r, math.Max(r1, r2))
+			continue
+		}
+		at := func(z float64) float64 { return r1 + (z-z1)/(z2-z1)*(r2-r1) }
+		r = math.Max(r, math.Max(at(a), at(b)))
+	}
+	return r
+}
+
+// turned is the profile of the body turned over, height high.
+func (pr profile) turned(height float64) profile {
+	out := make(profile, len(pr))
+	for i, q := range pr {
+		out[len(pr)-1-i] = [2]float64{q[0], height - q[1]}
+	}
+	return out
+}
+
+// cavity is the inside of a cup-shaped body: the height of its floor, and its inner wall
+// from the floor up to the rim, as a profile.
+type cavity struct {
+	floor float64
+	wall  profile
+}
+
+// cavityOf finds the inside of a body turned from a profile whose last point is on its axis,
+// below its top: the wall is the points before that, back for as long as they rise. ok is
+// false for a body without one.
+func cavityOf(pr profile, height float64) (cavity, bool) {
+	n := len(pr)
+	if n < 3 || pr[n-1][0] != 0 || pr[n-1][1] >= height {
+		return cavity{}, false
+	}
+	start := n - 1
+	for start > 0 && pr[start-1][1] >= pr[start][1] {
+		start--
+	}
+	if start == n-1 {
+		return cavity{}, false
+	}
+	return cavity{floor: pr[n-1][1], wall: pr[start:]}, true
+}

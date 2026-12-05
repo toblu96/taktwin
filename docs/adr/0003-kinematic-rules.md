@@ -41,7 +41,7 @@ Each step runs in a fixed order: PLC outputs, programs, actuators (cylinders, mo
 
 ### The rules
 
-Status: **built** works today, **branch** is on the branch `feat/contact-physics`, **partly** works in a narrower form, **planned** does not exist yet.
+Status: **built** works today, **partly** works in a narrower form, **planned** does not exist yet.
 
 #### Machines
 
@@ -61,7 +61,7 @@ Status: **built** works today, **branch** is on the branch `feat/contact-physics
 | K7 | A workpiece is carried by the highest surface under its centre. A lift table, a pop-up transfer or a turntable that rises under a workpiece takes it over, and gives it back as it lowers. | planned; today by links and riding transports |
 | K8 | **Handover by support.** A workpiece whose centre leaves its surface goes onto the surface right under it, within a short drop, whatever way that one runs. With nothing there, it falls. This one rule covers end to start, a gap between two belts, a belt ending beside another at right angles, and a pusher pushing off the side. A link in a station file stays possible where modules do not meet by themselves. | partly: three link rules (within 8 mm, a gap of up to 25 mm straight ahead, the end beside another's side) |
 | K9 | **Position across.** A workpiece keeps where it is across its transport. A guide at an angle, a sorting gate, an aligner or a pusher moves it across while the belt carries it on, and off the edge K8 takes it. | planned; today sorting is a branch onto another path |
-| K10 | A workpiece stops at what is in front of it, a workpiece or a solid, by its shape. The belt slides on under it. | built, by the cylinder or box around it |
+| K10 | A workpiece stops at what is in front of it, a workpiece or a solid, by its shape. The belt slides on under it. | built: a round kind is as wide as its outline at the heights where the two meet, each load by its own; a workpiece on a slope or tumbling counts as the cylinder around it, as its outline only holds upright |
 | K11 | A workpiece running off an open end or edge falls with the speed it had. It lands on a surface below or on a workpiece it fits (K16), or it is lost at the floor, which the top bar shows. | built |
 | K12 | **Settling.** A workpiece set down or landed rests only where its centre is over its support. Otherwise it tips over the edge into its nearest stable pose (upright, upside down, on its side) and lands there. | planned |
 
@@ -70,8 +70,8 @@ Status: **built** works today, **branch** is on the branch `feat/contact-physics
 | # | Rule | Status |
 |---|---|---|
 | K13 | Jaws hold a workpiece they stall on between them. | built |
-| K14 | A suction cup has a lip. Coming down, it stops on the first surface under its lip. It holds what its whole lip lies flat on, within 1 mm. Vacuum takes a moment to build, and the vacuum switch says when it holds. A magnet holds metal within reach. | branch; build-up time planned. Without `cup`, the older rule: whatever is within reach of the tip |
-| K15 | A tool takes the topmost resting body under it, with whatever is fixed to it, never the carrier it rests on. | planned; today it takes the whole workpiece with all its loads, except that a suction cup on a load that only rests (`free`) holds nothing (branch) |
+| K14 | A suction cup has a lip. Coming down, it stops on the first surface under its lip. It holds what its whole lip lies flat on, within 1 mm. Vacuum takes a moment to build, and the vacuum switch says when it holds. A magnet holds metal within reach. | built; build-up time planned. Without `cup`, the older rule: whatever is within reach of the tip |
+| K15 | A tool takes the topmost resting body under it, with whatever is fixed to it, never the carrier it rests on. | planned; today it takes the whole workpiece with all its loads, except that a suction cup on a load that only rests (`free`) holds nothing |
 | K16 | **Setting down**, in this order: into a nest or fixture under it, onto a workpiece it fits, onto a transport or surface under it, or else it falls. | partly: no nests or fixtures |
 | K17 | A held workpiece follows the tool in all three dimensions. A tool turned over turns it upside down, and it stays so when set down. | planned; today it turns about the vertical only |
 | K18 | A pusher pushes the lowest workpiece of a stack along a transport, or what stands at a transport's start. | built |
@@ -85,7 +85,7 @@ Status: **built** works today, **branch** is on the branch `feat/contact-physics
 | K21 | Joining is recursive: a stack of any height, each part with its own id. A part off its place by more than its tolerance jams. The jam is reported, and the part stays where it is, tilted. It does not just fail to join. | planned; today one lid deep, and a miss does not join |
 | K22 | A bond is resting (lifted off again by a tool), seated in a nest, fixed (by a process such as pressing or screwing), or contents. | planned; today every load is fixed for good |
 | K23 | **Discrete contents.** Parts put into a cavity, such as coins, stack on its floor inside the profile and are seen there by sensors. | planned |
-| K24 | **Bulk contents.** An amount of a material, such as granulate, fills the cavity up from its floor. The level follows from the profile, and what is beyond the rim overflows. | planned; today a mark is drawn as a filling but is only a number |
+| K24 | **Bulk contents.** An amount of a material, such as granulate, fills the cavity up from its floor. The level follows from the profile, and what is beyond the rim overflows. | partly: a filling rises from the floor of the kind's inside, as its outline has it, and distance sensors see its level; how much fits by the volume of the inside is planned |
 | K25 | **Emptying.** A workpiece tipped past the angle at which it spills pours its contents onto what is below, or they are lost. | planned |
 
 #### Sensing
@@ -94,13 +94,13 @@ Every sensor is one or more rays from its origin. A ray meets the first surface 
 
 | # | Kind | Gives | Status |
 |---|---|---|---|
-| K26 | Through-beam, fork | On while less light than its threshold gets through all that the beam crosses | built, but any workpiece in reach counts, and machine parts never |
-| K27 | Diffuse | On where the first surface hit sends back at least its threshold, the reflectivity of the body hit (a cap's, not its housing's) | partly: the base kind's reflectivity |
+| K26 | Through-beam, fork | On while less light than its threshold gets through all that the beam crosses | built for workpieces and their loads, by their outlines; machine parts never block a beam yet |
+| K27 | Diffuse | On where the first surface hit sends back at least its threshold, the reflectivity of the body hit (a cap's, not its housing's) | built for workpieces and their loads; machine parts planned |
 | K28 | Retro-reflective | On while the beam to its reflector is unbroken | built, with `mirror` |
 | K29 | Inductive | On while metal is within its range, the range scaled by the metal (steel 1, aluminium less) | partly: metal or not |
 | K30 | Capacitive | On while any material is within its range, also through a thin wall | planned |
 | K31 | Colour | The colour of the first surface hit, matched against taught colours within a tolerance, as bits or a number | planned |
-| K32 | Distance | The distance to the first surface hit, as a value and a switching point. A cone of rays for an ultrasonic sensor | branch: straight down, and workpieces only |
+| K32 | Distance | The distance to the first surface hit, as a value and a switching point. A cone of rays for an ultrasonic sensor | partly: straight down, onto workpieces, their loads and the level of their contents |
 | K33 | Light grid | One bit per beam, or how many are broken | planned |
 | K34 | Weight | The mass of everything a transport or surface supports, contents included | planned |
 | K35 | Identification | A code for the kind, or the workpiece's id, as a vision sensor or a barcode reader gives it | planned |
@@ -128,7 +128,7 @@ K38: a sensor sees everything that passes it, also what passes within one step. 
 ## Consequences
 
 - **One geometry.** Shapes, rays, top surfaces, overlaps and cavities live in one place in `internal/sim`, and collisions, sensors, tools and joining all use it. `plant.go` was split by subject before the rules grow: actuators, transports, contact, grippers, workpieces, sensors, processes ([development.md](../development.md) has the map).
-- **One format raise.** The new fields of these rules (such as `cup`) come with one raise of the formats, of modules, workpiece sets and stations, once the rules have been tried on new stations. Until then they stay on branches, and a collection that uses them needs that app.
+- **One format raise.** The new fields of these rules (such as `cup`) come with one raise of the formats, of modules, workpiece sets and stations, once the rules have been tried on new stations. Until then they are read in the current formats, and a collection that uses them needs an app that has them.
 - **Tests per rule.** Each rule has a test of its own with neutral workpieces (shells and lids, boxes and pallets), as in `internal/sim/contact_test.go`. The reference collection gets a station that shows every rule, as the lab does for the controls, from step 4 of the order of work on.
 - **Scale.** Contact and sensing look up candidates in a grid of the station instead of every pair of workpieces.
 

@@ -11,7 +11,8 @@ import * as model$0 from "../model/models.js";
  * the next, "gap" crosses a short gap onto it, "corner" goes over the side of a transport
  * across its end, "branch" takes them off partway while the state When holds, "rides" goes
  * onto a transport on a moving node where it stands at rest, and "falls" drops them off an
- * open end, with nothing to take them.
+ * open end, with nothing to take them. "pushes" is where a pusher leaves them at the end of
+ * its stroke.
  */
 export interface Handover {
     "from": model$0.Point;
