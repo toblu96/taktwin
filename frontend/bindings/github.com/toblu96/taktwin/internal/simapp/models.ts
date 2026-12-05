@@ -133,14 +133,6 @@ export interface BuilderPart {
 }
 
 /**
- * BuilderPath is a transport of a module as a line through points, in station coordinates.
- */
-export interface BuilderPath {
-    "owner": string;
-    "points": model$0.Point[] | null;
-}
-
-/**
  * BuilderPlace is where a module is screwed on: a site of another module, which repeat of
  * it, how far along in mm and how far turned in degrees.
  */
@@ -172,9 +164,10 @@ export interface BuilderState {
     "saved": string;
 
     /**
-     * Paths are where workpieces travel, and Marks the special positions of the modules.
+     * Paths are where workpieces travel, which way and where they are handed on, and Marks
+     * the special positions of the modules.
      */
-    "paths": BuilderPath[] | null;
+    "paths": sim$0.Path[] | null;
     "marks": sim$0.Mark[] | null;
 }
 

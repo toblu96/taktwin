@@ -6,6 +6,22 @@
 import * as model$0 from "../model/models.js";
 
 /**
+ * Handover is where a transport hands its workpieces on: from a point of it to a point of
+ * another module's transport, Onto, and How. "next" goes on from its end onto the start of
+ * the next, "gap" crosses a short gap onto it, "corner" goes over the side of a transport
+ * across its end, "branch" takes them off partway while the state When holds, "rides" goes
+ * onto a transport on a moving node where it stands at rest, and "falls" drops them off an
+ * open end, with nothing to take them.
+ */
+export interface Handover {
+    "from": model$0.Point;
+    "to": model$0.Point;
+    "onto": string;
+    "how": string;
+    "when"?: string;
+}
+
+/**
  * LoadView is a workpiece set onto another one: its kind, where its base is from the other's,
  * along the other's heading, to its left and up, and the way it points in that frame.
  */
@@ -23,6 +39,27 @@ export interface Mark {
     "owner": string;
     "label": string;
     "at": model$0.Point;
+}
+
+/**
+ * Path is a transport as the builder shows it: a line through points the way it carries
+ * workpieces, and where it hands them on.
+ */
+export interface Path {
+    "owner": string;
+    "points": model$0.Point[] | null;
+
+    /**
+     * Moves is how it carries workpieces: "driven" while its drive runs, "gravity" always, or
+     * "still" for a surface that carries nothing along.
+     */
+    "moves": string;
+
+    /**
+     * Reverses says that it can also run backwards.
+     */
+    "reverses": boolean;
+    "handovers": Handover[] | null;
 }
 
 /**

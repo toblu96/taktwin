@@ -15,6 +15,7 @@ import {
   remove,
   rotate,
   selected,
+  selectedFlow,
   selectedMarks,
   setParam,
   state,
@@ -167,6 +168,13 @@ const field = 't-input w-24 text-right font-mono text-xs select-text'
               <button class="t-btn h-6 px-2 text-xs" :disabled="busy" @click="putBack(part.id)">Put back</button>
             </li>
           </ul>
+        </section>
+
+        <section v-if="selectedFlow.length" class="t-section">
+          <h3 class="t-section-title">Workpieces</h3>
+          <p v-for="(f, i) in selectedFlow" :key="i" class="m-0 text-muted">
+            {{ f.text }}<template v-if="f.when">, while <span class="font-mono text-xs">{{ f.when }}</span></template>
+          </p>
         </section>
 
         <section v-if="selectedMarks.length" class="t-section">
