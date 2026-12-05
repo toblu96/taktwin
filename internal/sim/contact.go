@@ -99,10 +99,10 @@ func boxGap(a, b box) float64 {
 	return gap
 }
 
-// partGap returns how far an upright workpiece with the footprint f and its base at height z
-// is from a box. It is negative while they overlap.
-func (p *Plant) partGap(b box, f foot, z, height float64) float64 {
-	c := model.Point{X: f.x, Y: f.y, Z: z}
+// partGap returns how far an upright body is from a box: sideways where the body reaches
+// furthest at the box's heights, or above or below it. It is negative while they overlap.
+func (p *Plant) partGap(b box, body body) float64 {
+	c, height := model.Point{X: body.foot.x, Y: body.foot.y, Z: body.z}, body.height
 	upright := func(e model.Point) bool { return math.Abs(e.X)+math.Abs(e.Y) < 1e-6 }
 	var u, v, w model.Point
 	switch {
@@ -114,12 +114,14 @@ func (p *Plant) partGap(b box, f foot, z, height float64) float64 {
 		u, v, w = b.v, b.w, b.u
 	default:
 		// A tilted box, such as a slide: the box around the workpiece is close enough.
-		r := f.extent()
+		r := body.across(c.Z, c.Z+height).extent()
 		return boxGap(b, box{
 			model.Point{X: c.X - r, Y: c.Y - r, Z: c.Z},
 			model.Point{X: 2 * r}, model.Point{Y: 2 * r}, model.Point{Z: height},
 		})
 	}
+	low, high := math.Min(b.o.Z, b.o.Z+w.Z), math.Max(b.o.Z, b.o.Z+w.Z)
+	f := body.across(low, high)
 	var side float64
 	if f.round() {
 		// The point of the footprint nearest to the workpiece's axis.
@@ -134,24 +136,35 @@ func (p *Plant) partGap(b box, f foot, z, height float64) float64 {
 	} else {
 		side = f.gapTo(boxFoot(b.o, u, v))
 	}
-	low, high := math.Min(b.o.Z, b.o.Z+w.Z), math.Max(b.o.Z, b.o.Z+w.Z)
 	return math.Max(side, math.Max(low-(c.Z+height), c.Z-high))
 }
 
-// gap returns how far an upright workpiece with the footprint f and its base at height z is
-// from a solid.
-func (p *Plant) gap(s *model.SolidPlan, f foot, z, height float64) float64 {
+// gap returns how far an upright body is from a solid.
+func (p *Plant) gap(s *model.SolidPlan, b body) float64 {
 	if len(s.Outline) == 0 {
-		return p.partGap(solidBox(s, p.v), f, z, height)
+		return p.partGap(solidBox(s, p.v), b)
 	}
 	low := s.Chain.Apply(model.Point{Z: s.Min.Z}, p.v).Z
 	high := s.Chain.Apply(model.Point{Z: s.Max.Z}, p.v).Z
-	return math.Max(p.outlineGap(s, f), math.Max(low-(z+height), z-high))
+	return math.Max(p.outlineGap(s, b.across(low, high)), math.Max(low-(b.z+b.height), b.z-high))
 }
 
-// gapOf returns how far a workpiece is from a solid.
+// gapOf returns how far a workpiece is from a solid: the nearest of its bodies.
 func (p *Plant) gapOf(s *model.SolidPlan, w *part) float64 {
-	return p.gap(s, p.footOf(w), p.world(w).Z, p.heightOf(w))
+	gap, c := math.Inf(1), p.world(w)
+	for k := range len(w.loads) + 1 {
+		gap = math.Min(gap, p.gap(s, p.body(w, c, k)))
+	}
+	return gap
+}
+
+// boxGapOf returns how far a workpiece is from a box: the nearest of its bodies.
+func (p *Plant) boxGapOf(b box, w *part) float64 {
+	gap, c := math.Inf(1), p.world(w)
+	for k := range len(w.loads) + 1 {
+		gap = math.Min(gap, p.partGap(b, p.body(w, c, k)))
+	}
+	return gap
 }
 
 // outlineGap returns how far a workpiece with the footprint f is from a solid's outline. It is
@@ -277,7 +290,6 @@ func (p *Plant) pairs(m *moved, visit func(float64, contact) bool) {
 			if w.seg != p.plan.Grippers[g].Segment || w.fall != nil {
 				continue
 			}
-			f, z, height := p.footOf(w), p.world(w).Z, p.heightOf(w)
 			for j := range p.parts {
 				if j != i {
 					c := met()
@@ -290,7 +302,7 @@ func (p *Plant) pairs(m *moved, visit func(float64, contact) bool) {
 			for _, o := range p.nearTip[g] {
 				c := met()
 				c.carried, c.obstacle = i, o
-				if visit(p.partGap(obstacleBox(&p.plan.Obstacles[o]), f, z, height)+skin, c) {
+				if visit(p.boxGapOf(obstacleBox(&p.plan.Obstacles[o]), w)+skin, c) {
 					return
 				}
 			}
@@ -298,7 +310,7 @@ func (p *Plant) pairs(m *moved, visit func(float64, contact) bool) {
 				if !slices.Contains(m.solids, t) {
 					c := met()
 					c.carried, c.other = i, t
-					if visit(p.gap(&p.plan.Solids[t], f, z, height), c) {
+					if visit(p.gapOf(&p.plan.Solids[t], w), c) {
 						return
 					}
 				}
@@ -323,31 +335,26 @@ func (p *Plant) pushed(m *moved, w *part) bool {
 // made of, itself and what it carries, so that a carton set down beside another one on a
 // pallet only meets the pallet where it stands on it.
 func (p *Plant) partsGap(a, b *part) float64 {
-	gap := math.Inf(1)
-	for _, x := range p.bodies(a) {
-		for _, y := range p.bodies(b) {
-			side := x.foot.gapTo(y.foot)
-			gap = math.Min(gap, math.Max(side, math.Max(y.z-(x.z+x.height), x.z-(y.z+y.height))))
+	gap, ca, cb := math.Inf(1), p.world(a), p.world(b)
+	for i := range len(a.loads) + 1 {
+		x := p.body(a, ca, i)
+		for j := range len(b.loads) + 1 {
+			gap = math.Min(gap, bodyGap(x, p.body(b, cb, j)))
 		}
 	}
 	return gap
 }
 
-// body is an upright block of a workpiece: its footprint, the height of its base and how high
-// it is.
-type body struct {
-	foot      foot
-	z, height float64
-}
-
-// bodies are what a workpiece is made of: itself, and each load it carries.
-func (p *Plant) bodies(w *part) []body {
-	c := p.world(w)
-	out := []body{{p.footOf(w), c.Z, p.kindHeight(w.kind)}}
-	for _, l := range w.loads {
-		out = append(out, body{p.loadFoot(w, l), c.Z + l.off.Z, p.kindHeight(l.kind)})
+// bodyGap returns how far apart two bodies are, and below zero how deep they overlap:
+// sideways where they reach furthest at the heights they share, by their outlines, or one
+// above the other.
+func bodyGap(x, y body) float64 {
+	lo, hi := math.Max(x.z, y.z), math.Min(x.z+x.height, y.z+y.height)
+	side := x.across(lo, hi).gapTo(y.across(lo, hi))
+	if x.foot.round() && y.foot.round() {
+		side = math.Hypot(x.foot.x-y.foot.x, x.foot.y-y.foot.y) - together(x, y, lo, hi)
 	}
-	return out
+	return math.Max(side, math.Max(y.z-(x.z+x.height), x.z-(y.z+y.height)))
 }
 
 // pressed compares the gaps with those saved in p.before, and returns the first that went

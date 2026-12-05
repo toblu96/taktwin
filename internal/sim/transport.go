@@ -351,11 +351,9 @@ func (p *Plant) advance(i int, w, next *part) {
 
 // intoSolid reports whether moving from a to b would push a workpiece further into a solid.
 func (p *Plant) intoSolid(a, b *part) bool {
-	from, to, height := p.footOf(a), p.footOf(b), p.heightOf(a)
-	za, zb := p.world(a).Z, p.world(b).Z
 	for s := range p.plan.Solids {
 		solid := &p.plan.Solids[s]
-		if after := p.gap(solid, to, zb, height); after < -touching && after < p.gap(solid, from, za, height)-deeper {
+		if after := p.gapOf(solid, b); after < -touching && after < p.gapOf(solid, a)-deeper {
 			return true
 		}
 	}
@@ -384,7 +382,8 @@ func (p *Plant) blocked(i int, a, b *part) bool {
 		}
 		fb, fo := p.footOf(b), p.footOf(&p.parts[j])
 		if fb.round() && fo.round() {
-			if after < p.diameter && after < dist(from, o) {
+			// They meet where both reach furthest at the heights they share, by their outlines.
+			if after < 2*p.reach && after < dist(from, o) && after < p.sideReach(b, &p.parts[j]) {
 				return true
 			}
 			continue

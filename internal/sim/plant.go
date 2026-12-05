@@ -114,9 +114,12 @@ type Plant struct {
 	fell     int           // workpieces lost off the station since this was last acknowledged
 	before   []float64     // room for the gaps of a move
 	kinds    map[string]model.WorkpieceKind
+	shapes   map[string]profile // the outline of each round kind that has one
+	turnedTo map[string]profile // the same, turned over
+	radii    map[string]float64 // the radius of each round kind, the widest of its outline
+	cavities map[string]cavity  // the inside of each cup-shaped kind
 	radius   float64
 	height   float64
-	diameter float64
 	reach    float64 // the radius around the largest kind of workpiece
 }
 
@@ -139,7 +142,10 @@ func New(plan *model.Plan) *Plant {
 		moves:    map[int]moved{},
 		stalled:  map[int]int{},
 		kinds:    map[string]model.WorkpieceKind{},
-		diameter: plan.Scene.Workpieces.Diameter,
+		shapes:   map[string]profile{},
+		turnedTo: map[string]profile{},
+		radii:    map[string]float64{},
+		cavities: map[string]cavity{},
 		radius:   plan.Scene.Workpieces.Diameter / 2,
 		height:   plan.Scene.Workpieces.Height,
 	}
@@ -150,7 +156,10 @@ func New(plan *model.Plan) *Plant {
 		p.kinds[k.ID] = k
 		if len(k.Size) == 2 {
 			p.reach = math.Max(p.reach, math.Hypot(k.Size[0], k.Size[1])/2)
+			continue
 		}
+		p.shapeKind(k)
+		p.reach = math.Max(p.reach, p.radiusOf(k.ID))
 	}
 	for i := range plan.Grippers {
 		p.carrier[plan.Grippers[i].Segment] = i
