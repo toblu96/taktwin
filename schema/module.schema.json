@@ -232,10 +232,14 @@
     },
     "DeviceDef": {
       "additionalProperties": false,
-      "description": "DeviceDef is one working part of a module. Type selects which fields apply: cylinder, reedSwitch, axis, motorController, sensor, distanceSensor, gripper, pusher, solid, process, button, key, lamp, logic, safetyRelay, program or plc.",
+      "description": "DeviceDef is one working part of a module. Type selects which fields apply: cylinder, reedSwitch, axis, motorController, encoder, sensor, distanceSensor, lightGrid, scale, codeReader, rfid, gripper, pusher, solid, fixture, process, button, key, lamp, logic, safetyRelay, program or plc.",
       "properties": {
         "adds": {
           "type": "boolean"
+        },
+        "air": {
+          "description": "Air names a state, such as a pin, that says whether the cylinder has compressed air. A cylinder without it, or one let go free, has no force: it does not move, and jaws it drives let go of what they hold.",
+          "type": "string"
         },
         "alwaysOn": {
           "type": "boolean"
@@ -245,6 +249,10 @@
         },
         "at": {
           "description": "retracted or extended",
+          "type": "string"
+        },
+        "axis": {
+          "description": "encoder: counts how far Transport, one of its module's, or the axis Axis has moved, one count each Resolution mm (or degrees): count, up forward and down backward, and the two tracks a and b, a quarter of a count apart, as an incremental encoder gives them. Its input reset sets the count to 0.",
           "type": "string"
         },
         "backward": {
@@ -335,7 +343,7 @@
         },
         "limited": {
           "$ref": "#/$defs/Num",
-          "description": "Limited is a cylinder whose force a pressure regulator turns down: it stops on what it presses on, and that is no collision."
+          "description": "Limited is a cylinder whose force a pressure regulator turns down, or an axis with a force limit: it stops on what it presses on, and that is no collision."
         },
         "mark": {
           "description": "process: works on the workpiece under Origin, within Reach mm below it, while its input on is: after Time seconds, it sets the workpiece's Mark to Amount (1 without one), or with Adds adds Amount to it, as each cycle of a filler adds to what is in it. It works on each workpiece once until it leaves, and its states are busy and done. With Fixes it also fixes what only rests on that workpiece, as a press or a screwdriver does, and then needs no mark.",
@@ -406,6 +414,10 @@
         "program": {
           "type": "string"
         },
+        "ramp": {
+          "$ref": "#/$defs/Num",
+          "description": "Ramp is how many seconds an axis or a transport takes to get up to its speed, and to stop from it: an axis driving to a target brakes in time to stop there."
+        },
         "reach": {
           "$ref": "#/$defs/Num"
         },
@@ -422,9 +434,15 @@
         "reset": {
           "type": "string"
         },
+        "resolution": {
+          "$ref": "#/$defs/Num"
+        },
         "rest": {
           "description": "retracted or extended",
           "type": "string"
+        },
+        "retractSpeed": {
+          "$ref": "#/$defs/Num"
         },
         "set": {
           "type": "string"
@@ -492,7 +510,7 @@
           "type": "string"
         },
         "valve": {
-          "description": "cylinder",
+          "description": "cylinder: moves Stroke mm at Speed mm/s, back at RetractSpeed, as its throttles set them, or also at Speed without one. Valve is monostable (one coil, the cylinder returns to Rest as it drops), bistable (two coils, it stays where the last one drove it), or a 5/3-way valve with two coils that in its middle position, with neither on, holds the cylinder where it is (closedCentre) or lets it go free (exhaustCentre).",
           "type": "string"
         },
         "when": {
@@ -1483,6 +1501,10 @@
         },
         "path": {
           "$ref": "#/$defs/PathDef"
+        },
+        "ramp": {
+          "$ref": "#/$defs/Num",
+          "description": "Ramp is how many seconds it takes to get up to its speed as its drive comes on, and to stop as it goes off: what it carries runs on until it stops."
         },
         "reverse": {
           "type": "string"

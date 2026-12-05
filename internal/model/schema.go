@@ -157,20 +157,30 @@ type JointDef struct {
 }
 
 // DeviceDef is one working part of a module. Type selects which fields apply: cylinder,
-// reedSwitch, axis, motorController, sensor, distanceSensor, gripper, pusher, solid, process,
-// button, key, lamp, logic, safetyRelay, program or plc.
+// reedSwitch, axis, motorController, encoder, sensor, distanceSensor, lightGrid, scale,
+// codeReader, rfid, gripper, pusher, solid, fixture, process, button, key, lamp, logic,
+// safetyRelay, program or plc.
 type DeviceDef struct {
 	Type string `json:"type"`
 	ID   string `json:"id"`
 	When Num    `json:"when"`
 
-	// cylinder
-	Valve  string `json:"valve,omitempty"` // monostable or bistable
-	Rest   string `json:"rest,omitempty"`  // retracted or extended
-	Stroke Num    `json:"stroke"`
-	Speed  Num    `json:"speed"`
-	// Limited is a cylinder whose force a pressure regulator turns down: it stops on what it
-	// presses on, and that is no collision.
+	// cylinder: moves Stroke mm at Speed mm/s, back at RetractSpeed, as its throttles set them,
+	// or also at Speed without one. Valve is monostable (one coil, the cylinder returns to Rest
+	// as it drops), bistable (two coils, it stays where the last one drove it), or a 5/3-way
+	// valve with two coils that in its middle position, with neither on, holds the cylinder
+	// where it is (closedCentre) or lets it go free (exhaustCentre).
+	Valve        string `json:"valve,omitempty"`
+	Rest         string `json:"rest,omitempty"` // retracted or extended
+	Stroke       Num    `json:"stroke"`
+	Speed        Num    `json:"speed"`
+	RetractSpeed Num    `json:"retractSpeed"`
+	// Air names a state, such as a pin, that says whether the cylinder has compressed air. A
+	// cylinder without it, or one let go free, has no force: it does not move, and jaws it
+	// drives let go of what they hold.
+	Air string `json:"air,omitempty"`
+	// Limited is a cylinder whose force a pressure regulator turns down, or an axis with a
+	// force limit: it stops on what it presses on, and that is no collision.
 	Limited Num `json:"limited"`
 	// Stop names a state that, while on, holds the cylinder at StopAt mm on its way out, as a
 	// stop cylinder that comes out into its path gives a lifting axis a middle position.
@@ -184,6 +194,9 @@ type DeviceDef struct {
 	Forward  string `json:"forward,omitempty"`
 	Backward string `json:"backward,omitempty"`
 	Wrap     bool   `json:"wrap,omitempty"`
+	// Ramp is how many seconds an axis or a transport takes to get up to its speed, and to
+	// stop from it: an axis driving to a target brakes in time to stop there.
+	Ramp Num `json:"ramp"`
 	// Targets make it a positioning axis, as a motor controller with taught records: while
 	// its input go comes on, it drives to the target that its inputs record0, record1 and
 	// record2 select, counted in binary, in mm (or degrees) from its start. Its state done is
@@ -251,6 +264,12 @@ type DeviceDef struct {
 	// and detected from Threshold g on, or with anything on it without one.
 	Transport string `json:"transport,omitempty"`
 	Max       Num    `json:"max"`
+	// encoder: counts how far Transport, one of its module's, or the axis Axis has moved, one
+	// count each Resolution mm (or degrees): count, up forward and down backward, and the two
+	// tracks a and b, a quarter of a count apart, as an incremental encoder gives them. Its
+	// input reset sets the count to 0.
+	Axis       string `json:"axis,omitempty"`
+	Resolution Num    `json:"resolution"`
 	// codeReader: reads along a ray from Origin along Direction, within Reach, the first
 	// workpiece it meets, as a vision sensor or a barcode reader does: its value is the kind's
 	// code, or with Gives "id" the workpiece's own id, and detected is on while it reads one.
@@ -406,6 +425,9 @@ type TransportDef struct {
 	Width    Num `json:"width"`
 	Speed    Num `json:"speed"`
 	FreeFrom Num `json:"freeFrom"`
+	// Ramp is how many seconds it takes to get up to its speed as its drive comes on, and to
+	// stop as it goes off: what it carries runs on until it stops.
+	Ramp Num `json:"ramp"`
 	// Capture makes it a nest: a workpiece set down or dropped with its middle within that
 	// many mm of the nearest point of its path goes onto it there, centred on its path, before
 	// anything else under it. A nest may be a single point, its path a line from a point to

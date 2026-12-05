@@ -108,7 +108,9 @@ func (p *Plant) updateGrippers() {
 			p.v[grip.Holding] = b2f(p.suck(g, holding))
 			continue
 		}
-		open := p.v[grip.Open] >= 0.5
+		// Jaws whose cylinder has no force, without air or let go free, open as what they hold
+		// pushes them apart.
+		open := p.v[grip.Open] >= 0.5 || p.free[grip.Position]
 		switch {
 		case holding && open:
 			p.release(g)

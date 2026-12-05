@@ -372,8 +372,19 @@ func (r *resolver) behaviour(in *instance) []string {
 		switch d.Type {
 		case "cylinder":
 			how := "A spring returns it when the valve switches off."
-			if d.Valve == "bistable" {
+			switch d.Valve {
+			case "bistable":
 				how = "It keeps its position until the other valve coil switches."
+			case "closedCentre":
+				how = "With neither valve coil on, it stops where it is."
+			case "exhaustCentre":
+				how = "With neither valve coil on, it stops and is let go free."
+			}
+			if back := r.num(d.RetractSpeed); back > 0 {
+				how += fmt.Sprintf(" It goes back in %s s.", mm(round2(r.num(d.Stroke)/back)))
+			}
+			if d.Air != "" {
+				how += " It needs compressed air to move."
 			}
 			out = append(out, fmt.Sprintf("Cylinder, at rest %s: moves %s mm in %s s. %s", d.Rest, mm(r.num(d.Stroke)), mm(round2(r.num(d.Stroke)/r.num(d.Speed))), how))
 		case "rotarySolenoid":
@@ -415,7 +426,19 @@ func (r *resolver) behaviour(in *instance) []string {
 			if d.Wrap {
 				how = fmt.Sprintf("Turns a full turn in %s s while its motor runs, on and on, and stops wherever the motor stops.", mm(round2(r.num(d.Stroke)/r.num(d.Speed))))
 			}
+			if ramp := r.num(d.Ramp); ramp > 0 {
+				how += fmt.Sprintf(" It takes %s s to get up to speed and to stop.", mm(ramp))
+			}
+			if r.num(d.Limited) >= 0.5 {
+				how += " Its force is limited: it stops on what it presses on."
+			}
 			out = append(out, "Axis: "+how)
+		case "encoder":
+			what := d.Transport
+			if d.Axis != "" {
+				what = d.Axis
+			}
+			out = append(out, fmt.Sprintf("Encoder: counts once each %s mm (or degrees) that %s moves, with its two tracks.", mm(r.num(d.Resolution)), what))
 		case "logic":
 			what := d.Expr
 			if what == "" {

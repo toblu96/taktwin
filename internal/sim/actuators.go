@@ -99,7 +99,7 @@ func (p *Plant) updateAxes(dt float64) {
 		pos := p.v[a.Position]
 		if p.cut && a.Go >= 0 {
 			// Without power its drive stops where it is, and forgets where it was going.
-			p.goals[i] = math.NaN()
+			p.goals[i], p.speeds[i] = math.NaN(), 0
 			p.v[a.Done] = 0
 			p.goes[i] = p.v[a.Go] >= 0.5
 			continue
@@ -128,25 +128,38 @@ func (p *Plant) updateAxes(dt float64) {
 			}
 		}
 		// A goal, from a record or from a controller that drives the axis, wins over its inputs.
-		if !math.IsNaN(p.goals[i]) && (a.Enable < 0 || p.v[a.Enable] >= 0.5) {
-			fwd, back = p.goals[i] > pos, p.goals[i] < pos
+		goal := p.goals[i]
+		driving := !math.IsNaN(goal) && (a.Enable < 0 || p.v[a.Enable] >= 0.5)
+		if driving {
+			fwd, back = goal > pos, goal < pos
 		}
-		to := pos
+		want := 0.0
 		switch {
 		case fwd && !back:
-			to = pos + dt/a.Travel
+			want = 1
 		case back && !fwd:
-			to = pos - dt/a.Travel
+			want = -1
 		}
-		if goal := p.goals[i]; !math.IsNaN(goal) && (fwd && to >= goal || back && to <= goal || !fwd && !back && (a.Enable < 0 || p.v[a.Enable] >= 0.5)) {
-			to = goal
+		// With a ramp, it brakes in time to stop at its goal, and keeps at least the speed
+		// one step of the ramp gives, so that it gets there.
+		if driving && a.Ramp > 0 && dt > 0 {
+			want *= math.Max(math.Sqrt(2*math.Abs(goal-pos)*a.Travel/a.Ramp), dt/a.Ramp)
+			want = math.Max(-1, math.Min(1, want))
 		}
-		if !a.Wrap {
-			to = math.Max(0, math.Min(1, to))
+		p.speeds[i] = towards(p.speeds[i], want, a.Ramp, dt)
+		to := pos + p.speeds[i]*dt/a.Travel
+		if driving && (p.speeds[i] > 0 && to >= goal || p.speeds[i] < 0 && to <= goal || p.speeds[i] == 0 && want == 0) {
+			to, p.speeds[i] = goal, 0
+		}
+		if !a.Wrap && (to < 0 || to > 1) {
+			to, p.speeds[i] = math.Max(0, math.Min(1, to)), 0
 		}
 		reached := pos
 		if dt > 0 {
 			reached = p.travel(a.Position, a.Position, pos, to)
+		}
+		if reached != to {
+			p.speeds[i] = 0 // stopped by what it ran into
 		}
 		if a.Wrap {
 			reached -= math.Floor(reached)
@@ -165,6 +178,40 @@ func (p *Plant) updateAxes(dt float64) {
 	}
 }
 
+// updateEncoders counts how far each encoder's transport or axis has moved since the last
+// step (ADR 0003, K3), and gives its count and its two tracks.
+func (p *Plant) updateEncoders() {
+	for i := range p.plan.Encoders {
+		e := &p.plan.Encoders[i]
+		now := p.encoderAt(e)
+		moved := now - p.last[i]
+		// A turntable that went round past its end has moved the short way.
+		if e.Axis >= 0 && p.plan.Axes[e.Axis].Wrap {
+			stroke := p.plan.Axes[e.Axis].Stroke
+			moved -= stroke * math.Round(moved/stroke)
+		}
+		p.last[i], p.counted[i] = now, p.counted[i]+moved
+		if p.v[e.Reset] >= 0.5 {
+			p.counted[i] = 0
+		}
+		counts := p.counted[i] / e.Resolution
+		// Within each count, track a is on for its first half, and b a quarter later.
+		phase := counts - math.Floor(counts)
+		p.v[e.Count] = math.Floor(counts + 1e-9)
+		p.v[e.A] = b2f(phase < 0.5)
+		p.v[e.B] = b2f(phase >= 0.25 && phase < 0.75)
+	}
+}
+
+// encoderAt is where what an encoder counts is: how far its transport has run, or where its
+// axis is.
+func (p *Plant) encoderAt(e *model.EncoderPlan) float64 {
+	if e.Segment >= 0 {
+		return p.v[p.segments[e.Segment].Travel]
+	}
+	return p.v[p.plan.Axes[e.Axis].Value]
+}
+
 // record is the target that a positioning axis's record inputs select.
 func (p *Plant) record(a *model.AxisPlan) int {
 	n := 0
@@ -176,26 +223,35 @@ func (p *Plant) record(a *model.AxisPlan) int {
 	return n
 }
 
+// updateCylinders moves each cylinder the way its valve drives it, at the speed of that way
+// (ADR 0003, K2). One without air, or let go free by its valve, does not move and has no force.
 func (p *Plant) updateCylinders(dt float64) {
 	for i := range p.plan.Cylinders {
 		c := &p.plan.Cylinders[i]
-		target := p.target(c, dt == 0)
+		way, free := p.drive(c, dt == 0)
+		if c.Air >= 0 && p.v[c.Air] < 0.5 {
+			way, free = 0, true
+		}
 		pos := p.v[c.Position]
 		if dt > 0 {
-			if target {
+			switch way {
+			case 1:
 				to := math.Min(1, pos+dt/c.Travel)
 				// A stop in its path holds it there on its way out.
 				if c.Stop >= 0 && p.v[c.Stop] >= 0.5 && pos <= c.StopAt+1e-9 {
 					to = math.Min(to, c.StopAt)
 				}
 				pos = p.travel(c.Position, c.Position, pos, to)
-			} else {
-				pos = p.travel(c.Position, c.Position, pos, math.Max(0, pos-dt/c.Travel))
+			case -1:
+				pos = p.travel(c.Position, c.Position, pos, math.Max(0, pos-dt/c.TravelBack))
 			}
 		}
+		p.free[c.Position] = free
 		p.v[c.Extended] = b2f(pos == 1)
 		p.v[c.Retracted] = b2f(pos == 0)
-		p.v[c.Commanded] = b2f(target)
+		if way != 0 || c.Centre == model.NoCentre {
+			p.v[c.Commanded] = b2f(way > 0)
+		}
 		p.v[c.Midway] = b2f(pos >= 0.5)
 	}
 }
@@ -320,22 +376,31 @@ func (p *Plant) bump(i int) {
 	}
 }
 
-// target returns the end position a cylinder's valve drives it to. A monostable
-// valve follows its coil and returns when it drops; a bistable one keeps the last
-// position when neither or both coils are on.
-func (p *Plant) target(c *model.CylinderPlan, atRest bool) bool {
+// drive returns which way a cylinder's valve drives it, 1 out, -1 in or 0 neither, and whether
+// it lets it go free. A monostable valve follows its coil and returns when it drops; a bistable
+// one keeps the last way when neither or both coils are on. A 5/3-way valve with neither or
+// both on is in its middle position: it holds the cylinder where it is, or lets it go free.
+func (p *Plant) drive(c *model.CylinderPlan, atRest bool) (way int, free bool) {
+	ways := func(out bool) int {
+		if out {
+			return 1
+		}
+		return -1
+	}
 	if c.Bistable {
 		extend, retract := p.v[c.Extend] >= 0.5, p.v[c.Retract] >= 0.5
-		if extend != retract {
-			return extend
+		switch {
+		case extend != retract:
+			return ways(extend), false
+		case c.Centre != model.NoCentre:
+			return 0, c.Centre == model.ExhaustCentre
+		case atRest:
+			return ways(c.RestOut), false
 		}
-		if atRest {
-			return c.RestOut
-		}
-		return p.v[c.Commanded] >= 0.5
+		return ways(p.v[c.Commanded] >= 0.5), false
 	}
 	if c.RestOut {
-		return p.v[c.Retract] < 0.5
+		return ways(p.v[c.Retract] < 0.5), false
 	}
-	return p.v[c.Extend] >= 0.5
+	return ways(p.v[c.Extend] >= 0.5), false
 }

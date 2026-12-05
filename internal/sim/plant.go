@@ -140,7 +140,12 @@ type Plant struct {
 	turns    []float64     // how far each gripper's tip has turned about the vertical, in radians
 	carrier  map[int]int   // segment that carries a gripper's workpiece, to its gripper
 	moves    map[int]moved // what each cylinder's position moves
-	limited  map[int]bool  // positions of cylinders that stop on what they press on
+	limited  map[int]bool  // positions of cylinders and axes that stop on what they press on
+	free     map[int]bool  // positions of cylinders without force, by their valve or without air
+	runs     []float64     // how fast each transport runs, from -1 back to 1 forward, as it ramps
+	speeds   []float64     // the same for each axis
+	counted  []float64     // how far each encoder has moved since its reset
+	last     []float64     // where what each encoder counts was in the last step
 	near     [][]int       // obstacles each solid can reach
 	nearTip  [][]int       // obstacles a workpiece in each gripper can reach
 	stalled  map[int]int   // cylinder position that a workpiece stopped this step, to the workpiece
@@ -174,6 +179,8 @@ func New(plan *model.Plan) *Plant {
 		works:    make([]work, len(plan.Processes)),
 		goals:    make([]float64, len(plan.Axes)),
 		goes:     make([]bool, len(plan.Axes)),
+		speeds:   make([]float64, len(plan.Axes)),
+		free:     map[int]bool{},
 		plcOut:   map[int]bool{},
 		failed:   make([]bool, len(plan.Sensors)),
 		forced:   map[int]float64{},
@@ -230,6 +237,11 @@ func (p *Plant) index() {
 	for _, c := range p.plan.Cylinders {
 		if c.Limited {
 			p.limited[c.Position] = true
+		}
+	}
+	for _, a := range p.plan.Axes {
+		if a.Limited {
+			p.limited[a.Position] = true
 		}
 	}
 	for s := range p.plan.Solids {
@@ -353,6 +365,11 @@ func (p *Plant) Reset() {
 	clear(p.waits)
 	clear(p.works)
 	clear(p.goes)
+	clear(p.free)
+	clear(p.speeds)
+	p.runs = make([]float64, len(p.segments))
+	p.counted = make([]float64, len(p.plan.Encoders))
+	p.last = make([]float64, len(p.plan.Encoders))
 	p.startPrograms()
 	// The safety circuit is closed at power-on.
 	for i := range p.plan.Safety {
@@ -375,6 +392,7 @@ func (p *Plant) Reset() {
 	p.updateCylinders(0)
 	p.updateMotors()
 	p.updateAxes(0)
+	p.updateEncoders()
 	p.refreshRides()
 	p.refreshTips()
 	p.updateSensors(0)
@@ -578,12 +596,11 @@ func (p *Plant) StepAll(dt float64, outs []plcio.Image) {
 	p.updateGrippers()
 	p.sweep()
 	p.updatePushers()
+	p.updateRuns(dt)
 	for i := range p.segments {
 		s := &p.segments[i]
-		if s.Drive >= 0 && p.v[s.Drive] >= 0.5 {
-			p.v[s.Travel] += s.speed(p) * dt
-		} else if s.Reverse >= 0 && p.v[s.Reverse] >= 0.5 {
-			p.v[s.Travel] -= s.speed(p) * dt
+		if s.Drive >= 0 || p.runs[i] < 0 {
+			p.v[s.Travel] += p.runs[i] * s.speed(p) * dt
 		}
 	}
 	for i := range p.parts {
@@ -599,6 +616,7 @@ func (p *Plant) StepAll(dt float64, outs []plcio.Image) {
 	})
 	p.sweep()
 	p.updateFixtures()
+	p.updateEncoders()
 	p.updateSensors(dt)
 	p.updateProcesses(dt)
 	p.updateLogic(dt)
