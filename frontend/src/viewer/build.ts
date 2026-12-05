@@ -42,10 +42,30 @@ export interface Handle {
   sides?: { left: boolean; right: boolean }
 }
 
+// Where a transport hands its workpieces on: onto another module's transport, how, and for a
+// branch while which state holds. See sim.Handover.
+export interface OverlayHandover {
+  from: XYZ
+  to: XYZ
+  onto: string
+  how: string
+  when?: string
+}
+
+// A transport: its line the way it runs, whether it is driven, runs by gravity or stands
+// still, whether it also runs backwards, and where it hands on.
+export interface OverlayPath {
+  owner: string
+  points: XYZ[]
+  moves: string
+  reverses: boolean
+  handovers: OverlayHandover[]
+}
+
 // Where workpieces travel and the special positions of the modules. Those of the focused
 // module stand out.
 export interface Overlay {
-  paths: { owner: string; points: XYZ[] }[]
+  paths: OverlayPath[]
   marks: { owner: string; label: string; at: XYZ }[]
   focus: string | null
 }
@@ -94,16 +114,31 @@ export const snap = (along: number, fine: boolean) => (fine ? Math.round(along) 
 const PLACE_REACH = 80 // mm from a site line within which the ghost snaps onto it
 const POINT_REACH = 200 // the same for a site that is a single spot, such as the PLC's place in a stand
 const HANDLE_SIZE = 0.03 // of the distance to the camera, so handles keep their size on screen
+const ARROW_SIZE = 0.02 // the length of an arrow on a path, of the distance to the camera
+const MARK_SIZE = 0.005 // the size of a mark, likewise
 const ALONG_COLOR = 0xffa000
 const ACROSS_COLOR = 0x2fb7a4
 const SITE_COLOR = 0x2fb7a4
 const PATH_COLOR = 0x4aa3ff
+const FOCUS_PATH_COLOR = 0x1d4ed8 // the paths and marks of the selected module, unlike the orange of its handles
+const HANDOVER_COLOR = 0x8b5cf6
+const FALLS_COLOR = 0xe5484d
 const HOVER_COLOR = 0x9fb3bb
 const FITS_COLOR = 0x3cc97a
 const REFUSED_COLOR = 0xe5484d
 const UNKNOWN_COLOR = 0xc9d3d8
 
 const vec = (p: XYZ) => new THREE.Vector3(p.x, p.y, p.z)
+
+// How an arrow or mark of the overlay keeps its size on screen: where it is, how far it is
+// moved from there in its own sizes, its largest size in mm, and its size per mm of distance
+// to the camera.
+interface Keep {
+  at: THREE.Vector3
+  shift: THREE.Vector3
+  max: number
+  factor: number
+}
 
 export class BuildLayer {
   private readonly overlay = new THREE.Group()
@@ -146,32 +181,77 @@ export class BuildLayer {
     for (const path of overlay.paths) {
       if (path.points.length < 2) continue
       const focused = path.owner === overlay.focus
-      const line = new THREE.Line(
-        new THREE.BufferGeometry().setFromPoints(path.points.map((p) => vec(p).add(new THREE.Vector3(0, 0, 1)))),
-        new THREE.LineBasicMaterial({
-          color: focused ? ALONG_COLOR : PATH_COLOR,
-          transparent: true,
-          opacity: focused ? 1 : 0.55,
-          depthTest: false,
-        }),
-      )
+      const color = focused ? FOCUS_PATH_COLOR : PATH_COLOR
+      const opacity = focused ? 1 : path.moves === 'still' ? 0.3 : 0.55
+      const points = path.points.map((p) => vec(p).add(new THREE.Vector3(0, 0, 1)))
+      const line = new THREE.Line(new THREE.BufferGeometry().setFromPoints(points), new THREE.LineBasicMaterial({ color, transparent: true, opacity, depthTest: false }))
       line.renderOrder = 9
+      line.userData.noPick = true
       this.overlay.add(line)
+      const length = points.slice(1).reduce((sum, p, i) => sum + p.distanceTo(points[i]), 0)
+      if (path.moves !== 'still') {
+        // Arrows along it, the way it runs, and back the other way where it can. They keep
+        // their size on screen, but never grow past the room between them.
+        const count = Math.max(1, Math.min(6, Math.floor(length / 120)))
+        const room = (length / count) * (path.reverses ? 0.4 : 0.6)
+        for (let k = 0; k < count; k++) {
+          const { at, dir } = along(points, (length * (k + 0.5)) / count)
+          this.arrow(at, dir, color, opacity, room)
+          if (path.reverses) this.arrow(at, dir.clone().negate(), color, opacity * 0.6, room * 0.7, dir.clone().multiplyScalar(-1.2), 0.7)
+        }
+      }
+      const end = points[points.length - 1]
+        .clone()
+        .sub(points[points.length - 2])
+        .normalize()
+      for (const h of path.handovers) {
+        const from = vec(h.from).add(new THREE.Vector3(0, 0, 1))
+        const to = vec(h.to).add(new THREE.Vector3(0, 0, 1))
+        if (h.how === 'falls') {
+          this.arrow(from, new THREE.Vector3(0, 0, -1), FALLS_COLOR, focused ? 1 : 0.7, Infinity, new THREE.Vector3(0, 0, -0.2))
+          continue
+        }
+        const gap = to.clone().sub(from)
+        if (gap.length() > 1) {
+          const link = new THREE.Line(new THREE.BufferGeometry().setFromPoints([from, to]), new THREE.LineBasicMaterial({ color: HANDOVER_COLOR, depthTest: false }))
+          link.renderOrder = 9
+          link.userData.noPick = true
+          this.overlay.add(link)
+        }
+        // Where it hands on: an arrow onto the next transport, the way workpieces go on it.
+        const onto = overlay.paths.find((o) => o.owner === h.onto && o.points.length > 1 && vec(o.points[0]).distanceTo(vec(h.to)) < 1)
+        const dir = onto ? vec(onto.points[1]).sub(vec(onto.points[0])) : gap.length() > 1 ? gap : end
+        this.arrow(to, dir.normalize(), HANDOVER_COLOR, 1, Infinity)
+      }
     }
     for (const mark of overlay.marks) {
       const focused = mark.owner === overlay.focus
       const dot = new THREE.Mesh(
-        new THREE.OctahedronGeometry(focused ? 6 : 4),
+        new THREE.OctahedronGeometry(focused ? 1.5 : 1),
         new THREE.MeshBasicMaterial({
-          color: focused ? ALONG_COLOR : PATH_COLOR,
+          color: focused ? FOCUS_PATH_COLOR : PATH_COLOR,
           depthTest: false,
         }),
       )
       dot.position.copy(vec(mark.at)).add(new THREE.Vector3(0, 0, 2))
       dot.renderOrder = 10
+      dot.userData.keep = { at: dot.position.clone(), shift: new THREE.Vector3(), max: Infinity, factor: MARK_SIZE }
       this.overlay.add(dot)
     }
     this.host.invalidate()
+  }
+
+  // An arrow of the overlay: a cone at a point, pointing one way.
+  // An arrow at a point, the given way, at most max mm long. Shift moves it from the point by
+  // so many of its own lengths, and scale makes it smaller than the others.
+  private arrow(at: THREE.Vector3, dir: THREE.Vector3, color: number, opacity: number, max: number, shift = new THREE.Vector3(), scale = 1) {
+    const cone = new THREE.Mesh(new THREE.ConeGeometry(0.35, 1, 12), new THREE.MeshBasicMaterial({ color, transparent: opacity < 1, opacity, depthTest: false }))
+    cone.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), dir.clone().normalize())
+    cone.position.copy(at)
+    cone.renderOrder = 10
+    cone.userData.noPick = true
+    cone.userData.keep = { at: at.clone(), shift, max, factor: ARROW_SIZE * scale }
+    this.overlay.add(cone)
   }
 
   // The places a module being added could go, or null when nothing is being added.
@@ -284,11 +364,20 @@ export class BuildLayer {
     return hit ? (hit.object.userData.plus as number) : null
   }
 
-  // Keeps the handles the same size on screen however near the camera is.
+  // Keeps the handles, and the arrows and marks of the overlay, the same size on screen
+  // however near the camera is.
   beforeRender() {
+    const camera = this.host.camera.position
+    for (const o of this.overlay.children) {
+      const keep = o.userData.keep as Keep | undefined
+      if (!keep) continue
+      const size = Math.min(keep.max, camera.distanceTo(o.parent!.localToWorld(keep.at.clone())) * keep.factor)
+      o.scale.setScalar(size)
+      o.position.copy(keep.at).addScaledVector(keep.shift, size)
+    }
     if (!this.handles.children.length) return
     const at = this.handles.getWorldPosition(new THREE.Vector3())
-    this.handles.scale.setScalar(this.host.camera.position.distanceTo(at) * HANDLE_SIZE)
+    this.handles.scale.setScalar(camera.distanceTo(at) * HANDLE_SIZE)
   }
 
   pointerDown(event: PointerEvent): boolean {
@@ -559,6 +648,23 @@ function clear(group: THREE.Object3D) {
       if (o instanceof THREE.Mesh || o instanceof THREE.Line) o.geometry.dispose()
     })
   }
+}
+
+// The point a distance along a line through points, and the way the line runs there.
+function along(points: THREE.Vector3[], distance: number) {
+  let left = distance
+  for (let i = 1; i < points.length; i++) {
+    const step = points[i].distanceTo(points[i - 1])
+    if (left <= step || i === points.length - 1) {
+      const dir = points[i]
+        .clone()
+        .sub(points[i - 1])
+        .normalize()
+      return { at: points[i - 1].clone().addScaledVector(dir, Math.min(left, step)), dir }
+    }
+    left -= step
+  }
+  return { at: points[0].clone(), dir: new THREE.Vector3(1, 0, 0) }
 }
 
 // The point a distance along a site line, just above it.

@@ -316,6 +316,9 @@ export const overlay = computed<Overlay | null>(() => {
   const paths = (state.value.paths ?? []).map((p) => ({
     owner: p.owner,
     points: p.points ?? [],
+    moves: p.moves,
+    reverses: p.reverses,
+    handovers: p.handovers ?? [],
   }))
   return {
     paths,
@@ -327,6 +330,36 @@ export const overlay = computed<Overlay | null>(() => {
 export const selectedMarks = computed(() => {
   const id = selected.value?.id.split('/')[0]
   return (state.value?.marks ?? []).filter((m) => m.owner === id)
+})
+
+// Where the selected module's transports hand workpieces on, and where it takes them from,
+// in words, with the state a branch follows apart.
+export const selectedFlow = computed(() => {
+  const id = selected.value?.id.split('/')[0]
+  if (!id) return []
+  const name = (owner: string) => modules.value.find((m) => m.id === owner)?.name || owner
+  const out: { text: string; when?: string }[] = []
+  for (const path of state.value?.paths ?? []) {
+    for (const h of path.handovers ?? []) {
+      if (path.owner === id) {
+        const start = path.points?.[0]
+        const atStart = !!start && Math.hypot(h.from.x - start.x, h.from.y - start.y, h.from.z - start.z) < 1e-6
+        const text = {
+          next: `Hands workpieces on to ${name(h.onto)}`,
+          gap: `Hands workpieces on to ${name(h.onto)}, over a gap`,
+          corner: `Hands workpieces on to ${name(h.onto)}, over its side`,
+          rides: `Hands workpieces on to ${name(h.onto)} where it stands at rest`,
+          branch: `Workpieces go off to ${name(h.onto)}`,
+          pushes: `Pushes workpieces onto ${name(h.onto)}`,
+          falls: atStart ? 'Workpieces fall off its start when it runs backwards' : 'Workpieces fall off its end',
+        }[h.how]
+        if (text) out.push({ text, when: h.when || undefined })
+      } else if (h.onto === id) {
+        out.push({ text: `Takes workpieces from ${name(path.owner)}`, when: h.when || undefined })
+      }
+    }
+  }
+  return out
 })
 
 // --- The rest of building. ---

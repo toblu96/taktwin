@@ -83,15 +83,10 @@ type BuilderState struct {
 	Sites   []model.SitePlan `json:"sites"`
 	// Saved is the file the station was last saved to, or empty.
 	Saved string `json:"saved"`
-	// Paths are where workpieces travel, and Marks the special positions of the modules.
-	Paths []BuilderPath `json:"paths"`
-	Marks []sim.Mark    `json:"marks"`
-}
-
-// BuilderPath is a transport of a module as a line through points, in station coordinates.
-type BuilderPath struct {
-	Owner  string        `json:"owner"`
-	Points []model.Point `json:"points"`
+	// Paths are where workpieces travel, which way and where they are handed on, and Marks
+	// the special positions of the modules.
+	Paths []sim.Path `json:"paths"`
+	Marks []sim.Mark `json:"marks"`
 }
 
 // BuilderStation names the station being built.
@@ -1052,26 +1047,11 @@ func (s *BuilderService) state() BuilderState {
 		Modules: []BuilderModule{},
 		Sites:   append(append([]model.SitePlan{}, s.plan.Sites...), floorSites()...),
 		Saved:   s.saved,
-		Paths:   []BuilderPath{},
+		Paths:   sim.Paths(s.plan),
 		Marks:   sim.Marks(s.plan),
 	}
 	if plc, _ := s.thePLC(s.draft); plc == "" {
 		st.Scene.Checks = append([]model.SceneCheck{{Text: "The station has no PLC: put one onto its stand", Instances: []string{}}}, st.Scene.Checks...)
-	}
-	for i := range s.plan.Segments {
-		seg := &s.plan.Segments[i]
-		if seg.Length == 0 {
-			continue
-		}
-		path := BuilderPath{Owner: owner(seg.Name)}
-		steps := 1
-		if seg.Arc {
-			steps = 12
-		}
-		for k := range steps + 1 {
-			path.Points = append(path.Points, model.PointOn(seg, seg.Length*float64(k)/float64(steps)))
-		}
-		st.Paths = append(st.Paths, path)
 	}
 	for _, m := range s.draft.Modules {
 		b := BuilderModule{ID: m.ID, Module: m.Module, Name: m.Name, Mounts: []string{}, Params: []BuilderParam{}, Removed: []BuilderPart{}, Optional: true}

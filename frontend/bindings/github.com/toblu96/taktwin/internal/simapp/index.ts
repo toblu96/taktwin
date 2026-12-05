@@ -25,7 +25,6 @@ export type {
     BuilderModule,
     BuilderParam,
     BuilderPart,
-    BuilderPath,
     BuilderPlace,
     BuilderState,
     BuilderStation,
