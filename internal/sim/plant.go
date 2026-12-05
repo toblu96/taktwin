@@ -29,7 +29,9 @@ type part struct {
 	kind string
 	seg  int
 	s    float64
-	off  model.Point // from a gripper's tip while it holds this, turned with the tip
+	// across is how far its middle is to the left of the middle of a transport with a width.
+	across float64
+	off    model.Point // from a gripper's tip while it holds this, turned with the tip
 	// dir is the way its length points, level and of unit length: in the station, or while a
 	// gripper holds it, from the tip, turned with it. It matters for one with a size.
 	dir  model.Point
@@ -121,6 +123,7 @@ type Plant struct {
 	radius   float64
 	height   float64
 	reach    float64 // the radius around the largest kind of workpiece
+	wide     bool    // some transport has a width
 }
 
 // New returns a plant in its power-on state.
@@ -532,6 +535,7 @@ func (p *Plant) StepAll(dt float64, outs []plcio.Image) {
 	p.updateMotors()
 	p.updateAxes(dt)
 	p.refreshRides()
+	p.lift()
 	p.updateGrippers()
 	p.sweep()
 	p.updatePushers()

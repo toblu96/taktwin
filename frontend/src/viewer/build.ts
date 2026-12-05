@@ -59,6 +59,7 @@ export interface OverlayPath {
   points: XYZ[]
   moves: string
   reverses: boolean
+  width?: number // of a surface that carries workpieces wherever they are across it
   handovers: OverlayHandover[]
 }
 
@@ -188,6 +189,25 @@ export class BuildLayer {
       line.renderOrder = 9
       line.userData.noPick = true
       this.overlay.add(line)
+      // The edges of a surface with a width, where workpieces leave it sideways.
+      if (path.width) {
+        for (const side of [1, -1]) {
+          const edge = points.map((p, k) => {
+            const a = points[Math.max(0, k - 1)]
+            const b = points[Math.min(points.length - 1, k + 1)]
+            const left = new THREE.Vector3(a.y - b.y, b.x - a.x, 0).normalize()
+            return p.clone().addScaledVector(left, (side * path.width!) / 2)
+          })
+          const rim = new THREE.Line(
+            new THREE.BufferGeometry().setFromPoints(edge),
+            new THREE.LineDashedMaterial({ color, transparent: true, opacity, depthTest: false, dashSize: 6, gapSize: 4 }),
+          )
+          rim.computeLineDistances()
+          rim.renderOrder = 9
+          rim.userData.noPick = true
+          this.overlay.add(rim)
+        }
+      }
       const length = points.slice(1).reduce((sum, p, i) => sum + p.distanceTo(points[i]), 0)
       if (path.moves !== 'still') {
         // Arrows along it, the way it runs, and back the other way where it can. They keep

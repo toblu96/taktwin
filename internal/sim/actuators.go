@@ -254,24 +254,62 @@ func (p *Plant) travel(state, position int, from, to float64) float64 {
 
 // shove pushes a workpiece back along its transport until it is clear of a solid, and takes
 // along what it runs into. It goes back and not forward, as what comes down between two
-// workpieces has to end up in front of the second. It reports whether that worked.
+// workpieces has to end up in front of the second. On a transport with a width it goes away
+// from the solid, also across, and one that falls is pushed on level as it falls, as off the
+// edge it was shoved over. It reports whether that worked.
 func (p *Plant) shove(i int, solid *model.SolidPlan) bool {
 	w := p.parts[i]
 	if w.fall != nil {
-		return false
+		return p.shoveFalling(i, solid)
 	}
 	if _, held := p.carrier[w.seg]; held {
 		return false
 	}
-	for d := shoveStep; d <= shoveLimit && d <= w.s; d += shoveStep {
+	// Back along its transport, or on one with a width, away from the middle of the solid,
+	// also across it.
+	along, across := -1.0, 0.0
+	seg := p.segments[w.seg].SegmentPlan
+	if seg.Width > 0 {
+		c, m := p.world(&w), solidBox(solid, p.v).center()
+		t, l := level(unitOf(model.PointOn(seg, w.s-0.5), model.PointOn(seg, w.s+0.5))), leftOf(seg, w.s)
+		dx, dy := c.X-m.X, c.Y-m.Y
+		along, across = dx*t.X+dy*t.Y, dx*l.X+dy*l.Y
+		if n := math.Hypot(along, across); n > 1e-9 {
+			along, across = along/n, across/n
+		} else {
+			along, across = -1, 0
+		}
+	}
+	for d := shoveStep; d <= shoveLimit && w.s+along*d >= 0; d += shoveStep {
 		c := w
-		c.s = w.s - d
+		c.s, c.across = w.s+along*d, w.across+across*d
 		if p.gapOf(solid, &c) >= -touching {
-			p.parts[i].s = c.s
+			p.parts[i].s, p.parts[i].across = c.s, c.across
 			p.bump(i)
+			p.offSide(i)
 			return true
 		}
 	}
+	return false
+}
+
+// shoveFalling pushes a falling workpiece level, away from the middle of a solid, until it is
+// clear of it.
+func (p *Plant) shoveFalling(i int, solid *model.SolidPlan) bool {
+	f := p.parts[i].fall
+	m := solidBox(solid, p.v).center()
+	d := level(model.Point{X: f.at.X - m.X, Y: f.at.Y - m.Y})
+	if d == (model.Point{}) {
+		return false
+	}
+	at := f.at
+	for step := shoveStep; step <= shoveLimit; step += shoveStep {
+		f.at = model.Point{X: at.X + d.X*step, Y: at.Y + d.Y*step, Z: at.Z}
+		if p.gapOf(solid, &p.parts[i]) >= -touching {
+			return true
+		}
+	}
+	f.at = at
 	return false
 }
 

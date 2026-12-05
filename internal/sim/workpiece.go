@@ -109,7 +109,7 @@ func (p *Plant) world(w *part) model.Point {
 		off := turned(w.off, p.turns[g])
 		return model.Point{X: p.tips[g].X + off.X, Y: p.tips[g].Y + off.Y, Z: p.tips[g].Z + off.Z}
 	}
-	return model.PointOn(p.segments[w.seg].SegmentPlan, w.s)
+	return onPath(p.segments[w.seg].SegmentPlan, w.s, w.across)
 }
 
 // headingOf is the way a workpiece's length points in the station, level and of unit length.

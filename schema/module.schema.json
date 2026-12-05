@@ -395,7 +395,7 @@
           "type": "boolean"
         },
         "shoves": {
-          "description": "Shoves makes it push a workpiece along its transport instead of stopping, as the belt just slips under it, so it can return between two workpieces in a queue.",
+          "description": "Shoves makes it push a workpiece along its transport instead of stopping, as the belt just slips under it, so it can return between two workpieces in a queue. On a transport with a width it pushes it away from itself, also across and off a side.",
           "type": "boolean"
         },
         "source": {
@@ -1449,6 +1449,10 @@
         },
         "when": {
           "$ref": "#/$defs/Num"
+        },
+        "width": {
+          "$ref": "#/$defs/Num",
+          "description": "Width is how wide its surface is in mm, across its path. A transport with a width carries a workpiece wherever it is across it: a guide at an angle steers it across, a solid that shoves pushes it across, and where its middle leaves the surface, at an end or a side, the surface under it takes it over, or it falls. A surface that rises under it, such as a lift, takes it over too. Without a width, a workpiece runs along the middle of its path, and goes on where links lead."
         }
       },
       "type": "object"
