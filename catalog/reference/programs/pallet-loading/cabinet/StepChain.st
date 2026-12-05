@@ -1,5 +1,8 @@
 (* Loads one pallet on Start: pushes an empty pallet out of the magazine, runs it to the stop,
-   sets eight cartons onto it in two layers of four, and runs it to the end of the conveyor.
+   clamps it, sets eight cartons onto it in two layers of four, and runs it to the end of the
+   conveyor. Start with a full pallet at the end unloads it: runs it back past the stop, then
+   forward against it, clamps it, takes the cartons off, the upper layer first, sets each onto
+   the belt where it waits to be taken away, and runs the empty pallet to the end.
 
    Each step sets the outputs it needs, says the step to go to and how long to wait first.
    An emergency stop takes the power from the actuators until it is released and Reset is
@@ -20,6 +23,7 @@ END_VAR
 
 (* Off unless a step needs them. *)
 conveyorRun := FALSE;
+conveyorBack := FALSE;
 stopRelease := FALSE;
 pushOut := FALSE;
 cartonRun := FALSE;
@@ -40,6 +44,7 @@ END_IF
 CASE currentStep OF
 	0: (* Init *)
 		vacuum := FALSE;
+		clampPallet := FALSE;
 		xTarget := 0;
 		yTarget := 0;
 		zTarget := 0;
@@ -51,6 +56,10 @@ CASE currentStep OF
 		IF start AND powerOk AND NOT magEmpty AND pusherBack AND NOT palletIn AND NOT palletAtStop AND NOT palletAtEnd THEN
 			cartons := 0;
 			nextStep := 20;
+			stepDelay := T#0ms;
+		ELSIF start AND powerOk AND pusherBack AND NOT palletIn AND NOT palletAtStop AND palletAtEnd AND NOT cartonAtPick THEN
+			cartons := 8;
+			nextStep := 400;
 			stepDelay := T#0ms;
 		END_IF
 
@@ -70,8 +79,15 @@ CASE currentStep OF
 	40: (* Run the pallet to the stop, and on until it rests against it *)
 		conveyorRun := TRUE;
 		IF palletAtStop THEN
-			nextStep := 100;
+			nextStep := 50;
 			stepDelay := T#3s;
+		END_IF
+
+	50: (* Clamp it where it is *)
+		clampPallet := TRUE;
+		IF palletClamped THEN
+			nextStep := 100;
+			stepDelay := T#0ms;
 		END_IF
 
 	100: (* Bring a carton to the pick place *)
@@ -200,13 +216,168 @@ CASE currentStep OF
 			stepDelay := T#0ms;
 		END_IF
 
-	300: (* The pallet is full: lower the stop and run it to the end, until it rests against
-	        the bumper *)
+	300: (* The pallet is full: let it go, lower the stop and run it to the end, until it rests
+	        against the bumper *)
+		clampPallet := FALSE;
 		stopRelease := TRUE;
 		conveyorRun := TRUE;
 		IF palletAtEnd THEN
 			nextStep := 10;
 			stepDelay := T#3s;
+		END_IF
+
+	400: (* Unloading: run the full pallet back, with the stop lowered, until it is past it *)
+		stopRelease := TRUE;
+		conveyorBack := TRUE;
+		IF palletAtStop THEN
+			nextStep := 405;
+			stepDelay := T#0ms;
+		END_IF
+
+	405:
+		stopRelease := TRUE;
+		conveyorBack := TRUE;
+		IF NOT palletAtStop THEN
+			nextStep := 410;
+			stepDelay := T#500ms;
+		END_IF
+
+	410: (* The stop up again: run the pallet forward against it, and clamp it *)
+		conveyorRun := TRUE;
+		IF palletAtStop THEN
+			nextStep := 415;
+			stepDelay := T#3s;
+		END_IF
+
+	415:
+		clampPallet := TRUE;
+		IF palletClamped THEN
+			nextStep := 420;
+			stepDelay := T#0ms;
+		END_IF
+
+	420: (* Over the last carton set down, the upper layer first *)
+		place := (cartons - 1) MOD 4;
+		xTarget := 1 + place MOD 2;
+		yTarget := 1 + place / 2;
+		nextStep := 425;
+		stepDelay := T#100ms;
+
+	425:
+		xGo := TRUE;
+		yGo := TRUE;
+		nextStep := 430;
+		stepDelay := T#200ms;
+
+	430:
+		xGo := TRUE;
+		yGo := TRUE;
+		IF xDone AND yDone THEN
+			nextStep := 440;
+			stepDelay := T#0ms;
+		END_IF
+
+	440: (* Down onto it, at the height of its layer *)
+		zTarget := 2 + (cartons - 1) / 4;
+		nextStep := 445;
+		stepDelay := T#100ms;
+
+	445:
+		zGo := TRUE;
+		nextStep := 450;
+		stepDelay := T#200ms;
+
+	450:
+		zGo := TRUE;
+		IF zDone THEN
+			vacuum := TRUE;
+			nextStep := 460;
+			stepDelay := T#0ms;
+		END_IF
+
+	460: (* Holding it: mast up *)
+		IF vacuumOk THEN
+			zTarget := 0;
+			nextStep := 465;
+			stepDelay := T#100ms;
+		END_IF
+
+	465:
+		zGo := TRUE;
+		nextStep := 470;
+		stepDelay := T#200ms;
+
+	470:
+		zGo := TRUE;
+		IF zDone THEN
+			nextStep := 480;
+			stepDelay := T#0ms;
+		END_IF
+
+	480: (* Over the pick place on the belt *)
+		xTarget := 0;
+		yTarget := 0;
+		nextStep := 485;
+		stepDelay := T#100ms;
+
+	485:
+		xGo := TRUE;
+		yGo := TRUE;
+		nextStep := 490;
+		stepDelay := T#200ms;
+
+	490:
+		xGo := TRUE;
+		yGo := TRUE;
+		IF xDone AND yDone THEN
+			nextStep := 500;
+			stepDelay := T#0ms;
+		END_IF
+
+	500: (* Down onto the belt, and let go *)
+		zTarget := 1;
+		nextStep := 505;
+		stepDelay := T#100ms;
+
+	505:
+		zGo := TRUE;
+		nextStep := 510;
+		stepDelay := T#200ms;
+
+	510:
+		zGo := TRUE;
+		IF zDone THEN
+			vacuum := FALSE;
+			nextStep := 520;
+			stepDelay := T#300ms;
+		END_IF
+
+	520: (* Mast up again *)
+		zTarget := 0;
+		nextStep := 525;
+		stepDelay := T#100ms;
+
+	525:
+		zGo := TRUE;
+		nextStep := 530;
+		stepDelay := T#200ms;
+
+	530:
+		zGo := TRUE;
+		IF zDone THEN
+			nextStep := 540;
+			stepDelay := T#0ms;
+		END_IF
+
+	540: (* Once the carton is taken off the belt, the next one, or the empty pallet away *)
+		IF NOT cartonAtPick THEN
+			cartons := cartons - 1;
+			IF cartons > 0 THEN
+				nextStep := 420;
+			ELSE
+				nextStep := 300;
+			END_IF
+			stepDelay := T#0ms;
 		END_IF
 
 END_CASE

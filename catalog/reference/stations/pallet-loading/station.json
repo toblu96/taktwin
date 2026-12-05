@@ -2,7 +2,7 @@
   "format": 5,
   "id": "pallet-loading",
   "name": "Pallet loading",
-  "description": "Loads pallets with cartons. A pallet is pushed out of the magazine onto the roller conveyor and runs to the stop. There the gantry takes the cartons that the belt behind brings, one by one, and sets them onto the pallet in two layers of four. The full pallet then runs to the end of the conveyor to be taken away.",
+  "description": "Loads pallets with cartons, and unloads them again. A pallet is pushed out of the magazine onto the roller conveyor and runs to the stop, where a clamp holds it. There the gantry takes the cartons that the belt behind brings, one by one, and sets them onto the pallet in two layers of four. The full pallet then runs to the end of the conveyor to be taken away. Start with a full pallet at the end brings it back to the stop, and the gantry takes its cartons off, the upper layer first, and sets each onto the belt to be taken away there.",
   "workpieces": "pallet-loads",
   "modules": [
     {
@@ -90,7 +90,7 @@
         "y1": 200,
         "y2": 600,
         "z0": 0,
-        "z1": 900,
+        "z1": 899,
         "z2": 955,
         "z3": 655
       }
@@ -227,6 +227,12 @@
         "description": "Pallet stop lowered"
       },
       {
+        "address": "%IX0.4",
+        "name": "B10",
+        "variable": "palletClamped",
+        "description": "Pallet clamped"
+      },
+      {
         "address": "%QX0.0",
         "name": "M1",
         "variable": "conveyorRun",
@@ -237,6 +243,18 @@
         "name": "Y1",
         "variable": "stopRelease",
         "description": "Lower the pallet stop"
+      },
+      {
+        "address": "%QX0.2",
+        "name": "Y4",
+        "variable": "clampPallet",
+        "description": "Raise the pallet clamp"
+      },
+      {
+        "address": "%QX0.3",
+        "name": "M1_BACK",
+        "variable": "conveyorBack",
+        "description": "Run the pallet conveyor backwards"
       },
       {
         "address": "%IX1.0",

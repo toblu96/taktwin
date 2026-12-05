@@ -50,9 +50,9 @@ func (l *lagging) Scan(in plcio.Image) plcio.Image {
 }
 
 // runExample runs the pallet loading station with its example program on the soft PLC,
-// through the exercise "Load a pallet". With lag, the axes' position numbers reach them that
+// through one of its exercises. With lag, the axes' position numbers reach them that
 // many PLC cycles after the rest.
-func runExample(t *testing.T, stepChain []byte, lag int) []exercise.Check {
+func runExample(t *testing.T, exerciseID string, stepChain []byte, lag int) []exercise.Check {
 	t.Helper()
 	lib := model.NewLibrary(catalog.Reference, catalog.Base)
 	bundle, err := lib.Load("pallet-loading")
@@ -98,7 +98,7 @@ func runExample(t *testing.T, stepChain []byte, lag int) []exercise.Check {
 	if err != nil {
 		t.Fatal(err)
 	}
-	ex, err := lib.Exercise("load-a-pallet")
+	ex, err := lib.Exercise(exerciseID)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -130,12 +130,25 @@ func exampleStepChain(t *testing.T) []byte {
 // variables one by one, because it sets them before it starts an axis.
 func TestTheExampleProgramLoadsAPallet(t *testing.T) {
 	for _, lag := range []int{0, 3} {
-		checks := runExample(t, exampleStepChain(t), lag)
+		checks := runExample(t, "load-a-pallet", exampleStepChain(t), lag)
 		if !exercise.Passed(checks) {
 			for _, c := range checks {
 				t.Log(c)
 			}
 			t.Fatalf("with the positions %d cycles late, the example does not load a pallet", lag)
 		}
+	}
+}
+
+// The example program also unloads the pallet it loaded: it brings it back to the stop,
+// clamps it there, and its gantry takes the cartons off one by one, the upper layer first,
+// leaving the pallet they rest on, and sets each onto the belt (ADR 0003, K15, K19).
+func TestTheExampleProgramUnloadsAPallet(t *testing.T) {
+	checks := runExample(t, "unload-a-pallet", exampleStepChain(t), 0)
+	if !exercise.Passed(checks) {
+		for _, c := range checks {
+			t.Log(c)
+		}
+		t.Fatal("the example does not unload a pallet")
 	}
 }

@@ -1,0 +1,54 @@
+{
+  "format": 1,
+  "id": "unload-a-pallet",
+  "name": "Unload a pallet",
+  "description": "The station first loads a pallet, as in Load a pallet. Start with the full pallet at the end of the conveyor then unloads it: the pallet comes back to the stop and is clamped there, the gantry takes the cartons off, the upper layer first, and sets each onto the belt, where it waits to be taken away. The empty pallet then runs to the end of the conveyor. The example program does this.",
+  "station": "pallet-loading",
+  "rules": [
+    { "family": "pallet", "waitsAt": "conveyor.surface", "at": 4166, "place": "the end of the conveyor" },
+    { "family": "carton", "waitsAt": "cartons.surface", "place": "the end of the belt" }
+  ],
+  "conditions": {
+    "base": "!out.M1 && !out.M2 && !out.Y2 && !out.Y3 && in.B4 && in.A1_DONE && in.A2_DONE && in.A3_DONE",
+    "onConveyor": "count(\"conveyor.surface\", \"pallet\") == 1",
+    "atStop": "at(\"conveyor.surface\", 2400, 5)",
+    "atEnd": "at(\"conveyor.surface\", 4166, 5)",
+    "beltEmpty": "count(\"cartons.surface\") == 0",
+    "setDown": "in.B9 && !out.Y3"
+  },
+  "steps": [
+    { "place": "magazine.fill", "kind": "pallet" },
+    { "wait": 1 },
+    { "line": "The start lamp asks for Start", "until": "out.P1", "within": 3 },
+    { "line": "The station is in its base position", "until": "base", "within": 3 },
+    { "press": "console.start" },
+    { "line": "A pallet comes out of the magazine onto the conveyor", "until": "onConveyor", "within": 15 },
+    { "line": "The pallet runs to the stop", "until": "atStop", "within": 30 },
+    { "line": "The clamp holds it there", "until": "in.B10", "within": 10 },
+    {
+      "repeat": ["carton-large", "carton-large", "carton-large", "carton-large", "carton-large", "carton-large", "carton-large", "carton-large"],
+      "steps": [
+        { "place": "cartons.put", "kind": "{kind}" },
+        { "line": "The gantry takes the carton off the belt", "until": "beltEmpty", "within": 40 }
+      ]
+    },
+    { "line": "Eight cartons on the pallet, in two layers", "until": "loads(\"conveyor.surface\", \"carton-large\") == 8", "within": 40 },
+    { "line": "The full pallet runs to the end of the conveyor", "until": "atEnd", "within": 40 },
+    { "line": "The start lamp asks for Start again", "until": "out.P1", "within": 10 },
+    { "press": "console.start" },
+    { "line": "The full pallet comes back to the stop", "until": "atStop && !out.M1_BACK", "within": 60 },
+    { "line": "The clamp holds it there", "until": "in.B10", "within": 10 },
+    {
+      "repeat": ["carton-large", "carton-large", "carton-large", "carton-large", "carton-large", "carton-large", "carton-large", "carton-large"],
+      "steps": [
+        { "line": "The gantry sets a carton from the pallet onto the belt", "until": "setDown", "within": 40 },
+        { "take": true }
+      ]
+    },
+    { "line": "The pallet is empty", "until": "loads(\"conveyor.surface\", \"carton-large\") == 0", "within": 5 },
+    { "line": "The empty pallet runs to the end of the conveyor", "until": "rules()", "within": 40 },
+    { "line": "Nothing is lost or hit", "until": "lost == 0 && hits == 0", "within": 1 },
+    { "take": true },
+    { "line": "The start lamp asks for Start again", "until": "out.P1", "within": 10 }
+  ]
+}
