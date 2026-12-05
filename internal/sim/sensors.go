@@ -32,6 +32,7 @@ func (p *Plant) updateSensors(dt float64) {
 	p.updateDistances()
 	p.updateLightGrids()
 	p.updateScales()
+	p.updateReaders()
 	clear(p.was)
 	for i := range p.parts {
 		p.was[p.parts[i].id] = p.world(&p.parts[i])
@@ -362,4 +363,80 @@ func (p *Plant) massOf(w *part) float64 {
 		g += p.kinds[l.kind].Mass + marks(l.marks)
 	}
 	return g
+}
+
+// updateReaders reads the workpieces in front of each code reader and RFID reader. A code
+// reader reads the first workpiece its ray meets, as long as no machine part is in front of
+// it, and gives its kind's code or its id (K35). An RFID reader reads the tag of the nearest
+// workpiece that carries one, through anything in front of it, and writes store at address
+// to it as write comes on (K36).
+func (p *Plant) updateReaders() {
+	for i := range p.readers {
+		r := &p.readers[i]
+		hits := p.rayHits(p.hits[:0], r.Origin, r.Dir, r.Reach, false)
+		p.hits = hits
+		if !r.RFID {
+			value := 0.0
+			if len(hits) > 0 && hits[0].part >= 0 {
+				if r.ID {
+					value = float64(p.idOf(hits[0]))
+				} else {
+					value = float64(p.kinds[p.kindOf(hits[0])].Code)
+				}
+			}
+			p.v[r.Value], p.v[r.Detected] = value, b2f(value > 0)
+			continue
+		}
+		write := p.v[r.Write] >= 0.5
+		edge := write && !p.writing[i]
+		p.writing[i] = write
+		tag := slices.IndexFunc(hits, func(h hit) bool { return h.part >= 0 && !h.filling && p.kinds[p.kindOf(h)].Tag > 0 })
+		if tag < 0 {
+			p.v[r.Present], p.v[r.Tag], p.v[r.Data] = 0, 0, 0
+			continue
+		}
+		h := hits[tag]
+		words, address := p.kinds[p.kindOf(h)].Tag, int(math.Round(p.v[r.Address]))
+		if edge && address >= 0 && address < words {
+			p.writeTag(h, words, address, p.v[r.Store])
+		}
+		data := p.tagData(h)
+		p.v[r.Present], p.v[r.Tag], p.v[r.Data] = 1, float64(p.idOf(h)), 0
+		if address >= 0 && address < len(data) {
+			p.v[r.Data] = data[address]
+		}
+	}
+}
+
+// idOf is the id of the body a ray meets: the workpiece's, or the load's.
+func (p *Plant) idOf(h hit) int {
+	w := &p.parts[h.part]
+	if h.body == 0 {
+		return w.id
+	}
+	return w.loads[h.body-1].id
+}
+
+// tagData are the words on the tag of the body a ray meets.
+func (p *Plant) tagData(h hit) []float64 {
+	w := &p.parts[h.part]
+	if h.body == 0 {
+		return w.data
+	}
+	return w.loads[h.body-1].data
+}
+
+// writeTag writes a word to the tag of the body a ray meets, which holds that many words. The
+// words are copied first, as a load shares them with the workpiece it came from.
+func (p *Plant) writeTag(h hit, words, address int, value float64) {
+	data := make([]float64, words)
+	copy(data, p.tagData(h))
+	data[address] = value
+	w := &p.parts[h.part]
+	if h.body == 0 {
+		w.data = data
+		return
+	}
+	w.loads = slices.Clone(w.loads)
+	w.loads[h.body-1].data = data
 }

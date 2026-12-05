@@ -42,6 +42,11 @@ export interface LoadView {
      * Up is which way its top points in that frame, for one that leans as it jammed.
      */
     "up"?: model$0.Point | null;
+
+    /**
+     * Data are the words written to its RFID tag.
+     */
+    "data"?: number[] | null;
 }
 
 /**
@@ -107,4 +112,9 @@ export interface WorkpieceView {
     "on"?: string;
     "s": number;
     "upsideDown"?: boolean;
+
+    /**
+     * Data are the words written to its RFID tag.
+     */
+    "data"?: number[] | null;
 }

@@ -44,6 +44,8 @@ type part struct {
 	gone  bool // joined onto another one, and removed after this step
 	// upsideDown is a workpiece that lies with its top down, as a cup with its opening.
 	upsideDown bool
+	// data are the words written to the RFID tag it carries, nil while none is.
+	data []float64
 }
 
 // load is a workpiece that was set onto another one, or onto one of its loads, and goes
@@ -62,6 +64,8 @@ type load struct {
 	// up is which way its top points in the frame of the workpiece at the bottom, for one
 	// that leans, or zero for one that stands straight.
 	up model.Point
+	// data are the words written to its RFID tag.
+	data []float64
 }
 
 // bond is how a load holds on to what it is on (ADR 0003, K22).
@@ -123,6 +127,8 @@ type Plant struct {
 	sensors  []model.SensorPlan
 	dists    []model.DistancePlan  // the plan's, moved along where they ride on nodes
 	grids    []model.LightGridPlan // the same for light grids
+	readers  []model.ReaderPlan    // and for code and RFID readers
+	writing  []bool                // whether each reader's write was on in the last step
 	works    []work                // per process
 	goals    []float64             // where each positioning axis is driving to, or NaN
 	goes     []bool                // whether each axis's go input was on in the last step
@@ -667,6 +673,8 @@ type WorkpieceView struct {
 	On         string  `json:"on,omitempty"`
 	S          float64 `json:"s"`
 	UpsideDown bool    `json:"upsideDown,omitempty"`
+	// Data are the words written to its RFID tag.
+	Data []float64 `json:"data,omitempty"`
 }
 
 // LoadView is a workpiece set onto another one, or onto one of its loads: its id and kind,
@@ -684,6 +692,8 @@ type LoadView struct {
 	Marks   map[string]float64 `json:"marks,omitempty"`
 	// Up is which way its top points in that frame, for one that leans as it jammed.
 	Up *model.Point `json:"up,omitempty"`
+	// Data are the words written to its RFID tag.
+	Data []float64 `json:"data,omitempty"`
 }
 
 // String is how a bond is named in a view.
@@ -704,9 +714,9 @@ func (p *Plant) Workpieces() []WorkpieceView {
 		if w.gone {
 			continue
 		}
-		view := WorkpieceView{ID: w.id, Kind: w.kind, At: p.world(w), Up: up, Heading: p.headingOf(w), Marks: w.marks, UpsideDown: w.upsideDown}
+		view := WorkpieceView{ID: w.id, Kind: w.kind, At: p.world(w), Up: up, Heading: p.headingOf(w), Marks: w.marks, UpsideDown: w.upsideDown, Data: w.data}
 		for _, l := range w.loads {
-			lv := LoadView{ID: l.id, Kind: l.kind, At: l.off, Heading: l.dir, On: l.on, Bond: l.bond.String(), Marks: l.marks}
+			lv := LoadView{ID: l.id, Kind: l.kind, At: l.off, Heading: l.dir, On: l.on, Bond: l.bond.String(), Marks: l.marks, Data: l.data}
 			if l.up != (model.Point{}) {
 				lv.Up = &l.up
 			}

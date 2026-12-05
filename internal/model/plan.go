@@ -315,6 +315,31 @@ type ScalePlan struct {
 	Detected  int
 }
 
+// ReaderPlan reads workpieces along a ray from Origin along Dir, within Reach: a code reader,
+// which gives the kind's code or with ID the workpiece's id as Value while Detected, or with
+// Tag an RFID reader, whose states Present, Tag, Data, Address, Store and Write read and write
+// the words of a tag.
+type ReaderPlan struct {
+	Name     string
+	Origin   Point
+	Dir      Point
+	Reach    float64
+	RFID     bool
+	ID       bool
+	Detected int
+	Value    int
+	Present  int
+	Tag      int
+	Data     int
+	Address  int
+	Store    int
+	Write    int
+	// Rides is the chain of the node it moves with, and Local its origin and a point 1 mm
+	// along its ray in that node's frame.
+	Rides *Chain
+	Local [2]Point
+}
+
 // CopyPlan drives a net from a state or a constant.
 type CopyPlan struct {
 	From     int // state index, or -1 for a constant
@@ -375,14 +400,16 @@ type Plan struct {
 	// LightGrids are curtains of through-beams, and Scales weigh what transports carry.
 	LightGrids []LightGridPlan
 	Scales     []ScalePlan
-	Grippers   []GripperPlan
-	Solids     []SolidPlan
-	Fixtures   []FixturePlan
-	Obstacles  []ObstaclePlan
-	Pushers    []PusherPlan
-	Logic      []LogicPlan
-	Safety     []SafetyPlan
-	Programs   []ProgramPlan
+	// Readers are code readers and RFID readers.
+	Readers   []ReaderPlan
+	Grippers  []GripperPlan
+	Solids    []SolidPlan
+	Fixtures  []FixturePlan
+	Obstacles []ObstaclePlan
+	Pushers   []PusherPlan
+	Logic     []LogicPlan
+	Safety    []SafetyPlan
+	Programs  []ProgramPlan
 	// Naming is how the program of each PLC, in the order of PLCs, names its variables over
 	// OPC UA.
 	Naming []plcio.Naming
@@ -748,6 +775,10 @@ func deviceHasState(d *DeviceDef, state string) bool {
 		return state == "detected" || state == "free" || state == "count" || state == "highest"
 	case "scale":
 		return state == "mass" || state == "value" || state == "detected"
+	case "codeReader":
+		return state == "detected" || state == "value"
+	case "rfid":
+		return state == "present" || state == "tag" || state == "data" || state == "address" || state == "store" || state == "write"
 	case "gripper":
 		return state == "holding" || state == "on" && d.Cylinder == ""
 	case "logic":
@@ -1880,6 +1911,28 @@ func (r *resolver) devicesOf(in *instance) {
 			r.plan.LightGrids = append(r.plan.LightGrids, g)
 		case "scale":
 			// Its transport is resolved with the pushers, once the module's transports are.
+		case "codeReader", "rfid":
+			rp := ReaderPlan{Name: name, Origin: in.world(r.vec(d.Origin)), Dir: in.direction(r.vec(d.Direction)), Reach: r.num(d.Reach), RFID: d.Type == "rfid"}
+			if rp.RFID {
+				rp.Present, rp.Tag, rp.Data = r.state(name+".present"), r.state(name+".tag"), r.state(name+".data")
+				rp.Address, rp.Store, rp.Write = r.state(name+".address"), r.state(name+".store"), r.state(name+".write")
+			} else {
+				rp.Detected, rp.Value = r.state(name+".detected"), r.state(name+".value")
+				switch d.Gives {
+				case "", "code":
+				case "id":
+					rp.ID = true
+				default:
+					r.fail("code reader %s gives a kind's code or a workpiece's id, not %q", d.ID, d.Gives)
+				}
+			}
+			if rp.Reach <= 0 {
+				r.fail("reader %s needs a reach above 0", d.ID)
+			}
+			if c := r.rider(in); c != nil {
+				rp.Rides, rp.Local = c, [2]Point{c.Local(rp.Origin), c.Local(Point{rp.Origin.X + rp.Dir.X, rp.Origin.Y + rp.Dir.Y, rp.Origin.Z + rp.Dir.Z})}
+			}
+			r.plan.Readers = append(r.plan.Readers, rp)
 		case "button", "key":
 			r.plan.Controls[name] = r.state(name + ".active")
 		case "motorController":

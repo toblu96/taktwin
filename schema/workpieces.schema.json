@@ -276,6 +276,10 @@
       "additionalProperties": false,
       "description": "WorkpieceKind is one variant of a workpiece set.",
       "properties": {
+        "code": {
+          "description": "Code is the number a code reader gives for it, as a barcode on it or what a vision sensor tells it by, 0 for none. Tag is how many words of data the RFID tag it carries holds, 0 for none.",
+          "type": "integer"
+        },
         "dielectric": {
           "description": "Dielectric is its relative permittivity, which a capacitive sensor is tuned to: about 2 to 4 for plastics, wood and cardboard, its default 3, and 80 for water. Metal counts as more than any.",
           "type": "number"
@@ -341,6 +345,9 @@
             "type": "number"
           },
           "type": "array"
+        },
+        "tag": {
+          "type": "integer"
         },
         "transparency": {
           "type": "number"

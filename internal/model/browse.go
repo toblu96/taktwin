@@ -391,6 +391,14 @@ func (r *resolver) behaviour(in *instance) []string {
 			out = append(out, fmt.Sprintf("%s from %s to %s mm as 0 to 10 V, and switches on when something is within %s mm.", how, mm(r.num(d.Min)), mm(r.num(d.Reach)), mm(r.num(d.Threshold))))
 		case "lightGrid":
 			out = append(out, fmt.Sprintf("Light grid: %s beams %s mm long, %s mm apart, each on while broken, with how many are and the highest.", mm(r.num(d.Beams)), mm(r.num(d.Reach)), mm(math.Sqrt(r.vec(d.Pitch).X*r.vec(d.Pitch).X+r.vec(d.Pitch).Y*r.vec(d.Pitch).Y+r.vec(d.Pitch).Z*r.vec(d.Pitch).Z))))
+		case "codeReader":
+			what := "the code of its kind"
+			if d.Gives == "id" {
+				what = "its id"
+			}
+			out = append(out, fmt.Sprintf("Code reader: reads %s off the first workpiece within %s mm.", what, mm(r.num(d.Reach))))
+		case "rfid":
+			out = append(out, fmt.Sprintf("RFID reader: reads and writes the tag of the nearest workpiece within %s mm, word by word.", mm(r.num(d.Reach))))
 		case "scale":
 			out = append(out, fmt.Sprintf("Scale: weighs all that %s carries, up to %s g as 0 to 10 V.", d.Transport, mm(r.num(d.Max))))
 		case "gripper":

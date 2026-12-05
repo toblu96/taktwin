@@ -316,6 +316,10 @@
           "description": "pusher: Cylinder pushes the lowest workpiece of the From transport along the To transport, and leaves it on what lies below at the end of its stroke. Without From, it takes along whatever workpiece stands at the start of To as it starts moving, as an ejector does from the nest of a turntable.",
           "type": "string"
         },
+        "gives": {
+          "description": "codeReader: reads along a ray from Origin along Direction, within Reach, the first workpiece it meets, as a vision sensor or a barcode reader does: its value is the kind's code, or with Gives \"id\" the workpiece's own id, and detected is on while it reads one. rfid: reads and writes the tag of the nearest workpiece along its ray within Reach, through anything in front of it. present is on while a tag is there, and tag is its workpiece's id. data is the word at address of the tag, and as write comes on it writes store there. A real reader's protocol is a program device that drives these.",
+          "type": "string"
+        },
         "glow": {
           "$ref": "#/$defs/Num"
         },

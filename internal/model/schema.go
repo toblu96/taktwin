@@ -251,6 +251,15 @@ type DeviceDef struct {
 	// and detected from Threshold g on, or with anything on it without one.
 	Transport string `json:"transport,omitempty"`
 	Max       Num    `json:"max"`
+	// codeReader: reads along a ray from Origin along Direction, within Reach, the first
+	// workpiece it meets, as a vision sensor or a barcode reader does: its value is the kind's
+	// code, or with Gives "id" the workpiece's own id, and detected is on while it reads one.
+	//
+	// rfid: reads and writes the tag of the nearest workpiece along its ray within Reach,
+	// through anything in front of it. present is on while a tag is there, and tag is its
+	// workpiece's id. data is the word at address of the tag, and as write comes on it writes
+	// store there. A real reader's protocol is a program device that drives these.
+	Gives string `json:"gives,omitempty"`
 	// Colours are the colours a colour sensor is taught, as "#rrggbb", up to eight. Its states
 	// colour1 to colour8 say which one it sees, and value its number, 0 for none. Tolerance is
 	// how far, in percent of the whole range, a colour may be off and still match, 10 without
@@ -901,6 +910,11 @@ type WorkpieceKind struct {
 	Dielectric float64 `json:"dielectric,omitempty"`
 	// Mass is how heavy one is, in g, for a scale.
 	Mass float64 `json:"mass,omitempty"`
+	// Code is the number a code reader gives for it, as a barcode on it or what a vision
+	// sensor tells it by, 0 for none. Tag is how many words of data the RFID tag it carries
+	// holds, 0 for none.
+	Code int `json:"code,omitempty"`
+	Tag  int `json:"tag,omitempty"`
 	// Reflectivity is the percentage of light it sends back to an optical sensor,
 	// and Transparency the percentage it lets through a beam.
 	Reflectivity float64 `json:"reflectivity,omitempty"`

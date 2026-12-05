@@ -18,15 +18,16 @@ import (
 // sensing is a set of a cup 40 mm across with a floor 3 mm up, a bright peg 20 mm across, a bead
 // 20 mm across at its ends and 40 mm 12 mm up, a coin 2 mm thick, cups of steel and of
 // aluminium, and coins and blue water that fill a cup 2 mm for each. A cup weighs 30 g, a
-// coin 8 g, and each unit of water 5 g.
+// coin 8 g, and each unit of water 5 g. A cup has the code 11 and an RFID tag of four
+// words, and a coin the code 22.
 var sensing = fstest.MapFS{
 	"workpieces/test-sensing.json": {Data: []byte(`{"format":2,"id":"test-sensing","diameter":40,"height":25,
 		"points":[[0,0],[20,0],[20,25],[17.5,25],[17.5,3],[0,3]],
 		"kinds":[
-			{"id":"cup","label":"Cup","family":"cup","reflectivity":20,"mass":30,"material":{"type":"MeshLambertMaterial","color":"#333333"}},
+			{"id":"cup","label":"Cup","family":"cup","reflectivity":20,"mass":30,"code":11,"tag":4,"material":{"type":"MeshLambertMaterial","color":"#333333"}},
 			{"id":"peg","label":"Peg","family":"peg","reflectivity":80,"points":[[0,0],[10,0],[10,25],[0,25]],"material":{"type":"MeshLambertMaterial","color":"#888888"}},
 			{"id":"bead","label":"Bead","family":"bead","points":[[0,0],[10,0],[20,12],[10,25],[0,25]],"material":{"type":"MeshLambertMaterial","color":"#888888"}},
-			{"id":"coin","label":"Coin","family":"coin","height":2,"mass":8,"points":[[0,0],[8,0],[8,2],[0,2]],"material":{"type":"MeshLambertMaterial","color":"#ccaa33"}},
+			{"id":"coin","label":"Coin","family":"coin","height":2,"mass":8,"code":22,"points":[[0,0],[8,0],[8,2],[0,2]],"material":{"type":"MeshLambertMaterial","color":"#ccaa33"}},
 			{"id":"steel","label":"Steel","family":"cup","metal":true,"material":{"type":"MeshLambertMaterial","color":"#aaaaaa"}},
 			{"id":"alu","label":"Aluminium","family":"cup","metal":true,"inductive":0.4,"material":{"type":"MeshLambertMaterial","color":"#cccccc"}}],
 		"marks":[{"id":"coins","label":"Coins","fill":2},
@@ -51,6 +52,9 @@ var sensing = fstest.MapFS{
 // tuned to water that reaches 10 mm, 5 mm beside a cup and 10 mm up. At x 700, colour looks
 // down, taught dark grey, gold and blue. At x 850, grid is a light grid of six beams across
 // the bench, 6 mm apart from 1.5 mm up.
+//
+// At x 400, code reads the code of what is below, and id its id. At x 600, rfid reads the
+// tag of what is on the bench from 20 mm below it.
 //
 // A pan at y 600 stands on a scale that weighs up to 1000 g and switches from 50 g.
 func lab(t *testing.T) (*Plant, *model.Plan) {
@@ -86,7 +90,10 @@ func lab(t *testing.T) (*Plant, *model.Plan) {
 				{"type":"sensor","id":"level","origin":[500,275,10],"direction":[0,1,0],"reach":10,"detect":"capacitive","threshold":20},
 				{"type":"sensor","id":"colour","origin":[700,300,100],"direction":[0,0,-1],"reach":200,"detect":"colour","colours":["#333333","#ccaa33","#3366cc"]},
 				{"type":"lightGrid","id":"grid","origin":[850,250,1.5],"direction":[0,1,0],"reach":100,"beams":6,"pitch":[0,0,6]},
-				{"type":"scale","id":"scale","transport":"pan","max":1000,"threshold":50}],
+				{"type":"scale","id":"scale","transport":"pan","max":1000,"threshold":50},
+				{"type":"codeReader","id":"code","origin":[400,300,100],"direction":[0,0,-1],"reach":200},
+				{"type":"codeReader","id":"id","origin":[400,300,100],"direction":[0,0,-1],"reach":200,"gives":"id"},
+				{"type":"rfid","id":"rfid","origin":[600,300,-20],"direction":[0,0,1],"reach":30}],
 			"transport":[{"id":"top","static":true,"path":{"line":{"from":[0,0,0],"to":[900,0,0]}}},
 				{"id":"bench","static":true,"path":{"line":{"from":[0,300,0],"to":[900,300,0]}}},
 				{"id":"pan","static":true,"path":{"line":{"from":[0,600,0],"to":[100,600,0]}}}],
@@ -94,7 +101,8 @@ func lab(t *testing.T) (*Plant, *model.Plan) {
 				{"id":"at630","type":"placeWorkpiece","transport":"top","at":630},
 				{"id":"b100","type":"placeWorkpiece","transport":"bench","at":100},{"id":"b300","type":"placeWorkpiece","transport":"bench","at":300},
 				{"id":"b500","type":"placeWorkpiece","transport":"bench","at":500},{"id":"b700","type":"placeWorkpiece","transport":"bench","at":700},
-				{"id":"b850","type":"placeWorkpiece","transport":"bench","at":850},{"id":"onPan","type":"placeWorkpiece","transport":"pan","at":50},
+				{"id":"b850","type":"placeWorkpiece","transport":"bench","at":850},
+				{"id":"b400","type":"placeWorkpiece","transport":"bench","at":400},{"id":"b600","type":"placeWorkpiece","transport":"bench","at":600},{"id":"onPan","type":"placeWorkpiece","transport":"pan","at":50},
 				{"id":"clear","type":"clearTransport","transport":"bench"}],
 			"terminal":{"connectors":[{"id":"W","type":"wires","pins":[{"pin":"flap","drives":"swing.extend"}]}]}}`)},
 	}, testLayer, sensing, catalog.Base).Load("s")
@@ -316,5 +324,87 @@ func TestAScaleWeighsAllThatItCarries(t *testing.T) {
 	run(p, 0.01, plcio.Image{})
 	if m := state(t, p, plan, "m.scale.mass"); m != 58 || state(t, p, plan, "m.scale.detected") != 1 || math.Abs(state(t, p, plan, "m.scale.value")-0.58) > 1e-9 {
 		t.Errorf("with 20 g of water and a coin of 8 g it weighs 58 g: %v, %v V", m, state(t, p, plan, "m.scale.value"))
+	}
+}
+
+// set gives a state of the lab a value, as what drives it would.
+func set(t *testing.T, p *Plant, plan *model.Plan, name string, value float64) {
+	t.Helper()
+	for i, n := range plan.States {
+		if n == name {
+			p.v[i] = value
+			return
+		}
+	}
+	t.Fatalf("no state %s", name)
+}
+
+// A code reader gives the code of the kind of the first workpiece it sees, or its id, and
+// nothing for a kind without a code (K35).
+func TestACodeReaderReadsTheCodeOrTheID(t *testing.T) {
+	for kind, code := range map[string]float64{"cup": 11, "coin": 22, "bead": 0} {
+		p, plan := lab(t)
+		i := put(t, p, "m.b400", kind)
+		run(p, 0.01, plcio.Image{})
+		if got := state(t, p, plan, "m.code.value"); got != code || state(t, p, plan, "m.code.detected") != b2f(code > 0) {
+			t.Errorf("a %s reads as %v", kind, got)
+		}
+		if got := state(t, p, plan, "m.id.value"); got != float64(p.parts[i].id) || state(t, p, plan, "m.id.detected") != 1 {
+			t.Errorf("a %s has the id %d, not %v", kind, p.parts[i].id, got)
+		}
+	}
+}
+
+// An RFID reader sees no tag on a peg. It reads the tag of a cup through the bench, writes a word to it as write comes
+// on, once, and reads it back; the word stays with the cup. A word beyond the tag is neither
+// read nor written (K36).
+func TestAnRFIDReaderReadsAndWritesATag(t *testing.T) {
+	p, plan := lab(t)
+	put(t, p, "m.b600", "peg")
+	run(p, 0.01, plcio.Image{})
+	if state(t, p, plan, "m.rfid.present") != 0 {
+		t.Error("a peg carries no tag")
+	}
+	if err := p.RunAction("m.clear", nil); err != nil {
+		t.Fatal(err)
+	}
+	i := put(t, p, "m.b600", "cup")
+	set(t, p, plan, "m.rfid.address", 2)
+	set(t, p, plan, "m.rfid.store", 7)
+	run(p, 0.01, plcio.Image{})
+	if state(t, p, plan, "m.rfid.present") != 1 || state(t, p, plan, "m.rfid.tag") != float64(p.parts[i].id) || state(t, p, plan, "m.rfid.data") != 0 {
+		t.Errorf("the cup's empty tag is present: %v", p.parts[i].data)
+	}
+	set(t, p, plan, "m.rfid.write", 1)
+	run(p, 0.01, plcio.Image{})
+	set(t, p, plan, "m.rfid.store", 9)
+	run(p, 0.01, plcio.Image{})
+	if got := state(t, p, plan, "m.rfid.data"); got != 7 || !slices.Equal(p.Workpieces()[0].Data, []float64{0, 0, 7, 0}) {
+		t.Errorf("it wrote 7 once, as write came on: %v, %v", got, p.Workpieces()[0].Data)
+	}
+	set(t, p, plan, "m.rfid.write", 0)
+	set(t, p, plan, "m.rfid.address", 4)
+	run(p, 0.01, plcio.Image{})
+	set(t, p, plan, "m.rfid.write", 1)
+	run(p, 0.01, plcio.Image{})
+	if got := state(t, p, plan, "m.rfid.data"); got != 0 || len(p.parts[i].data) != 4 {
+		t.Errorf("a word beyond the tag is neither read nor written: %v, %v", got, p.parts[i].data)
+	}
+}
+
+// What is written to the tag of a part stays with it as it is set onto another one and taken
+// off again.
+func TestATagKeepsItsDataThroughJoining(t *testing.T) {
+	p, _ := lab(t)
+	o := put(t, p, "m.b100", "peg")
+	w := put(t, p, "m.b600", "cup")
+	p.parts[w].data = []float64{1, 2, 3, 4}
+	p.attach(&p.parts[o], &p.parts[w], load{on: -1, off: model.Point{Z: 25}, dir: model.Point{X: 1}, bond: rests})
+	if got := p.Workpieces()[0].Loads[0].Data; !slices.Equal(got, []float64{1, 2, 3, 4}) {
+		t.Errorf("joined, the cup keeps its words: %v", got)
+	}
+	n, _, _ := p.detach(o, 0, []bool{true})
+	if !slices.Equal(p.parts[n].data, []float64{1, 2, 3, 4}) {
+		t.Errorf("taken off, the cup keeps its words: %v", p.parts[n].data)
 	}
 }

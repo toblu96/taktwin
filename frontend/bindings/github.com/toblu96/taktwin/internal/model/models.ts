@@ -642,6 +642,14 @@ export interface WorkpieceKind {
     "mass"?: number;
 
     /**
+     * Code is the number a code reader gives for it, as a barcode on it or what a vision
+     * sensor tells it by, 0 for none. Tag is how many words of data the RFID tag it carries
+     * holds, 0 for none.
+     */
+    "code"?: number;
+    "tag"?: number;
+
+    /**
      * Reflectivity is the percentage of light it sends back to an optical sensor,
      * and Transparency the percentage it lets through a beam.
      */
