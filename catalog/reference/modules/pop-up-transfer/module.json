@@ -1,0 +1,374 @@
+{
+  "format": 2,
+  "id": "pop-up-transfer",
+  "version": 1,
+  "name": "Pop-up transfer",
+  "description": "A deck of rollers set into a belt conveyor, between the strands of its belt. When its light barrier sees a carton as high as its beam, the deck rises under it, lifts it off the belt and runs it across, off its end onto the belt beside it, and lowers again once it is empty. Lower cartons pass under the beam and run on.",
+  "parameters": [
+    {
+      "id": "height",
+      "default": 800,
+      "label": "Belt height",
+      "unit": "mm",
+      "kind": "build",
+      "description": "How high the belt is that it sits in.",
+      "min": 400,
+      "max": 1100,
+      "step": 10
+    },
+    {
+      "id": "stroke",
+      "default": 40,
+      "label": "Lift",
+      "unit": "mm",
+      "kind": "build",
+      "description": "How far the deck rises. It rests 10 mm below the belt, so it ends this less 10 mm above it.",
+      "min": 20,
+      "max": 100,
+      "step": 5
+    },
+    {
+      "id": "run",
+      "default": 700,
+      "label": "Deck length",
+      "unit": "mm",
+      "kind": "build",
+      "description": "How far the deck carries a carton across the belt.",
+      "min": 400,
+      "max": 1200,
+      "step": 10
+    },
+    {
+      "id": "deckWidth",
+      "default": 500,
+      "label": "Deck width",
+      "unit": "mm",
+      "kind": "build",
+      "description": "How wide the deck is, along the belt. A carton's middle has to be over it as it rises.",
+      "min": 200,
+      "max": 1000,
+      "step": 10
+    },
+    {
+      "id": "beam",
+      "default": 275,
+      "label": "Beam height",
+      "unit": "mm",
+      "kind": "build",
+      "description": "How high above the belt its light barrier looks. Only cartons higher than this are taken off.",
+      "min": 50,
+      "max": 600,
+      "step": 5
+    },
+    {
+      "id": "beamAt",
+      "default": 270,
+      "label": "Beam ahead",
+      "unit": "mm",
+      "kind": "build",
+      "description": "How far past the middle of the deck the beam crosses the belt, so that a carton's middle is over the deck as it rises.",
+      "min": 0,
+      "max": 600,
+      "step": 5
+    },
+    {
+      "id": "speed",
+      "default": 300,
+      "label": "Roller speed",
+      "unit": "mm/s",
+      "kind": "physics",
+      "description": "How fast the rollers run a carton across.",
+      "min": 50,
+      "max": 800,
+      "step": 10
+    }
+  ],
+  "model": [
+    {
+      "position": [
+        0,
+        0,
+        "height - 230"
+      ],
+      "geometry": {
+        "type": "BoxGeometry",
+        "width": "deckWidth - 200",
+        "height": 160,
+        "depth": 180
+      },
+      "material": "frameDark"
+    },
+    {
+      "position": [
+        0,
+        0,
+        "height - 120"
+      ],
+      "geometry": {
+        "type": "BoxGeometry",
+        "width": 80,
+        "height": "run + 20",
+        "depth": 40
+      },
+      "material": "frameGrey"
+    },
+    {
+      "geometry": {
+        "type": "CylinderGeometry",
+        "radius": 30,
+        "from": [
+          0,
+          0,
+          "height - 140"
+        ],
+        "to": [
+          0,
+          0,
+          "height - 60"
+        ],
+        "radialSegments": 16
+      },
+      "material": "steelBright"
+    },
+    {
+      "name": "deck",
+      "position": [
+        0,
+        0,
+        "height - 10"
+      ],
+      "children": [
+        {
+          "position": [
+            0,
+            0,
+            -30
+          ],
+          "geometry": {
+            "type": "BoxGeometry",
+            "width": "deckWidth",
+            "height": "run",
+            "depth": 20
+          },
+          "material": "frameGrey"
+        },
+        {
+          "position": [
+            0,
+            "-run / 2 + 40",
+            -12
+          ],
+          "children": [
+            {
+              "geometry": {
+                "type": "CylinderGeometry",
+                "radius": 12,
+                "from": [
+                  "-deckWidth / 2 + 10",
+                  0,
+                  0
+                ],
+                "to": [
+                  "deckWidth / 2 - 10",
+                  0,
+                  0
+                ],
+                "radialSegments": 12
+              },
+              "material": "steelZinc"
+            }
+          ],
+          "repeat": {
+            "count": 8,
+            "step": [
+              0,
+              "(run - 80) / 7",
+              0
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "position": [
+        "beamAt",
+        "-run / 2 - 30",
+        "height + beam"
+      ],
+      "geometry": {
+        "type": "BoxGeometry",
+        "width": 22,
+        "height": 46,
+        "depth": 54
+      },
+      "material": "sensorBody"
+    },
+    {
+      "position": [
+        "beamAt",
+        "-run / 2 - 30",
+        "(height + beam) / 2"
+      ],
+      "geometry": {
+        "type": "BoxGeometry",
+        "width": 40,
+        "height": 6,
+        "depth": "height + beam"
+      },
+      "material": "steelZinc"
+    },
+    {
+      "geometry": {
+        "type": "CylinderGeometry",
+        "radius": 30,
+        "from": [
+          "beamAt",
+          "run / 2 + 30",
+          "height + beam"
+        ],
+        "to": [
+          "beamAt",
+          "run / 2 + 22",
+          "height + beam"
+        ],
+        "radialSegments": 24
+      },
+      "material": "reflectorRed"
+    },
+    {
+      "position": [
+        "beamAt",
+        "run / 2 + 33",
+        "(height + beam) / 2"
+      ],
+      "geometry": {
+        "type": "BoxGeometry",
+        "width": 40,
+        "height": 6,
+        "depth": "height + beam"
+      },
+      "material": "steelZinc"
+    },
+    {
+      "name": "beamLine",
+      "geometry": {
+        "type": "CylinderGeometry",
+        "radius": 2,
+        "from": [
+          "beamAt",
+          "-run / 2 - 8",
+          "height + beam"
+        ],
+        "to": [
+          "beamAt",
+          "run / 2 + 22",
+          "height + beam"
+        ],
+        "radialSegments": 6
+      },
+      "material": "reflectorRed"
+    }
+  ],
+  "mounts": [
+    {
+      "id": "belt",
+      "type": "belt-insert",
+      "at": [
+        0,
+        0,
+        "height"
+      ],
+      "screws": [
+        [
+          0,
+          0,
+          "height"
+        ]
+      ]
+    }
+  ],
+  "joints": [
+    {
+      "node": "deck",
+      "type": "prismatic",
+      "axis": [
+        0,
+        0,
+        1
+      ],
+      "range": [
+        0,
+        "stroke"
+      ],
+      "driver": "lift.position"
+    }
+  ],
+  "devices": [
+    {
+      "type": "cylinder",
+      "id": "lift",
+      "valve": "monostable",
+      "rest": "retracted",
+      "stroke": "stroke",
+      "speed": 100
+    },
+    {
+      "type": "sensor",
+      "id": "eye",
+      "detect": "beam",
+      "threshold": 50,
+      "origin": [
+        "beamAt",
+        "-run / 2 - 8",
+        "height + beam"
+      ],
+      "direction": [
+        0,
+        1,
+        0
+      ],
+      "reach": "run + 30"
+    },
+    {
+      "type": "logic",
+      "id": "raise",
+      "set": "eye.detected && lift.retracted",
+      "reset": "lift.extended && deck.count < 1",
+      "drives": "lift.extend"
+    },
+    {
+      "type": "lamp",
+      "id": "beamLamp",
+      "node": "beamLine",
+      "on": "#7a3b37",
+      "off": "#ff3b30",
+      "state": "eye.detected",
+      "opacity": 0.35
+    }
+  ],
+  "transport": [
+    {
+      "id": "deck",
+      "label": "deck",
+      "node": "deck",
+      "open": true,
+      "width": "deckWidth",
+      "drive": "lift.extended",
+      "speed": "speed",
+      "path": {
+        "line": {
+          "from": [
+            0,
+            "-run / 2",
+            0
+          ],
+          "to": [
+            0,
+            "run / 2",
+            0
+          ]
+        }
+      }
+    }
+  ]
+}

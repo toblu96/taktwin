@@ -16,7 +16,7 @@ import (
 // yard is a set of transports 60 mm wide, with shells 40 mm across from the forms set:
 //   - belts a and b in a row with a gap of 20 mm, and a2 and b2 with one of 60 mm
 //   - belt c, which ends 20 mm before the middle of belt d, across it at right angles
-//   - belt e, with a guide at 45° over it that leads to belt f beside it
+//   - belt e, with a guide at 45° over it that leads to belt f beside it, 20 mm apart
 //   - table g, with a blade beside it that shoves across it, and table h beside it, 10 mm lower
 //   - table k, with a lift 40 mm wide under its middle that rises 15 mm
 func yard(t *testing.T) (*Plant, *model.Plan) {
@@ -26,7 +26,7 @@ func yard(t *testing.T) (*Plant, *model.Plan) {
 			{"id":"a","module":"belt","at":[0,0,0]},{"id":"b","module":"belt","at":[320,0,0]},
 			{"id":"a2","module":"belt","at":[0,200,0]},{"id":"b2","module":"belt","at":[360,200,0]},
 			{"id":"c","module":"belt","at":[0,400,0]},{"id":"d","module":"belt","at":[320,250,0],"rotateZ":90},
-			{"id":"e","module":"belt","at":[0,700,0]},{"id":"f","module":"belt","at":[0,760,0]},{"id":"guide","module":"guide","at":[160,700,0],"rotateZ":45},
+			{"id":"e","module":"belt","at":[0,700,0]},{"id":"f","module":"belt","at":[0,780,0]},{"id":"guide","module":"guide","at":[160,700,0],"rotateZ":45},
 			{"id":"g","module":"table","at":[0,1000,20]},{"id":"h","module":"table","at":[0,1060,10]},{"id":"blade","module":"blade","at":[0,1000,20]},
 			{"id":"k","module":"table","at":[0,1300,0]},{"id":"lift","module":"lift","at":[150,1300,0]}]}`)},
 		"modules/belt/module.json": {Data: []byte(`{"format":2,"id":"belt","version":1,"name":"Belt",
@@ -118,7 +118,7 @@ func TestABeltHandsOverTheSideOfOneAcrossIt(t *testing.T) {
 }
 
 // A guide at 45° over a belt steers a workpiece across it as the belt carries it on, off its
-// side and onto the belt beside it.
+// side and over the gap of 20 mm onto the belt beside it, as its footprint reaches that one.
 func TestAGuideSteersAWorkpieceOntoTheBeltBeside(t *testing.T) {
 	p, _ := yard(t)
 	i := put(t, p, "e.start", "shell")
@@ -146,6 +146,19 @@ func TestABladeShovesAWorkpieceOffTheSide(t *testing.T) {
 	}
 	if len(p.Hits()) > 0 {
 		t.Errorf("a blade that shoves pushes, it does not collide: %v", p.Hits())
+	}
+}
+
+// A blade pushes a workpiece straight out of its face, also one in front of its end rather
+// than its middle.
+func TestABladePushesStraightOutOfItsFace(t *testing.T) {
+	p, plan := yard(t)
+	i := put(t, p, "g.put", "shell")
+	p.parts[i].s += 20
+	drive(t, p, plan, "blade.push", true)
+	run(p, 1, plcio.Image{})
+	if c := p.world(&p.parts[i]); on(p, i) != "h" || math.Abs(c.X-170) > 0.5 {
+		t.Errorf("it lands on h where it stood along the blade, at x 170, not on %q at %+v", on(p, i), c)
 	}
 }
 

@@ -1,0 +1,190 @@
+{
+  "format": 5,
+  "id": "carton-sorting",
+  "name": "Carton sorting",
+  "description": "Sorts cartons by height, to show how the simulation moves things by where they are. The infeed belt hands each carton over a gap onto the sorting belt. A pop-up transfer lifts the large ones off it and runs them across onto the branch belt beside it. The small ones run off the end of the sorting belt onto the cross belt, across its side. A guide bar steers them across that one onto the belt beside it, and at its end a pusher shoves them off its side, down onto a roller chute. Nothing here needs a PLC: each machine works by its own light barrier.",
+  "workpieces": "pallet-loads",
+  "modules": [
+    {
+      "id": "base",
+      "module": "base-plate",
+      "params": {
+        "width": 8400,
+        "depth": 4000,
+        "feet": 5
+      }
+    },
+    {
+      "id": "infeed",
+      "module": "belt-conveyor",
+      "name": "Infeed belt",
+      "place": {
+        "on": "base.rails",
+        "slot": 4,
+        "at": -3800
+      },
+      "params": {
+        "length": 2400
+      }
+    },
+    {
+      "id": "sorter",
+      "module": "belt-conveyor",
+      "name": "Sorting belt",
+      "place": {
+        "on": "base.rails",
+        "slot": 4,
+        "at": -1300
+      },
+      "params": {
+        "length": 2950
+      }
+    },
+    {
+      "id": "popup",
+      "module": "pop-up-transfer",
+      "name": "Pop-up transfer",
+      "place": {
+        "on": "sorter.insert",
+        "at": 1100
+      }
+    },
+    {
+      "id": "branch",
+      "module": "belt-conveyor",
+      "name": "Branch belt",
+      "place": {
+        "on": "base.rails",
+        "slot": 6,
+        "at": -200,
+        "turn": 90
+      },
+      "params": {
+        "length": 1800,
+        "height": 830,
+        "open": false,
+        "putAt": 400
+      }
+    },
+    {
+      "id": "cross",
+      "module": "belt-conveyor",
+      "name": "Cross belt",
+      "place": {
+        "on": "base.rails",
+        "slot": 2,
+        "at": 2030,
+        "turn": 90
+      },
+      "params": {
+        "length": 2600,
+        "open": false
+      }
+    },
+    {
+      "id": "guide",
+      "module": "guide-bar",
+      "name": "Guide bar",
+      "at": [
+        6190,
+        2287,
+        60
+      ],
+      "rotateZ": 60,
+      "params": {
+        "length": 2280
+      }
+    },
+    {
+      "id": "outfeed",
+      "module": "belt-conveyor",
+      "name": "Outfeed belt",
+      "place": {
+        "on": "base.rails",
+        "slot": 8,
+        "at": 2790,
+        "turn": 90
+      },
+      "params": {
+        "length": 2000,
+        "open": false
+      }
+    },
+    {
+      "id": "pusher",
+      "module": "pusher",
+      "name": "Pusher",
+      "place": {
+        "on": "base.rails",
+        "slot": 17,
+        "at": 2160
+      },
+      "params": {
+        "stroke": 900,
+        "blade": 380,
+        "speed": 600
+      }
+    },
+    {
+      "id": "chute",
+      "module": "roller-chute",
+      "name": "Roller chute",
+      "place": {
+        "on": "base.rails",
+        "slot": 18,
+        "at": 3545,
+        "turn": -90
+      },
+      "params": {
+        "height": 600
+      }
+    }
+  ],
+  "docks": [
+    {
+      "place": "bottom",
+      "widgets": [
+        {
+          "type": "group",
+          "label": "Cartons onto the infeed belt",
+          "widgets": [
+            {
+              "type": "button",
+              "label": "Large carton",
+              "action": "infeed.put",
+              "args": {
+                "kind": "carton-large"
+              },
+              "swatch": "#bf8f58"
+            },
+            {
+              "type": "button",
+              "label": "Small carton",
+              "action": "infeed.put",
+              "args": {
+                "kind": "carton-small"
+              },
+              "swatch": "#c99b63"
+            }
+          ]
+        },
+        {
+          "type": "group",
+          "label": "Take away",
+          "widgets": [
+            {
+              "type": "button",
+              "label": "Branch belt",
+              "action": "branch.empty"
+            },
+            {
+              "type": "button",
+              "label": "Roller chute",
+              "action": "chute.empty"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

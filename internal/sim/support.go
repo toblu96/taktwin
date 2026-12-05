@@ -132,7 +132,9 @@ func (p *Plant) handOn(w, next *part, way float64) bool {
 }
 
 // offSide decides what happens to a workpiece whose middle was moved past a side of a
-// transport with a width: the surface under it takes it over, or it falls off that side.
+// transport with a width: the surface under it takes it over, or while its footprint still
+// reaches one at the same height beyond that side, it stays where it is, carried on over the
+// gap. Otherwise it falls off that side.
 func (p *Plant) offSide(i int) {
 	w := &p.parts[i]
 	seg := p.segments[w.seg].SegmentPlan
@@ -147,6 +149,10 @@ func (p *Plant) offSide(i int) {
 	l := leftOf(seg, w.s)
 	if w.across < 0 {
 		l = model.Point{X: -l.X, Y: -l.Y}
+	}
+	r := p.footOf(w).support(l.X, l.Y)
+	if _, ok := p.supportAt(model.Point{X: c.X + l.X*r, Y: c.Y + l.Y*r, Z: c.Z}, liftReach, stepDown, w.seg); ok {
+		return
 	}
 	w.fall = &fall{at: c, dir: l, velocity: model.Point{X: l.X * tipSpeed / 4, Y: l.Y * tipSpeed / 4}}
 }

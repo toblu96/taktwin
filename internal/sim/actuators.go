@@ -265,19 +265,14 @@ func (p *Plant) shove(i int, solid *model.SolidPlan) bool {
 	if _, held := p.carrier[w.seg]; held {
 		return false
 	}
-	// Back along its transport, or on one with a width, away from the middle of the solid,
-	// also across it.
+	// Back along its transport, or on one with a width, out of the face of the solid it is
+	// in front of, also across it.
 	along, across := -1.0, 0.0
 	seg := p.segments[w.seg].SegmentPlan
 	if seg.Width > 0 {
-		c, m := p.world(&w), solidBox(solid, p.v).center()
-		t, l := level(unitOf(model.PointOn(seg, w.s-0.5), model.PointOn(seg, w.s+0.5))), leftOf(seg, w.s)
-		dx, dy := c.X-m.X, c.Y-m.Y
-		along, across = dx*t.X+dy*t.Y, dx*l.X+dy*l.Y
-		if n := math.Hypot(along, across); n > 1e-9 {
-			along, across = along/n, across/n
-		} else {
-			along, across = -1, 0
+		if d := solidBox(solid, p.v).away(p.world(&w)); d != (model.Point{}) {
+			t, l := level(unitOf(model.PointOn(seg, w.s-0.5), model.PointOn(seg, w.s+0.5))), leftOf(seg, w.s)
+			along, across = d.X*t.X+d.Y*t.Y, d.X*l.X+d.Y*l.Y
 		}
 	}
 	for d := shoveStep; d <= shoveLimit && w.s+along*d >= 0; d += shoveStep {
@@ -293,12 +288,11 @@ func (p *Plant) shove(i int, solid *model.SolidPlan) bool {
 	return false
 }
 
-// shoveFalling pushes a falling workpiece level, away from the middle of a solid, until it is
-// clear of it.
+// shoveFalling pushes a falling workpiece level, out of the face of a solid it is in front of,
+// until it is clear of it.
 func (p *Plant) shoveFalling(i int, solid *model.SolidPlan) bool {
 	f := p.parts[i].fall
-	m := solidBox(solid, p.v).center()
-	d := level(model.Point{X: f.at.X - m.X, Y: f.at.Y - m.Y})
+	d := solidBox(solid, p.v).away(f.at)
 	if d == (model.Point{}) {
 		return false
 	}

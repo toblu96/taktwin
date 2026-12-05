@@ -1,6 +1,7 @@
 package sim
 
 import (
+	"slices"
 	"testing"
 
 	"github.com/toblu96/taktwin/catalog"
@@ -210,5 +211,38 @@ func TestTheEmergencyStop(t *testing.T) {
 	run(p, 0.1, outputs(t, plan, "M1"))
 	if !input(t, p, plan, "K1") || p.v[plan.State("conveyor.drive.clockwise")] != 1 {
 		t.Error("after Reset, the actuators have power again")
+	}
+}
+
+// The carton sorting station sorts as its description says, with no PLC: large cartons go
+// off the sorting belt onto the branch belt, small ones over the cross belt and the outfeed
+// belt down onto the roller chute, and none is lost or hits anything on the way.
+func TestCartonSortingSortsByHeight(t *testing.T) {
+	bundle, err := model.NewLibrary(catalog.Reference, catalog.Base).Load("carton-sorting")
+	if err != nil {
+		t.Fatal(err)
+	}
+	plan, err := bundle.Resolve(nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if checks := Overlaps(plan); len(checks) > 0 {
+		t.Errorf("its modules stand clear of each other: %v", checks)
+	}
+	p := New(plan)
+	for _, kind := range []string{"carton-large", "carton-small", "carton-large", "carton-small"} {
+		put(t, p, "infeed.put", kind)
+		run(p, 5, plcio.Image{})
+	}
+	run(p, 30, plcio.Image{})
+	where := map[string][]string{}
+	for _, w := range p.Workpieces() {
+		where[w.Kind] = append(where[w.Kind], root(w.On))
+	}
+	if !slices.Equal(where["carton-large"], []string{"branch", "branch"}) || !slices.Equal(where["carton-small"], []string{"chute", "chute"}) {
+		t.Errorf("large cartons end on the branch belt and small ones on the chute: %v", where)
+	}
+	if p.FellOff() > 0 || len(p.Collisions()) > 0 {
+		t.Errorf("none is lost or hits anything: %d lost, %v", p.FellOff(), p.Collisions())
 	}
 }

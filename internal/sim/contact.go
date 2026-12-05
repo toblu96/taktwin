@@ -47,6 +47,26 @@ func (b box) center() model.Point {
 	}
 }
 
+// away is the level direction out of the upright face of the box that a point lies furthest
+// beyond, measured in halves of the box's size, as a long blade pushes straight out of its
+// face whichever part of it meets a workpiece. It is zero for a point at the middle.
+func (b box) away(c model.Point) model.Point {
+	m := b.center()
+	best, out := 0.0, model.Point{}
+	for _, e := range []model.Point{b.u, b.v, b.w} {
+		n := e.X*e.X + e.Y*e.Y + e.Z*e.Z
+		if n < 1e-12 || math.Abs(e.Z) > 0.7*math.Sqrt(n) {
+			continue // too small, or not upright
+		}
+		t := 2 * ((c.X-m.X)*e.X + (c.Y-m.Y)*e.Y + (c.Z-m.Z)*e.Z) / n
+		if math.Abs(t) > best {
+			sign := math.Copysign(1, t)
+			best, out = math.Abs(t), level(model.Point{X: sign * e.X, Y: sign * e.Y})
+		}
+	}
+	return out
+}
+
 // bounds returns the corners of the axis-aligned box around it.
 func (b box) bounds() (lo, hi model.Point) {
 	lo = model.Point{X: math.Inf(1), Y: math.Inf(1), Z: math.Inf(1)}

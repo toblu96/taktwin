@@ -264,7 +264,8 @@ type DeviceDef struct {
 	Label string  `json:"label,omitempty"`
 	// Shoves makes it push a workpiece along its transport instead of stopping, as the belt
 	// just slips under it, so it can return between two workpieces in a queue. On a
-	// transport with a width it pushes it away from itself, also across and off a side.
+	// transport with a width it pushes it straight out of the face it meets, also across
+	// and off a side.
 	Shoves bool `json:"shoves,omitempty"`
 	// Outline is its shape seen from above, for a part that a box fits badly. Workpieces then
 	// meet that shape, between the heights of Box, which still counts for everything else.

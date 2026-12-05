@@ -45,14 +45,14 @@ type SegmentPlan struct {
 	Open      bool // workpieces fall off its ends
 	// Width is how wide its surface is, or 0 for one on which workpieces run along the middle
 	// of its path and go on where links lead.
-	Width float64
-	Drive     int  // state index, or -1 if gravity driven
-	Reverse   int  // state index that runs it backwards, or -1
-	Factor    int  // state index that scales its speed, or -1
-	Speed     float64
-	FreeFrom  float64 // distance from which it moves without its drive, or -1
-	Branches  []BranchPlan
-	Next      int // segment after the end, or -1
+	Width    float64
+	Drive    int // state index, or -1 if gravity driven
+	Reverse  int // state index that runs it backwards, or -1
+	Factor   int // state index that scales its speed, or -1
+	Speed    float64
+	FreeFrom float64 // distance from which it moves without its drive, or -1
+	Branches []BranchPlan
+	Next     int // segment after the end, or -1
 	// NextAt is where on Next a workpiece arrives: below 0 where it crosses a gap, such as
 	// from the belt of one station onto the next one's.
 	NextAt float64
