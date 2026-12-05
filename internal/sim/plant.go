@@ -17,6 +17,8 @@ import (
 // Errors returned by Place.
 var (
 	ErrBlocked      = errors.New("the belt must be stopped to place a workpiece")
+	ErrInTheWay     = errors.New("a workpiece is still in the way there: wait until it has moved on")
+	ErrNotNow       = errors.New("that cannot be done now: the station is not ready for it")
 	ErrOccupied     = errors.New("there is no room for another workpiece there")
 	ErrUnknownKind  = errors.New("unknown workpiece kind")
 	ErrWrongFamily  = errors.New("this is set up for another kind of workpiece")
@@ -507,7 +509,7 @@ func (p *Plant) place(a *model.ActionPlan, kind string, upsideDown bool) error {
 		return ErrWrongFamily
 	}
 	if a.BlockedBy >= 0 && p.v[a.BlockedBy] >= 0.5 {
-		return ErrBlocked
+		return p.blockedBy(a.BlockedBy)
 	}
 	w := part{kind: kind, seg: a.Segment, s: a.At, upsideDown: upsideDown}
 	if a.Over != nil {
@@ -534,6 +536,32 @@ func (p *Plant) place(a *model.ActionPlan, kind string, upsideDown bool) error {
 	w.id = p.nextID
 	p.parts = append(p.parts, w)
 	return nil
+}
+
+// blockedBy says why an action that state blocks is refused: a belt that runs, a sensor
+// that sees a workpiece, or anything else.
+func (p *Plant) blockedBy(state int) error {
+	for i := range p.segments {
+		if p.segments[i].Drive == state {
+			return ErrBlocked
+		}
+	}
+	for _, m := range p.plan.Motors {
+		if m.Running == state {
+			return ErrBlocked
+		}
+	}
+	for _, s := range p.plan.Sensors {
+		if s.Detected == state || s.Free == state {
+			return ErrInTheWay
+		}
+	}
+	for _, d := range p.plan.Distances {
+		if d.Detected == state {
+			return ErrInTheWay
+		}
+	}
+	return ErrNotNow
 }
 
 // clearAt takes away what stands at a point.
@@ -1529,9 +1557,12 @@ type contact struct {
 	other    int // another solid it met
 	obstacle int // a fixed part it met
 	carried  int // a workpiece that was carried along
+	cup      int // an empty suction cup that came down onto the workpiece
 }
 
-func met() contact { return contact{solid: -1, part: -1, other: -1, obstacle: -1, carried: -1} }
+func met() contact {
+	return contact{solid: -1, part: -1, other: -1, obstacle: -1, carried: -1, cup: -1}
+}
 
 // pairs calls visit with the gap of everything a cylinder moves and what that can meet, until
 // visit returns true. It always goes through them in the same order.
@@ -1589,6 +1620,17 @@ func (p *Plant) pairs(m *moved, visit func(float64, contact) bool) {
 		}
 	}
 	for _, g := range m.grippers {
+		if p.plan.Grippers[g].Cup > 0 {
+			// The lip of the cup meets what it comes down onto. It goes through every workpiece,
+			// held or not, so that the gaps keep their order from one position to the next.
+			for i := range p.parts {
+				c := met()
+				c.cup, c.part = g, i
+				if visit(p.cupGap(g, i), c) {
+					return
+				}
+			}
+		}
 		for i := range p.parts {
 			w := &p.parts[i]
 			if w.seg != p.plan.Grippers[g].Segment || w.fall != nil {
@@ -1623,6 +1665,65 @@ func (p *Plant) pairs(m *moved, visit func(float64, contact) bool) {
 		}
 	}
 }
+
+// cupLip is how many points round its lip a suction cup touches a surface with, besides
+// its middle.
+const cupLip = 12
+
+// cupGap returns how far the lip of suction cup g is above the surface of workpiece i
+// below it, and below zero how far it went into it. Where it is not over the workpiece, or
+// the workpiece is held or falling, they cannot meet.
+func (p *Plant) cupGap(g, i int) float64 {
+	w := &p.parts[i]
+	if _, held := p.carrier[w.seg]; held || w.fall != nil {
+		return math.Inf(1)
+	}
+	tip := p.tips[g]
+	top, over := p.lipTop(g, w)
+	if !over {
+		return math.Inf(1)
+	}
+	return tip.Z - top
+}
+
+// lipTop returns the highest surface of a workpiece under the lip of suction cup g, which
+// is what the cup comes down onto, and whether the lip is over it at all.
+func (p *Plant) lipTop(g int, w *part) (float64, bool) {
+	top, over := math.Inf(-1), false
+	p.lip(g, func(x, y float64) {
+		if t, ok := p.topAt(w, x, y); ok {
+			top, over = math.Max(top, t), true
+		}
+	})
+	return top, over
+}
+
+// lip calls at with the middle of suction cup g and points round its lip.
+func (p *Plant) lip(g int, at func(x, y float64)) {
+	tip, r := p.tips[g], p.plan.Grippers[g].Cup/2
+	at(tip.X, tip.Y)
+	for k := range cupLip {
+		a := 2 * math.Pi * float64(k) / cupLip
+		at(tip.X+r*math.Cos(a), tip.Y+r*math.Sin(a))
+	}
+}
+
+// seals tells whether suction cup g lies flat on a workpiece: its whole lip on its surface,
+// within sealGap of the tip, so that the vacuum holds it, whatever kind it is. A load that
+// only rests on the workpiece, such as a box on a pallet, is not part of it: lying on one, the
+// cup holds nothing rather than lifting the pallet by it.
+func (p *Plant) seals(g int, w *part) bool {
+	tip, sealed := p.tips[g], true
+	p.lip(g, func(x, y float64) {
+		t, of, ok := p.surfaceAt(w, x, y)
+		sealed = sealed && ok && math.Abs(t-tip.Z) <= sealGap && (of < 0 || !p.loose(w.loads[of]))
+	})
+	return sealed
+}
+
+// sealGap is how far a surface may be from the lip of a suction cup that holds on it: its
+// bellows give that much.
+const sealGap = 1.0 // mm
 
 // pushed tells whether a cylinder has a workpiece in front of its pusher, which it takes
 // along instead of running into.
@@ -1687,8 +1788,11 @@ func (p *Plant) pressed(m *moved) (contact, bool) {
 // report notes a collision.
 func (p *Plant) report(c contact) {
 	who := "A carried workpiece"
-	if c.solid >= 0 {
+	switch {
+	case c.solid >= 0:
 		who = p.plan.Solids[c.solid].Label
+	case c.cup >= 0:
+		who = "A suction cup"
 	}
 	what := "another workpiece"
 	switch {
@@ -1696,7 +1800,7 @@ func (p *Plant) report(c contact) {
 		what = p.plan.Obstacles[c.obstacle].Name
 	case c.other >= 0:
 		what = p.plan.Solids[c.other].Label
-	case c.solid >= 0:
+	case c.solid >= 0 || c.cup >= 0:
 		what = "a workpiece"
 	}
 	text := who + " hits " + what
@@ -1846,24 +1950,76 @@ func (p *Plant) updateSensors(dt float64) {
 	p.updateDistances()
 }
 
-// updateDistances measures down to whatever is below each distance sensor.
+// updateDistances measures down to the nearest surface below each distance sensor: the
+// shape of a workpiece as its profile has it, such as the floor of a cup lying with its
+// opening up, or its closed bottom when it lies upside down, and what it carries.
 func (p *Plant) updateDistances() {
 	for i := range p.dists {
 		d := &p.dists[i]
 		distance, seen := d.Surface, false
 		for j := range p.parts {
 			w := &p.parts[j]
-			c := p.world(w)
-			if f := p.footOf(w); f.round() && math.Hypot(c.X-d.Origin.X, c.Y-d.Origin.Y) < f.r || !f.round() && f.contains(d.Origin.X, d.Origin.Y, 0) {
-				distance = d.Origin.Z - (c.Z + p.heightOf(w))
-				seen = true
-				break
+			if top, ok := p.topAt(w, d.Origin.X, d.Origin.Y); ok && (!seen || d.Origin.Z-top < distance) {
+				distance, seen = d.Origin.Z-top, true
 			}
 		}
 		p.v[d.Distance] = distance
 		p.v[d.Value] = math.Min(10, math.Max(0, (distance-d.Min)/(d.Max-d.Min)*10))
 		p.v[d.Detected] = b2f(seen && distance <= d.Threshold)
 	}
+}
+
+// topAt gives the height in the station of a workpiece's upper surface over a point, as a
+// beam from straight above meets it: its own shape, turned over if it lies upside down, or
+// what it carries, whichever is higher there. ok is false where the point is beside it.
+func (p *Plant) topAt(w *part, x, y float64) (float64, bool) {
+	top, _, ok := p.surfaceAt(w, x, y)
+	return top, ok
+}
+
+// surfaceAt is topAt, and also which of the workpiece's loads that surface belongs to, or -1
+// for the workpiece itself.
+func (p *Plant) surfaceAt(w *part, x, y float64) (float64, int, bool) {
+	base := p.world(w).Z
+	top, ok := p.shapeTop(w.kind, p.footOf(w), x, y, w.upsideDown)
+	of := -1
+	for k, l := range w.loads {
+		if t, over := p.shapeTop(l.kind, p.loadFoot(w, l), x, y, false); over && (!ok || l.off.Z+t > top) {
+			top, of, ok = l.off.Z+t, k, true
+		}
+	}
+	return base + top, of, ok
+}
+
+// loose tells whether a load only rests on the workpiece that carries it, as a box on a
+// pallet, rather than being joined onto it, as a lid.
+func (p *Plant) loose(l load) bool {
+	onto := p.kinds[l.kind].Onto
+	return onto != nil && onto.Free
+}
+
+// shapeTop gives the height of a kind's upper surface over a point, above its base, for a
+// workpiece of it with the footprint f: a block is flat, and a round one has its profile, or
+// is a plain cylinder without one.
+func (p *Plant) shapeTop(kind string, f foot, x, y float64, upsideDown bool) (float64, bool) {
+	height := p.kindHeight(kind)
+	if !f.round() {
+		return height, f.contains(x, y, 0)
+	}
+	points, scale := p.kinds[kind].Points, 1.0
+	if len(points) == 0 {
+		// The set's shape, with its top where the kind's height says, as the 3D view draws it.
+		points = p.plan.Scene.Workpieces.Points
+		if set := p.plan.Scene.Workpieces.Height; set > 0 {
+			scale = height / set
+		}
+	}
+	r := math.Hypot(x-f.x, y-f.y)
+	if len(points) < 2 {
+		return height, r <= f.r
+	}
+	top, ok := profileTop(points, height/scale, r, upsideDown)
+	return top * scale, ok
 }
 
 func (p *Plant) heightOf(w *part) float64 {
@@ -1941,7 +2097,7 @@ func (p *Plant) suck(g int, holding bool) bool {
 		}
 		c := p.world(w)
 		top := c.Z + p.heightOf(w)
-		if p.reaches(w, tip, grip.Reach) && tip.Z >= top-1 && tip.Z <= top+grip.Reach {
+		if grip.Cup > 0 && p.seals(g, w) || grip.Cup == 0 && p.reaches(w, tip, grip.Reach) && tip.Z >= top-1 && tip.Z <= top+grip.Reach {
 			w.off = turned(model.Point{X: c.X - tip.X, Y: c.Y - tip.Y, Z: c.Z - tip.Z}, -p.turns[g])
 			w.dir = turned(p.headingOf(w), -p.turns[g])
 			w.seg, w.s = grip.Segment, 0

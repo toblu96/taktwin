@@ -133,3 +133,30 @@ func (f foot) enter(ox, oy, dx, dy, reach float64) (float64, bool) {
 	}
 	return math.Max(lo, 0), true
 }
+
+// profileTop gives where a line straight down at radius r first meets a body turned from a
+// profile of points (radius, height), as a lathe turns it, height high: the highest point of
+// the profile at that radius, or with upsideDown the body turned over. ok is false where the
+// line passes beside it.
+func profileTop(points [][2]float64, height, r float64, upsideDown bool) (float64, bool) {
+	top, ok := math.Inf(-1), false
+	hit := func(z float64) {
+		if upsideDown {
+			z = height - z
+		}
+		top, ok = math.Max(top, z), true
+	}
+	for i := 1; i < len(points); i++ {
+		r1, z1, r2, z2 := points[i-1][0], points[i-1][1], points[i][0], points[i][1]
+		if r < math.Min(r1, r2) || r > math.Max(r1, r2) {
+			continue
+		}
+		if r1 == r2 {
+			hit(z1)
+			hit(z2)
+			continue
+		}
+		hit(z1 + (r-r1)/(r2-r1)*(z2-z1))
+	}
+	return top, ok
+}
