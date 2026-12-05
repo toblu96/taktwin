@@ -81,13 +81,16 @@ export interface LabelDef {
 /**
  * MarkDef is something a process leaves on a workpiece, such as a hole or a filling, and
  * how the 3D view shows it. Fill draws it as a filling inside the workpiece that rises that
- * many mm per unit, and Hole as a hole of that diameter into its top.
+ * many mm per unit, and Hole as a hole of that diameter into its top. Volume makes it a
+ * filling of that many cm³ per unit instead, whose level follows the shape of the inside, and
+ * of which what goes beyond the rim overflows.
  */
 export interface MarkDef {
     "id": string;
     "label": string;
     "material"?: Material | null;
     "fill"?: number;
+    "volume"?: number;
     "hole"?: number;
 }
 

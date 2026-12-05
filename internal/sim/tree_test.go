@@ -10,20 +10,27 @@ import (
 
 	"github.com/toblu96/taktwin/catalog"
 	"github.com/toblu96/taktwin/internal/model"
+	"github.com/toblu96/taktwin/internal/plcio"
 )
 
 // stacks are round bodies 40 mm across: a base 20 mm high, a ring 6 mm high that rests on
 // it, and a top 6 mm high that is fixed onto a ring and sinks 2 mm into it, as does a pin,
 // which has to be set down within 3 mm of the ring's middle. Trays are blocks that blocks
-// rest on anywhere.
+// rest on anywhere. Cups are open, 25 mm high with a floor 3 mm thick and an inside 35 mm
+// across, coins 16 mm across and 2 mm thick go into them, and pucks as wide as a cup onto
+// them.
 var stacks = fstest.MapFS{
 	"workpieces/test-stacks.json": {Data: []byte(`{"format":2,"id":"test-stacks","diameter":40,"height":20,"points":[],
+		"marks":[{"id":"grain","label":"Grain","volume":1,"material":{"type":"MeshLambertMaterial","color":"#3f7fbf"}}],
 		"kinds":[
 			{"id":"base","label":"Base","family":"base","material":{"type":"MeshLambertMaterial","color":"#c0392b"}},
 			{"id":"ring","label":"Ring","family":"ring","height":6,"onto":{"family":"base","bond":"rests"},"material":{"type":"MeshLambertMaterial","color":"#888888"}},
 			{"id":"top","label":"Top","family":"top","height":6,"onto":{"family":"ring","depth":2},"material":{"type":"MeshLambertMaterial","color":"#444444"}},
 			{"id":"pin","label":"Pin","family":"pin","height":6,"onto":{"family":"ring","depth":2,"tolerance":3},"material":{"type":"MeshLambertMaterial","color":"#444444"}},
 			{"id":"tray","label":"Tray","family":"tray","size":[80,60],"height":10,"material":{"type":"MeshLambertMaterial","color":"#888888"}},
+			{"id":"cup","label":"Cup","family":"cup","height":25,"points":[[0,0],[20,0],[20,25],[17.5,25],[17.5,3],[0,3]],"material":{"type":"MeshLambertMaterial","color":"#c0392b"}},
+			{"id":"coin","label":"Coin","family":"coin","height":2,"points":[[0,0],[8,0],[8,2],[0,2]],"onto":{"family":"cup"},"material":{"type":"MeshLambertMaterial","color":"#c9a63a"}},
+			{"id":"puck","label":"Puck","family":"puck","height":4,"points":[[0,0],[20,0],[20,4],[0,4]],"onto":{"family":"cup"},"material":{"type":"MeshLambertMaterial","color":"#444444"}},
 			{"id":"block","label":"Block","family":"block","size":[30,30],"height":20,"onto":{"family":"tray","free":true},
 				"material":{"type":"MeshLambertMaterial","color":"#2266aa"}}]}`)},
 }
@@ -260,5 +267,90 @@ func TestATolerance(t *testing.T) {
 		if l := p.parts[0].loads[1]; l.bond != c.bond {
 			t.Errorf("%v mm off the middle, a pin with a tolerance of 3 mm is %v, not %v", c.off, c.bond, l.bond)
 		}
+	}
+}
+
+// Coins that go into a cup lie on its floor, side by side, or on others where they meet,
+// kept off its wall, and a sensor from above sees the top coin. A puck as wide as the cup does not fit
+// and goes onto its top, and then no coin goes in any more.
+func TestCoinsGoIntoACup(t *testing.T) {
+	p, _ := pressCell(t)
+	stack(t, p, "cup")
+	setDown(t, p, "coin", -15)
+	setDown(t, p, "coin", 9)
+	setDown(t, p, "coin", 0)
+	w := &p.parts[0]
+	if got := loadsOf(w); len(got) != 3 || got[0] != "coin on it inside" {
+		t.Fatalf("the coins are inside the cup: %v", got)
+	}
+	if l := w.loads; l[0].off.Z != 3 || math.Abs(l[0].off.X+9.5) > 1e-9 || l[1].off.Z != 3 || l[1].off.X != 9 || l[2].off.Z != 5 {
+		t.Errorf("two side by side on the floor, the first kept off the wall, and the third on them: %+v", w.loads)
+	}
+	if top, _ := p.topAt(w, 150, 0); top != 7 {
+		t.Errorf("a sensor from above sees the top coin, 7 mm up, not %v", top)
+	}
+	if p.heightOf(w) != 25 {
+		t.Errorf("the cup with coins in it is as high as before: %v", p.heightOf(w))
+	}
+	setDown(t, p, "puck", 0)
+	if l := w.loads[3]; l.kind != "puck" || l.bond != pressed || l.off.Z != 25 {
+		t.Errorf("the puck goes onto the cup's top: %+v", l)
+	}
+	c := p.world(w)
+	c.Z += 25
+	p.parts = append(p.parts, part{id: 99, kind: "coin", seg: w.seg, dir: model.Point{X: 1}})
+	if p.joinOnto(len(p.parts)-1, c, 1) {
+		t.Error("with a puck on it, no coin goes into the cup")
+	}
+}
+
+// Granulate fills a cup by its volume: a cm³ rises as high as the inside holds it, a sensor
+// sees its level, and what goes beyond the rim overflows.
+func TestGranulateFillsACupByVolume(t *testing.T) {
+	p, _ := pressCell(t)
+	stack(t, p, "cup")
+	w := &p.parts[0]
+	w.marks = map[string]float64{"grain": 1}
+	inside := math.Pi * 17.5 * 17.5 // mm³ for each mm up
+	if level, _, ok := p.contents(w); !ok || math.Abs(level-(3+1000/inside)) > 0.01 {
+		t.Errorf("a cm³ fills the inside 35 mm across %.3f mm up from its floor, not to %v", 1000/inside, level)
+	}
+	if top, _ := p.topAt(w, 150, 0); math.Abs(top-(3+1000/inside)) > 0.01 {
+		t.Errorf("a sensor from above sees its level: %v", top)
+	}
+	w.marks["grain"] = 30
+	p.overflow(w, "grain")
+	if holds := 21.5 * inside / 1000; math.Abs(w.marks["grain"]-holds) > 0.01 {
+		t.Errorf("it holds %.2f cm³ up to just below its rim, and the rest overflows: %v", holds, w.marks["grain"])
+	}
+}
+
+// A cup that falls and tumbles past 90° spills what was in it: the coins fall out on their
+// own and land, the granulate is lost, and the top bar says so.
+func TestACupThatTipsOverSpills(t *testing.T) {
+	p, _ := pressCell(t)
+	stack(t, p, "cup")
+	setDown(t, p, "coin", -9)
+	setDown(t, p, "coin", 9)
+	w := &p.parts[0]
+	w.marks = map[string]float64{"grain": 5}
+	at := p.world(w)
+	at.Z = 400
+	w.fall = &fall{at: at, dir: model.Point{X: 1}}
+	run(p, 0.2, plcio.Image{})
+	if len(p.parts) != 1 || len(p.parts[0].loads) != 2 {
+		t.Fatalf("tipped less than 90°, it keeps what is in it: %+v", p.parts)
+	}
+	run(p, 0.5, plcio.Image{})
+	if len(p.parts) != 3 || len(p.parts[0].loads) != 0 || p.parts[0].marks["grain"] != 0 {
+		t.Fatalf("the coins came out, and the granulate is gone: %+v", p.parts)
+	}
+	for i := 1; i < 3; i++ {
+		if c := p.parts[i]; c.kind != "coin" || c.fall != nil || on(p, i) != "m" || p.world(&c).X <= 150+20 {
+			t.Errorf("each coin landed on the table beside the cup, the way it tipped, as a workpiece of its own: %+v", c)
+		}
+	}
+	if hits := p.Hits(); len(hits) != 1 || hits[0] != "Cup spills what was in it" {
+		t.Errorf("the top bar says it spilt: %v", hits)
 	}
 }

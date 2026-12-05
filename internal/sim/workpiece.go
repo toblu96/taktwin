@@ -218,16 +218,32 @@ func (p *Plant) contents(w *part) (level, reach float64, filled bool) {
 	if !ok || w.upsideDown {
 		return 0, 0, false
 	}
+	top := p.kindHeight(w.kind) - 0.5
 	for _, m := range p.plan.Scene.Workpieces.Marks {
-		if m.Fill > 0 {
-			level = math.Max(level, w.marks[m.ID]*m.Fill)
+		amount := w.marks[m.ID]
+		switch {
+		case amount <= 0:
+		case m.Volume > 0:
+			level = math.Max(level, c.fillLevel(amount*m.Volume*1000, top))
+		case m.Fill > 0:
+			level = math.Max(level, c.floor+math.Min(amount*m.Fill, top-c.floor))
 		}
 	}
-	if level <= 0 {
+	if level <= c.floor {
 		return 0, 0, false
 	}
-	level = c.floor + math.Min(level, p.kindHeight(w.kind)-c.floor-0.5)
 	return level, c.wall.widest(level, level), true
+}
+
+// overflow keeps what a mark that fills a workpiece by volume says it holds to what fits
+// below its rim: the rest overflows (K24).
+func (p *Plant) overflow(w *part, mark string) {
+	c, ok := p.cavities[w.kind]
+	for _, m := range p.plan.Scene.Workpieces.Marks {
+		if m.ID == mark && m.Volume > 0 && ok {
+			w.marks[mark] = math.Min(w.marks[mark], c.holds(p.kindHeight(w.kind)-0.5)/(m.Volume*1000))
+		}
+	}
 }
 
 // level is the level part of a direction, of unit length, or zero.

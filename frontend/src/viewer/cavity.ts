@@ -37,3 +37,21 @@ export function cavityOf(outline: Outline, height: number): Cavity | null {
   if (start === n - 1) return null
   return { floor: outline[n - 1][1], wall: outline.slice(start) }
 }
+
+// The step in which the inside of a cavity is summed up, in mm.
+const volumeStep = 0.1
+
+// How high above its base an amount of mm³ fills a cavity, up to top: the level at which the
+// inside below holds that much, as its wall has it.
+export function fillLevel(cavity: Cavity, volume: number, top: number) {
+  let z = cavity.floor
+  let held = 0
+  while (z < top) {
+    const r = widest(cavity.wall, z + volumeStep / 2, z + volumeStep / 2)
+    const step = Math.PI * r * r * volumeStep
+    if (held + step >= volume) return Math.min(top, z + (volumeStep * (volume - held)) / step)
+    held += step
+    z += volumeStep
+  }
+  return top
+}

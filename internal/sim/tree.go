@@ -6,6 +6,7 @@ package sim
 // fixed to it or on it, and leaves the rest where it is.
 
 import (
+	"maps"
 	"math"
 	"slices"
 
@@ -119,7 +120,11 @@ func (p *Plant) seatOn(o, w *part, c model.Point, above float64) (load, bool) {
 			continue
 		}
 		top := b.z + b.height
-		if !b.foot.contains(c.X, c.Y, 0) || c.Z < top-onto.Depth-2 || c.Z > top+above || found && top-oc.Z <= best.off.Z+onto.Depth {
+		bottom := top - onto.Depth - 2
+		if cv, ok := p.cavityIn(o, k); ok {
+			bottom = math.Min(bottom, b.z+cv.floor-2)
+		}
+		if !b.foot.contains(c.X, c.Y, 0) || c.Z < bottom || c.Z > top+above || found && top-oc.Z <= best.off.Z+onto.Depth {
 			continue
 		}
 		seated := b.foot.middle(c.X, c.Y)
@@ -129,6 +134,10 @@ func (p *Plant) seatOn(o, w *part, c model.Point, above float64) (load, bool) {
 		dir := model.Point{X: 1}
 		if k >= 0 {
 			dir = o.loads[k].dir
+		}
+		if in, ok := p.into(o, w, k, b, c); ok {
+			best, found = in, true
+			continue
 		}
 		if seated {
 			lx, ly := of.local(b.foot.x, b.foot.y)
@@ -146,19 +155,70 @@ func (p *Plant) seatOn(o, w *part, c model.Point, above float64) (load, bool) {
 }
 
 // lidded tells whether something already went onto the middle of body k of a workpiece, -1
-// for the workpiece itself.
+// for the workpiece itself, rather than into it.
 func (p *Plant) lidded(w *part, k int) bool {
 	return slices.ContainsFunc(w.loads, func(l load) bool {
 		onto := p.kinds[l.kind].Onto
-		return l.on == k && onto != nil && !onto.Free
+		return l.on == k && onto != nil && !onto.Free && l.bond != inside
 	})
+}
+
+// cavityIn is the inside of body k of a workpiece, -1 for the workpiece itself, where it is
+// cup-shaped and its opening is up.
+func (p *Plant) cavityIn(w *part, k int) (cavity, bool) {
+	kind := w.kind
+	if k >= 0 {
+		kind = w.loads[k].kind
+	} else if w.upsideDown {
+		return cavity{}, false
+	}
+	c, ok := p.cavities[kind]
+	return c, ok
+}
+
+// into tells where workpiece w, with its base at c, goes into the cavity of body k of
+// carrier o, whose body is b: where it fits through the narrowest of the inside and its middle
+// is over that opening, it lies on the floor, or on the highest of what is in there already
+// under it, kept off the wall (K23).
+func (p *Plant) into(o, w *part, k int, b body, c model.Point) (load, bool) {
+	cv, ok := p.cavityIn(o, k)
+	if !ok {
+		return load{}, false
+	}
+	opening := math.Inf(1)
+	for _, q := range cv.wall {
+		if q[1] > cv.floor {
+			opening = math.Min(opening, q[0])
+		}
+	}
+	wf := p.footOf(w)
+	r := wf.extent()
+	if r > opening-0.5 || math.Hypot(c.X-b.foot.x, c.Y-b.foot.y) > opening {
+		return load{}, false
+	}
+	// Inside, its middle no further from the axis than leaves it clear of the wall.
+	d := model.Point{X: c.X - b.foot.x, Y: c.Y - b.foot.y}
+	if n, room := math.Hypot(d.X, d.Y), opening-r; n > room {
+		d.X, d.Y = d.X*room/n, d.Y*room/n
+	}
+	wf.x, wf.y = b.foot.x+d.X, b.foot.y+d.Y
+	oc, of := p.world(o), p.footOf(o)
+	z := b.z - oc.Z + cv.floor
+	for _, l := range o.loads {
+		if l.on == k && l.bond == inside && p.loadFoot(o, l).gapTo(wf) < -1e-6 {
+			z = math.Max(z, l.off.Z+p.kindHeight(l.kind))
+		}
+	}
+	lx, ly := of.local(wf.x, wf.y)
+	h := p.headingOf(w)
+	return load{kind: w.kind, on: k, off: model.Point{X: lx, Y: ly, Z: z}, dir: model.Point{X: h.X*of.ux + h.Y*of.uy, Y: -h.X*of.uy + h.Y*of.ux}, bond: inside}, true
 }
 
 // attach makes workpiece w the load l of carrier o, with what w carries on it in turn. A
 // load that jammed stays so; any other holds on as its kind does.
 func (p *Plant) attach(o, w *part, l load) {
 	l.id, l.marks = w.id, w.marks
-	if l.bond != jammed {
+	if l.bond != jammed && l.bond != inside {
 		l.bond = p.bondOf(w.kind)
 	}
 	at := len(o.loads)
@@ -262,4 +322,44 @@ func (p *Plant) bodyAt(w *part, tip model.Point, reach float64) (int, bool) {
 		}
 	}
 	return k, ok
+}
+
+// spillAngle is how far a cup-shaped workpiece tips before what is in it comes out.
+const spillAngle = math.Pi / 2
+
+// spill empties workpiece i as it tips over: what was put into it falls out over its rim, on
+// the side it tips to, one after another clear of it and of each other, each where it was
+// across that way, with the speed the workpiece has, and a filling is lost (K25).
+func (p *Plant) spill(i int) {
+	w := &p.parts[i]
+	spilt := false
+	for _, m := range p.plan.Scene.Workpieces.Marks {
+		if (m.Fill > 0 || m.Volume > 0) && w.marks[m.ID] > 0 {
+			w.marks = maps.Clone(w.marks)
+			delete(w.marks, m.ID)
+			spilt = true
+		}
+	}
+	out := p.footOf(w).support(w.fall.dir.X, w.fall.dir.Y) + 1
+	for {
+		w = &p.parts[i]
+		k := slices.IndexFunc(w.loads, func(l load) bool { return l.bond == inside })
+		if k < 0 {
+			break
+		}
+		f, c := *w.fall, p.world(w)
+		base, with := p.lifted(w, k)
+		n, at, heading := p.detach(i, base, with)
+		r := p.footOf(&p.parts[n]).extent()
+		side := (at.X-c.X)*-f.dir.Y + (at.Y-c.Y)*f.dir.X
+		out += r
+		at = model.Point{X: c.X + f.dir.X*out - f.dir.Y*side, Y: c.Y + f.dir.Y*out + f.dir.X*side, Z: at.Z}
+		out += r + 1
+		p.parts[n].fall = &fall{at: at, velocity: f.velocity, dir: f.dir}
+		p.parts[n].dir = heading
+		spilt = true
+	}
+	if spilt {
+		p.note(p.label(p.parts[i].kind) + " spills what was in it")
+	}
 }

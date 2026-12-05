@@ -898,12 +898,15 @@ type OntoDef struct {
 
 // MarkDef is something a process leaves on a workpiece, such as a hole or a filling, and
 // how the 3D view shows it. Fill draws it as a filling inside the workpiece that rises that
-// many mm per unit, and Hole as a hole of that diameter into its top.
+// many mm per unit, and Hole as a hole of that diameter into its top. Volume makes it a
+// filling of that many cm³ per unit instead, whose level follows the shape of the inside, and
+// of which what goes beyond the rim overflows.
 type MarkDef struct {
 	ID       string    `json:"id"`
 	Label    string    `json:"label"`
 	Material *Material `json:"material,omitempty"`
 	Fill     float64   `json:"fill,omitempty"`
+	Volume   float64   `json:"volume,omitempty"`
 	Hole     float64   `json:"hole,omitempty"`
 }
 

@@ -45,6 +45,7 @@ func (p *Plant) updateProcesses(dt float64) {
 						marks[pr.Mark] = pr.Amount
 					}
 					w.marks = marks
+					p.overflow(w, pr.Mark)
 				}
 				if pr.Fixes {
 					w.loads = slices.Clone(w.loads)
