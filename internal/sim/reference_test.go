@@ -1,6 +1,7 @@
 package sim
 
 import (
+	"fmt"
 	"slices"
 	"testing"
 
@@ -244,5 +245,51 @@ func TestCartonSortingSortsByHeight(t *testing.T) {
 	}
 	if p.FellOff() > 0 || len(p.Collisions()) > 0 {
 		t.Errorf("none is lost or hits anything: %d lost, %v", p.FellOff(), p.Collisions())
+	}
+}
+
+// The check gate over the infeed belt of the carton sorting station measures each carton and
+// reads its code as it passes: a large carton breaks six beams of the light grid and reads 1,
+// lighting the green lamp, a small one breaks five and reads 2, lighting the blue one.
+func TestTheCheckGateMeasuresAndReadsCartons(t *testing.T) {
+	bundle, err := model.NewLibrary(catalog.Reference, catalog.Base).Load("carton-sorting")
+	if err != nil {
+		t.Fatal(err)
+	}
+	plan, err := bundle.Resolve(nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, c := range []struct {
+		kind           string
+		highest, code  float64
+		lamp, darkLamp string
+	}{
+		{"carton-large", 6, 1, "check.large.on", "check.small.on"},
+		{"carton-small", 5, 2, "check.small.on", "check.large.on"},
+	} {
+		p := New(plan)
+		put(t, p, "infeed.put", c.kind)
+		highest, broken, codes, lit, dark := 0.0, 0.0, map[float64]bool{}, false, false
+		for range int(8 / dt) {
+			p.Step(dt, plcio.Image{})
+			highest = max(highest, state(t, p, plan, "check.grid.highest"))
+			n := 0.0
+			for b := 1; b <= 8; b++ {
+				n += state(t, p, plan, fmt.Sprintf("check.grid.beam%d", b))
+			}
+			broken = max(broken, n)
+			if state(t, p, plan, "check.reader.detected") > 0 {
+				codes[state(t, p, plan, "check.reader.value")] = true
+			}
+			lit = lit || state(t, p, plan, c.lamp) > 0
+			dark = dark || state(t, p, plan, c.darkLamp) > 0
+		}
+		if highest != c.highest || broken != c.highest {
+			t.Errorf("%s breaks the lowest %v beams: highest %v, %v at once", c.kind, c.highest, highest, broken)
+		}
+		if len(codes) != 1 || !codes[c.code] || !lit || dark {
+			t.Errorf("%s reads %v and lights only its own lamp: read %v, lit %v, other lit %v", c.kind, c.code, codes, lit, dark)
+		}
 	}
 }

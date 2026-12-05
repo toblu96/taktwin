@@ -1,0 +1,468 @@
+{
+  "format": 2,
+  "id": "check-gate",
+  "version": 1,
+  "name": "Check gate",
+  "description": "A portal over a belt that checks each carton as it passes under it. A light grid of eight beams, 50 mm apart from just above the belt, measures how high it is: a lamp beside each beam, at its height, lights while it is broken. A code reader in the crossbar reads the carton's code from above: the green lamp says a large carton, the blue one a small one.",
+  "parameters": [
+    {
+      "id": "width",
+      "default": 700,
+      "label": "Belt width",
+      "unit": "mm",
+      "kind": "build",
+      "description": "How wide the belt is that it stands over.",
+      "min": 300,
+      "max": 1200,
+      "step": 50
+    },
+    {
+      "id": "height",
+      "default": 800,
+      "label": "Belt height",
+      "unit": "mm",
+      "kind": "build",
+      "description": "How high the belt is that it stands over.",
+      "min": 400,
+      "max": 1100,
+      "step": 10
+    }
+  ],
+  "mounts": [
+    {
+      "id": "floor",
+      "type": "floor-rail",
+      "at": [
+        0,
+        0,
+        0
+      ],
+      "screws": [
+        [
+          0,
+          "-200 * round((width / 2 + 70) / 200)",
+          0
+        ],
+        [
+          0,
+          "200 * round((width / 2 + 70) / 200)",
+          0
+        ]
+      ]
+    }
+  ],
+  "model": [
+    {
+      "position": [
+        0,
+        "-(width / 2 + 70)",
+        "(height + 700) / 2"
+      ],
+      "geometry": {
+        "type": "BoxGeometry",
+        "width": 40,
+        "height": 40,
+        "depth": "height + 700"
+      },
+      "material": "steelZinc"
+    },
+    {
+      "position": [
+        0,
+        "width / 2 + 70",
+        "(height + 700) / 2"
+      ],
+      "geometry": {
+        "type": "BoxGeometry",
+        "width": 40,
+        "height": 40,
+        "depth": "height + 700"
+      },
+      "material": "steelZinc"
+    },
+    {
+      "position": [
+        0,
+        0,
+        "height + 720"
+      ],
+      "geometry": {
+        "type": "BoxGeometry",
+        "width": 40,
+        "height": "width + 180",
+        "depth": 40
+      },
+      "material": "steelZinc"
+    },
+    {
+      "position": [
+        0,
+        "-(width / 2 + 42)",
+        "height + 200"
+      ],
+      "geometry": {
+        "type": "BoxGeometry",
+        "width": 30,
+        "height": 16,
+        "depth": 400
+      },
+      "material": "plasticBlack"
+    },
+    {
+      "position": [
+        0,
+        "width / 2 + 42",
+        "height + 200"
+      ],
+      "geometry": {
+        "type": "BoxGeometry",
+        "width": 30,
+        "height": 16,
+        "depth": 400
+      },
+      "material": "plasticBlack"
+    },
+    {
+      "position": [
+        0,
+        0,
+        "height + 660"
+      ],
+      "geometry": {
+        "type": "BoxGeometry",
+        "width": 70,
+        "height": 70,
+        "depth": 80
+      },
+      "material": "frameDark"
+    },
+    {
+      "name": "largeLed",
+      "geometry": {
+        "type": "CylinderGeometry",
+        "radius": 14,
+        "from": [
+          -20,
+          -60,
+          "height + 720"
+        ],
+        "to": [
+          -30,
+          -60,
+          "height + 720"
+        ],
+        "radialSegments": 20
+      },
+      "material": "labelWhite"
+    },
+    {
+      "name": "smallLed",
+      "geometry": {
+        "type": "CylinderGeometry",
+        "radius": 14,
+        "from": [
+          -20,
+          60,
+          "height + 720"
+        ],
+        "to": [
+          -30,
+          60,
+          "height + 720"
+        ],
+        "radialSegments": 20
+      },
+      "material": "labelWhite"
+    },
+    {
+      "name": "led1",
+      "geometry": {
+        "type": "CylinderGeometry",
+        "radius": 9,
+        "from": [
+          -20,
+          "width / 2 + 70",
+          "height + 25"
+        ],
+        "to": [
+          -30,
+          "width / 2 + 70",
+          "height + 25"
+        ],
+        "radialSegments": 16
+      },
+      "material": "plasticBlack"
+    },
+    {
+      "name": "led2",
+      "geometry": {
+        "type": "CylinderGeometry",
+        "radius": 9,
+        "from": [
+          -20,
+          "width / 2 + 70",
+          "height + 75"
+        ],
+        "to": [
+          -30,
+          "width / 2 + 70",
+          "height + 75"
+        ],
+        "radialSegments": 16
+      },
+      "material": "plasticBlack"
+    },
+    {
+      "name": "led3",
+      "geometry": {
+        "type": "CylinderGeometry",
+        "radius": 9,
+        "from": [
+          -20,
+          "width / 2 + 70",
+          "height + 125"
+        ],
+        "to": [
+          -30,
+          "width / 2 + 70",
+          "height + 125"
+        ],
+        "radialSegments": 16
+      },
+      "material": "plasticBlack"
+    },
+    {
+      "name": "led4",
+      "geometry": {
+        "type": "CylinderGeometry",
+        "radius": 9,
+        "from": [
+          -20,
+          "width / 2 + 70",
+          "height + 175"
+        ],
+        "to": [
+          -30,
+          "width / 2 + 70",
+          "height + 175"
+        ],
+        "radialSegments": 16
+      },
+      "material": "plasticBlack"
+    },
+    {
+      "name": "led5",
+      "geometry": {
+        "type": "CylinderGeometry",
+        "radius": 9,
+        "from": [
+          -20,
+          "width / 2 + 70",
+          "height + 225"
+        ],
+        "to": [
+          -30,
+          "width / 2 + 70",
+          "height + 225"
+        ],
+        "radialSegments": 16
+      },
+      "material": "plasticBlack"
+    },
+    {
+      "name": "led6",
+      "geometry": {
+        "type": "CylinderGeometry",
+        "radius": 9,
+        "from": [
+          -20,
+          "width / 2 + 70",
+          "height + 275"
+        ],
+        "to": [
+          -30,
+          "width / 2 + 70",
+          "height + 275"
+        ],
+        "radialSegments": 16
+      },
+      "material": "plasticBlack"
+    },
+    {
+      "name": "led7",
+      "geometry": {
+        "type": "CylinderGeometry",
+        "radius": 9,
+        "from": [
+          -20,
+          "width / 2 + 70",
+          "height + 325"
+        ],
+        "to": [
+          -30,
+          "width / 2 + 70",
+          "height + 325"
+        ],
+        "radialSegments": 16
+      },
+      "material": "plasticBlack"
+    },
+    {
+      "name": "led8",
+      "geometry": {
+        "type": "CylinderGeometry",
+        "radius": 9,
+        "from": [
+          -20,
+          "width / 2 + 70",
+          "height + 375"
+        ],
+        "to": [
+          -30,
+          "width / 2 + 70",
+          "height + 375"
+        ],
+        "radialSegments": 16
+      },
+      "material": "plasticBlack"
+    }
+  ],
+  "devices": [
+    {
+      "type": "lightGrid",
+      "id": "grid",
+      "origin": [
+        0,
+        "-(width / 2 + 34)",
+        "height + 25"
+      ],
+      "direction": [
+        0,
+        1,
+        0
+      ],
+      "reach": "width + 68",
+      "beams": 8,
+      "pitch": [
+        0,
+        0,
+        50
+      ]
+    },
+    {
+      "type": "codeReader",
+      "id": "reader",
+      "origin": [
+        0,
+        0,
+        "height + 620"
+      ],
+      "direction": [
+        0,
+        0,
+        -1
+      ],
+      "reach": 620
+    },
+    {
+      "type": "logic",
+      "id": "large",
+      "expr": "reader.value == 1"
+    },
+    {
+      "type": "logic",
+      "id": "small",
+      "expr": "reader.value == 2"
+    },
+    {
+      "type": "lamp",
+      "id": "largeLamp",
+      "node": "largeLed",
+      "on": "#5dff8f",
+      "off": "#1f7a43",
+      "state": "large.on",
+      "glow": 24
+    },
+    {
+      "type": "lamp",
+      "id": "smallLamp",
+      "node": "smallLed",
+      "on": "#4da6ff",
+      "off": "#1f3f7a",
+      "state": "small.on",
+      "glow": 24
+    },
+    {
+      "type": "lamp",
+      "id": "beamLamp1",
+      "node": "led1",
+      "on": "#ffb84d",
+      "off": "#4d3a2a",
+      "state": "grid.beam1",
+      "glow": 12
+    },
+    {
+      "type": "lamp",
+      "id": "beamLamp2",
+      "node": "led2",
+      "on": "#ffb84d",
+      "off": "#4d3a2a",
+      "state": "grid.beam2",
+      "glow": 12
+    },
+    {
+      "type": "lamp",
+      "id": "beamLamp3",
+      "node": "led3",
+      "on": "#ffb84d",
+      "off": "#4d3a2a",
+      "state": "grid.beam3",
+      "glow": 12
+    },
+    {
+      "type": "lamp",
+      "id": "beamLamp4",
+      "node": "led4",
+      "on": "#ffb84d",
+      "off": "#4d3a2a",
+      "state": "grid.beam4",
+      "glow": 12
+    },
+    {
+      "type": "lamp",
+      "id": "beamLamp5",
+      "node": "led5",
+      "on": "#ffb84d",
+      "off": "#4d3a2a",
+      "state": "grid.beam5",
+      "glow": 12
+    },
+    {
+      "type": "lamp",
+      "id": "beamLamp6",
+      "node": "led6",
+      "on": "#ffb84d",
+      "off": "#4d3a2a",
+      "state": "grid.beam6",
+      "glow": 12
+    },
+    {
+      "type": "lamp",
+      "id": "beamLamp7",
+      "node": "led7",
+      "on": "#ffb84d",
+      "off": "#4d3a2a",
+      "state": "grid.beam7",
+      "glow": 12
+    },
+    {
+      "type": "lamp",
+      "id": "beamLamp8",
+      "node": "led8",
+      "on": "#ffb84d",
+      "off": "#4d3a2a",
+      "state": "grid.beam8",
+      "glow": 12
+    }
+  ]
+}
