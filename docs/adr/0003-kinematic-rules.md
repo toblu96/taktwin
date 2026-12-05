@@ -71,22 +71,22 @@ Status: **built** works today, **partly** works in a narrower form, **planned** 
 |---|---|---|
 | K13 | Jaws hold a workpiece they stall on between them. | built |
 | K14 | A suction cup has a lip. Coming down, it stops on the first surface under its lip. It holds what its whole lip lies flat on, within 1 mm. Vacuum takes a moment to build, and the vacuum switch says when it holds. A magnet holds metal within reach. | built; build-up time planned. Without `cup`, the older rule: whatever is within reach of the tip |
-| K15 | A tool takes the topmost resting body under it, with whatever is fixed to it, never the carrier it rests on. | planned; today it takes the whole workpiece with all its loads, except that a suction cup on a load that only rests (`free`) holds nothing |
-| K16 | **Setting down**, in this order: into a nest or fixture under it, onto a workpiece it fits, onto a transport or surface under it, or else it falls. | partly: no nests or fixtures |
+| K15 | A tool takes the topmost resting body under it, with whatever is fixed to it, never the carrier it rests on. | built: jaws take the body between them, a cup the body under its middle, if its whole lip lies on what it then lifts |
+| K16 | **Setting down**, in this order: into a nest or fixture under it, onto a workpiece it fits, onto a transport or surface under it, or else it falls. | built, also for what falls or lands |
 | K17 | A held workpiece follows the tool in all three dimensions. A tool turned over turns it upside down, and it stays so when set down. | planned; today it turns about the vertical only |
 | K18 | A pusher pushes the lowest workpiece of a stack along a transport, or what stands at a transport's start. | built |
-| K19 | A fixture holds what is in its zone while its input is on, whatever the transport under it does. A nest centres a workpiece that lands within its capture distance. | planned |
+| K19 | A fixture holds what is in its zone while its input is on, whatever the transport under it does. A nest centres a workpiece that lands within its capture distance. | built: a fixture holds a workpiece once its middle is in its box; a nest is a transport without length and with a `capture` |
 
 #### Joining and contents
 
 | # | Rule | Status |
 |---|---|---|
 | K20 | A kind with `onto` joins a workpiece of that family when set down or dropped on it, and sinks `depth` into it: onto the middle (a lid), or anywhere on top with `free` (boxes on a pallet). | built |
-| K21 | Joining is recursive: a stack of any height, each part with its own id. A part off its place by more than its tolerance jams. The jam is reported, and the part stays where it is, tilted. It does not just fail to join. | planned; today one lid deep, and a miss does not join |
-| K22 | A bond is resting (lifted off again by a tool), seated in a nest, fixed (by a process such as pressing or screwing), or contents. | planned; today every load is fixed for good |
-| K23 | **Discrete contents.** Parts put into a cavity, such as coins, stack on its floor inside the profile and are seen there by sensors. | planned |
-| K24 | **Bulk contents.** An amount of a material, such as granulate, fills the cavity up from its floor. The level follows from the profile, and what is beyond the rim overflows. | partly: a filling rises from the floor of the kind's inside, as its outline has it, and distance sensors see its level; how much fits by the volume of the inside is planned |
-| K25 | **Emptying.** A workpiece tipped past the angle at which it spills pours its contents onto what is below, or they are lost. | planned |
+| K21 | Joining is recursive: a stack of any height, each part with its own id. A part off its place by more than its tolerance jams. The jam is reported, and the part stays where it is, tilted. It does not just fail to join. | built: within `tolerance` of the middle, or the middle by default; a jammed part leans 12° away from the middle, on the rim |
+| K22 | A bond is resting (lifted off again by a tool), seated in a nest, fixed (by a process such as pressing or screwing), or contents. | built: resting, fixed (by `bond` or a process with `fixes`), jammed, inside; a workpiece in a nest stands on the nest's transport |
+| K23 | **Discrete contents.** Parts put into a cavity, such as coins, stack on its floor inside the profile and are seen there by sensors. | built: a part goes in where it fits through the narrowest of the inside, onto the floor or onto what is already in it |
+| K24 | **Bulk contents.** An amount of a material, such as granulate, fills the cavity up from its floor. The level follows from the profile, and what is beyond the rim overflows. | built: a mark with a `volume` per unit fills the inside to the level that holds it, and what is beyond the rim is lost; a mark without one rises as before |
+| K25 | **Emptying.** A workpiece tipped past the angle at which it spills pours its contents onto what is below, or they are lost. | partly: a falling workpiece that tumbles past 90° loses its filling and drops its parts beside it; pouring from a tool waits for K17 |
 
 #### Sensing
 
@@ -115,7 +115,7 @@ K38: a sensor sees everything that passes it, also what passes within one step. 
 |---|---|---|
 | K39 | A source puts a new workpiece on a transport when there is room, by its input, by a time, or by hand, of a kind it is given or picks. | partly: by hand only (`placeWorkpiece`) |
 | K40 | A sink takes away what reaches it and counts it by kind. | partly: by hand only (`clearTransport`, Take away) |
-| K41 | A process works on the workpiece under it after its time. It sets or adds a mark, adds contents, changes the kind (a blank becomes a cap), fixes a bond, or writes data. | built for marks; the rest planned |
+| K41 | A process works on the workpiece under it after its time. It sets or adds a mark, adds contents, changes the kind (a blank becomes a cap), fixes a bond, or writes data. | built for marks and fixing bonds; the rest planned |
 | K42 | A vehicle is a module on a path joint (K1), which chooses its route at junctions by an input and keeps its distance through its own sensors. Its transports and sites carry what is put on it. | planned |
 
 #### For the builder
@@ -123,13 +123,13 @@ K38: a sensor sees everything that passes it, also what passes within one step. 
 | # | Rule | Status |
 |---|---|---|
 | K43 | Every transport shows which way it runs, and arrows show where it hands its workpieces on, also round a corner and with the condition of a branch. | built, with the edges of a transport with a width; where a guide steers workpieces off a side is not shown yet |
-| K44 | Interaction points are derived from the devices, and a module can declare its own: where a workpiece is stopped, picked, set down, sensed, worked on and handed over. The builder shows them, so that modules can be lined up, and the station checks use them (a gripper that comes down where no workpiece can be). | partly: derived for stops, end stops, grippers, pushers, branches, handovers, nests, sensor beams, distance sensors and processes; declared points wait for the format raise; station checks not yet |
+| K44 | Interaction points are derived from the devices, and a module can declare its own: where a workpiece is stopped, picked, set down, sensed, worked on and handed over. The builder shows them, so that modules can be lined up, and the station checks use them (a gripper that comes down where no workpiece can be). | partly: derived for stops, end stops, grippers, pushers, branches, handovers, nests, fixtures, sensor beams, distance sensors and processes; declared points wait for the format raise; station checks not yet |
 
 ## Consequences
 
 - **One geometry.** Shapes, rays, top surfaces, overlaps and cavities live in one place in `internal/sim`, and collisions, sensors, tools and joining all use it. `plant.go` was split by subject before the rules grow: actuators, transports, contact, grippers, workpieces, sensors, processes ([development.md](../development.md) has the map).
 - **One format raise.** The new fields of these rules (such as `cup`) come with one raise of the formats, of modules, workpiece sets and stations, once the rules have been tried on new stations. Until then they are read in the current formats, and a collection that uses them needs an app that has them.
-- **Tests per rule.** Each rule has a test of its own with neutral workpieces (shells and lids, boxes and pallets), as in `internal/sim/contact_test.go`. The reference collection's carton sorting station shows the rules, as the lab does for the controls: those of step 4 now, and it grows with each step after.
+- **Tests per rule.** Each rule has a test of its own with neutral workpieces (shells and lids, boxes and pallets), as in `internal/sim/contact_test.go`. The reference collection's carton sorting station shows the rules, as the lab does for the controls: those of step 4 now, and it grows with each step after. Those of step 5 are shown by `internal/sim/tree_test.go` and `nest_test.go` so far.
 - **Scale.** Contact and sensing look up candidates in a grid of the station instead of every pair of workpieces.
 
 ## Building a new station or module
