@@ -129,7 +129,7 @@ K38: a sensor sees everything that passes it, also what passes within one step. 
 
 - **One geometry.** Shapes, rays, top surfaces, overlaps and cavities live in one place in `internal/sim`, and collisions, sensors, tools and joining all use it. `plant.go` was split by subject before the rules grow: actuators, transports, contact, grippers, workpieces, sensors, processes ([development.md](../development.md) has the map).
 - **One format raise.** The new fields of these rules (such as `cup`) come with one raise of the formats, of modules, workpiece sets and stations, once the rules have been tried on new stations. Until then they stay on branches, and a collection that uses them needs that app.
-- **Tests per rule.** Each rule has a test of its own with neutral workpieces (shells and lids, boxes and pallets), as in `internal/sim/contact_test.go`. The reference collection gets a station that shows every rule, as the lab does for the controls.
+- **Tests per rule.** Each rule has a test of its own with neutral workpieces (shells and lids, boxes and pallets), as in `internal/sim/contact_test.go`. The reference collection gets a station that shows every rule, as the lab does for the controls, from step 4 of the order of work on.
 - **Scale.** Contact and sensing look up candidates in a grid of the station instead of every pair of workpieces.
 
 ## Building a new station or module
@@ -140,10 +140,10 @@ K38: a sensor sees everything that passes it, also what passes within one step. 
 
 ## Order of work
 
-1. Merge the shape-aware distance sensor and suction cup (K14, K32), with a cup that will not seal on a loose load, and split `plant.go`. Add a station for the rules in the reference collection.
+1. Merge the shape-aware distance sensor and suction cup (K14, K32), with a cup that will not seal on a loose load, and split `plant.go`.
 2. Directions and interaction points in the builder (K43, K44).
 3. Shapes per kind: diameter from the profile, collisions and beams by shape (K10, K26, K27), and the level of contents in a distance reading.
-4. Transports in two dimensions: position across, highest support, handover by support (K7, K8, K9).
+4. Transports in two dimensions: position across, highest support, handover by support (K7, K8, K9). With them, a station in the reference collection that shows the rules, its modules built once on these.
 5. The support tree: removable loads, bonds, nests, fixtures, jams, contents (K15, K16, K19, K21–K25).
 6. Sensing by rays against workpieces and machine parts, and the new kinds (K26–K38).
 7. Kinematics: sites on moving nodes, held workpieces in three dimensions, settling, valves, air, ramps, encoders, force limits (K1–K5, K12, K17).
