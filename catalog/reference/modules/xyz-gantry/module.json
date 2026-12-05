@@ -3,7 +3,7 @@
   "id": "xyz-gantry",
   "version": 1,
   "name": "XYZ gantry",
-  "description": "A portal on four columns: a bridge travels along its length, a carriage across the bridge, and a mast with a suction frame up and down in the carriage. Each axis drives to one of its taught positions, chosen by number in binary, when its go signal comes on, and says when it is there. Its vacuum switch says when the frame holds a carton. Two I/O blocks on its front beam take its signals to the PLC.",
+  "description": "A portal on four columns: a bridge travels along its length, a carriage across the bridge, and a mast up and down in the carriage, with a suction frame on the flange under it. Each axis drives to one of its taught positions, chosen by number in binary, when its go signal comes on, and says when it is there. The frame's vacuum switch says when the frame holds a carton. Two I/O blocks on its front beam take its signals to the PLC.",
   "parameters": [
     {
       "id": "spanX",
@@ -133,6 +133,15 @@
         [0, "spanY", 0],
         ["spanX", "spanY", 0]
       ]
+    }
+  ],
+  "sites": [
+    {
+      "id": "flange",
+      "type": "tool-flange",
+      "node": "mast",
+      "from": ["xStart", "yStart", "tipTop + 130"],
+      "range": [0, 0]
     }
   ],
   "model": [
@@ -747,73 +756,6 @@
                     "depth": "mastLength - 40"
                   },
                   "material": "steelBright"
-                },
-                {
-                  "position": [0, 0, 0],
-                  "children": [
-                    {
-                      "position": [0, 0, 52],
-                      "geometry": {
-                        "type": "BoxGeometry",
-                        "width": 580,
-                        "height": 380,
-                        "depth": 24
-                      },
-                      "material": "frameGrey"
-                    },
-                    {
-                      "position": [0, 0, 97],
-                      "geometry": {
-                        "type": "BoxGeometry",
-                        "width": 120,
-                        "height": 120,
-                        "depth": 66
-                      },
-                      "material": "frameDark"
-                    },
-                    {
-                      "position": [90, 0, 84],
-                      "geometry": {
-                        "type": "BoxGeometry",
-                        "width": 60,
-                        "height": 40,
-                        "depth": 40
-                      },
-                      "material": "sensorBody"
-                    },
-                    {
-                      "name": "vacuumLed",
-                      "position": [90, -21, 96],
-                      "geometry": {
-                        "type": "BoxGeometry",
-                        "width": 8,
-                        "height": 2,
-                        "depth": 6
-                      },
-                      "material": "plasticGrey"
-                    },
-                    {
-                      "part": "suction-cup",
-                      "position": [-200, -120, 0]
-                    },
-                    {
-                      "part": "suction-cup",
-                      "position": [-200, 120, 0]
-                    },
-                    {
-                      "part": "suction-cup",
-                      "position": [200, -120, 0]
-                    },
-                    {
-                      "part": "suction-cup",
-                      "position": [200, 120, 0]
-                    }
-                  ]
-                },
-                {
-                  "name": "tip",
-                  "position": [0, 0, 0],
-                  "children": []
                 }
               ]
             }
@@ -851,36 +793,24 @@
       "id": "x",
       "stroke": "strokeX",
       "speed": "speedXY",
-      "targets": ["x0", "x1", "x2"]
+      "targets": ["x0", "x1", "x2"],
+      "ramp": 0.4
     },
     {
       "type": "axis",
       "id": "y",
       "stroke": "strokeY",
       "speed": "speedXY",
-      "targets": ["y0", "y1", "y2"]
+      "targets": ["y0", "y1", "y2"],
+      "ramp": 0.4
     },
     {
       "type": "axis",
       "id": "z",
       "stroke": "strokeZ",
       "speed": "speedZ",
-      "targets": ["z0", "z1", "z2", "z3"]
-    },
-    {
-      "type": "gripper",
-      "id": "vacuum",
-      "tip": "tip",
-      "reach": 60
-    },
-    {
-      "type": "lamp",
-      "id": "vacuumLamp",
-      "node": "vacuumLed",
-      "on": "#5dff8f",
-      "off": "#163a22",
-      "state": "vacuum.holding",
-      "glow": 12
+      "targets": ["z0", "z1", "z2", "z3"],
+      "ramp": 0.3
     }
   ],
   "modules": [
@@ -897,6 +827,14 @@
       "name": "I/O block, lift",
       "optional": true,
       "at": [600, -80, "height + 100"]
+    },
+    {
+      "id": "tool",
+      "module": "suction-frame",
+      "name": "Suction frame",
+      "place": {
+        "on": ".flange"
+      }
     }
   ],
   "cables": [
@@ -936,7 +874,7 @@
     },
     {
       "from": "io1.T.Q6",
-      "to": "W.vacuum"
+      "to": "tool.W.vacuum"
     },
     {
       "from": "io1.T.I0",
@@ -948,7 +886,7 @@
     },
     {
       "from": "io1.T.I2",
-      "to": "W.holding"
+      "to": "tool.W.holding"
     },
     {
       "from": "io2.T.Q0",
@@ -1040,16 +978,6 @@
             "pin": "zDone",
             "function": "Mast in position",
             "reads": "z.done"
-          },
-          {
-            "pin": "vacuum",
-            "function": "Vacuum on",
-            "drives": "vacuum.on"
-          },
-          {
-            "pin": "holding",
-            "function": "Vacuum switch: holding a carton",
-            "reads": "vacuum.holding"
           }
         ]
       }
