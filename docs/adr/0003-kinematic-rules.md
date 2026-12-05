@@ -47,7 +47,7 @@ Status: **built** works today, **partly** works in a narrower form, **planned** 
 
 | # | Rule | Status |
 |---|---|---|
-| K1 | A joint maps a state from 0 to 1 onto a move of a node: prismatic, revolute, or along a path of lines and arcs (a carriage, a vehicle's route). Joints driven by the same state move together, as coupled mechanics do. | built; path planned |
+| K1 | A joint maps a state from 0 to 1 onto a move of a node: prismatic, revolute, or along a path of lines and arcs (a carriage, a vehicle's route). Joints driven by the same state move together, as coupled mechanics do. | built, also `path` joints |
 | K2 | A cylinder moves at constant speed to the end its valve drives it to: monostable or bistable. A 5/3-way valve holds it where it is, or lets it go free, in its middle position. Extending and retracting can have speeds of their own, as throttles set them. It needs compressed air: without supply it does not move. | built: `closedCentre` and `exhaustCentre` 5/3-way valves, `retractSpeed`, and `air`; a cylinder without air or let go free has no force, so jaws it drives let go |
 | K3 | An axis or motor moves at its speed while driven, or drives to a target or setpoint. It may ramp up and down. An encoder gives pulses or a count for how far a transport or axis has moved. | built: `ramp` on axes and transports, an axis driving to a target brakes in time; `encoder` with `count` and tracks `a` and `b` |
 | K4 | A moving part stops where it touches something. Jaws that stall on a workpiece grip it. A cylinder with a pressure regulator (`limited`) stops gently. Anything else that is hit is a collision, named in the top bar. An axis with a force limit stops like a limited cylinder. | built, also `limited` axes |

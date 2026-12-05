@@ -312,3 +312,57 @@ func TestABeltRampsUpAndRunsOn(t *testing.T) {
 		t.Errorf("backwards 25 mm as it ramps up and 50 mm at its speed: at %v", s)
 	}
 }
+
+// track is a car 50 mm up on a path joint: 200 mm along x, then a quarter turn to the left
+// round (200, 100), which an axis drives along in 1 s. gap is the same with an arc that starts
+// 10 mm off the end of the line.
+func track(t *testing.T, gap bool) (*Plant, *model.Plan, error) {
+	t.Helper()
+	center := "[200,100]"
+	if gap {
+		center = "[210,100]"
+	}
+	bundle, err := model.NewLibrary(fstest.MapFS{
+		"stations/s/station.json": {Data: []byte(`{"format":5,"id":"s","name":"S","workpieces":"test-stacks","modules":[{"id":"m","module":"track"}]}`)},
+		"modules/track/module.json": {Data: []byte(`{"format":2,"id":"track","version":1,"name":"Track",
+			"model":[{"name":"car","position":[0,0,50]}],
+			"joints":[{"node":"car","type":"path","range":[0,357.0796326794897],"driver":"drive.position",
+				"path":[{"line":{"from":[0,0,0],"to":[200,0,0]}},{"arc":{"center":` + center + `,"radius":100,"z":0,"start":-90,"sweep":90}}]}],
+			"devices":[{"type":"axis","id":"drive","stroke":357.0796326794897,"speed":357.0796326794897},
+				{"type":"solid","id":"car","label":"The car","node":"car","box":{"from":[0,-10,0],"to":[20,10,20]}}]}`)},
+	}, testLayer, stacks, catalog.Base).Load("s")
+	if err != nil {
+		t.Fatal(err)
+	}
+	plan, err := bundle.Resolve(nil)
+	if err != nil {
+		return nil, nil, err
+	}
+	return New(plan), plan, nil
+}
+
+// A path joint moves its node along lines and arcs, and turns it as the path turns: the front
+// of the car points along x on the line and along y at the end of the arc. Pieces that do not
+// join are refused.
+func TestAPathJointMovesItsNodeAlongLinesAndArcs(t *testing.T) {
+	p, plan, err := track(t, false)
+	if err != nil {
+		t.Fatal(err)
+	}
+	front := func() model.Point { return plan.Solids[0].Chain.Apply(model.Point{X: 20}, p.v) }
+	if f := front(); dist(f, model.Point{X: 20, Z: 50}) > 1e-6 {
+		t.Errorf("at rest its front is 20 mm along x: %+v", f)
+	}
+	set(t, p, plan, "m.drive.forward", 1)
+	steps(p, 0.5, nil)
+	if f := front(); dist(f, model.Point{X: 178.54 + 20, Z: 50}) > 0.5 {
+		t.Errorf("half way, it is still on the line: %+v", f)
+	}
+	steps(p, 0.6, nil)
+	if f := front(); dist(f, model.Point{X: 300, Y: 120, Z: 50}) > 1e-6 {
+		t.Errorf("at the end it has turned left, its front 20 mm along y from (300, 100): %+v", f)
+	}
+	if _, _, err := track(t, true); err == nil || !strings.Contains(err.Error(), "does not start where piece 1 ends") {
+		t.Errorf("pieces that do not join are refused: %v", err)
+	}
+}

@@ -779,6 +779,13 @@
           "minItems": 3,
           "type": "array"
         },
+        "path": {
+          "description": "Path is the way a path joint moves its node, as a carriage on a curved track or a vehicle on its route: lines and arcs end to end, in the node's own frame, Range in mm along them. The node moves as far as the point that far along is from the start, and turns about its z axis as the path turns.",
+          "items": {
+            "$ref": "#/$defs/PathDef"
+          },
+          "type": "array"
+        },
         "range": {
           "items": {
             "$ref": "#/$defs/Num"
@@ -788,7 +795,7 @@
           "type": "array"
         },
         "type": {
-          "description": "revolute or prismatic",
+          "description": "revolute, prismatic or path",
           "type": "string"
         },
         "when": {

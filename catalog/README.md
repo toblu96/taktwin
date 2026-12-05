@@ -84,7 +84,7 @@ Build geometry from functional dimensions and these shapes. Do not convert or tr
 
 ### joints
 
-A joint maps a state from 0 to 1 onto a movement of a node. `range` is in degrees for `revolute` and mm for `prismatic`. `axis` and `origin` are in the node's own coordinates.
+A joint maps a state from 0 to 1 onto a movement of a node. `range` is in degrees for `revolute` and mm for `prismatic`. `axis` and `origin` are in the node's own coordinates. A `path` joint moves its node along a `path` of lines and arcs end to end, given as for a transport in the node's own coordinates, `range` in mm along it, as a carriage on a curved track: the node moves as far as the point that far along is from the start, and turns about its z axis as the path turns.
 
 ```json
 { "node": "arm", "type": "revolute", "axis": [0, 0, 1], "origin": [20, -24, 0], "range": [0, 45], "driver": "cylinder.position" }

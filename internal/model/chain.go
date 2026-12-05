@@ -13,6 +13,56 @@ type ChainLink struct {
 	Origin   Point
 	From, To float64
 	State    int
+	Path     []PathPiece // the way a path joint moves the node, or nil
+}
+
+// PathPiece is a line or an arc of the path of a path joint, in the node's frame: a line from
+// From to To, or an arc round Center, Radius from it at the height of Center, from the angle
+// Start through Sweep, in radians, left for a positive one. Length is how long it is.
+type PathPiece struct {
+	Arc    bool    `json:"arc,omitempty"`
+	From   Point   `json:"from"`
+	To     Point   `json:"to"`
+	Center Point   `json:"center"`
+	Radius float64 `json:"radius"`
+	Start  float64 `json:"start"`
+	Sweep  float64 `json:"sweep"`
+	Length float64 `json:"length"`
+}
+
+// PathAt gives the point a distance along a path, and the way it runs there, in radians about
+// z. Before its start and past its end it stays at them.
+func PathAt(path []PathPiece, s float64) (Point, float64) {
+	for i := range path {
+		q := &path[i]
+		if s > q.Length && i < len(path)-1 {
+			s -= q.Length
+			continue
+		}
+		s = math.Max(0, math.Min(q.Length, s))
+		if !q.Arc {
+			f := 0.0
+			if q.Length > 0 {
+				f = s / q.Length
+			}
+			return Point{q.From.X + (q.To.X-q.From.X)*f, q.From.Y + (q.To.Y-q.From.Y)*f, q.From.Z + (q.To.Z-q.From.Z)*f}, math.Atan2(q.To.Y-q.From.Y, q.To.X-q.From.X)
+		}
+		turn := 1.0
+		if q.Sweep < 0 {
+			turn = -1
+		}
+		a := q.Start + turn*s/q.Radius
+		return Point{q.Center.X + q.Radius*math.Cos(a), q.Center.Y + q.Radius*math.Sin(a), q.Center.Z}, a + turn*math.Pi/2
+	}
+	return Point{}, 0
+}
+
+// moveAlong moves a point in a node's frame as a path joint does at a distance along its path.
+func moveAlong(p Point, path []PathPiece, s float64) Point {
+	at, heading := PathAt(path, s)
+	start, first := PathAt(path, 0)
+	q := rotateAbout(p, Point{Z: 1}, (heading-first)*180/math.Pi)
+	return Point{q.X + at.X - start.X, q.Y + at.Y - start.Y, q.Z + at.Z - start.Z}
 }
 
 // Chain follows a point through the moving parts of a module into the station, the same
@@ -79,7 +129,9 @@ func (c *Chain) Apply(p Point, states []float64) Point {
 			if states != nil {
 				value += (l.To - l.From) * states[l.State]
 			}
-			if l.Revolute {
+			if l.Path != nil {
+				p = moveAlong(p, l.Path, value)
+			} else if l.Revolute {
 				q := rotateAbout(Point{p.X - l.Origin.X, p.Y - l.Origin.Y, p.Z - l.Origin.Z}, l.Axis, value)
 				p = Point{q.X + l.Origin.X, q.Y + l.Origin.Y, q.Z + l.Origin.Z}
 			} else {
@@ -115,6 +167,43 @@ func (c *Chain) Local(q Point) Point {
 	x, y, z := axis(Point{X: 1}), axis(Point{Y: 1}), axis(Point{Z: 1})
 	d := Point{q.X - o.X, q.Y - o.Y, q.Z - o.Z}
 	return Point{dot(d, x), dot(d, y), dot(d, z)}
+}
+
+// path resolves the path of a path joint, and checks that its pieces join end to end.
+func (r *resolver) path(j *JointDef) []PathPiece {
+	if len(j.Path) == 0 {
+		r.fail("path joint on %s needs a path", j.Node)
+		return nil
+	}
+	out := make([]PathPiece, 0, len(j.Path))
+	for i := range j.Path {
+		d := &j.Path[i]
+		var q PathPiece
+		switch {
+		case (d.Line == nil) == (d.Arc == nil):
+			r.fail("path joint on %s needs a line or an arc for each piece", j.Node)
+			return nil
+		case d.Line != nil:
+			q = PathPiece{From: r.vec(d.Line.From), To: r.vec(d.Line.To)}
+			q.Length = dist(q.From, q.To)
+		default:
+			a := d.Arc
+			q = PathPiece{Arc: true, Center: Point{r.num(a.Center[0]), r.num(a.Center[1]), r.num(a.Z)}, Radius: r.num(a.Radius),
+				Start: r.num(a.Start) * math.Pi / 180, Sweep: r.num(a.Sweep) * math.Pi / 180}
+			q.Length = q.Radius * math.Abs(q.Sweep)
+			if q.Radius <= 0 {
+				r.fail("path joint on %s needs arcs with a radius above 0", j.Node)
+			}
+		}
+		if i > 0 {
+			end, _ := PathAt(out[i-1:], out[i-1].Length)
+			if start, _ := PathAt([]PathPiece{q}, 0); dist(end, start) > 0.5 {
+				r.fail("path joint on %s: piece %d does not start where piece %d ends", j.Node, i+1, i)
+			}
+		}
+		out = append(out, q)
+	}
+	return out
 }
 
 // riding returns the module that a module rides on a moving node with: itself, or the part
@@ -186,6 +275,9 @@ func (r *resolver) chainTo(in *instance, name string) (*Chain, bool) {
 			if j.Node == n.Name && r.enabled(j.When) {
 				l.Joint, l.Revolute, l.Axis, l.Origin = true, j.Type == "revolute", r.vec(j.Axis), r.vec(j.Origin)
 				l.From, l.To, l.State = r.num(j.Range[0]), r.num(j.Range[1]), r.local(j.Driver)
+				if j.Type == "path" {
+					l.Path = r.path(j)
+				}
 			}
 		}
 		c.Links = append(c.Links, l)

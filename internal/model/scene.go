@@ -48,6 +48,8 @@ type SceneJoint struct {
 	From   float64 `json:"from"`
 	To     float64 `json:"to"`
 	State  int     `json:"state"`
+	// Path is the way a path joint moves its node.
+	Path []PathPiece `json:"path,omitempty"`
 }
 
 // SceneLamp colours a node from a state.
@@ -431,13 +433,16 @@ func (r *resolver) nodes(in *instance) []SceneNode {
 		if !r.enabled(j.When) {
 			continue
 		}
-		if j.Type != "revolute" && j.Type != "prismatic" {
+		if j.Type != "revolute" && j.Type != "prismatic" && j.Type != "path" {
 			r.fail("joint on %s has unknown type %q", j.Node, j.Type)
 			continue
 		}
 		b.joints[j.Node] = &SceneJoint{
 			Type: j.Type, Axis: r.vec(j.Axis), Origin: r.vec(j.Origin),
 			From: r.num(j.Range[0]), To: r.num(j.Range[1]), State: r.local(j.Driver),
+		}
+		if j.Type == "path" {
+			b.joints[j.Node].Path = r.path(j)
 		}
 	}
 	for i := range in.mod.Devices {

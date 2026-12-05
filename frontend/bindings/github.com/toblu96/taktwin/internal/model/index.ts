@@ -12,6 +12,7 @@ export type {
     NodeDef,
     Num,
     OntoDef,
+    PathPiece,
     Point,
     RepeatDef,
     Scene,

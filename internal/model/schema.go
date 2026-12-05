@@ -148,12 +148,17 @@ type PartDef struct {
 // degrees for a revolute joint and mm for a prismatic one.
 type JointDef struct {
 	Node   string `json:"node"`
-	Type   string `json:"type"` // revolute or prismatic
+	Type   string `json:"type"` // revolute, prismatic or path
 	Axis   Vec3   `json:"axis"`
 	Origin Vec3   `json:"origin"`
 	Range  [2]Num `json:"range"`
 	Driver string `json:"driver"`
 	When   Num    `json:"when"`
+	// Path is the way a path joint moves its node, as a carriage on a curved track or a
+	// vehicle on its route: lines and arcs end to end, in the node's own frame, Range in mm
+	// along them. The node moves as far as the point that far along is from the start, and
+	// turns about its z axis as the path turns.
+	Path []PathDef `json:"path,omitempty"`
 }
 
 // DeviceDef is one working part of a module. Type selects which fields apply: cylinder,
