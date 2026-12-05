@@ -1,0 +1,211 @@
+package sim
+
+// A workpiece and what was set onto it form a tree, and a tool takes the topmost body that
+// rests, with what is fixed to it (ADR 0003, K15, K21, K22).
+
+import (
+	"math"
+	"testing"
+	"testing/fstest"
+
+	"github.com/toblu96/taktwin/catalog"
+	"github.com/toblu96/taktwin/internal/model"
+)
+
+// stacks are round bodies 40 mm across: a base 20 mm high, a ring 6 mm high that rests on
+// it, and a top 6 mm high that is fixed onto a ring and sinks 2 mm into it. Trays are blocks
+// that blocks rest on anywhere.
+var stacks = fstest.MapFS{
+	"workpieces/test-stacks.json": {Data: []byte(`{"format":2,"id":"test-stacks","diameter":40,"height":20,"points":[],
+		"kinds":[
+			{"id":"base","label":"Base","family":"base","material":{"type":"MeshLambertMaterial","color":"#c0392b"}},
+			{"id":"ring","label":"Ring","family":"ring","height":6,"onto":{"family":"base","bond":"rests"},"material":{"type":"MeshLambertMaterial","color":"#888888"}},
+			{"id":"top","label":"Top","family":"top","height":6,"onto":{"family":"ring","depth":2},"material":{"type":"MeshLambertMaterial","color":"#444444"}},
+			{"id":"tray","label":"Tray","family":"tray","size":[80,60],"height":10,"material":{"type":"MeshLambertMaterial","color":"#888888"}},
+			{"id":"block","label":"Block","family":"block","size":[30,30],"height":20,"onto":{"family":"tray","free":true},
+				"material":{"type":"MeshLambertMaterial","color":"#2266aa"}}]}`)},
+}
+
+// pressCell is a table with a suction cup over it, with a lip 20 mm across, on a cylinder
+// with a pressure regulator that takes it down from 60 mm, and a press that fixes what rests
+// on the workpiece under the cup.
+func pressCell(t *testing.T) (*Plant, *model.Plan) {
+	t.Helper()
+	bundle, err := model.NewLibrary(fstest.MapFS{
+		"stations/s/station.json": {Data: []byte(`{"format":5,"id":"s","name":"S","workpieces":"test-stacks",
+			"modules":[{"id":"plc","module":"test-plc"},{"id":"m","module":"cell"}],
+			"wires":[{"from":"plc.X1.Q0","to":"m.W.down"},{"from":"plc.X1.Q1","to":"m.W.suck"},{"from":"plc.X1.Q2","to":"m.W.press"},
+				{"from":"plc.X1.I0","to":"m.W.vacuum"},{"from":"plc.X1.I1","to":"m.W.pressed"}],
+			"plc":{"signals":[{"address":"QB0Bit00","name":"down"},{"address":"QB0Bit01","name":"suck"},{"address":"QB0Bit02","name":"press"},
+				{"address":"IB0Bit00","name":"vacuum"},{"address":"IB0Bit01","name":"pressed"}]}}`)},
+		"modules/cell/module.json": {Data: []byte(`{"format":2,"id":"cell","version":1,"name":"Cell",
+			"model":[{"name":"head","position":[150,0,60]}],
+			"joints":[{"node":"head","type":"prismatic","axis":[0,0,-1],"range":[0,55],"driver":"z.position"}],
+			"devices":[
+				{"type":"cylinder","id":"z","valve":"monostable","rest":"retracted","stroke":55,"speed":275,"limited":true},
+				{"type":"gripper","id":"cup","tip":"head","reach":4,"cup":20},
+				{"type":"process","id":"press","origin":[150,0,60],"reach":60,"fixes":true,"time":0.1}],
+			"transport":[{"id":"table","static":true,"path":{"line":{"from":[0,0,0],"to":[200,0,0]}}}],
+			"actions":[{"id":"put","type":"placeWorkpiece","transport":"table","at":150}],
+			"terminal":{"connectors":[{"id":"W","type":"wires","pins":[{"pin":"down","drives":"z.extend"},{"pin":"suck","drives":"cup.on"},
+				{"pin":"press","drives":"press.on"},{"pin":"vacuum","reads":"cup.holding"},{"pin":"pressed","reads":"press.done"}]}]}}`)},
+	}, testLayer, stacks, catalog.Base).Load("s")
+	if err != nil {
+		t.Fatal(err)
+	}
+	plan, err := bundle.Resolve(nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return New(plan), plan
+}
+
+// stack puts a workpiece of the first kind on the table and sets one of each further kind
+// down onto the middle of its top in turn.
+func stack(t *testing.T, p *Plant, kinds ...string) {
+	t.Helper()
+	put(t, p, "m.put", kinds[0])
+	for _, kind := range kinds[1:] {
+		c := p.world(&p.parts[0])
+		c.Z += p.heightOf(&p.parts[0])
+		p.nextID++
+		p.parts = append(p.parts, part{id: p.nextID, kind: kind, seg: p.parts[0].seg, dir: model.Point{X: 1}})
+		if !p.joinOnto(len(p.parts)-1, c, 1) {
+			t.Fatalf("%s goes onto the stack", kind)
+		}
+		p.sweep()
+	}
+}
+
+// loadsOf names the loads of a workpiece: kind, what it is on and its bond.
+func loadsOf(w *part) []string {
+	var out []string
+	for _, l := range w.loads {
+		out = append(out, l.kind+" on "+map[bool]string{true: "it", false: "ring"}[l.on < 0]+" "+l.bond.String())
+	}
+	return out
+}
+
+// Joining goes any depth: a ring onto a base, and a top onto the ring. Each keeps its id,
+// and sits where it went on.
+func TestJoiningGoesAnyDepth(t *testing.T) {
+	p, _ := pressCell(t)
+	stack(t, p, "base", "ring", "top")
+	w := &p.parts[0]
+	if got := loadsOf(w); len(p.parts) != 1 || len(got) != 2 || got[0] != "ring on it rests" || got[1] != "top on ring fixed" {
+		t.Fatalf("the ring rests on the base and the top is fixed on the ring: %v", got)
+	}
+	if w.loads[0].id != 2 || w.loads[1].id != 3 || w.loads[0].off.Z != 20 || w.loads[1].off.Z != 24 || p.heightOf(w) != 30 {
+		t.Errorf("each keeps its id, the ring on the base's top and the top 2 mm into the ring: %+v", w.loads)
+	}
+}
+
+// A suction cup on the top lifts what the top is fixed to, the ring, with it, but not the
+// base the ring only rests on. Set down again, both go back onto the base as before.
+func TestACupLiftsWhatRestsWithWhatIsFixedToIt(t *testing.T) {
+	p, plan := pressCell(t)
+	stack(t, p, "base", "ring", "top")
+	run(p, 0.5, outputs(t, plan, "down", "suck"))
+	run(p, 0.5, outputs(t, plan, "suck"))
+	if !input(t, p, plan, "vacuum") || len(p.parts) != 2 {
+		t.Fatalf("the cup holds what it lifted off: %+v", p.parts)
+	}
+	base, ring := &p.parts[0], &p.parts[1]
+	if base.kind != "base" || len(base.loads) != 0 || p.world(base).Z != 0 {
+		t.Errorf("the base stays on the table with nothing on it: %+v", base)
+	}
+	if got := loadsOf(ring); ring.kind != "ring" || ring.id != 2 || len(got) != 1 || got[0] != "top on it fixed" || ring.loads[0].off.Z != 4 {
+		t.Errorf("the ring goes up with the top fixed on it, 4 mm above its base: %+v", ring)
+	}
+	if z := p.world(ring).Z; math.Abs(z-50) > sealGap {
+		t.Errorf("the ring hangs from the cup, 10 mm below it at 60 mm, give or take its bellows: %v", z)
+	}
+	run(p, 0.5, outputs(t, plan, "down", "suck"))
+	run(p, 0.2, outputs(t, plan, "down"))
+	if got := loadsOf(&p.parts[0]); len(p.parts) != 1 || len(got) != 2 || got[0] != "ring on it rests" || got[1] != "top on ring fixed" {
+		t.Errorf("set down, the ring goes back onto the base with the top on it: %v", got)
+	}
+}
+
+// A press fixes what rests on the workpiece under it, and the cup then lifts all of it.
+func TestAPressFixesWhatRests(t *testing.T) {
+	p, plan := pressCell(t)
+	stack(t, p, "base", "ring", "top")
+	run(p, 0.3, outputs(t, plan, "press"))
+	if !input(t, p, plan, "pressed") {
+		t.Fatal("the press is done")
+	}
+	if got := loadsOf(&p.parts[0]); len(got) != 2 || got[0] != "ring on it fixed" {
+		t.Fatalf("the ring is fixed on the base: %v", got)
+	}
+	run(p, 0.5, outputs(t, plan, "down", "suck"))
+	run(p, 0.5, outputs(t, plan, "suck"))
+	if len(p.parts) != 1 || p.world(&p.parts[0]).Z < 20 || len(p.parts[0].loads) != 2 {
+		t.Errorf("the cup lifts the base with all on it: %+v", p.parts)
+	}
+}
+
+// A cup on a block that rests on a tray lifts the block off, but one that lies on the block
+// and on the tray beside it holds nothing, rather than lifting one by the other.
+func TestACupHoldsOnlyWhatItLiftsWhole(t *testing.T) {
+	p, _ := pressCell(t)
+	put(t, p, "m.put", "tray")
+	w := &p.parts[0]
+	w.loads = []load{{id: 9, kind: "block", on: -1, off: model.Point{X: -20, Z: 10}, dir: model.Point{X: 1}}}
+	p.tips[0] = model.Point{X: 130, Z: 30}
+	if k, ok := p.seals(0, w); !ok || k != 0 {
+		t.Errorf("over the middle of the block, the cup holds it: %v %v", k, ok)
+	}
+	// Sunk into the tray so that its top is 0.5 mm above the tray's, within the bellows.
+	w.loads[0].off.Z = -9.5
+	p.tips[0] = model.Point{X: 150 - 20 + 15, Z: 10.25}
+	if _, ok := p.seals(0, w); ok {
+		t.Error("half on the block and half on the tray, the cup holds nothing")
+	}
+}
+
+// Jaws that close on a block resting on a tray take the block, and leave the tray.
+func TestJawsTakeTheBodyTheyCloseOn(t *testing.T) {
+	p, _ := pressCell(t)
+	put(t, p, "m.put", "tray")
+	w := &p.parts[0]
+	w.loads = []load{{id: 9, kind: "block", on: -1, off: model.Point{Z: 10}, dir: model.Point{X: 1}}}
+	if k, ok := p.bodyAt(w, model.Point{X: 150, Z: 20}, 2); !ok || k != 0 {
+		t.Errorf("at the block's height, the jaws close on the block: %v %v", k, ok)
+	}
+	if k, ok := p.bodyAt(w, model.Point{X: 150, Z: 5}, 2); !ok || k != -1 {
+		t.Errorf("at the tray's height, on the tray: %v %v", k, ok)
+	}
+}
+
+// Taking a block with what is fixed to it out of a stack on a tray keeps the tree of what goes along and of what
+// stays, and setting it down again on the tray puts it back as it was.
+func TestTakingOffAndPuttingBackKeepsTheTree(t *testing.T) {
+	p, _ := pressCell(t)
+	put(t, p, "m.put", "tray")
+	block := func(id, on int, x, z float64) load {
+		return load{id: id, kind: "block", on: on, off: model.Point{X: x, Z: z}, dir: model.Point{X: 1}}
+	}
+	// A beside B on the tray, C fixed on B and D on C; E on A.
+	p.parts[0].loads = []load{block(1, -1, -20, 10), block(2, -1, 20, 10), block(3, 1, 20, 30), block(4, 2, 20, 50), block(5, 0, -20, 30)}
+	p.parts[0].loads[2].bond = pressed
+	base, with := p.lifted(&p.parts[0], 2)
+	if base != 1 {
+		t.Fatalf("taking C lifts B, which C is fixed on, not %d", base)
+	}
+	i, at, _ := p.detach(0, base, with)
+	b := &p.parts[i]
+	if b.id != 2 || len(b.loads) != 2 || b.loads[0].id != 3 || b.loads[0].on != -1 || b.loads[1].id != 4 || b.loads[1].on != 0 || b.loads[1].off.Z != 40 {
+		t.Errorf("B goes with C on it and D on C: %+v", b.loads)
+	}
+	if left := p.parts[0].loads; len(left) != 2 || left[0].id != 1 || left[1].id != 5 || left[1].on != 0 {
+		t.Errorf("A stays on the tray with E on it: %+v", left)
+	}
+	if math.Abs(at.X-170) > 1e-9 || at.Z != 10 {
+		t.Errorf("B stood 20 mm along the tray, on its top: %+v", at)
+	}
+	p.attach(&p.parts[0], b, load{kind: "block", on: -1, off: model.Point{X: 20, Z: 10}, dir: model.Point{X: 1}})
+	if back := p.parts[0].loads; len(back) != 5 || back[2].id != 2 || back[3].on != 2 || back[4].on != 3 {
+		t.Errorf("put back, C is on B and D on C again: %+v", back)
+	}
+}

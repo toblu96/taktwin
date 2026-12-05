@@ -67,16 +67,27 @@ func (p *Plant) lip(g int, at func(x, y float64)) {
 }
 
 // seals tells whether suction cup g lies flat on a workpiece: its whole lip on its surface,
-// within sealGap of the tip, so that the vacuum holds it, whatever kind it is. A load that
-// only rests on the workpiece, such as a box on a pallet, is not part of it: lying on one, the
-// cup holds nothing rather than lifting the pallet by it.
-func (p *Plant) seals(g int, w *part) bool {
-	tip, sealed := p.tips[g], true
+// within sealGap of the tip, so that the vacuum holds it, whatever kind it is. It gives the
+// body under the middle of the cup, -1 for the workpiece itself. The whole lip has to lie on
+// what the cup then lifts: lying on a box that rests on a pallet and on the pallet beside it,
+// it holds nothing, rather than lifting one by the other.
+func (p *Plant) seals(g int, w *part) (int, bool) {
+	tip, sealed, under := p.tips[g], true, []int{}
 	p.lip(g, func(x, y float64) {
 		t, of, ok := p.surfaceAt(w, x, y)
-		sealed = sealed && ok && math.Abs(t-tip.Z) <= sealGap && (of < 0 || !p.loose(w.loads[of]))
+		sealed = sealed && ok && math.Abs(t-tip.Z) <= sealGap
+		under = append(under, of)
 	})
-	return sealed
+	if !sealed {
+		return 0, false
+	}
+	base, with := p.lifted(w, under[0])
+	for _, of := range under {
+		if base >= 0 && (of < 0 || !with[of]) {
+			return 0, false
+		}
+	}
+	return under[0], true
 }
 
 // sealGap is how far a surface may be from the lip of a suction cup that holds on it: its
@@ -104,12 +115,8 @@ func (p *Plant) updateGrippers() {
 			holding = false
 		case !holding && !open:
 			if i, ok := p.stalled[grip.Position]; ok {
-				if p.canHold(g, i) {
-					w := &p.parts[i]
-					c, tip := p.world(w), p.tips[g]
-					w.off = turned(model.Point{X: c.X - tip.X, Y: c.Y - tip.Y, Z: c.Z - tip.Z}, -p.turns[g])
-					w.dir = turned(p.headingOf(w), -p.turns[g])
-					w.seg, w.s, w.across = grip.Segment, 0, 0
+				if k, ok := p.bodyAt(&p.parts[i], p.tips[g], grip.Reach); ok {
+					p.take(g, i, k)
 					holding = true
 				} else {
 					c := met()
@@ -141,24 +148,20 @@ func (p *Plant) suck(g int, holding bool) bool {
 		if _, carried := p.carrier[w.seg]; carried || w.fall != nil || grip.Metal && !p.kinds[w.kind].Metal {
 			continue
 		}
-		c := p.world(w)
-		top := c.Z + p.heightOf(w)
-		if grip.Cup > 0 && p.seals(g, w) || grip.Cup == 0 && p.reaches(w, tip, grip.Reach) && tip.Z >= top-1 && tip.Z <= top+grip.Reach {
-			w.off = turned(model.Point{X: c.X - tip.X, Y: c.Y - tip.Y, Z: c.Z - tip.Z}, -p.turns[g])
-			w.dir = turned(p.headingOf(w), -p.turns[g])
-			w.seg, w.s, w.across = grip.Segment, 0, 0
+		if grip.Cup > 0 {
+			if k, ok := p.seals(g, w); ok {
+				p.take(g, i, k)
+				return true
+			}
+			continue
+		}
+		if top := p.world(w).Z + p.heightOf(w); p.reaches(w, tip, grip.Reach) && tip.Z >= top-1 && tip.Z <= top+grip.Reach {
+			_, k, _ := p.surfaceAt(w, tip.X, tip.Y)
+			p.take(g, i, k)
 			return true
 		}
 	}
 	return false
-}
-
-// canHold tells whether a workpiece is between a gripper's jaws.
-func (p *Plant) canHold(g, i int) bool {
-	grip := &p.plan.Grippers[g]
-	w, tip := &p.parts[i], p.tips[g]
-	c := p.world(w)
-	return p.reaches(w, tip, grip.Reach) && tip.Z >= c.Z && tip.Z <= c.Z+p.heightOf(w)
 }
 
 // reaches tells whether a gripper's tip is over a workpiece: within reach of the axis of a

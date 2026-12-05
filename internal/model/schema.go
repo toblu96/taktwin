@@ -274,8 +274,11 @@ type DeviceDef struct {
 	// process: works on the workpiece under Origin, within Reach mm below it, while its input
 	// on is: after Time seconds, it sets the workpiece's Mark to Amount (1 without one), or
 	// with Adds adds Amount to it, as each cycle of a filler adds to what is in it. It works on
-	// each workpiece once until it leaves, and its states are busy and done.
+	// each workpiece once until it leaves, and its states are busy and done. With Fixes it
+	// also fixes what only rests on that workpiece, as a press or a screwdriver does, and then
+	// needs no mark.
 	Mark   string `json:"mark,omitempty"`
+	Fixes  bool   `json:"fixes,omitempty"`
 	Amount Num    `json:"amount"`
 	Adds   bool   `json:"adds,omitempty"`
 	Time   Num    `json:"time"`
@@ -883,6 +886,10 @@ type OntoDef struct {
 	// what was put there before, as boxes stacked on a pallet. Without it, it only goes onto
 	// the middle of the other one's top, as a cap.
 	Free bool `json:"free,omitempty"`
+	// Bond is how it holds on there: "rests", so that a tool lifts it off again, or "fixed",
+	// so that it goes along with the other one for good, as a cap pressed on. Without it, one
+	// that goes anywhere on top rests and one that goes onto the middle is fixed.
+	Bond string `json:"bond,omitempty"`
 }
 
 // MarkDef is something a process leaves on a workpiece, such as a hole or a filling, and

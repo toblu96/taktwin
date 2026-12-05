@@ -386,6 +386,9 @@ func (l *Library) complete(b *Bundle, instances []InstanceDef) error {
 		if len(k.Size) != 0 && len(k.Size) != 2 {
 			return fmt.Errorf("workpieces %s: kind %s needs its size as length and width", b.Station.Workpieces, k.ID)
 		}
+		if k.Onto != nil && k.Onto.Bond != "" && k.Onto.Bond != "rests" && k.Onto.Bond != "fixed" {
+			return fmt.Errorf("workpieces %s: kind %s rests or is fixed where it goes onto another one, not %q", b.Station.Workpieces, k.ID, k.Onto.Bond)
+		}
 		if err := l.loadParts(b, k.Model, nil); err != nil {
 			return fmt.Errorf("workpieces %s, kind %s: %w", b.Station.Workpieces, k.ID, err)
 		}

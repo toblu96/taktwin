@@ -1,0 +1,239 @@
+package sim
+
+// A workpiece and what was set onto it form a tree: each load is on the workpiece itself or
+// on a load before it, and holds on there by its bond (ADR 0003, K15, K21, K22). Moving the
+// workpiece moves the whole tree. A tool takes the topmost body that rests, with all that is
+// fixed to it or on it, and leaves the rest where it is.
+
+import (
+	"math"
+	"slices"
+
+	"github.com/toblu96/taktwin/internal/model"
+)
+
+// joinOnto joins workpiece i, set down or dropped with its base at c, onto a workpiece right
+// below it, if it goes onto that one's family: a lid onto the middle of the top of a body of
+// that family, also one that was set onto another before, no more than above mm below c, or a
+// box anywhere onto a pallet or onto what was put on it before. It takes along what was set
+// onto it. It is then gone after this step, and the one below carries it.
+func (p *Plant) joinOnto(i int, c model.Point, above float64) bool {
+	w := &p.parts[i]
+	onto := p.kinds[w.kind].Onto
+	if onto == nil {
+		return false
+	}
+	for j := range p.parts {
+		o := &p.parts[j]
+		if _, held := p.carrier[o.seg]; j == i || held || o.fall != nil || o.gone {
+			continue
+		}
+		var l load
+		var ok bool
+		if onto.Free {
+			if p.kinds[o.kind].Family != onto.Family {
+				continue
+			}
+			l, ok = p.restOn(o, w, c, above)
+		} else {
+			l, ok = p.seatOn(o, w, c, above)
+		}
+		if !ok {
+			continue
+		}
+		p.attach(o, w, l)
+		w.gone = true
+		if w.fall == nil {
+			w.fall = &fall{at: c}
+		}
+		return true
+	}
+	return false
+}
+
+// bondOf is how a kind holds on where it goes onto another one.
+func (p *Plant) bondOf(kind string) bond {
+	onto := p.kinds[kind].Onto
+	switch {
+	case onto == nil:
+		return pressed
+	case onto.Bond == "rests":
+		return rests
+	case onto.Bond == "fixed":
+		return pressed
+	case onto.Free:
+		return rests
+	}
+	return pressed
+}
+
+// restOn tells where workpiece w, with its base at c, comes to rest on carrier o: on its top,
+// or on the highest of what was put on it before that lies under w, if that is no more than
+// above mm below c. It gives the load as o carries it.
+func (p *Plant) restOn(o, w *part, c model.Point, above float64) (load, bool) {
+	of := p.footOf(o)
+	if !of.contains(c.X, c.Y, 0) {
+		return load{}, false
+	}
+	wf := p.footOf(w)
+	wf.x, wf.y = c.X, c.Y
+	top, on := p.kindHeight(o.kind), -1
+	for k, l := range o.loads {
+		if t := l.off.Z + p.kindHeight(l.kind); p.loadFoot(o, l).gapTo(wf) < -1 && t > top {
+			top, on = t, k
+		}
+	}
+	base := p.world(o).Z
+	if c.Z < base+top-2 || c.Z > base+top+above {
+		return load{}, false
+	}
+	lx, ly := of.local(c.X, c.Y)
+	h := p.headingOf(w)
+	return load{kind: w.kind, on: on, off: model.Point{X: lx, Y: ly, Z: top}, dir: model.Point{X: h.X*of.ux + h.Y*of.uy, Y: -h.X*of.uy + h.Y*of.ux}}, true
+}
+
+// seatOn tells where workpiece w, with its base at c, goes onto the middle of a body of
+// carrier o that is of the family it goes onto: the highest such body that has nothing on its
+// middle yet, under c, whose top is no more than above mm below c, or that w already sinks
+// into. It sinks its depth into it there, centred on it.
+func (p *Plant) seatOn(o, w *part, c model.Point, above float64) (load, bool) {
+	onto := p.kinds[w.kind].Onto
+	oc := p.world(o)
+	best, found := load{}, false
+	for k := -1; k < len(o.loads); k++ {
+		b := p.body(o, oc, k+1)
+		if p.kinds[b.kind].Family != onto.Family || p.lidded(o, k) {
+			continue
+		}
+		top := b.z + b.height
+		if !b.foot.middle(c.X, c.Y) || c.Z < top-onto.Depth-2 || c.Z > top+above {
+			continue
+		}
+		if found && top-oc.Z <= best.off.Z+onto.Depth {
+			continue
+		}
+		of := p.footOf(o)
+		lx, ly := of.local(b.foot.x, b.foot.y)
+		dir := model.Point{X: 1}
+		if k >= 0 {
+			dir = o.loads[k].dir
+		}
+		best, found = load{kind: w.kind, on: k, off: model.Point{X: lx, Y: ly, Z: top - oc.Z - onto.Depth}, dir: dir}, true
+	}
+	return best, found
+}
+
+// lidded tells whether something already went onto the middle of body k of a workpiece, -1
+// for the workpiece itself.
+func (p *Plant) lidded(w *part, k int) bool {
+	return slices.ContainsFunc(w.loads, func(l load) bool {
+		onto := p.kinds[l.kind].Onto
+		return l.on == k && onto != nil && !onto.Free
+	})
+}
+
+// attach makes workpiece w the load l of carrier o, with what w carries on it in turn.
+func (p *Plant) attach(o, w *part, l load) {
+	l.id, l.marks, l.bond = w.id, w.marks, p.bondOf(w.kind)
+	at := len(o.loads)
+	loads := append(slices.Clone(o.loads), l)
+	for _, m := range w.loads {
+		xy := turned(model.Point{X: m.off.X, Y: m.off.Y}, math.Atan2(l.dir.Y, l.dir.X))
+		m.off = model.Point{X: l.off.X + xy.X, Y: l.off.Y + xy.Y, Z: l.off.Z + m.off.Z}
+		m.dir = turned(m.dir, math.Atan2(l.dir.Y, l.dir.X))
+		if m.on < 0 {
+			m.on = at
+		} else {
+			m.on += at + 1
+		}
+		loads = append(loads, m)
+	}
+	o.loads = loads
+}
+
+// lifted is what a tool lifts that takes hold of body k of a workpiece, -1 for the
+// workpiece itself: the topmost body that rests below it or k itself, with everything fixed
+// to that or on it. base is that body, or -1 where the tool lifts the whole workpiece, as
+// what it holds is fixed all the way down. with tells for each load whether it goes along.
+func (p *Plant) lifted(w *part, k int) (base int, with []bool) {
+	base = k
+	for base >= 0 && w.loads[base].bond != rests {
+		base = w.loads[base].on
+	}
+	if base < 0 {
+		return -1, nil
+	}
+	with = make([]bool, len(w.loads))
+	with[base] = true
+	for m := base + 1; m < len(w.loads); m++ {
+		with[m] = w.loads[m].on >= 0 && with[w.loads[m].on]
+	}
+	return base, with
+}
+
+// detach takes load base of workpiece i off it, with the loads that go along, as a
+// workpiece of its own at the end of the parts. It gives the new one's index, where its base
+// is in the station and the way it points. The caller puts it somewhere.
+func (p *Plant) detach(i, base int, with []bool) (int, model.Point, model.Point) {
+	w := &p.parts[i]
+	l := w.loads[base]
+	c, of := p.world(w), p.footOf(w)
+	lf := p.loadFoot(w, l)
+	at := model.Point{X: lf.x, Y: lf.y, Z: c.Z + l.off.Z}
+	heading := level(model.Point{X: l.dir.X*of.ux - l.dir.Y*of.uy, Y: l.dir.X*of.uy + l.dir.Y*of.ux})
+	turn := -math.Atan2(l.dir.Y, l.dir.X)
+	n := part{id: l.id, kind: l.kind, marks: l.marks, seg: w.seg, s: w.s, across: w.across, dir: heading}
+	// Where each load that stays or goes is now, by its index before.
+	kept, taken := map[int]int{}, map[int]int{base: -1}
+	var stays []load
+	for m, x := range w.loads {
+		switch {
+		case m == base:
+		case with[m]:
+			xy := turned(model.Point{X: x.off.X - l.off.X, Y: x.off.Y - l.off.Y}, turn)
+			x.off, x.dir, x.on = model.Point{X: xy.X, Y: xy.Y, Z: x.off.Z - l.off.Z}, turned(x.dir, turn), taken[x.on]
+			taken[m] = len(n.loads)
+			n.loads = append(n.loads, x)
+		default:
+			if x.on >= 0 {
+				x.on = kept[x.on]
+			}
+			kept[m] = len(stays)
+			stays = append(stays, x)
+		}
+	}
+	w.loads = stays
+	p.parts = append(p.parts, n)
+	return len(p.parts) - 1, at, heading
+}
+
+// take lets gripper g hold what it lifts that takes hold of body k of workpiece i, -1 for
+// the workpiece itself.
+func (p *Plant) take(g, i, k int) {
+	c, heading := p.world(&p.parts[i]), p.headingOf(&p.parts[i])
+	if base, with := p.lifted(&p.parts[i], k); base >= 0 {
+		i, c, heading = p.detach(i, base, with)
+	}
+	w, tip := &p.parts[i], p.tips[g]
+	w.off = turned(model.Point{X: c.X - tip.X, Y: c.Y - tip.Y, Z: c.Z - tip.Z}, -p.turns[g])
+	w.dir = turned(heading, -p.turns[g])
+	w.seg, w.s, w.across = p.plan.Grippers[g].Segment, 0, 0
+}
+
+// bodyAt is the topmost body of a workpiece that jaws at tip close on: one that the tip is
+// over, at its height, -1 for the workpiece itself. ok is false where there is none.
+func (p *Plant) bodyAt(w *part, tip model.Point, reach float64) (int, bool) {
+	c := p.world(w)
+	k, ok := -1, false
+	for j := range len(w.loads) + 1 {
+		b := p.body(w, c, j)
+		over := b.foot.contains(tip.X, tip.Y, 0)
+		if b.foot.round() {
+			over = math.Hypot(b.foot.x-tip.X, b.foot.y-tip.Y) <= reach
+		}
+		if over && tip.Z >= b.z && tip.Z <= b.z+b.height && (!ok || b.z >= p.body(w, c, k+1).z) {
+			k, ok = j-1, true
+		}
+	}
+	return k, ok
+}

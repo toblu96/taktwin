@@ -291,6 +291,9 @@
           "description": "label of a fault that keeps it low",
           "type": "string"
         },
+        "fixes": {
+          "type": "boolean"
+        },
         "forward": {
           "description": "axis: a motor that moves Stroke mm or degrees at Speed per second, forward while its forward input is on and backward while backward is, and stops wherever both are off or on. Forward and Backward instead make it follow states, such as a motor controller's forward. Wrap makes it turn on endlessly, as a turntable, instead of stopping at its ends.",
           "type": "string"
@@ -317,7 +320,7 @@
           "description": "Limited is a cylinder whose force a pressure regulator turns down: it stops on what it presses on, and that is no collision."
         },
         "mark": {
-          "description": "process: works on the workpiece under Origin, within Reach mm below it, while its input on is: after Time seconds, it sets the workpiece's Mark to Amount (1 without one), or with Adds adds Amount to it, as each cycle of a filler adds to what is in it. It works on each workpiece once until it leaves, and its states are busy and done.",
+          "description": "process: works on the workpiece under Origin, within Reach mm below it, while its input on is: after Time seconds, it sets the workpiece's Mark to Amount (1 without one), or with Adds adds Amount to it, as each cycle of a filler adds to what is in it. It works on each workpiece once until it leaves, and its states are busy and done. With Fixes it also fixes what only rests on that workpiece, as a press or a screwdriver does, and then needs no mark.",
           "type": "string"
         },
         "min": {

@@ -108,6 +108,7 @@ type ProcessPlan struct {
 	Mark           string
 	Amount         float64
 	Adds           bool
+	Fixes          bool // fixes what rests on the workpiece
 	Time           float64
 	On, Busy, Done int
 }
@@ -1831,12 +1832,12 @@ func (r *resolver) devicesOf(in *instance) {
 				Max: Point{math.Max(from.X, to.X), math.Max(from.Y, to.Y), math.Max(from.Z, to.Z)},
 			})
 		case "process":
-			if d.Mark == "" || !slices.ContainsFunc(r.bundle.Workpieces.Marks, func(m MarkDef) bool { return m.ID == d.Mark }) {
+			if (d.Mark != "" || !d.Fixes) && !slices.ContainsFunc(r.bundle.Workpieces.Marks, func(m MarkDef) bool { return m.ID == d.Mark }) {
 				r.fail("process %s needs a mark that the workpieces know, not %q", d.ID, d.Mark)
 				continue
 			}
 			p := ProcessPlan{
-				Name: name, Origin: in.world(r.vec(d.Origin)), Reach: r.num(d.Reach), Mark: d.Mark, Amount: r.numOr(d.Amount, 1), Adds: d.Adds, Time: r.num(d.Time),
+				Name: name, Origin: in.world(r.vec(d.Origin)), Reach: r.num(d.Reach), Mark: d.Mark, Amount: r.numOr(d.Amount, 1), Adds: d.Adds, Fixes: d.Fixes, Time: r.num(d.Time),
 				On: r.state(name + ".on"), Busy: r.state(name + ".busy"), Done: r.state(name + ".done"),
 			}
 			if p.Reach <= 0 || p.Time < 0 {

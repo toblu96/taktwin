@@ -165,6 +165,13 @@ export interface OntoDef {
      * the middle of the other one's top, as a cap.
      */
     "free"?: boolean;
+
+    /**
+     * Bond is how it holds on there: "rests", so that a tool lifts it off again, or "fixed",
+     * so that it goes along with the other one for good, as a cap pressed on. Without it, one
+     * that goes anywhere on top rests and one that goes onto the middle is fixed.
+     */
+    "bond"?: string;
 }
 
 /**

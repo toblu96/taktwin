@@ -223,6 +223,10 @@
       "additionalProperties": false,
       "description": "OntoDef is what a workpiece kind joins: the family it goes onto, and how deep in mm it sinks into it.",
       "properties": {
+        "bond": {
+          "description": "Bond is how it holds on there: \"rests\", so that a tool lifts it off again, or \"fixed\", so that it goes along with the other one for good, as a cap pressed on. Without it, one that goes anywhere on top rests and one that goes onto the middle is fixed.",
+          "type": "string"
+        },
         "depth": {
           "type": "number"
         },
