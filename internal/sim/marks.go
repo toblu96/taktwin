@@ -131,7 +131,7 @@ func (p *Plant) beamMarks() []Mark {
 			from := -1.0
 			for s := 0.0; ; s = math.Min(s+probeStep, seg.Length) {
 				w.s, w.dir = s, level(tangent(seg, s))
-				if p.hits(sensor, p.footOf(&w), p.world(&w).Z, p.heightOf(&w)) {
+				if p.crosses(sensor, &w) {
 					if from < 0 {
 						from = s
 					}
@@ -168,7 +168,7 @@ func (p *Plant) probeKind(seg int) string {
 		if len(families) > 0 && !families[k.Family] {
 			continue
 		}
-		a := math.Pi * p.radius * p.radius
+		a := math.Pi * p.radiusOf(k.ID) * p.radiusOf(k.ID)
 		if len(k.Size) == 2 {
 			a = k.Size[0] * k.Size[1]
 		}

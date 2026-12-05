@@ -16,6 +16,7 @@ import type {
 } from '../../bindings/github.com/toblu96/taktwin/internal/model'
 import type { WorkpieceView } from '../../bindings/github.com/toblu96/taktwin/internal/sim'
 import { BuildLayer, type BuildEvents } from './build'
+import { cavityOf, widest, type Cavity, type Outline } from './cavity'
 
 const DRAG_THRESHOLD = 5
 const CAMERA_FOV = 32
@@ -326,8 +327,8 @@ export class StationScene {
   private readonly markMaterials = new Map<string, THREE.Material>()
   private readonly holeMaterial = new THREE.MeshBasicMaterial({ color: 0x111314 })
   private workpieceHeight = 0
-  private workpieceFloor = 0 // where the inside of a workpiece starts, for a filling
-  private workpieceInner = 0 // the radius of that inside
+  private readonly cavities = new Map<string, Cavity>() // the inside of each cup-shaped kind, for a filling
+  private workpieceInner = 0 // the radius of a filling in a kind without an inside
   private readonly beltBase = beltTexture()
   private selectionBox: THREE.Box3Helper | null = null
   // The workpiece picked, outlined as it moves along, and its outline.
@@ -364,9 +365,6 @@ export class StationScene {
     }
     const base = lathe(points)
     this.workpieceHeight = data.workpieces.height
-    // The inside of a cup-shaped workpiece: the last point of its profile on the axis is its floor.
-    const last = points[points.length - 1]
-    this.workpieceFloor = last && last.x === 0 ? last.y : 0
     this.workpieceInner = data.workpieces.diameter / 2 - 3
     for (const mark of data.workpieces.marks ?? []) {
       this.markDefs.set(mark.id, mark)
@@ -390,12 +388,15 @@ export class StationScene {
         this.workpieceGeometry.set(kind.id, new THREE.BoxGeometry(kind.size[0], kind.size[1], height).translate(0, 0, height / 2))
         continue
       }
+      // A kind of its own height is the same shape, with the top where it says.
+      const scale = kind.height ? kind.height / data.workpieces.height : 1
+      const outline: Outline = kind.points?.length ? kind.points.map(([r, z]) => [r, z]) : (data.workpieces.points ?? []).map(([r, z]) => [r, z * scale])
+      const cavity = cavityOf(outline, kind.height || data.workpieces.height)
+      if (cavity) this.cavities.set(kind.id, cavity)
       if (kind.points?.length) {
         this.workpieceGeometry.set(kind.id, lathe(kind.points.map(([r, z]) => new THREE.Vector2(r, z))))
         continue
       }
-      // A kind of its own height is the same shape, with the top where it says.
-      const scale = kind.height ? kind.height / data.workpieces.height : 1
       this.workpieceGeometry.set(kind.id, scale === 1 ? base : base.clone().scale(1, 1, scale))
     }
 
@@ -829,18 +830,22 @@ export class StationScene {
     for (const [id, amount] of Object.entries(piece.marks ?? {})) {
       const mark = this.markDefs.get(id)
       if (!mark || !amount) continue
+      const cavity = this.cavities.get(piece.kind)
+      const floor = cavity?.floor ?? 0
       if (mark.fill) {
-        const height = Math.min(amount * mark.fill, own - this.workpieceFloor - 0.5)
-        const geometry = new THREE.CylinderGeometry(this.workpieceInner, this.workpieceInner, height, 32).rotateX(Math.PI / 2)
+        // Up to just below its rim, as wide as its inside is there, where sensors see it.
+        const height = Math.min(amount * mark.fill, own - floor - 0.5)
+        const radius = cavity ? widest(cavity.wall, floor + height, floor + height) : this.workpieceInner
+        const geometry = new THREE.CylinderGeometry(radius, radius, height, 32).rotateX(Math.PI / 2)
         const fill = new THREE.Mesh(geometry, this.markMaterials.get(id) ?? this.holeMaterial)
-        fill.position.z = this.workpieceFloor + height / 2
+        fill.position.z = floor + height / 2
         fill.userData = { noPick: true, dressing: true, own: true }
         mesh.add(fill)
       }
       if (mark.hole && !(piece.loads ?? []).length) {
         const hole = new THREE.Mesh(new THREE.CircleGeometry(mark.hole / 2, 24), this.holeMaterial)
         // Into the floor of a cup-shaped workpiece, or its top.
-        hole.position.z = (this.workpieceFloor || own) + 0.05
+        hole.position.z = (floor || own) + 0.05
         hole.userData = { noPick: true, dressing: true, own: true }
         mesh.add(hole)
       }
