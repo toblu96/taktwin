@@ -249,7 +249,7 @@ func (p *Plant) move(i int, dt float64) {
 		f.at = model.Point{X: f.at.X + f.velocity.X*dt, Y: f.at.Y + f.velocity.Y*dt, Z: f.at.Z + f.velocity.Z*dt}
 		f.tumbled += tumbleRate * dt
 		if f.tumbled >= spillAngle {
-			p.spill(i)
+			p.spill(i, f.dir, f.velocity)
 		}
 		p.land(i, was)
 		return

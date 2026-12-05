@@ -300,9 +300,10 @@ func (p *Plant) take(g, i, k int) {
 	if base, with := p.lifted(&p.parts[i], k); base >= 0 {
 		i, c, heading = p.detach(i, base, with)
 	}
-	w, tip := &p.parts[i], p.tips[g]
-	w.off = turned(model.Point{X: c.X - tip.X, Y: c.Y - tip.Y, Z: c.Z - tip.Z}, -p.turns[g])
-	w.dir = turned(heading, -p.turns[g])
+	w, tip, f := &p.parts[i], p.tips[g], p.frames[g]
+	up := p.upOf(w)
+	w.off = f.from(model.Point{X: c.X - tip.X, Y: c.Y - tip.Y, Z: c.Z - tip.Z})
+	w.dir, w.up = f.from(heading), f.from(up)
 	w.seg, w.s, w.across = p.plan.Grippers[g].Segment, 0, 0
 }
 
@@ -327,39 +328,102 @@ func (p *Plant) bodyAt(w *part, tip model.Point, reach float64) (int, bool) {
 // spillAngle is how far a cup-shaped workpiece tips before what is in it comes out.
 const spillAngle = math.Pi / 2
 
-// spill empties workpiece i as it tips over: what was put into it falls out over its rim, on
-// the side it tips to, one after another clear of it and of each other, each where it was
-// across that way, with the speed the workpiece has, and a filling is lost (K25).
-func (p *Plant) spill(i int) {
+// spill empties workpiece i as it tips over towards dir, moving at velocity (K25). What was
+// filled into it pours into a cup-shaped workpiece under its rim, or is lost. What was put
+// into it, and what only rests or jammed on it, falls off on the side it tips to, one after
+// another clear of it and of each other, each where it was across that way, with its speed.
+func (p *Plant) spill(i int, dir, velocity model.Point) {
 	w := &p.parts[i]
 	spilt := false
+	rim := p.world(w)
+	up, h := p.upOf(w), p.kindHeight(w.kind)
+	rim = model.Point{X: rim.X + up.X*h + dir.X*p.radiusOf(w.kind), Y: rim.Y + up.Y*h + dir.Y*p.radiusOf(w.kind), Z: rim.Z + up.Z*h}
+	into := p.pourInto(i, rim)
 	for _, m := range p.plan.Scene.Workpieces.Marks {
 		if (m.Fill > 0 || m.Volume > 0) && w.marks[m.ID] > 0 {
+			if into >= 0 {
+				o := &p.parts[into]
+				o.marks = maps.Clone(o.marks)
+				if o.marks == nil {
+					o.marks = map[string]float64{}
+				}
+				o.marks[m.ID] += w.marks[m.ID]
+				p.overflow(o, m.ID)
+			} else {
+				spilt = true
+			}
 			w.marks = maps.Clone(w.marks)
 			delete(w.marks, m.ID)
-			spilt = true
 		}
 	}
-	out := p.footOf(w).support(w.fall.dir.X, w.fall.dir.Y) + 1
+	out := p.footOf(w).support(dir.X, dir.Y) + 1
 	for {
 		w = &p.parts[i]
-		k := slices.IndexFunc(w.loads, func(l load) bool { return l.bond == inside })
+		k := slices.IndexFunc(w.loads, func(l load) bool { return l.bond != pressed })
 		if k < 0 {
 			break
 		}
-		f, c := *w.fall, p.world(w)
+		c := p.world(w)
 		base, with := p.lifted(w, k)
 		n, at, heading := p.detach(i, base, with)
 		r := p.footOf(&p.parts[n]).extent()
-		side := (at.X-c.X)*-f.dir.Y + (at.Y-c.Y)*f.dir.X
+		side := (at.X-c.X)*-dir.Y + (at.Y-c.Y)*dir.X
 		out += r
-		at = model.Point{X: c.X + f.dir.X*out - f.dir.Y*side, Y: c.Y + f.dir.Y*out + f.dir.X*side, Z: at.Z}
+		at = model.Point{X: c.X + dir.X*out - dir.Y*side, Y: c.Y + dir.Y*out + dir.X*side, Z: at.Z}
 		out += r + 1
-		p.parts[n].fall = &fall{at: at, velocity: f.velocity, dir: f.dir}
+		p.parts[n].fall = &fall{at: at, velocity: velocity, dir: dir}
 		p.parts[n].dir = heading
 		spilt = true
 	}
 	if spilt {
 		p.note(p.label(p.parts[i].kind) + " spills what was in it")
+	}
+}
+
+// pourInto finds the highest cup-shaped workpiece, other than from, whose opening is up and
+// under a point, for what pours out there to go into, or -1.
+func (p *Plant) pourInto(from int, at model.Point) int {
+	best, bestZ := -1, math.Inf(-1)
+	for j := range p.parts {
+		o := &p.parts[j]
+		if _, held := p.carrier[o.seg]; held || j == from || o.gone || o.fall != nil {
+			continue
+		}
+		if _, ok := p.cavityIn(o, -1); !ok {
+			continue
+		}
+		if c := p.world(o); p.footOf(o).contains(at.X, at.Y, 0) && c.Z < at.Z && c.Z > bestZ {
+			best, bestZ = j, c.Z
+		}
+	}
+	return best
+}
+
+// turnHeld works on what grippers hold as their tools turn it (K17, K25). One tipped as far
+// as spillAngle spills what is in it and what only rests on it, and one turned over from then
+// on lies upside down, its base at what is now its lower end, and is set down so. One with
+// fixed loads keeps its way up, as they would then be below it.
+func (p *Plant) turnHeld() {
+	for i := 0; i < len(p.parts); i++ {
+		w := &p.parts[i]
+		if _, held := p.carrier[w.seg]; !held || w.fall != nil || w.gone {
+			continue
+		}
+		up := p.upOf(w)
+		if up.Z > math.Cos(spillAngle)+1e-9 {
+			continue
+		}
+		dir := level(up)
+		if dir == (model.Point{}) {
+			dir = p.headingOf(w)
+		}
+		p.spill(i, dir, model.Point{})
+		w = &p.parts[i]
+		if up.Z < 0 && len(w.loads) == 0 {
+			h := p.heightOf(w)
+			w.upsideDown = !w.upsideDown
+			w.off = model.Point{X: w.off.X + w.up.X*h, Y: w.off.Y + w.up.Y*h, Z: w.off.Z + w.up.Z*h}
+			w.up = model.Point{X: -w.up.X, Y: -w.up.Y, Z: -w.up.Z}
+		}
 	}
 }

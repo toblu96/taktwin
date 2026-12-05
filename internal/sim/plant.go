@@ -31,10 +31,12 @@ type part struct {
 	s    float64
 	// across is how far its middle is to the left of the middle of a transport with a width.
 	across float64
-	off    model.Point // from a gripper's tip while it holds this, turned with the tip
+	off    model.Point // where its base is from a gripper's tip while it holds this, in the tip's frame
 	// dir is the way its length points, level and of unit length: in the station, or while a
-	// gripper holds it, from the tip, turned with it. It matters for one with a size.
-	dir  model.Point
+	// gripper holds it, in the tip's frame. It matters for one with a size.
+	dir model.Point
+	// up is which way its top points in the frame of the tip of a gripper that holds it.
+	up   model.Point
 	fall *fall // set once it has left the station
 	// loads are what was set onto it, such as a cap, or boxes on a pallet, and onto those in
 	// turn, in the order they came, so that each comes after what it is on.
@@ -137,7 +139,7 @@ type Plant struct {
 	failed   []bool // sensor fault per sensor
 	forced   map[int]float64
 	tips     []model.Point // where each gripper's tip is
-	turns    []float64     // how far each gripper's tip has turned about the vertical, in radians
+	frames   []frame       // the axes of each gripper's tip, as its joints turn it
 	carrier  map[int]int   // segment that carries a gripper's workpiece, to its gripper
 	moves    map[int]moved // what each cylinder's position moves
 	limited  map[int]bool  // positions of cylinders and axes that stop on what they press on
@@ -186,7 +188,7 @@ func New(plan *model.Plan) *Plant {
 		forced:   map[int]float64{},
 		was:      map[int]model.Point{},
 		tips:     make([]model.Point, len(plan.Grippers)),
-		turns:    make([]float64, len(plan.Grippers)),
+		frames:   make([]frame, len(plan.Grippers)),
 		carrier:  map[int]int{},
 		moves:    map[int]moved{},
 		stalled:  map[int]int{},
@@ -595,6 +597,7 @@ func (p *Plant) StepAll(dt float64, outs []plcio.Image) {
 	p.refreshRides()
 	p.lift()
 	p.updateGrippers()
+	p.turnHeld()
 	p.sweep()
 	p.updatePushers()
 	p.updateRuns(dt)
@@ -725,11 +728,7 @@ func (p *Plant) Workpieces() []WorkpieceView {
 	out := make([]WorkpieceView, 0, len(p.parts))
 	for i := range p.parts {
 		w := &p.parts[i]
-		up := p.segments[w.seg].up
-		if f := w.fall; f != nil {
-			sin, cos := math.Sincos(f.tumbled)
-			up = model.Point{X: f.dir.X * sin, Y: f.dir.Y * sin, Z: cos}
-		}
+		up := p.upOf(w)
 		if w.gone {
 			continue
 		}
