@@ -113,7 +113,7 @@ The device types are implemented once in `internal/sim`. Anything built from the
 | `program` | A controller of the module's own, in Structured Text. See [Programs](#programs) | its `VAR_INPUT` variables | its `VAR_OUTPUT` variables |
 | `plc` | Marks the module as the PLC, so clicking it shows the whole PLC image | | |
 
-A `solid` is a `box` that moves with its `node`, or stays put without one. Workpieces cannot enter it and it cannot move into them, but they can always move away. A workpiece running into it just stops. A solid moving into a workpiece stops too, and that is a collision, which the top bar shows with its `label`. Its node may only turn about the vertical. Where a box fits a part badly, an `outline` gives its shape from above. With `shoves` it pushes a workpiece back along its transport instead of stopping.
+A `solid` is a `box` that moves with its `node`, or stays put without one. Workpieces cannot enter it and it cannot move into them, but they can always move away. A workpiece running into it just stops. A solid moving into a workpiece stops too, and that is a collision, which the top bar shows with its `label`. Its node may only turn about the vertical. Where a box fits a part badly, an `outline` gives its shape from above. With `shoves` it pushes a workpiece back along its transport instead of stopping; on a transport with a `width` it pushes it straight out of the face it meets, also across and off a side, and on as it falls from there.
 
 Everything else collides without being declared. Each fixed node with a box, cylinder or extruded geometry becomes an obstacle, except with `noPick`. A solid or a carried workpiece that moves into an obstacle or into a solid of another top-level module stops there and reports it. Parts of the same top-level module ignore each other.
 
@@ -141,6 +141,14 @@ The app compiles `source`, from the module's folder, when it reads the module, a
 ### transport
 
 A path is a `line` or an `arc`. `drive` names the state that runs it; without one, gravity always moves it. With `open`, workpieces that run off either end fall. A falling workpiece lands on a straight transport it falls onto. One that reaches the floor is lost, which the top bar reports until someone acknowledges it. `reverse` names the state that runs it backwards, and `factor` one that scales its speed. `shared` means it runs with the drive and speed of another transport. `freeFrom` is the distance from which it keeps moving without its drive.
+
+A transport with a `width`, in mm, carries a workpiece wherever it is across it, and the surface under a workpiece decides where it goes:
+
+- A fixed solid at up to 60° to the way the transport runs, such as a guide, steers a workpiece across as it is carried on; a steeper one stops it.
+- Where a workpiece's middle leaves the surface, at an `open` end or at a side, the highest transport with a width right under its middle takes it over, no more than 2 mm lower. Over a gap narrower than the workpiece, it goes on as long as its footprint reaches a surface ahead. Otherwise it falls, and lands where it falls onto one.
+- A transport with a width that rises under a workpiece by its `node`, as a lift, takes it over, and hands it back as it sinks below the one it came from.
+
+Transports without a width carry workpieces along the middle of their path and hand them on by links: end to start, over a short gap straight ahead, or over the side of a belt across the end.
 
 Modules hand workpieces to each other where they are mounted, without station links. A transport with `branch` starts on another module's transport and takes workpieces off it while `branch.when` holds. A transport that ends where another module's transport starts, within 8 mm, goes on onto it. Where an open end stops less than 25 mm short of the start of another module's transport, straight ahead and at the same height, workpieces cross onto it, as between two conveyors side by side.
 

@@ -1,0 +1,362 @@
+{
+  "format": 2,
+  "id": "belt-conveyor",
+  "version": 1,
+  "name": "Belt conveyor",
+  "description": "A belt conveyor as wide as its belt, which carries a carton wherever it is across it. Its end is open, where a carton runs onto what lies beyond, or closed by a bumper. It runs whenever the station runs. It is screwed onto the floor rails, and a pop-up transfer can be set into it.",
+  "parameters": [
+    {
+      "id": "length",
+      "default": 2000,
+      "label": "Length",
+      "unit": "mm",
+      "kind": "build",
+      "description": "How long the belt is.",
+      "min": 600,
+      "max": 6000,
+      "step": 50
+    },
+    {
+      "id": "width",
+      "default": 700,
+      "label": "Width",
+      "unit": "mm",
+      "kind": "build",
+      "description": "How wide the belt is. Cartons go wherever they are across it, and off it where their middle passes its side.",
+      "min": 300,
+      "max": 1200,
+      "step": 10
+    },
+    {
+      "id": "height",
+      "default": 800,
+      "label": "Height",
+      "unit": "mm",
+      "kind": "build",
+      "description": "How high the belt is above the floor.",
+      "min": 400,
+      "max": 1100,
+      "step": 10
+    },
+    {
+      "id": "open",
+      "default": true,
+      "label": "Open end",
+      "kind": "build",
+      "description": "Cartons run off its end onto what lies beyond it, or fall. Without, a bumper stops them there."
+    },
+    {
+      "id": "speed",
+      "default": 300,
+      "label": "Speed",
+      "unit": "mm/s",
+      "kind": "physics",
+      "description": "How fast the belt runs.",
+      "min": 50,
+      "max": 800,
+      "step": 10
+    },
+    {
+      "id": "putAt",
+      "default": 350
+    }
+  ],
+  "model": [
+    {
+      "position": [
+        "length / 2",
+        "-width / 2 - 15",
+        "height - 50"
+      ],
+      "geometry": {
+        "type": "BoxGeometry",
+        "width": "length",
+        "height": 20,
+        "depth": 90
+      },
+      "material": "frameGrey"
+    },
+    {
+      "position": [
+        "length / 2",
+        "width / 2 + 15",
+        "height - 50"
+      ],
+      "geometry": {
+        "type": "BoxGeometry",
+        "width": "length",
+        "height": 20,
+        "depth": 90
+      },
+      "material": "frameGrey"
+    },
+    {
+      "name": "belt",
+      "position": [
+        "length / 2",
+        0,
+        "height - 6"
+      ],
+      "geometry": {
+        "type": "BoxGeometry",
+        "width": "length - 4",
+        "height": "width",
+        "depth": 12
+      },
+      "material": "beltBlack",
+      "belt": "surface"
+    },
+    {
+      "geometry": {
+        "type": "CylinderGeometry",
+        "radius": 38,
+        "from": [
+          40,
+          "-width / 2",
+          "height - 40"
+        ],
+        "to": [
+          40,
+          "width / 2",
+          "height - 40"
+        ],
+        "radialSegments": 20
+      },
+      "material": "steelZinc"
+    },
+    {
+      "geometry": {
+        "type": "CylinderGeometry",
+        "radius": 38,
+        "from": [
+          "length - 40",
+          "-width / 2",
+          "height - 40"
+        ],
+        "to": [
+          "length - 40",
+          "width / 2",
+          "height - 40"
+        ],
+        "radialSegments": 20
+      },
+      "material": "steelZinc"
+    },
+    {
+      "position": [
+        200,
+        0,
+        0
+      ],
+      "children": [
+        {
+          "position": [
+            0,
+            "-width / 2 - 15",
+            "(height - 95) / 2 + 20"
+          ],
+          "geometry": {
+            "type": "BoxGeometry",
+            "width": 50,
+            "height": 20,
+            "depth": "height - 135"
+          },
+          "material": "frameGrey"
+        },
+        {
+          "position": [
+            0,
+            "width / 2 + 15",
+            "(height - 95) / 2 + 20"
+          ],
+          "geometry": {
+            "type": "BoxGeometry",
+            "width": 50,
+            "height": 20,
+            "depth": "height - 135"
+          },
+          "material": "frameGrey"
+        },
+        {
+          "part": "leveling-foot",
+          "position": [
+            0,
+            "-width / 2 - 15",
+            0
+          ]
+        },
+        {
+          "part": "leveling-foot",
+          "position": [
+            0,
+            "width / 2 + 15",
+            0
+          ]
+        },
+        {
+          "position": [
+            0,
+            0,
+            220
+          ],
+          "geometry": {
+            "type": "BoxGeometry",
+            "width": 40,
+            "height": "width + 10",
+            "depth": 40
+          },
+          "material": "frameGrey"
+        }
+      ],
+      "repeat": {
+        "count": 2,
+        "step": [
+          "200 * floor((length - 100) / 200) - 200",
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "position": [
+        "length + 12",
+        0,
+        "height + 50"
+      ],
+      "geometry": {
+        "type": "BoxGeometry",
+        "width": 24,
+        "height": "width + 40",
+        "depth": 100
+      },
+      "material": "guardYellow",
+      "when": "1 - open"
+    },
+    {
+      "position": [
+        "length - 260",
+        "-width / 2 + 110",
+        "height - 130"
+      ],
+      "geometry": {
+        "type": "BoxGeometry",
+        "width": 160,
+        "height": 160,
+        "depth": 100
+      },
+      "material": "motorGrey"
+    }
+  ],
+  "sites": [
+    {
+      "id": "insert",
+      "type": "belt-insert",
+      "from": [
+        0,
+        0,
+        "height"
+      ],
+      "range": [
+        0,
+        "length"
+      ]
+    }
+  ],
+  "mounts": [
+    {
+      "id": "floor",
+      "type": "floor-rail",
+      "at": [
+        0,
+        0,
+        0
+      ],
+      "screws": [
+        [
+          200,
+          -200,
+          0
+        ],
+        [
+          200,
+          200,
+          0
+        ],
+        [
+          "200 * floor((length - 100) / 200)",
+          -200,
+          0
+        ],
+        [
+          "200 * floor((length - 100) / 200)",
+          200,
+          0
+        ]
+      ]
+    }
+  ],
+  "devices": [
+    {
+      "type": "logic",
+      "id": "run",
+      "expr": "1"
+    },
+    {
+      "type": "solid",
+      "id": "bumper",
+      "label": "The end bumper",
+      "when": "1 - open",
+      "box": {
+        "from": [
+          "length",
+          "-width / 2",
+          "height"
+        ],
+        "to": [
+          "length + 24",
+          "width / 2",
+          "height + 100"
+        ]
+      }
+    }
+  ],
+  "transport": [
+    {
+      "id": "surface",
+      "label": "belt",
+      "open": true,
+      "width": "width",
+      "drive": "run.on",
+      "speed": "speed",
+      "path": {
+        "line": {
+          "from": [
+            0,
+            0,
+            "height"
+          ],
+          "to": [
+            "length",
+            0,
+            "height"
+          ]
+        }
+      }
+    }
+  ],
+  "actions": [
+    {
+      "id": "put",
+      "type": "placeWorkpiece",
+      "transport": "surface",
+      "at": "putAt",
+      "family": "carton"
+    },
+    {
+      "id": "empty",
+      "type": "clearTransport",
+      "label": "Clear the belt",
+      "transport": "surface"
+    }
+  ]
+}

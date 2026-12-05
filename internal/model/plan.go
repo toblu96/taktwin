@@ -43,13 +43,16 @@ type SegmentPlan struct {
 	Sweep     float64 // radians
 	Length    float64
 	Open      bool // workpieces fall off its ends
-	Drive     int  // state index, or -1 if gravity driven
-	Reverse   int  // state index that runs it backwards, or -1
-	Factor    int  // state index that scales its speed, or -1
-	Speed     float64
-	FreeFrom  float64 // distance from which it moves without its drive, or -1
-	Branches  []BranchPlan
-	Next      int // segment after the end, or -1
+	// Width is how wide its surface is, or 0 for one on which workpieces run along the middle
+	// of its path and go on where links lead.
+	Width    float64
+	Drive    int // state index, or -1 if gravity driven
+	Reverse  int // state index that runs it backwards, or -1
+	Factor   int // state index that scales its speed, or -1
+	Speed    float64
+	FreeFrom float64 // distance from which it moves without its drive, or -1
+	Branches []BranchPlan
+	Next     int // segment after the end, or -1
 	// NextAt is where on Next a workpiece arrives: below 0 where it crosses a gap, such as
 	// from the belt of one station onto the next one's.
 	NextAt float64
@@ -2239,6 +2242,11 @@ func (r *resolver) transports(in *instance) {
 		if t.FreeFrom.set {
 			s.FreeFrom = r.num(t.FreeFrom)
 		}
+		if t.Width.set {
+			if s.Width = r.num(t.Width); s.Width < 0 {
+				r.fail("transport %s has a width below 0", t.ID)
+			}
+		}
 		r.segs[name] = len(r.plan.Segments)
 		r.plan.Segments = append(r.plan.Segments, s)
 	}
@@ -2418,7 +2426,8 @@ func (r *resolver) handovers() {
 			s.Next = best
 			continue
 		}
-		if s.Open && !s.Arc {
+		// Where a transport has a width, the surface under a workpiece leaving it decides.
+		if s.Open && !s.Arc && s.Width == 0 {
 			s.Next, s.NextAt = r.bridge(i)
 			if s.Next < 0 {
 				s.Next, s.NextAt = r.across(i)

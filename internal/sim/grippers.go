@@ -109,7 +109,7 @@ func (p *Plant) updateGrippers() {
 					c, tip := p.world(w), p.tips[g]
 					w.off = turned(model.Point{X: c.X - tip.X, Y: c.Y - tip.Y, Z: c.Z - tip.Z}, -p.turns[g])
 					w.dir = turned(p.headingOf(w), -p.turns[g])
-					w.seg, w.s = grip.Segment, 0
+					w.seg, w.s, w.across = grip.Segment, 0, 0
 					holding = true
 				} else {
 					c := met()
@@ -146,7 +146,7 @@ func (p *Plant) suck(g int, holding bool) bool {
 		if grip.Cup > 0 && p.seals(g, w) || grip.Cup == 0 && p.reaches(w, tip, grip.Reach) && tip.Z >= top-1 && tip.Z <= top+grip.Reach {
 			w.off = turned(model.Point{X: c.X - tip.X, Y: c.Y - tip.Y, Z: c.Z - tip.Z}, -p.turns[g])
 			w.dir = turned(p.headingOf(w), -p.turns[g])
-			w.seg, w.s = grip.Segment, 0
+			w.seg, w.s, w.across = grip.Segment, 0, 0
 			return true
 		}
 	}

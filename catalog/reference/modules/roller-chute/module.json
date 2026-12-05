@@ -1,0 +1,303 @@
+{
+  "format": 2,
+  "id": "roller-chute",
+  "version": 1,
+  "name": "Roller chute",
+  "description": "Free-running rollers on a slope. Cartons dropped onto it roll down it by their weight, wherever they are across it, to the bumper at its low end.",
+  "parameters": [
+    {
+      "id": "length",
+      "default": 1800,
+      "label": "Length",
+      "unit": "mm",
+      "kind": "build",
+      "description": "How long the chute is.",
+      "min": 600,
+      "max": 4000,
+      "step": 50
+    },
+    {
+      "id": "width",
+      "default": 700,
+      "label": "Width",
+      "unit": "mm",
+      "kind": "build",
+      "description": "How wide the rollers are.",
+      "min": 300,
+      "max": 1200,
+      "step": 10
+    },
+    {
+      "id": "height",
+      "default": 660,
+      "label": "Height",
+      "unit": "mm",
+      "kind": "build",
+      "description": "How high its high end is above the floor.",
+      "min": 300,
+      "max": 1100,
+      "step": 10
+    },
+    {
+      "id": "drop",
+      "default": 70,
+      "label": "Drop",
+      "unit": "mm",
+      "kind": "build",
+      "description": "How much lower its low end is.",
+      "min": 10,
+      "max": 400,
+      "step": 5
+    },
+    {
+      "id": "speed",
+      "default": 250,
+      "label": "Speed",
+      "unit": "mm/s",
+      "kind": "physics",
+      "description": "How fast cartons roll down it.",
+      "min": 50,
+      "max": 800,
+      "step": 10
+    }
+  ],
+  "model": [
+    {
+      "position": [
+        0,
+        0,
+        "height"
+      ],
+      "rotation": [
+        0,
+        "asin(drop / sqrt(length * length + drop * drop))",
+        0
+      ],
+      "children": [
+        {
+          "position": [
+            "length / 2",
+            "-width / 2 - 20",
+            -40
+          ],
+          "geometry": {
+            "type": "BoxGeometry",
+            "width": "length",
+            "height": 20,
+            "depth": 70
+          },
+          "material": "frameGrey"
+        },
+        {
+          "position": [
+            "length / 2",
+            "width / 2 + 20",
+            -40
+          ],
+          "geometry": {
+            "type": "BoxGeometry",
+            "width": "length",
+            "height": 20,
+            "depth": 70
+          },
+          "material": "frameGrey"
+        },
+        {
+          "position": [
+            40,
+            0,
+            -20
+          ],
+          "children": [
+            {
+              "geometry": {
+                "type": "CylinderGeometry",
+                "radius": 20,
+                "from": [
+                  0,
+                  "-width / 2",
+                  0
+                ],
+                "to": [
+                  0,
+                  "width / 2",
+                  0
+                ],
+                "radialSegments": 12
+              },
+              "material": "steelZinc"
+            }
+          ],
+          "repeat": {
+            "count": "floor((length - 80) / 80) + 1",
+            "step": [
+              80,
+              0,
+              0
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "position": [
+        100,
+        0,
+        0
+      ],
+      "children": [
+        {
+          "position": [
+            0,
+            "-width / 2 - 20",
+            "(height - 60) / 2"
+          ],
+          "geometry": {
+            "type": "BoxGeometry",
+            "width": 40,
+            "height": 40,
+            "depth": "height - 60"
+          },
+          "material": "frameGrey"
+        },
+        {
+          "position": [
+            0,
+            "width / 2 + 20",
+            "(height - 60) / 2"
+          ],
+          "geometry": {
+            "type": "BoxGeometry",
+            "width": 40,
+            "height": 40,
+            "depth": "height - 60"
+          },
+          "material": "frameGrey"
+        }
+      ]
+    },
+    {
+      "position": [
+        "length - 100",
+        0,
+        0
+      ],
+      "children": [
+        {
+          "position": [
+            0,
+            "-width / 2 - 20",
+            "(height - drop - 60) / 2"
+          ],
+          "geometry": {
+            "type": "BoxGeometry",
+            "width": 40,
+            "height": 40,
+            "depth": "height - drop - 60"
+          },
+          "material": "frameGrey"
+        },
+        {
+          "position": [
+            0,
+            "width / 2 + 20",
+            "(height - drop - 60) / 2"
+          ],
+          "geometry": {
+            "type": "BoxGeometry",
+            "width": 40,
+            "height": 40,
+            "depth": "height - drop - 60"
+          },
+          "material": "frameGrey"
+        }
+      ]
+    },
+    {
+      "position": [
+        "length + 12",
+        0,
+        "height - drop + 50"
+      ],
+      "geometry": {
+        "type": "BoxGeometry",
+        "width": 24,
+        "height": "width + 40",
+        "depth": 100
+      },
+      "material": "guardYellow"
+    }
+  ],
+  "mounts": [
+    {
+      "id": "floor",
+      "type": "floor-rail",
+      "at": [
+        100,
+        0,
+        0
+      ],
+      "screws": [
+        [
+          100,
+          "-width / 2 - 20",
+          0
+        ],
+        [
+          100,
+          "width / 2 + 20",
+          0
+        ]
+      ]
+    }
+  ],
+  "devices": [
+    {
+      "type": "solid",
+      "id": "bumper",
+      "label": "The chute's bumper",
+      "box": {
+        "from": [
+          "length",
+          "-width / 2",
+          "height - drop"
+        ],
+        "to": [
+          "length + 24",
+          "width / 2",
+          "height - drop + 100"
+        ]
+      }
+    }
+  ],
+  "transport": [
+    {
+      "id": "rollers",
+      "label": "chute",
+      "width": "width",
+      "speed": "speed",
+      "path": {
+        "line": {
+          "from": [
+            0,
+            0,
+            "height"
+          ],
+          "to": [
+            "length",
+            0,
+            "height - drop"
+          ]
+        }
+      }
+    }
+  ],
+  "actions": [
+    {
+      "id": "empty",
+      "type": "clearTransport",
+      "label": "Clear the chute",
+      "transport": "rollers"
+    }
+  ]
+}

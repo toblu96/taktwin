@@ -1,0 +1,241 @@
+{
+  "format": 2,
+  "id": "pusher",
+  "version": 1,
+  "name": "Pusher",
+  "description": "A cylinder with a wide blade beside a belt. When its light barrier sees a carton in front of it, the blade shoves the carton across the belt and off its far side, and comes back.",
+  "parameters": [
+    {
+      "id": "height",
+      "default": 800,
+      "label": "Belt height",
+      "unit": "mm",
+      "kind": "build",
+      "description": "How high the belt is that it stands beside.",
+      "min": 400,
+      "max": 1100,
+      "step": 10
+    },
+    {
+      "id": "stroke",
+      "default": 750,
+      "label": "Stroke",
+      "unit": "mm",
+      "kind": "build",
+      "description": "How far the blade goes out, across the belt.",
+      "min": 200,
+      "max": 1500,
+      "step": 10
+    },
+    {
+      "id": "blade",
+      "default": 500,
+      "label": "Blade length",
+      "unit": "mm",
+      "kind": "build",
+      "description": "How long the blade is, along the belt.",
+      "min": 200,
+      "max": 1000,
+      "step": 10
+    },
+    {
+      "id": "beamAt",
+      "default": 50,
+      "label": "Beam ahead",
+      "unit": "mm",
+      "kind": "build",
+      "description": "Where its light barrier crosses the belt, from the middle of the blade along the belt.",
+      "min": -400,
+      "max": 400,
+      "step": 5
+    },
+    {
+      "id": "speed",
+      "default": 400,
+      "label": "Speed",
+      "unit": "mm/s",
+      "kind": "physics",
+      "description": "How fast the blade moves.",
+      "min": 100,
+      "max": 1000,
+      "step": 10
+    }
+  ],
+  "model": [
+    {
+      "position": [
+        -260,
+        0,
+        "(height + 60) / 2"
+      ],
+      "geometry": {
+        "type": "BoxGeometry",
+        "width": 120,
+        "height": 120,
+        "depth": "height + 60"
+      },
+      "material": "frameGrey"
+    },
+    {
+      "geometry": {
+        "type": "CylinderGeometry",
+        "radius": 40,
+        "from": [
+          -480,
+          0,
+          "height + 90"
+        ],
+        "to": [
+          -60,
+          0,
+          "height + 90"
+        ],
+        "radialSegments": 20
+      },
+      "material": "steelBright"
+    },
+    {
+      "name": "rod",
+      "children": [
+        {
+          "geometry": {
+            "type": "CylinderGeometry",
+            "radius": 14,
+            "from": [
+              -60,
+              0,
+              "height + 90"
+            ],
+            "to": [
+              -10,
+              0,
+              "height + 90"
+            ],
+            "radialSegments": 12
+          },
+          "material": "steelZinc"
+        },
+        {
+          "position": [
+            0,
+            0,
+            "height + 100"
+          ],
+          "geometry": {
+            "type": "BoxGeometry",
+            "width": 20,
+            "height": "blade",
+            "depth": 180
+          },
+          "material": "guardYellow"
+        }
+      ]
+    },
+    {
+      "position": [
+        40,
+        "beamAt",
+        "height + 100"
+      ],
+      "geometry": {
+        "type": "BoxGeometry",
+        "width": 22,
+        "height": 54,
+        "depth": 54
+      },
+      "material": "sensorBody"
+    }
+  ],
+  "mounts": [
+    {
+      "id": "floor",
+      "type": "floor-rail",
+      "at": [
+        -260,
+        0,
+        0
+      ],
+      "screws": [
+        [
+          -300,
+          0,
+          0
+        ],
+        [
+          -220,
+          0,
+          0
+        ]
+      ]
+    }
+  ],
+  "joints": [
+    {
+      "node": "rod",
+      "type": "prismatic",
+      "axis": [
+        1,
+        0,
+        0
+      ],
+      "range": [
+        0,
+        "stroke"
+      ],
+      "driver": "push.position"
+    }
+  ],
+  "devices": [
+    {
+      "type": "cylinder",
+      "id": "push",
+      "valve": "monostable",
+      "rest": "retracted",
+      "stroke": "stroke",
+      "speed": "speed"
+    },
+    {
+      "type": "solid",
+      "id": "blade",
+      "label": "The pusher's blade",
+      "node": "rod",
+      "shoves": true,
+      "box": {
+        "from": [
+          -10,
+          "-blade / 2",
+          "height + 10"
+        ],
+        "to": [
+          10,
+          "blade / 2",
+          "height + 190"
+        ]
+      }
+    },
+    {
+      "type": "sensor",
+      "id": "eye",
+      "detect": "reflection",
+      "threshold": 30,
+      "origin": [
+        52,
+        "beamAt",
+        "height + 100"
+      ],
+      "direction": [
+        1,
+        0,
+        0
+      ],
+      "reach": "stroke"
+    },
+    {
+      "type": "logic",
+      "id": "go",
+      "set": "eye.detected && push.retracted",
+      "reset": "push.extended",
+      "drives": "push.extend"
+    }
+  ]
+}

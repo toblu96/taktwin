@@ -263,7 +263,9 @@ type DeviceDef struct {
 	Box   *BoxDef `json:"box,omitempty"`
 	Label string  `json:"label,omitempty"`
 	// Shoves makes it push a workpiece along its transport instead of stopping, as the belt
-	// just slips under it, so it can return between two workpieces in a queue.
+	// just slips under it, so it can return between two workpieces in a queue. On a
+	// transport with a width it pushes it straight out of the face it meets, also across
+	// and off a side.
 	Shoves bool `json:"shoves,omitempty"`
 	// Outline is its shape seen from above, for a part that a box fits badly. Workpieces then
 	// meet that shape, between the heights of Box, which still counts for everything else.
@@ -350,9 +352,16 @@ type TransportDef struct {
 	// Static is a surface that moves nothing, such as a table to put a workpiece on.
 	Static bool `json:"static,omitempty"`
 	// Open ends let workpieces fall off the station, such as a belt running over its roller.
-	Open     bool `json:"open,omitempty"`
-	Speed    Num  `json:"speed"`
-	FreeFrom Num  `json:"freeFrom"`
+	Open bool `json:"open,omitempty"`
+	// Width is how wide its surface is in mm, across its path. A transport with a width
+	// carries a workpiece wherever it is across it: a guide at an angle steers it across, a
+	// solid that shoves pushes it across, and where its middle leaves the surface, at an
+	// end or a side, the surface under it takes it over, or it falls. A surface that rises
+	// under it, such as a lift, takes it over too. Without a width, a workpiece runs along
+	// the middle of its path, and goes on where links lead.
+	Width    Num `json:"width"`
+	Speed    Num `json:"speed"`
+	FreeFrom Num `json:"freeFrom"`
 	// HandsOver means its end has to lead onto another module's transport, as a gate's
 	// exit onto a slide. Without one there, the station checks say so.
 	HandsOver bool `json:"handsOver,omitempty"`

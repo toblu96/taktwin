@@ -1,0 +1,108 @@
+{
+  "format": 2,
+  "id": "guide-bar",
+  "version": 1,
+  "name": "Guide bar",
+  "description": "A bar that hangs over a belt at an angle, turned as it is placed. Cartons that run against it are steered across the belt along it, off its side where it leads them there. Turned more than 60° to the way the belt runs, it stops them instead.",
+  "parameters": [
+    {
+      "id": "length",
+      "default": 1500,
+      "label": "Length",
+      "unit": "mm",
+      "kind": "build",
+      "description": "How long the rail is.",
+      "min": 300,
+      "max": 4000,
+      "step": 50
+    },
+    {
+      "id": "height",
+      "default": 800,
+      "label": "Belt height",
+      "unit": "mm",
+      "kind": "build",
+      "description": "How high the belt is that it hangs over.",
+      "min": 400,
+      "max": 1100,
+      "step": 10
+    }
+  ],
+  "model": [
+    {
+      "position": [
+        0,
+        0,
+        "height + 60"
+      ],
+      "geometry": {
+        "type": "BoxGeometry",
+        "width": "length",
+        "height": 20,
+        "depth": 110
+      },
+      "material": "guardYellow"
+    },
+    {
+      "position": [
+        0,
+        0,
+        "height + 125"
+      ],
+      "geometry": {
+        "type": "BoxGeometry",
+        "width": "length",
+        "height": 40,
+        "depth": 20
+      },
+      "material": "steelZinc"
+    },
+    {
+      "position": [
+        "-length / 2",
+        0,
+        "height + 160"
+      ],
+      "geometry": {
+        "type": "BoxGeometry",
+        "width": 30,
+        "height": 30,
+        "depth": 60
+      },
+      "material": "steelZinc"
+    },
+    {
+      "position": [
+        "length / 2",
+        0,
+        "height + 160"
+      ],
+      "geometry": {
+        "type": "BoxGeometry",
+        "width": 30,
+        "height": 30,
+        "depth": 60
+      },
+      "material": "steelZinc"
+    }
+  ],
+  "devices": [
+    {
+      "type": "solid",
+      "id": "bar",
+      "label": "The guide bar",
+      "box": {
+        "from": [
+          "-length / 2",
+          -10,
+          "height + 5"
+        ],
+        "to": [
+          "length / 2",
+          10,
+          "height + 115"
+        ]
+      }
+    }
+  ]
+}

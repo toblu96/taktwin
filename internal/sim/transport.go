@@ -32,6 +32,7 @@ func (p *Plant) takeSegments(plan *model.Plan) {
 			p.rides = append(p.rides, i)
 		}
 		p.segments[i] = segment{SegmentPlan: s, up: upOf(s)}
+		p.wide = p.wide || s.Width > 0
 	}
 	if p.v != nil {
 		p.refreshRides()
@@ -93,6 +94,15 @@ func (p *Plant) join(i int) (int, float64) {
 	return -1, 0
 }
 
+// keepAcross is where across a transport a workpiece arrives that was that far across the
+// one before: in the middle of one without a width.
+func (p *Plant) keepAcross(seg int, across float64) float64 {
+	if p.segments[seg].Width <= 0 {
+		return 0
+	}
+	return across
+}
+
 // unitOf is the direction from a to b.
 func unitOf(a, b model.Point) model.Point {
 	d := model.Point{X: b.X - a.X, Y: b.Y - a.Y, Z: b.Z - a.Z}
@@ -123,10 +133,10 @@ func (p *Plant) updatePushers() {
 				continue
 			}
 			if push.From < 0 && w.seg != push.To && at > 0 && at <= pushTake && p.standsAt(w, to.From) {
-				w.seg, w.s = push.To, 0
+				w.seg, w.s, w.across = push.To, 0, 0
 			}
 			if push.From >= 0 && w.seg == push.From && at > 0 && w.s >= p.segments[push.From].Length-stackRest {
-				w.seg, w.s = push.To, 0
+				w.seg, w.s, w.across = push.To, 0, 0
 			}
 			if w.seg != push.To {
 				continue
@@ -134,13 +144,15 @@ func (p *Plant) updatePushers() {
 			w.s = math.Max(w.s, at)
 			if w.s >= to.Length-stackRest && to.Next >= 0 {
 				// Over the gap onto the next station's belt, which takes it on from there.
-				w.seg, w.s = to.Next, to.NextAt
+				w.seg, w.s, w.across = to.Next, to.NextAt, 0
 				continue
 			}
 			if w.s >= to.Length-stackRest {
 				c := p.world(w)
-				if seg, s, ok := p.surfaceBelow(c, stackReach, push.To); ok {
-					w.seg, w.s = seg, s
+				if at, ok := p.supportAt(c, stackReach, stackReach, push.To); ok {
+					w.seg, w.s, w.across = at.seg, at.s, at.across
+				} else if seg, s, ok := p.surfaceBelow(c, stackReach, push.To); ok {
+					w.seg, w.s, w.across = seg, s, 0
 				}
 			}
 		}
@@ -216,6 +228,9 @@ func (p *Plant) move(i int, dt float64) {
 			break
 		}
 	}
+	if moved {
+		next.across = 0
+	}
 	if !moved && next.s >= s.Length {
 		joined, joinedAt := -1, 0.0
 		if s.Next < 0 {
@@ -224,8 +239,11 @@ func (p *Plant) move(i int, dt float64) {
 		switch {
 		case s.Next >= 0:
 			next.seg, next.s = s.Next, next.s-s.Length+s.NextAt
+			next.across = p.keepAcross(next.seg, next.across)
 		case joined >= 0:
 			next.seg, next.s = joined, next.s-s.Length+joinedAt
+			next.across = p.keepAcross(next.seg, next.across)
+		case s.Open && s.Width > 0 && p.handOn(&w, &next, 1):
 		case s.Open:
 			p.tipOff(i, s, 1, s.speed(p))
 			return
@@ -258,12 +276,19 @@ func (p *Plant) land(i int, was model.Point) {
 		if along < 0 || along > s.Length {
 			continue
 		}
-		on := model.PointOn(s, along)
+		on, across := model.PointOn(s, along), 0.0
+		if s.Width > 0 {
+			var ok bool
+			if along, across, on.Z, ok = onSurface(s, at); !ok {
+				continue
+			}
+			on = onPath(s, along, across)
+		}
 		if math.Hypot(at.X-on.X, at.Y-on.Y) > p.footOf(w).narrow() || was.Z < on.Z-0.5 || at.Z > on.Z {
 			continue
 		}
 		next := *w
-		next.fall, next.seg, next.s, next.off = nil, j, along, model.Point{}
+		next.fall, next.seg, next.s, next.across, next.off = nil, j, along, across, model.Point{}
 		if p.occupied(i, &next) {
 			continue
 		}
@@ -297,8 +322,10 @@ func (p *Plant) moveBack(i int, w *part, s *segment, dt float64) {
 	case s.Prev >= 0 && next.s <= s.PrevAt:
 		// Back onto the transport before it, as onto the belt of the station next to it.
 		next.seg, next.s = s.Prev, p.segments[s.Prev].Length+next.s-s.PrevAt
+		next.across = p.keepAcross(next.seg, next.across)
 	case s.Prev >= 0:
 		// Still crossing the gap to it.
+	case next.s <= 0 && s.Open && s.Width > 0 && p.handOn(w, &next, -1):
 	case next.s <= 0 && s.Open:
 		p.tipOff(i, s, -1, s.speed(p))
 		return
@@ -314,7 +341,7 @@ func (p *Plant) advance(i int, w, next *part) {
 	if next.seg == w.seg && next.s == w.s {
 		return
 	}
-	if p.intoSolid(w, next) {
+	if p.intoSolid(w, next) && !p.steer(w, next) {
 		if next.seg != w.seg {
 			return
 		}
@@ -331,6 +358,7 @@ func (p *Plant) advance(i int, w, next *part) {
 	}
 	if !p.blocked(i, w, next) {
 		p.parts[i] = *next
+		p.offSide(i)
 		return
 	}
 	if next.seg != w.seg {

@@ -226,7 +226,10 @@ type Path struct {
 	// "still" for a surface that carries nothing along.
 	Moves string `json:"moves"`
 	// Reverses says that it can also run backwards.
-	Reverses  bool       `json:"reverses"`
+	Reverses bool `json:"reverses"`
+	// Width is how wide its surface is, for one that carries workpieces wherever they are
+	// across it, or 0.
+	Width     float64    `json:"width,omitempty"`
 	Handovers []Handover `json:"handovers"`
 }
 
@@ -257,7 +260,7 @@ func Paths(plan *model.Plan) []Path {
 			continue
 		}
 		of[i] = len(out)
-		path := Path{Owner: root(seg.Name), Moves: "driven", Reverses: seg.Reverse >= 0, Handovers: []Handover{}}
+		path := Path{Owner: root(seg.Name), Moves: "driven", Reverses: seg.Reverse >= 0, Width: seg.Width, Handovers: []Handover{}}
 		switch {
 		case seg.Drive < 0 && seg.Speed <= 0:
 			path.Moves = "still"
@@ -328,10 +331,39 @@ func (p *Plant) handsOn(i int) []Handover {
 		next := p.segments[joined].SegmentPlan
 		out = append(out, Handover{From: seg.To, To: model.PointOn(next, math.Max(0, at)), Onto: root(next.Name), How: "rides"})
 	case seg.Open:
-		out = append(out, Handover{From: seg.To, To: seg.To, How: "falls"})
+		out = append(out, p.offEnd(i, seg.To, tangent(seg, seg.Length)))
 	}
 	if seg.Open && seg.Reverse >= 0 && seg.Prev < 0 {
-		out = append(out, Handover{From: seg.From, To: seg.From, How: "falls"})
+		back := tangent(seg, 0)
+		out = append(out, p.offEnd(i, seg.From, model.Point{X: -back.X, Y: -back.Y, Z: -back.Z}))
 	}
 	return out
+}
+
+// offEnd is what becomes of workpieces leaving transport i at its end at, running the way
+// dir: on one with a width, the surface under that end takes them over, or one a little
+// ahead that a workpiece reaches across the gap; otherwise they fall.
+func (p *Plant) offEnd(i int, at, dir model.Point) Handover {
+	falls := Handover{From: at, To: at, How: "falls"}
+	if p.segments[i].Width <= 0 {
+		return falls
+	}
+	d := level(dir)
+	for ahead := 0.0; ahead <= p.reach; ahead += probeStep {
+		c := model.Point{X: at.X + d.X*ahead, Y: at.Y + d.Y*ahead, Z: at.Z}
+		on, ok := p.supportAt(c, liftReach, stepDown, i)
+		if !ok {
+			continue
+		}
+		next := p.segments[on.seg].SegmentPlan
+		how := "next"
+		switch t := level(tangent(next, on.s)); {
+		case math.Abs(t.X*d.X+t.Y*d.Y) < 0.7:
+			how = "corner"
+		case ahead > 0:
+			how = "gap"
+		}
+		return Handover{From: at, To: model.PointOn(next, on.s), Onto: root(next.Name), How: how}
+	}
+	return falls
 }

@@ -318,6 +318,7 @@ export const overlay = computed<Overlay | null>(() => {
     points: p.points ?? [],
     moves: p.moves,
     reverses: p.reverses,
+    width: p.width,
     handovers: p.handovers ?? [],
   }))
   return {

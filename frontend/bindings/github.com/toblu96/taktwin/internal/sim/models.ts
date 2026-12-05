@@ -60,6 +60,12 @@ export interface Path {
      * Reverses says that it can also run backwards.
      */
     "reverses": boolean;
+
+    /**
+     * Width is how wide its surface is, for one that carries workpieces wherever they are
+     * across it, or 0.
+     */
+    "width"?: number;
     "handovers": Handover[] | null;
 }
 

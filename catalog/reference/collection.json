@@ -2,7 +2,7 @@
   "id": "taktwin",
   "name": "Taktwin",
   "version": "0.1.0",
-  "description": "The app's own reference models: a pallet line with euro pallets and cardboard boxes.",
+  "description": "The app's own reference models: a pallet line with euro pallets and cardboard boxes, and a carton sorter that shows how cartons move by where they are.",
   "station": "pallet-loading",
   "workpieces": "pallet-loads"
 }
