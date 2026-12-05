@@ -1404,6 +1404,10 @@
         "id": {
           "type": "string"
         },
+        "node": {
+          "description": "Node makes the site move with that node, as the plate of a carriage: a module screwed onto it rides along, with all it has. The site is still given in the module's own frame, where the node is at rest.",
+          "type": "string"
+        },
         "rail": {
           "description": "Rail is the contained rail whose groove this is: where that rail is cut, so is the site, and the rail's own sites are left to this one.",
           "type": "string"

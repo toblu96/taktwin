@@ -466,11 +466,13 @@ export class StationScene {
     batch.build(group, this.materials, this.lampRanges)
   }
 
-  // Puts a module on the moving node of the one around it, where it stands at rest.
+  // Puts a module on the moving node of the one around it, or of the one whose site it is
+  // screwed onto, where it stands at rest.
   private mount(instance: SceneInstance, mounted: Set<string>) {
-    if (!instance.mountedOn || !instance.parent) return
+    const owner = instance.carrier || instance.parent
+    if (!instance.mountedOn || !owner) return
     let node: THREE.Object3D | undefined
-    this.instances.get(instance.parent)?.traverse((o) => {
+    this.instances.get(owner)?.traverse((o) => {
       if (o.userData.node === instance.mountedOn) node = o
     })
     const group = this.instances.get(instance.id)

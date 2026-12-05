@@ -732,6 +732,10 @@ type SiteDef struct {
 	// the site, its y axis runs into the face it is screwed to, as on the T-slot at the side
 	// of a profile. A site that runs up, such as a T-slot of an upright profile, needs one.
 	Up Vec3 `json:"up"`
+	// Node makes the site move with that node, as the plate of a carriage: a module screwed
+	// onto it rides along, with all it has. The site is still given in the module's own frame,
+	// where the node is at rest.
+	Node string `json:"node,omitempty"`
 }
 
 // MountDef is how a module is screwed onto a site of Type: At is the point of the module

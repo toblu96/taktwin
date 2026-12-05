@@ -179,8 +179,8 @@ func (p *Plant) reaches(w *part, tip model.Point, reach float64) bool {
 // solidOf returns a solid moved by a gripper's jaws, to name it in a report.
 func (p *Plant) solidOf(grip *model.GripperPlan) int {
 	for s := range p.plan.Solids {
-		for _, l := range p.plan.Solids[s].Chain.Links {
-			if l.Joint && l.State == grip.Position {
+		for _, l := range p.plan.Solids[s].Chain.Joints() {
+			if l.State == grip.Position {
 				return s
 			}
 		}

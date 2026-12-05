@@ -287,11 +287,12 @@ func (p *Plant) index() {
 	}
 }
 
+// jointsOf lists the states that move a chain, also by what it rides on.
 func jointsOf(c *model.Chain) []int {
 	var states []int
-	for i := range c.Links {
-		if c.Links[i].Joint && !slices.Contains(states, c.Links[i].State) {
-			states = append(states, c.Links[i].State)
+	for _, l := range c.Joints() {
+		if !slices.Contains(states, l.State) {
+			states = append(states, l.State)
 		}
 	}
 	return states

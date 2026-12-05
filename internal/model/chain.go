@@ -21,6 +21,34 @@ type Chain struct {
 	At               Point
 	RotX, RotY, RotZ float64 // degrees
 	Links            []ChainLink
+	// Rides is the chain to the moving node that the module rides on, as a gripper screwed onto
+	// the carriage of an axis, or nil. Frame is where that node is at rest: its origin and its
+	// x, y and z axes, in the station. Where the module stands at rest is in the station too.
+	Rides *Chain
+	Frame [4]Point
+}
+
+// ride makes a chain ride on the node at the end of another one.
+func (c *Chain) ride(on *Chain) {
+	o := on.Apply(Point{}, nil)
+	axis := func(p Point) Point {
+		a := on.Apply(p, nil)
+		return Point{a.X - o.X, a.Y - o.Y, a.Z - o.Z}
+	}
+	c.Rides, c.Frame = on, [4]Point{o, axis(Point{X: 1}), axis(Point{Y: 1}), axis(Point{Z: 1})}
+}
+
+// Joints returns the joints of a chain, and of the chains it rides on, nearest first.
+func (c *Chain) Joints() []ChainLink {
+	var out []ChainLink
+	for ; c != nil; c = c.Rides {
+		for i := len(c.Links) - 1; i >= 0; i-- {
+			if c.Links[i].Joint {
+				out = append(out, c.Links[i])
+			}
+		}
+	}
+	return out
 }
 
 func rotateAbout(p, axis Point, deg float64) Point {
@@ -67,7 +95,14 @@ func (c *Chain) Apply(p Point, states []float64) Point {
 	p = rotateAbout(p, Point{X: 1}, c.RotX)
 	p = rotateAbout(p, Point{Y: 1}, c.RotY)
 	p = rotateAbout(p, Point{Z: 1}, c.RotZ)
-	return Point{p.X + c.At.X, p.Y + c.At.Y, p.Z + c.At.Z}
+	p = Point{p.X + c.At.X, p.Y + c.At.Y, p.Z + c.At.Z}
+	if c.Rides == nil {
+		return p
+	}
+	// Where it is at rest, from the node it rides on, which then moves.
+	o := c.Frame[0]
+	d := Point{p.X - o.X, p.Y - o.Y, p.Z - o.Z}
+	return c.Rides.Apply(Point{dot(d, c.Frame[1]), dot(d, c.Frame[2]), dot(d, c.Frame[3])}, states)
 }
 
 // Local returns where a point of the station at rest is in the frame of the end of the chain.
@@ -84,26 +119,31 @@ func (c *Chain) Local(q Point) Point {
 
 // riding returns the module that a module rides on a moving node with: itself, or the part
 // it belongs to, as a reed switch on a cylinder on a lift's platform. It is nil for one that
-// stays put.
-func riding(in *instance) *instance {
+// stays put. owner is the module whose node it rides on, and node that node: the module
+// around it that it is mounted on, or the one whose site it is screwed onto.
+func riding(in *instance) (rider, owner *instance, node string) {
 	for ; in != nil; in = in.parent {
-		if in.def.MountedOn != "" && in.parent != nil {
-			return in
+		switch {
+		case in.def.MountedOn != "" && in.parent != nil:
+			return in, in.parent, in.def.MountedOn
+		case in.carrier != nil:
+			return in, in.carrier, in.carrierNode
 		}
 	}
-	return nil
+	return nil, nil, ""
 }
 
 // rider is the chain to the moving node that a module rides on, as a sensor on a lift's
-// platform, or nil for one that stays put.
+// platform, or nil for one that stays put. It goes on through what that node's module rides on
+// in turn, as a gripper on a lift on an axis.
 func (r *resolver) rider(in *instance) *Chain {
-	on := riding(in)
-	if on == nil {
+	_, owner, node := riding(in)
+	if owner == nil {
 		return nil
 	}
 	inst, vars, texts, where := r.inst, r.vars, r.texts, r.where
-	r.enter(on.parent)
-	c, ok := r.chainTo(on.parent, on.def.MountedOn)
+	r.enter(owner)
+	c, ok := r.chainTo(owner, node)
 	r.inst, r.vars, r.texts, r.where = inst, vars, texts, where
 	if !ok {
 		return nil
@@ -114,7 +154,11 @@ func (r *resolver) rider(in *instance) *Chain {
 // chainTo builds the chain to a named node of a module, or to the module itself without a name.
 func (r *resolver) chainTo(in *instance, name string) (*Chain, bool) {
 	if name == "" {
-		return &Chain{At: in.at, RotX: in.rotX, RotY: in.rotY, RotZ: in.rotZ}, true
+		c := &Chain{At: in.at, RotX: in.rotX, RotY: in.rotY, RotZ: in.rotZ}
+		if on := r.rider(in); on != nil {
+			c.ride(on)
+		}
+		return c, true
 	}
 	var walk func(nodes []NodeDef, path []*NodeDef) []*NodeDef
 	walk = func(nodes []NodeDef, path []*NodeDef) []*NodeDef {
@@ -145,6 +189,9 @@ func (r *resolver) chainTo(in *instance, name string) (*Chain, bool) {
 			}
 		}
 		c.Links = append(c.Links, l)
+	}
+	if on := r.rider(in); on != nil {
+		c.ride(on)
 	}
 	return c, true
 }

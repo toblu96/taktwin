@@ -609,6 +609,10 @@ type instance struct {
 	devices  map[string]*DeviceDef
 	pins     []*pin
 	conns    map[string]*ConnectorDef
+	// carrier is the module whose site on a moving node this one is screwed onto, and
+	// carrierNode that node, so that it rides along.
+	carrier     *instance
+	carrierNode string
 }
 
 // resolver turns a Bundle into a Plan. It keeps the first error, with the file
@@ -1291,6 +1295,12 @@ func (r *resolver) place(in *instance, parent *instance, outer env) {
 		b, w, ok := try(mount)
 		if ok {
 			r.plan.Placed[def.ID] = PlacedPlan{On: ownerID + "." + siteID, Slot: p.Slot, At: along, Turn: turn}
+			if node := line.site.Node; node != "" {
+				if !slices.ContainsFunc(owner.mod.Joints, func(j JointDef) bool { return j.Node == node }) {
+					r.fail("%s has its site %s on %q, which is no moving node of it", ownerID, siteID, node)
+				}
+				in.carrier, in.carrierNode = owner, node
+			}
 			return
 		}
 		if k == 0 {
@@ -2304,7 +2314,7 @@ func rootOf(in *instance) string {
 // obstaclesOf adds a box around each fixed part of a module. Whatever moves has its solid
 // instead, and what cannot be touched, such as a beam of light, is not picked either.
 func (r *resolver) obstaclesOf(in *instance) {
-	if riding(in) != nil {
+	if rider, _, _ := riding(in); rider != nil {
 		return
 	}
 	name := in.def.Name
@@ -2480,14 +2490,15 @@ func (r *resolver) transports(in *instance) {
 		}
 		name := in.def.ID + "." + t.ID
 		s := SegmentPlan{Name: name, HandsOver: t.HandsOver, Open: t.Open, Drive: -1, Reverse: -1, Factor: -1, FreeFrom: -1, Next: -1, Prev: -1, Speed: r.num(t.Speed), Travel: r.state(name + ".travel"), Count: r.state(name + ".count"), Before: r.state(name + ".before")}
+		rides, _, _ := riding(in)
 		switch {
 		case (t.Path.Line == nil) == (t.Path.Arc == nil):
 			r.fail("transport %s needs a line or an arc path", t.ID)
 			return
-		case t.Node != "" && t.Path.Line == nil:
+		case (t.Node != "" || rides != nil) && t.Path.Line == nil:
 			r.fail("transport %s rides on a node, so its path is a line", t.ID)
 			return
-		case t.Node != "":
+		case t.Node != "" || rides != nil:
 			chain, ok := r.chainTo(in, t.Node)
 			if !ok {
 				r.fail("transport %s rides on node %q, which the module does not have", t.ID, t.Node)

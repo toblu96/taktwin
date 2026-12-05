@@ -143,27 +143,30 @@ type SceneFault struct {
 
 // SceneInstance is a placed module.
 type SceneInstance struct {
-	ID          string           `json:"id"`
-	Module      string           `json:"module"`
-	Version     int              `json:"version"`
-	Name        string           `json:"name"`
-	Description string           `json:"description,omitempty"`
-	At          Point            `json:"at"`
-	RotateX     float64          `json:"rotateX"`
-	RotateY     float64          `json:"rotateY"`
-	RotateZ     float64          `json:"rotateZ"`
-	Parent      string           `json:"parent,omitempty"`
-	Level       string           `json:"level"`
-	SelectAs    string           `json:"selectAs,omitempty"`
-	MountedOn   string           `json:"mountedOn,omitempty"`
-	IsPLC       bool             `json:"isPlc"`
-	Nodes       []SceneNode      `json:"nodes"`
-	Controls    []SceneWidget    `json:"controls"`
-	Connectors  []SceneConnector `json:"connectors"`
-	Values      []SceneValue     `json:"values"`
-	Faults      []SceneFault     `json:"faults"`
-	Behaviour   []string         `json:"behaviour"`
-	Tests       []SceneTest      `json:"tests,omitempty"`
+	ID          string  `json:"id"`
+	Module      string  `json:"module"`
+	Version     int     `json:"version"`
+	Name        string  `json:"name"`
+	Description string  `json:"description,omitempty"`
+	At          Point   `json:"at"`
+	RotateX     float64 `json:"rotateX"`
+	RotateY     float64 `json:"rotateY"`
+	RotateZ     float64 `json:"rotateZ"`
+	Parent      string  `json:"parent,omitempty"`
+	Level       string  `json:"level"`
+	SelectAs    string  `json:"selectAs,omitempty"`
+	MountedOn   string  `json:"mountedOn,omitempty"`
+	// Carrier is the module whose site on the moving node MountedOn this one is screwed onto,
+	// where that is not the module around it.
+	Carrier    string           `json:"carrier,omitempty"`
+	IsPLC      bool             `json:"isPlc"`
+	Nodes      []SceneNode      `json:"nodes"`
+	Controls   []SceneWidget    `json:"controls"`
+	Connectors []SceneConnector `json:"connectors"`
+	Values     []SceneValue     `json:"values"`
+	Faults     []SceneFault     `json:"faults"`
+	Behaviour  []string         `json:"behaviour"`
+	Tests      []SceneTest      `json:"tests,omitempty"`
 }
 
 // SceneParameter is a station setting users can change.
@@ -281,6 +284,9 @@ func (r *resolver) sceneInstance(in *instance) SceneInstance {
 			r.fail("%s is mounted on %q, which is no moving node of the module around it", in.def.ID, on)
 		}
 		s.MountedOn = on
+	}
+	if in.carrier != nil {
+		s.Carrier, s.MountedOn = in.carrier.def.ID, in.carrierNode
 	}
 	for i := range in.mod.Devices {
 		d := &in.mod.Devices[i]

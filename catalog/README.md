@@ -335,7 +335,7 @@ A new station starts with a module of the `station` role, preferably of the coll
 
 A station is put together the way a real one is screwed together. A module offers `sites`, such as the rails of the reference collection's base plate (`floor-rail`), and other modules have `mounts` that are screwed onto sites of the same type.
 
-A site runs from `from` along `dir` (default x), and a position on it counts in mm within `range`. With `repeat` it is several parallel sites, its slots. A module on a site stands on the site's frame: x along `dir`, z towards `up` (default up) and y into the face it is screwed to, turned further about z by the site's `turn`. A site may slope or run upright. The sites of a contained module are named by its id, as `conveyor/frame.side`.
+A site runs from `from` along `dir` (default x), and a position on it counts in mm within `range`. With `repeat` it is several parallel sites, its slots. A module on a site stands on the site's frame: x along `dir`, z towards `up` (default up) and y into the face it is screwed to, turned further about z by the site's `turn`. A site may slope or run upright. The sites of a contained module are named by its id, as `conveyor/frame.side`. A site with `node` moves with that moving node, as the plate of a carriage: a module screwed onto it rides along with all it has, its solids, grippers, sensors and transports, and what is screwed onto it in turn. The site is still given in the module's own frame, where the node is at rest.
 
 A module's `mounts` say how it is screwed down: `at` is its point that sits on the site, `turn` how it faces there, `rotateX` and `rotateY` stand it up first, and each of its `screws` must find a site of the same type on the same module, within 0.1 mm. A mount with `when` exists only while that holds. A mount with `span` names a parameter that is set to how far the site lies from the nearest other site of the same type alongside it, as the two heads of a through-beam sensor span a belt. A module can have several mounts, and the first whose screws all fit is used. A mount with `runs` fits only sites that run `level` or `upright`. With `head`, each screw is drawn as the `plate-screw` part.
 
@@ -371,7 +371,7 @@ A station file says its `format`, which is 5; the app reads no other. Modules an
 | Section | Defines |
 |---|---|
 | `parameters` | Settings users can change while it runs. Module `params` can use them in expressions |
-| `modules` | Instances: `id`, `module`, `place` or a position `at` with `rotateX`, `rotateZ`, and `params`, `texts`, `parts`. `selectAs` makes clicks select another instance. `mountedOn` puts it on a moving node of the module around it |
+| `modules` | Instances: `id`, `module`, `place` or a position `at` with `rotateX`, `rotateZ`, and `params`, `texts`, `parts`. `selectAs` makes clicks select another instance. `mountedOn` puts it on a moving node of the module around it, where it rides along with all it has |
 | `links` | Only where modules do not meet by themselves: `continue` at the end, `branch` at a distance while `when` holds, and `shareDrive` |
 | `cables` | Join two connectors of the same type, pin by pin |
 | `wires` | Join two pins |

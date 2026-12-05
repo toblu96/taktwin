@@ -345,6 +345,12 @@ export interface SceneInstance {
     "level": string;
     "selectAs"?: string;
     "mountedOn"?: string;
+
+    /**
+     * Carrier is the module whose site on the moving node MountedOn this one is screwed onto,
+     * where that is not the module around it.
+     */
+    "carrier"?: string;
     "isPlc": boolean;
     "nodes": SceneNode[] | null;
     "controls": SceneWidget[] | null;
