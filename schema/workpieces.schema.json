@@ -236,6 +236,10 @@
         "free": {
           "description": "Free lets it go anywhere on top of the other one and stay where it was put, also onto what was put there before, as boxes stacked on a pallet. Without it, it only goes onto the middle of the other one's top, as a cap.",
           "type": "boolean"
+        },
+        "tolerance": {
+          "description": "Tolerance is how far off the middle of the other one's top it may be set down and still go on, in mm. Further off, but with its middle over that top, it jams there, tilted. Without it, the middle half of the other one's width.",
+          "type": "number"
         }
       },
       "type": "object"

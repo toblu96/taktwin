@@ -133,7 +133,7 @@ func (p *Plant) body(w *part, c model.Point, k int) body {
 		return b
 	}
 	l := w.loads[k-1]
-	return body{foot: p.loadFoot(w, l), z: c.Z + l.off.Z, height: p.kindHeight(l.kind), kind: l.kind, shape: p.shapes[l.kind], tilted: p.tilted(w)}
+	return body{foot: p.loadFoot(w, l), z: c.Z + l.off.Z, height: p.kindHeight(l.kind), kind: l.kind, shape: p.shapes[l.kind], tilted: p.tilted(w) || l.up != model.Point{}}
 }
 
 // bodies are what a workpiece is made of: itself, and each load it carries.

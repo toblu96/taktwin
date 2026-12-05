@@ -13,14 +13,16 @@ import (
 )
 
 // stacks are round bodies 40 mm across: a base 20 mm high, a ring 6 mm high that rests on
-// it, and a top 6 mm high that is fixed onto a ring and sinks 2 mm into it. Trays are blocks
-// that blocks rest on anywhere.
+// it, and a top 6 mm high that is fixed onto a ring and sinks 2 mm into it, as does a pin,
+// which has to be set down within 3 mm of the ring's middle. Trays are blocks that blocks
+// rest on anywhere.
 var stacks = fstest.MapFS{
 	"workpieces/test-stacks.json": {Data: []byte(`{"format":2,"id":"test-stacks","diameter":40,"height":20,"points":[],
 		"kinds":[
 			{"id":"base","label":"Base","family":"base","material":{"type":"MeshLambertMaterial","color":"#c0392b"}},
 			{"id":"ring","label":"Ring","family":"ring","height":6,"onto":{"family":"base","bond":"rests"},"material":{"type":"MeshLambertMaterial","color":"#888888"}},
 			{"id":"top","label":"Top","family":"top","height":6,"onto":{"family":"ring","depth":2},"material":{"type":"MeshLambertMaterial","color":"#444444"}},
+			{"id":"pin","label":"Pin","family":"pin","height":6,"onto":{"family":"ring","depth":2,"tolerance":3},"material":{"type":"MeshLambertMaterial","color":"#444444"}},
 			{"id":"tray","label":"Tray","family":"tray","size":[80,60],"height":10,"material":{"type":"MeshLambertMaterial","color":"#888888"}},
 			{"id":"block","label":"Block","family":"block","size":[30,30],"height":20,"onto":{"family":"tray","free":true},
 				"material":{"type":"MeshLambertMaterial","color":"#2266aa"}}]}`)},
@@ -66,15 +68,23 @@ func stack(t *testing.T, p *Plant, kinds ...string) {
 	t.Helper()
 	put(t, p, "m.put", kinds[0])
 	for _, kind := range kinds[1:] {
-		c := p.world(&p.parts[0])
-		c.Z += p.heightOf(&p.parts[0])
-		p.nextID++
-		p.parts = append(p.parts, part{id: p.nextID, kind: kind, seg: p.parts[0].seg, dir: model.Point{X: 1}})
-		if !p.joinOnto(len(p.parts)-1, c, 1) {
-			t.Fatalf("%s goes onto the stack", kind)
-		}
-		p.sweep()
+		setDown(t, p, kind, 0)
 	}
+}
+
+// setDown sets a workpiece of a kind down onto the top of the first one, off its middle by
+// off mm along x.
+func setDown(t *testing.T, p *Plant, kind string, off float64) {
+	t.Helper()
+	c := p.world(&p.parts[0])
+	c.X += off
+	c.Z += p.heightOf(&p.parts[0])
+	p.nextID++
+	p.parts = append(p.parts, part{id: p.nextID, kind: kind, seg: p.parts[0].seg, dir: model.Point{X: 1}})
+	if !p.joinOnto(len(p.parts)-1, c, 1) {
+		t.Fatalf("%s goes onto the stack", kind)
+	}
+	p.sweep()
 }
 
 // loadsOf names the loads of a workpiece: kind, what it is on and its bond.
@@ -207,5 +217,48 @@ func TestTakingOffAndPuttingBackKeepsTheTree(t *testing.T) {
 	p.attach(&p.parts[0], b, load{kind: "block", on: -1, off: model.Point{X: 20, Z: 10}, dir: model.Point{X: 1}})
 	if back := p.parts[0].loads; len(back) != 5 || back[2].id != 2 || back[3].on != 2 || back[4].on != 3 {
 		t.Errorf("put back, C is on B and D on C again: %+v", back)
+	}
+}
+
+// A top set down 12 mm off the middle of a ring, past the middle half of its width, jams: it
+// stays where it was set down, on the ring's rim, leaning away from its middle, and the top bar
+// says so. A cup then lifts it off on its own.
+func TestAPartSetDownOffItsPlaceJams(t *testing.T) {
+	p, plan := pressCell(t)
+	stack(t, p, "base", "ring")
+	setDown(t, p, "top", 12)
+	l := p.parts[0].loads[1]
+	if l.bond != jammed || l.off.X != 12 || l.off.Z != 26 || l.up.X <= 0 || l.up.Z >= 1 {
+		t.Fatalf("it jams on the rim, 12 mm off, leaning away: %+v", l)
+	}
+	if hits := p.Collisions(); len(hits) != 1 || hits[0] != "Top jams on Ring" {
+		t.Errorf("the top bar says it jams: %v", hits)
+	}
+	if h := p.heightOf(&p.parts[0]); h != 32 {
+		t.Errorf("jammed, it stands 2 mm higher than seated: %v", h)
+	}
+	if v := p.Workpieces(); v[0].Loads[1].Bond != "jammed" || v[0].Loads[1].Up == nil {
+		t.Errorf("the view shows it jammed and leaning: %+v", v[0].Loads[1])
+	}
+	p.parts[0].loads[1].off.X = 0 // under the cup, to lift it
+	run(p, 0.5, outputs(t, plan, "down", "suck"))
+	run(p, 0.5, outputs(t, plan, "suck"))
+	if len(p.parts) != 2 || p.parts[1].kind != "top" || len(p.parts[0].loads) != 1 {
+		t.Errorf("the cup lifts the jammed top off on its own: %+v", p.parts)
+	}
+}
+
+// A kind with a tolerance goes on within it, and jams beyond it.
+func TestATolerance(t *testing.T) {
+	for _, c := range []struct {
+		off  float64
+		bond bond
+	}{{2, pressed}, {5, jammed}} {
+		p, _ := pressCell(t)
+		stack(t, p, "base", "ring")
+		setDown(t, p, "pin", c.off)
+		if l := p.parts[0].loads[1]; l.bond != c.bond {
+			t.Errorf("%v mm off the middle, a pin with a tolerance of 3 mm is %v, not %v", c.off, c.bond, l.bond)
+		}
 	}
 }

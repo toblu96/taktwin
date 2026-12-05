@@ -395,6 +395,16 @@ func (p *Plant) pressed(m *moved) (contact, bool) {
 }
 
 // report notes a collision.
+// note tells the top bar of something that went wrong in this step, once each.
+func (p *Plant) note(text string) {
+	if !slices.Contains(p.hit, text) {
+		p.hit = append(p.hit, text)
+	}
+	if !slices.Contains(p.everHit, text) {
+		p.everHit = append(p.everHit, text)
+	}
+}
+
 func (p *Plant) report(c contact) {
 	who := "A carried workpiece"
 	switch {
@@ -413,12 +423,7 @@ func (p *Plant) report(c contact) {
 		what = "a workpiece"
 	}
 	text := who + " hits " + what
-	if !slices.Contains(p.hit, text) {
-		p.hit = append(p.hit, text)
-	}
-	if !slices.Contains(p.everHit, text) {
-		p.everHit = append(p.everHit, text)
-	}
+	p.note(text)
 	if c.obstacle >= 0 && !slices.ContainsFunc(p.struck, func(s struck) bool { return s.text == text }) {
 		roots := []string{p.plan.Obstacles[c.obstacle].Root}
 		if c.solid >= 0 {

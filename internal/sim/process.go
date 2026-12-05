@@ -49,7 +49,9 @@ func (p *Plant) updateProcesses(dt float64) {
 				if pr.Fixes {
 					w.loads = slices.Clone(w.loads)
 					for k := range w.loads {
-						w.loads[k].bond = pressed
+						if w.loads[k].bond == rests {
+							w.loads[k].bond = pressed
+						}
 					}
 				}
 				st.done = true

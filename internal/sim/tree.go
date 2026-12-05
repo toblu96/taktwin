@@ -42,6 +42,9 @@ func (p *Plant) joinOnto(i int, c model.Point, above float64) bool {
 			continue
 		}
 		p.attach(o, w, l)
+		if l.bond == jammed {
+			p.note(p.label(w.kind) + " jams on " + p.label(p.body(o, p.world(o), l.on+1).kind))
+		}
 		w.gone = true
 		if w.fall == nil {
 			w.fall = &fall{at: c}
@@ -49,6 +52,14 @@ func (p *Plant) joinOnto(i int, c model.Point, above float64) bool {
 		return true
 	}
 	return false
+}
+
+// label is how people call a kind.
+func (p *Plant) label(kind string) string {
+	if l := p.kinds[kind].Label; l != "" {
+		return l
+	}
+	return kind
 }
 
 // bondOf is how a kind holds on where it goes onto another one.
@@ -95,10 +106,12 @@ func (p *Plant) restOn(o, w *part, c model.Point, above float64) (load, bool) {
 // seatOn tells where workpiece w, with its base at c, goes onto the middle of a body of
 // carrier o that is of the family it goes onto: the highest such body that has nothing on its
 // middle yet, under c, whose top is no more than above mm below c, or that w already sinks
-// into. It sinks its depth into it there, centred on it.
+// into. Within its tolerance of that body's middle, it sinks its depth into it, centred on
+// it. Further off, it jams: it stays where it was set down, on that body's top, tilted away
+// from its middle (K21).
 func (p *Plant) seatOn(o, w *part, c model.Point, above float64) (load, bool) {
 	onto := p.kinds[w.kind].Onto
-	oc := p.world(o)
+	oc, of := p.world(o), p.footOf(o)
 	best, found := load{}, false
 	for k := -1; k < len(o.loads); k++ {
 		b := p.body(o, oc, k+1)
@@ -106,19 +119,28 @@ func (p *Plant) seatOn(o, w *part, c model.Point, above float64) (load, bool) {
 			continue
 		}
 		top := b.z + b.height
-		if !b.foot.middle(c.X, c.Y) || c.Z < top-onto.Depth-2 || c.Z > top+above {
+		if !b.foot.contains(c.X, c.Y, 0) || c.Z < top-onto.Depth-2 || c.Z > top+above || found && top-oc.Z <= best.off.Z+onto.Depth {
 			continue
 		}
-		if found && top-oc.Z <= best.off.Z+onto.Depth {
-			continue
+		seated := b.foot.middle(c.X, c.Y)
+		if onto.Tolerance > 0 {
+			seated = math.Hypot(c.X-b.foot.x, c.Y-b.foot.y) <= onto.Tolerance
 		}
-		of := p.footOf(o)
-		lx, ly := of.local(b.foot.x, b.foot.y)
 		dir := model.Point{X: 1}
 		if k >= 0 {
 			dir = o.loads[k].dir
 		}
-		best, found = load{kind: w.kind, on: k, off: model.Point{X: lx, Y: ly, Z: top - oc.Z - onto.Depth}, dir: dir}, true
+		if seated {
+			lx, ly := of.local(b.foot.x, b.foot.y)
+			best, found = load{kind: w.kind, on: k, off: model.Point{X: lx, Y: ly, Z: top - oc.Z - onto.Depth}, dir: dir}, true
+			continue
+		}
+		lx, ly := of.local(c.X, c.Y)
+		mx, my := of.local(b.foot.x, b.foot.y)
+		away := level(model.Point{X: lx - mx, Y: ly - my})
+		sin, cos := math.Sincos(jamTilt)
+		best, found = load{kind: w.kind, on: k, off: model.Point{X: lx, Y: ly, Z: top - oc.Z}, dir: dir, bond: jammed,
+			up: model.Point{X: away.X * sin, Y: away.Y * sin, Z: cos}}, true
 	}
 	return best, found
 }
@@ -132,15 +154,19 @@ func (p *Plant) lidded(w *part, k int) bool {
 	})
 }
 
-// attach makes workpiece w the load l of carrier o, with what w carries on it in turn.
+// attach makes workpiece w the load l of carrier o, with what w carries on it in turn. A
+// load that jammed stays so; any other holds on as its kind does.
 func (p *Plant) attach(o, w *part, l load) {
-	l.id, l.marks, l.bond = w.id, w.marks, p.bondOf(w.kind)
+	l.id, l.marks = w.id, w.marks
+	if l.bond != jammed {
+		l.bond = p.bondOf(w.kind)
+	}
 	at := len(o.loads)
 	loads := append(slices.Clone(o.loads), l)
 	for _, m := range w.loads {
 		xy := turned(model.Point{X: m.off.X, Y: m.off.Y}, math.Atan2(l.dir.Y, l.dir.X))
 		m.off = model.Point{X: l.off.X + xy.X, Y: l.off.Y + xy.Y, Z: l.off.Z + m.off.Z}
-		m.dir = turned(m.dir, math.Atan2(l.dir.Y, l.dir.X))
+		m.dir, m.up = turned(m.dir, math.Atan2(l.dir.Y, l.dir.X)), turned(m.up, math.Atan2(l.dir.Y, l.dir.X))
 		if m.on < 0 {
 			m.on = at
 		} else {
@@ -152,12 +178,12 @@ func (p *Plant) attach(o, w *part, l load) {
 }
 
 // lifted is what a tool lifts that takes hold of body k of a workpiece, -1 for the
-// workpiece itself: the topmost body that rests below it or k itself, with everything fixed
+// workpiece itself: the topmost body that rests or jammed below it or k itself, with everything fixed
 // to that or on it. base is that body, or -1 where the tool lifts the whole workpiece, as
 // what it holds is fixed all the way down. with tells for each load whether it goes along.
 func (p *Plant) lifted(w *part, k int) (base int, with []bool) {
 	base = k
-	for base >= 0 && w.loads[base].bond != rests {
+	for base >= 0 && w.loads[base].bond == pressed {
 		base = w.loads[base].on
 	}
 	if base < 0 {
@@ -191,7 +217,7 @@ func (p *Plant) detach(i, base int, with []bool) (int, model.Point, model.Point)
 		case m == base:
 		case with[m]:
 			xy := turned(model.Point{X: x.off.X - l.off.X, Y: x.off.Y - l.off.Y}, turn)
-			x.off, x.dir, x.on = model.Point{X: xy.X, Y: xy.Y, Z: x.off.Z - l.off.Z}, turned(x.dir, turn), taken[x.on]
+			x.off, x.dir, x.up, x.on = model.Point{X: xy.X, Y: xy.Y, Z: x.off.Z - l.off.Z}, turned(x.dir, turn), turned(x.up, turn), taken[x.on]
 			taken[m] = len(n.loads)
 			n.loads = append(n.loads, x)
 		default:

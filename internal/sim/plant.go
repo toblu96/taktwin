@@ -59,6 +59,9 @@ type load struct {
 	on    int
 	bond  bond
 	marks map[string]float64
+	// up is which way its top points in the frame of the workpiece at the bottom, for one
+	// that leans, or zero for one that stands straight.
+	up model.Point
 }
 
 // bond is how a load holds on to what it is on (ADR 0003, K22).
@@ -69,7 +72,13 @@ const (
 	rests bond = iota
 	// pressed: fixed, it goes along for good, as a cap pressed on or screwed on.
 	pressed
+	// jammed: set down too far off its place, it sits tilted on the rim and goes along, until
+	// a tool lifts it off.
+	jammed
 )
+
+// jamTilt is how far a jammed load leans.
+const jamTilt = 12 * math.Pi / 180
 
 // work is how far a process is with the workpiece under it.
 type work struct {
@@ -655,7 +664,7 @@ type WorkpieceView struct {
 // LoadView is a workpiece set onto another one, or onto one of its loads: its id and kind,
 // where its base is from the base of the workpiece at the bottom, along that one's heading, to
 // its left and up, and the way it points in that frame. On is the load it is on, or -1 for
-// the workpiece itself, and Bond how it holds on there: "rests" or "fixed".
+// the workpiece itself, and Bond how it holds on there: "rests", "fixed" or "jammed".
 type LoadView struct {
 	ID      int                `json:"id"`
 	Kind    string             `json:"kind"`
@@ -664,14 +673,13 @@ type LoadView struct {
 	On      int                `json:"on"`
 	Bond    string             `json:"bond"`
 	Marks   map[string]float64 `json:"marks,omitempty"`
+	// Up is which way its top points in that frame, for one that leans as it jammed.
+	Up *model.Point `json:"up,omitempty"`
 }
 
 // String is how a bond is named in a view.
 func (b bond) String() string {
-	if b == rests {
-		return "rests"
-	}
-	return "fixed"
+	return [...]string{"rests", "fixed", "jammed"}[b]
 }
 
 // Workpieces returns all workpieces for rendering.
@@ -689,7 +697,11 @@ func (p *Plant) Workpieces() []WorkpieceView {
 		}
 		view := WorkpieceView{ID: w.id, Kind: w.kind, At: p.world(w), Up: up, Heading: p.headingOf(w), Marks: w.marks, UpsideDown: w.upsideDown}
 		for _, l := range w.loads {
-			view.Loads = append(view.Loads, LoadView{ID: l.id, Kind: l.kind, At: l.off, Heading: l.dir, On: l.on, Bond: l.bond.String(), Marks: l.marks})
+			lv := LoadView{ID: l.id, Kind: l.kind, At: l.off, Heading: l.dir, On: l.on, Bond: l.bond.String(), Marks: l.marks}
+			if l.up != (model.Point{}) {
+				lv.Up = &l.up
+			}
+			view.Loads = append(view.Loads, lv)
 		}
 		if _, held := p.carrier[w.seg]; !held && w.fall == nil {
 			view.On, view.S = p.segments[w.seg].Name, w.s

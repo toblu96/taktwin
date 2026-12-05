@@ -890,6 +890,10 @@ type OntoDef struct {
 	// so that it goes along with the other one for good, as a cap pressed on. Without it, one
 	// that goes anywhere on top rests and one that goes onto the middle is fixed.
 	Bond string `json:"bond,omitempty"`
+	// Tolerance is how far off the middle of the other one's top it may be set down and
+	// still go on, in mm. Further off, but with its middle over that top, it jams there,
+	// tilted. Without it, the middle half of the other one's width.
+	Tolerance float64 `json:"tolerance,omitempty"`
 }
 
 // MarkDef is something a process leaves on a workpiece, such as a hole or a filling, and

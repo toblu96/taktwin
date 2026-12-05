@@ -172,6 +172,13 @@ export interface OntoDef {
      * that goes anywhere on top rests and one that goes onto the middle is fixed.
      */
     "bond"?: string;
+
+    /**
+     * Tolerance is how far off the middle of the other one's top it may be set down and
+     * still go on, in mm. Further off, but with its middle over that top, it jams there,
+     * tilted. Without it, the middle half of the other one's width.
+     */
+    "tolerance"?: number;
 }
 
 /**

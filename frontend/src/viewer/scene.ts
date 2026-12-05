@@ -809,7 +809,8 @@ export class StationScene {
     this.pickedBox.box.setFromObject(mesh)
   }
 
-  // What was set onto a workpiece, where it was put, such as a cap or boxes on a pallet, and
+  // What was set onto a workpiece, where it was put, such as a cap or boxes on a pallet, leaning
+  // where one jammed, and
   // what processes left on it: a filling that rises inside it, and holes into its top.
   private dressWorkpiece(mesh: THREE.Object3D, piece: WorkpieceView) {
     // oxlint-disable-next-line unicorn/no-useless-spread -- a copy, as the loop removes children from the list
@@ -823,7 +824,9 @@ export class StationScene {
     for (const load of piece.loads ?? []) {
       const joined = this.newPiece(load.kind)
       joined.position.set(load.at.x, load.at.y, load.at.z)
-      joined.rotation.z = Math.atan2(load.heading?.y ?? 0, load.heading?.x ?? 1)
+      // Leaning where it jammed, and turned to its heading.
+      joined.quaternion.setFromUnitVectors(new THREE.Vector3(0, 0, 1), load.up ? v(load.up) : new THREE.Vector3(0, 0, 1))
+      joined.quaternion.multiply(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 0, 1), Math.atan2(load.heading?.y ?? 0, load.heading?.x ?? 1)))
       joined.userData.dressing = true
       mesh.add(joined)
     }
