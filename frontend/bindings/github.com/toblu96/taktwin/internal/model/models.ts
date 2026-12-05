@@ -92,6 +92,12 @@ export interface MarkDef {
     "fill"?: number;
     "volume"?: number;
     "hole"?: number;
+
+    /**
+     * Dielectric is the relative permittivity of a filling, which a capacitive sensor is
+     * tuned to, 3 without it.
+     */
+    "dielectric"?: number;
 }
 
 /**
@@ -615,6 +621,19 @@ export interface WorkpieceKind {
     "label": string;
     "material": Material;
     "metal"?: boolean;
+
+    /**
+     * Inductive is the share of an inductive sensor's range at which it sees a metal one: 1
+     * for steel, its default, about 0.4 for aluminium and 0.3 for copper.
+     */
+    "inductive"?: number;
+
+    /**
+     * Dielectric is its relative permittivity, which a capacitive sensor is tuned to: about 2
+     * to 4 for plastics, wood and cardboard, its default 3, and 80 for water. Metal counts as
+     * more than any.
+     */
+    "dielectric"?: number;
 
     /**
      * Reflectivity is the percentage of light it sends back to an optical sensor,

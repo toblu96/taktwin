@@ -50,7 +50,9 @@ func (p *Plant) refreshRides() {
 	}
 	for i := range p.dists {
 		if d := &p.dists[i]; d.Rides != nil {
-			d.Origin = d.Rides.Apply(d.Local, p.v)
+			d.Origin = d.Rides.Apply(d.Local[0], p.v)
+			along := d.Rides.Apply(d.Local[1], p.v)
+			d.Dir = model.Point{X: along.X - d.Origin.X, Y: along.Y - d.Origin.Y, Z: along.Z - d.Origin.Z}
 		}
 	}
 	for _, i := range p.rides {

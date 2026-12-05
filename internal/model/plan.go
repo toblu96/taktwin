@@ -77,14 +77,16 @@ type SegmentPlan struct {
 // DistancePlan is a sensor that measures straight down.
 type DistancePlan struct {
 	Origin    Point
+	Dir       Point   // which way it looks, a unit vector
+	Cone      float64 // the angle of its cone in degrees, 0 for a single ray
 	Min, Max  float64
 	Surface   float64 // distance when nothing is below it
 	Threshold float64
 	Detected  int
 	Value     int    // volts
 	Distance  int    // mm
-	Rides     *Chain // the node it moves with, and Local its origin in that node's frame
-	Local     Point
+	Rides     *Chain // the node it moves with, and Local its origin and a point 1 mm along its ray in that node's frame
+	Local     [2]Point
 }
 
 // GripperPlan holds a workpiece at the end of a chain of joints.
@@ -176,6 +178,10 @@ type SolidPlan struct {
 	Chain    Chain
 	Min, Max Point
 	Outline  []Point // its shape from above, in the same frame, if a box does not do
+	// Reflectivity is the percentage of light it sends back to a diffuse sensor, and Metal
+	// whether an inductive sensor sees it.
+	Reflectivity float64
+	Metal        bool
 }
 
 // FixturePlan holds the workpieces whose middle is in its box, in the frame of Chain, while
@@ -263,6 +269,13 @@ type SensorPlan struct {
 	Detected  int
 	Fault     bool
 	Has       string // a mark or joined part a workpiece needs to be seen
+	// Colours are the taught colours of a colour sensor, as red, green and blue from 0 to
+	// 255, Tolerance how far off one may be in percent, Value the state that says which one it
+	// sees, numbered from 1, and Matches the states that say so one by one.
+	Colours   [][3]float64
+	Tolerance float64
+	Value     int
+	Matches   []int
 	// Rides is the chain of the node it moves with, as on a lift's platform, and Local its
 	// origin and a point 1 mm along its beam in that node's frame.
 	Rides *Chain
@@ -685,6 +698,10 @@ func deviceHasState(d *DeviceDef, state string) bool {
 			return true
 		}
 	case "sensor":
+		if d.Detect == "colour" && (state == "value" || strings.HasPrefix(state, "colour")) {
+			n, err := strconv.Atoi(strings.TrimPrefix(state, "colour"))
+			return state == "value" || err == nil && n >= 1 && n <= len(d.Colours)
+		}
 		return state == "detected" || state == "free"
 	case "distanceSensor":
 		return state == "detected" || state == "value" || state == "distance"
@@ -1767,13 +1784,29 @@ func (r *resolver) devicesOf(in *instance) {
 			}
 			r.plan.Axes = append(r.plan.Axes, a)
 		case "sensor":
-			if d.Detect != "metal" && d.Detect != "reflection" && d.Detect != "beam" {
+			if !slices.Contains([]string{"metal", "reflection", "beam", "capacitive", "colour"}, d.Detect) {
 				r.fail("sensor %s cannot detect %q", d.ID, d.Detect)
 			}
 			s := SensorPlan{
 				Name: name, Free: r.state(name + ".free"), Origin: in.world(r.vec(d.Origin)), Dir: in.direction(r.vec(d.Direction)), Reach: r.num(d.Reach),
 				Detect: d.Detect, Threshold: r.num(d.Threshold), OffDelay: r.num(d.OffDelay), Detected: r.state(name + ".detected"), Fault: d.Fault != "", Has: d.Has,
 				Mirror: r.mirror(in, d),
+			}
+			if d.Detect == "colour" {
+				s.Tolerance, s.Value = r.numOr(d.Tolerance, 10), r.state(name+".value")
+				if len(d.Colours) == 0 || len(d.Colours) > 8 {
+					r.fail("colour sensor %s needs one to eight colours", d.ID)
+				}
+				for k, c := range d.Colours {
+					rgb, ok := ParseColour(c)
+					if !ok {
+						r.fail("colour sensor %s cannot read the colour %q", d.ID, c)
+					}
+					s.Colours = append(s.Colours, rgb)
+					s.Matches = append(s.Matches, r.state(fmt.Sprintf("%s.colour%d", name, k+1)))
+				}
+			} else if len(d.Colours) > 0 {
+				r.fail("sensor %s only takes colours as a colour sensor", d.ID)
 			}
 			if c := r.rider(in); c != nil {
 				if s.Mirror != nil {
@@ -1791,12 +1824,19 @@ func (r *resolver) devicesOf(in *instance) {
 				Factor: r.state(name + ".factor"), Ready: r.state(name + ".ready"),
 			})
 		case "distanceSensor":
+			dir := Point{Z: -1}
+			if v := r.vec(d.Direction); v != (Point{}) {
+				dir = in.direction(v)
+			}
 			dp := DistancePlan{
-				Origin: in.world(r.vec(d.Origin)), Min: r.num(d.Min), Max: r.num(d.Reach), Surface: r.num(d.Surface), Threshold: r.num(d.Threshold),
+				Origin: in.world(r.vec(d.Origin)), Dir: dir, Cone: r.num(d.Cone), Min: r.num(d.Min), Max: r.num(d.Reach), Surface: r.num(d.Surface), Threshold: r.num(d.Threshold),
 				Detected: r.state(name + ".detected"), Value: r.state(name + ".value"), Distance: r.state(name + ".distance"),
 			}
+			if dp.Cone < 0 || dp.Cone >= 180 {
+				r.fail("distance sensor %s needs a cone from 0 to 180 degrees, not %v", d.ID, dp.Cone)
+			}
 			if c := r.rider(in); c != nil {
-				dp.Rides, dp.Local = c, c.Local(dp.Origin)
+				dp.Rides, dp.Local = c, [2]Point{c.Local(dp.Origin), c.Local(Point{dp.Origin.X + dir.X, dp.Origin.Y + dir.Y, dp.Origin.Z + dir.Z})}
 			}
 			r.plan.Distances = append(r.plan.Distances, dp)
 		case "gripper":
@@ -1842,7 +1882,7 @@ func (r *resolver) devicesOf(in *instance) {
 				outline = append(outline, Point{X: r.num(q[0]), Y: r.num(q[1])})
 			}
 			r.plan.Solids = append(r.plan.Solids, SolidPlan{
-				Name: name, Root: rootOf(in), Label: d.Label, Shoves: d.Shoves, Chain: *chain, Outline: outline,
+				Name: name, Root: rootOf(in), Label: d.Label, Shoves: d.Shoves, Chain: *chain, Outline: outline, Reflectivity: r.num(d.Reflectivity), Metal: d.Metal,
 				Min: Point{math.Min(from.X, to.X), math.Min(from.Y, to.Y), math.Min(from.Z, to.Z)},
 				Max: Point{math.Max(from.X, to.X), math.Max(from.Y, to.Y), math.Max(from.Z, to.Z)},
 			})
@@ -2875,4 +2915,20 @@ func (r *resolver) actions(defs []ActionDef, prefix string, segment func(string)
 		}
 		r.plan.Actions[name] = p
 	}
+}
+
+// ParseColour reads a colour written as "#rrggbb" into red, green and blue from 0 to 255.
+func ParseColour(c string) ([3]float64, bool) {
+	if len(c) != 7 || c[0] != '#' {
+		return [3]float64{}, false
+	}
+	var out [3]float64
+	for i := range 3 {
+		v, err := strconv.ParseUint(c[1+2*i:3+2*i], 16, 8)
+		if err != nil {
+			return [3]float64{}, false
+		}
+		out[i] = float64(v)
+	}
+	return out, true
 }

@@ -151,8 +151,10 @@ type Plant struct {
 	cavities map[string]cavity  // the inside of each cup-shaped kind
 	radius   float64
 	height   float64
-	reach    float64 // the radius around the largest kind of workpiece
-	wide     bool    // some transport has a width
+	reach    float64             // the radius around the largest kind of workpiece
+	wide     bool                // some transport has a width
+	hits     []hit               // room for what a sensor's ray meets
+	was      map[int]model.Point // where each workpiece was when the sensors last looked, by id
 }
 
 // New returns a plant in its power-on state.
@@ -168,6 +170,7 @@ func New(plan *model.Plan) *Plant {
 		plcOut:   map[int]bool{},
 		failed:   make([]bool, len(plan.Sensors)),
 		forced:   map[int]float64{},
+		was:      map[int]model.Point{},
 		tips:     make([]model.Point, len(plan.Grippers)),
 		turns:    make([]float64, len(plan.Grippers)),
 		carrier:  map[int]int{},

@@ -111,6 +111,10 @@ type body struct {
 	kind      string
 	shape     profile
 	tilted    bool
+	// marks are its own, which say what was filled into it, and upsideDown whether it lies
+	// turned over, with shape turned with it.
+	marks      map[string]float64
+	upsideDown bool
 }
 
 // tilted tells whether a workpiece does not stand upright: on a sloping transport, or
@@ -126,14 +130,14 @@ func (p *Plant) tilted(w *part) bool {
 // each load it carries in turn.
 func (p *Plant) body(w *part, c model.Point, k int) body {
 	if k == 0 {
-		b := body{foot: p.footOf(w), z: c.Z, height: p.kindHeight(w.kind), kind: w.kind, shape: p.shapes[w.kind], tilted: p.tilted(w)}
+		b := body{foot: p.footOf(w), z: c.Z, height: p.kindHeight(w.kind), kind: w.kind, shape: p.shapes[w.kind], tilted: p.tilted(w), marks: w.marks, upsideDown: w.upsideDown}
 		if w.upsideDown {
 			b.shape = p.turnedTo[w.kind]
 		}
 		return b
 	}
 	l := w.loads[k-1]
-	return body{foot: p.loadFoot(w, l), z: c.Z + l.off.Z, height: p.kindHeight(l.kind), kind: l.kind, shape: p.shapes[l.kind], tilted: p.tilted(w) || l.up != model.Point{}}
+	return body{foot: p.loadFoot(w, l), z: c.Z + l.off.Z, height: p.kindHeight(l.kind), kind: l.kind, shape: p.shapes[l.kind], tilted: p.tilted(w) || l.up != model.Point{}, marks: l.marks}
 }
 
 // bodies are what a workpiece is made of: itself, and each load it carries.
@@ -214,13 +218,19 @@ func (p *Plant) sideReach(a, b *part) float64 {
 // rim, as the 3D view draws them. filled is false for one that is empty, has no inside, or
 // lies upside down.
 func (p *Plant) contents(w *part) (level, reach float64, filled bool) {
-	c, ok := p.cavities[w.kind]
-	if !ok || w.upsideDown {
+	return p.filling(w.kind, w.marks, w.upsideDown)
+}
+
+// filling is how high above its base what was filled into a body of a kind with these marks
+// stands, and how far it reaches from the axis there.
+func (p *Plant) filling(kind string, marks map[string]float64, upsideDown bool) (level, reach float64, filled bool) {
+	c, ok := p.cavities[kind]
+	if !ok || upsideDown {
 		return 0, 0, false
 	}
-	top := p.kindHeight(w.kind) - 0.5
+	top := p.kindHeight(kind) - 0.5
 	for _, m := range p.plan.Scene.Workpieces.Marks {
-		amount := w.marks[m.ID]
+		amount := marks[m.ID]
 		switch {
 		case amount <= 0:
 		case m.Volume > 0:

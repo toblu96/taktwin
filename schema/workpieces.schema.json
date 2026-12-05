@@ -112,6 +112,10 @@
       "additionalProperties": false,
       "description": "MarkDef is something a process leaves on a workpiece, such as a hole or a filling, and how the 3D view shows it. Fill draws it as a filling inside the workpiece that rises that many mm per unit, and Hole as a hole of that diameter into its top. Volume makes it a filling of that many cm³ per unit instead, whose level follows the shape of the inside, and of which what goes beyond the rim overflows.",
       "properties": {
+        "dielectric": {
+          "description": "Dielectric is the relative permittivity of a filling, which a capacitive sensor is tuned to, 3 without it.",
+          "type": "number"
+        },
         "fill": {
           "type": "number"
         },
@@ -269,6 +273,10 @@
       "additionalProperties": false,
       "description": "WorkpieceKind is one variant of a workpiece set.",
       "properties": {
+        "dielectric": {
+          "description": "Dielectric is its relative permittivity, which a capacitive sensor is tuned to: about 2 to 4 for plastics, wood and cardboard, its default 3, and 80 for water. Metal counts as more than any.",
+          "type": "number"
+        },
         "family": {
           "description": "Family tells apart what is not interchangeable in one set, such as bodies and lids.",
           "type": "string"
@@ -279,6 +287,10 @@
         },
         "id": {
           "type": "string"
+        },
+        "inductive": {
+          "description": "Inductive is the share of an inductive sensor's range at which it sees a metal one: 1 for steel, its default, about 0.4 for aluminium and 0.3 for copper.",
+          "type": "number"
         },
         "label": {
           "type": "string"

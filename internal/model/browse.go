@@ -380,7 +380,14 @@ func (r *resolver) behaviour(in *instance) []string {
 		case "rotaryDrive":
 			out = append(out, fmt.Sprintf("Semi-rotary drive: swivels %s° in %s s while switched on and swivels back when switched off.", mm(r.num(d.Stroke)), mm(round2(r.num(d.Stroke)/r.num(d.Speed)))))
 		case "distanceSensor":
-			out = append(out, fmt.Sprintf("Measures straight down from %s to %s mm as 0 to 10 V, and switches on when something is within %s mm.", mm(r.num(d.Min)), mm(r.num(d.Reach)), mm(r.num(d.Threshold))))
+			how := "Measures"
+			if r.vec(d.Direction) == (Point{}) {
+				how = "Measures straight down"
+			}
+			if cone := r.num(d.Cone); cone > 0 {
+				how = fmt.Sprintf("Ultrasonic: %s to the nearest surface within a cone of %s°,", strings.ToLower(how), mm(cone))
+			}
+			out = append(out, fmt.Sprintf("%s from %s to %s mm as 0 to 10 V, and switches on when something is within %s mm.", how, mm(r.num(d.Min)), mm(r.num(d.Reach)), mm(r.num(d.Threshold))))
 		case "gripper":
 			switch {
 			case d.Cylinder != "":
@@ -416,11 +423,19 @@ func (r *resolver) behaviour(in *instance) []string {
 			var what string
 			switch d.Detect {
 			case "metal":
-				what = fmt.Sprintf("Switches on for metal workpieces within %s mm, and no others.", mm(r.num(d.Reach)))
+				what = fmt.Sprintf("Inductive: switches on for metal within %s mm, less for metals other than steel, and nothing else.", mm(r.num(d.Reach)))
 			case "reflection":
-				what = fmt.Sprintf("Switches on when a workpiece within %s mm reflects at least %s%% of the light.", mm(r.num(d.Reach)), mm(r.num(d.Threshold)))
+				what = fmt.Sprintf("Switches on when the first surface within %s mm reflects at least %s%% of the light.", mm(r.num(d.Reach)), mm(r.num(d.Threshold)))
+			case "capacitive":
+				what = fmt.Sprintf("Capacitive: switches on for any material within %s mm", mm(r.num(d.Reach)))
+				if th := r.num(d.Threshold); th > 0 {
+					what += fmt.Sprintf(" with a relative permittivity of at least %s, also through a wall of less", mm(th))
+				}
+				what += "."
+			case "colour":
+				what = fmt.Sprintf("Colour sensor: says which of its %d taught colours the first surface within %s mm has.", len(d.Colours), mm(r.num(d.Reach)))
 			default:
-				what = fmt.Sprintf("Switches on when a workpiece in its %s mm beam lets less than %s%% of the light through.", mm(r.num(d.Reach)), mm(r.num(d.Threshold)))
+				what = fmt.Sprintf("Switches on when what is in its %s mm beam lets less than %s%% of the light through.", mm(r.num(d.Reach)), mm(r.num(d.Threshold)))
 			}
 			if delay := r.num(d.OffDelay); delay > 0 {
 				what += fmt.Sprintf(" Stays on for %s s after it passes.", mm(delay))
