@@ -240,6 +240,17 @@ type DeviceDef struct {
 	Detect    string `json:"detect,omitempty"`
 	Threshold Num    `json:"threshold"`
 	OffDelay  Num    `json:"offDelay"`
+	// lightGrid: Beams through-beams from Origin along Direction, each Reach long, Pitch apart,
+	// as a curtain of light. Each is broken while less than Threshold percent of the light gets
+	// through it, 50 without it, and its states beam1 and on say so, count how many are and
+	// highest the number of the highest one, 0 for none, as a grid that measures heights.
+	Beams Num  `json:"beams"`
+	Pitch Vec3 `json:"pitch"`
+	// scale: weighs all that Transport, one of its module's, carries, with what stands on it
+	// and what was filled into it, by their masses: mass in g, value 0 to 10 V up to Max g,
+	// and detected from Threshold g on, or with anything on it without one.
+	Transport string `json:"transport,omitempty"`
+	Max       Num    `json:"max"`
 	// Colours are the colours a colour sensor is taught, as "#rrggbb", up to eight. Its states
 	// colour1 to colour8 say which one it sees, and value its number, 0 for none. Tolerance is
 	// how far, in percent of the whole range, a colour may be off and still match, 10 without
@@ -888,6 +899,8 @@ type WorkpieceKind struct {
 	// to 4 for plastics, wood and cardboard, its default 3, and 80 for water. Metal counts as
 	// more than any.
 	Dielectric float64 `json:"dielectric,omitempty"`
+	// Mass is how heavy one is, in g, for a scale.
+	Mass float64 `json:"mass,omitempty"`
 	// Reflectivity is the percentage of light it sends back to an optical sensor,
 	// and Transparency the percentage it lets through a beam.
 	Reflectivity float64 `json:"reflectivity,omitempty"`
@@ -942,8 +955,9 @@ type MarkDef struct {
 	Volume   float64   `json:"volume,omitempty"`
 	Hole     float64   `json:"hole,omitempty"`
 	// Dielectric is the relative permittivity of a filling, which a capacitive sensor is
-	// tuned to, 3 without it.
+	// tuned to, 3 without it, and Mass how heavy one unit is, in g, for a scale.
 	Dielectric float64 `json:"dielectric,omitempty"`
+	Mass       float64 `json:"mass,omitempty"`
 }
 
 // WorkpieceSet is the content of a workpieces file. Points is the profile of a

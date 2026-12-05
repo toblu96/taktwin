@@ -95,9 +95,10 @@ export interface MarkDef {
 
     /**
      * Dielectric is the relative permittivity of a filling, which a capacitive sensor is
-     * tuned to, 3 without it.
+     * tuned to, 3 without it, and Mass how heavy one unit is, in g, for a scale.
      */
     "dielectric"?: number;
+    "mass"?: number;
 }
 
 /**
@@ -634,6 +635,11 @@ export interface WorkpieceKind {
      * more than any.
      */
     "dielectric"?: number;
+
+    /**
+     * Mass is how heavy one is, in g, for a scale.
+     */
+    "mass"?: number;
 
     /**
      * Reflectivity is the percentage of light it sends back to an optical sensor,

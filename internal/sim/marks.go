@@ -125,19 +125,29 @@ func nameOfState(plan *model.Plan, state int) string {
 	return plan.States[state]
 }
 
-// beamMarks finds where the beam of each sensor crosses a transport: a workpiece is moved
-// along each one, and where the sensor's beam meets it, a mark goes in the middle. The
-// workpiece is the smallest kind that transport is for.
+// beamMarks finds where the beam of each sensor, and each beam of a light grid, crosses a
+// transport: a workpiece is moved along each one, and where the beam meets it, a mark goes in
+// the middle. The workpiece is the smallest kind that transport is for.
 func (p *Plant) beamMarks() []Mark {
 	out := []Mark{}
+	sensors := slices.Clone(p.sensors)
+	for _, g := range p.grids {
+		for k := range g.Broken {
+			sensors = append(sensors, model.SensorPlan{
+				Name:   g.Name,
+				Origin: model.Point{X: g.Origin.X + float64(k)*g.Pitch.X, Y: g.Origin.Y + float64(k)*g.Pitch.Y, Z: g.Origin.Z + float64(k)*g.Pitch.Z},
+				Dir:    g.Dir, Reach: g.Reach,
+			})
+		}
+	}
 	for j := range p.segments {
 		seg := p.segments[j].SegmentPlan
 		if _, held := p.carrier[j]; held || seg.Length == 0 {
 			continue
 		}
 		w := part{kind: p.probeKind(j), seg: j}
-		for k := range p.sensors {
-			sensor := &p.sensors[k]
+		for k := range sensors {
+			sensor := &sensors[k]
 			from := -1.0
 			for s := 0.0; ; s = math.Min(s+probeStep, seg.Length) {
 				w.s, w.dir = s, level(tangent(seg, s))

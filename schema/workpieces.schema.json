@@ -113,7 +113,7 @@
       "description": "MarkDef is something a process leaves on a workpiece, such as a hole or a filling, and how the 3D view shows it. Fill draws it as a filling inside the workpiece that rises that many mm per unit, and Hole as a hole of that diameter into its top. Volume makes it a filling of that many cm³ per unit instead, whose level follows the shape of the inside, and of which what goes beyond the rim overflows.",
       "properties": {
         "dielectric": {
-          "description": "Dielectric is the relative permittivity of a filling, which a capacitive sensor is tuned to, 3 without it.",
+          "description": "Dielectric is the relative permittivity of a filling, which a capacitive sensor is tuned to, 3 without it, and Mass how heavy one unit is, in g, for a scale.",
           "type": "number"
         },
         "fill": {
@@ -127,6 +127,9 @@
         },
         "label": {
           "type": "string"
+        },
+        "mass": {
+          "type": "number"
         },
         "material": {
           "$ref": "#/$defs/Material"
@@ -294,6 +297,10 @@
         },
         "label": {
           "type": "string"
+        },
+        "mass": {
+          "description": "Mass is how heavy one is, in g, for a scale.",
+          "type": "number"
         },
         "material": {
           "$ref": "#/$defs/Material"

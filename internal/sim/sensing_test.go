@@ -6,6 +6,7 @@ package sim
 import (
 	"fmt"
 	"math"
+	"slices"
 	"testing"
 	"testing/fstest"
 
@@ -16,19 +17,20 @@ import (
 
 // sensing is a set of a cup 40 mm across with a floor 3 mm up, a bright peg 20 mm across, a bead
 // 20 mm across at its ends and 40 mm 12 mm up, a coin 2 mm thick, cups of steel and of
-// aluminium, and coins and blue water that fill a cup 2 mm for each.
+// aluminium, and coins and blue water that fill a cup 2 mm for each. A cup weighs 30 g, a
+// coin 8 g, and each unit of water 5 g.
 var sensing = fstest.MapFS{
 	"workpieces/test-sensing.json": {Data: []byte(`{"format":2,"id":"test-sensing","diameter":40,"height":25,
 		"points":[[0,0],[20,0],[20,25],[17.5,25],[17.5,3],[0,3]],
 		"kinds":[
-			{"id":"cup","label":"Cup","family":"cup","reflectivity":20,"material":{"type":"MeshLambertMaterial","color":"#333333"}},
+			{"id":"cup","label":"Cup","family":"cup","reflectivity":20,"mass":30,"material":{"type":"MeshLambertMaterial","color":"#333333"}},
 			{"id":"peg","label":"Peg","family":"peg","reflectivity":80,"points":[[0,0],[10,0],[10,25],[0,25]],"material":{"type":"MeshLambertMaterial","color":"#888888"}},
 			{"id":"bead","label":"Bead","family":"bead","points":[[0,0],[10,0],[20,12],[10,25],[0,25]],"material":{"type":"MeshLambertMaterial","color":"#888888"}},
-			{"id":"coin","label":"Coin","family":"coin","height":2,"points":[[0,0],[8,0],[8,2],[0,2]],"material":{"type":"MeshLambertMaterial","color":"#ccaa33"}},
+			{"id":"coin","label":"Coin","family":"coin","height":2,"mass":8,"points":[[0,0],[8,0],[8,2],[0,2]],"material":{"type":"MeshLambertMaterial","color":"#ccaa33"}},
 			{"id":"steel","label":"Steel","family":"cup","metal":true,"material":{"type":"MeshLambertMaterial","color":"#aaaaaa"}},
 			{"id":"alu","label":"Aluminium","family":"cup","metal":true,"inductive":0.4,"material":{"type":"MeshLambertMaterial","color":"#cccccc"}}],
 		"marks":[{"id":"coins","label":"Coins","fill":2},
-			{"id":"water","label":"Water","fill":2,"dielectric":80,"material":{"type":"MeshLambertMaterial","color":"#3366cc"}}]}`)},
+			{"id":"water","label":"Water","fill":2,"dielectric":80,"mass":5,"material":{"type":"MeshLambertMaterial","color":"#3366cc"}}]}`)},
 }
 
 // lab is a table along x from 0 to 900. At x 400 a cylinder swings a flap, a metal machine
@@ -47,7 +49,10 @@ var sensing = fstest.MapFS{
 // 10 mm, 8 mm from a cup. At x 300, under and underEye look up from 12 mm below the bench,
 // a capacitive and a diffuse sensor that reach 14 mm. At x 500, level is a capacitive sensor
 // tuned to water that reaches 10 mm, 5 mm beside a cup and 10 mm up. At x 700, colour looks
-// down, taught dark grey, gold and blue.
+// down, taught dark grey, gold and blue. At x 850, grid is a light grid of six beams across
+// the bench, 6 mm apart from 1.5 mm up.
+//
+// A pan at y 600 stands on a scale that weighs up to 1000 g and switches from 50 g.
 func lab(t *testing.T) (*Plant, *model.Plan) {
 	t.Helper()
 	bundle, err := model.NewLibrary(fstest.MapFS{
@@ -79,13 +84,17 @@ func lab(t *testing.T) (*Plant, *model.Plan) {
 				{"type":"sensor","id":"under","origin":[300,300,-12],"direction":[0,0,1],"reach":14,"detect":"capacitive"},
 				{"type":"sensor","id":"underEye","origin":[300,300,-12],"direction":[0,0,1],"reach":14,"detect":"reflection","threshold":0},
 				{"type":"sensor","id":"level","origin":[500,275,10],"direction":[0,1,0],"reach":10,"detect":"capacitive","threshold":20},
-				{"type":"sensor","id":"colour","origin":[700,300,100],"direction":[0,0,-1],"reach":200,"detect":"colour","colours":["#333333","#ccaa33","#3366cc"]}],
+				{"type":"sensor","id":"colour","origin":[700,300,100],"direction":[0,0,-1],"reach":200,"detect":"colour","colours":["#333333","#ccaa33","#3366cc"]},
+				{"type":"lightGrid","id":"grid","origin":[850,250,1.5],"direction":[0,1,0],"reach":100,"beams":6,"pitch":[0,0,6]},
+				{"type":"scale","id":"scale","transport":"pan","max":1000,"threshold":50}],
 			"transport":[{"id":"top","static":true,"path":{"line":{"from":[0,0,0],"to":[900,0,0]}}},
-				{"id":"bench","static":true,"path":{"line":{"from":[0,300,0],"to":[900,300,0]}}}],
+				{"id":"bench","static":true,"path":{"line":{"from":[0,300,0],"to":[900,300,0]}}},
+				{"id":"pan","static":true,"path":{"line":{"from":[0,600,0],"to":[100,600,0]}}}],
 			"actions":[{"id":"at200","type":"placeWorkpiece","transport":"top","at":200},{"id":"at300","type":"placeWorkpiece","transport":"top","at":300},
 				{"id":"at630","type":"placeWorkpiece","transport":"top","at":630},
 				{"id":"b100","type":"placeWorkpiece","transport":"bench","at":100},{"id":"b300","type":"placeWorkpiece","transport":"bench","at":300},
 				{"id":"b500","type":"placeWorkpiece","transport":"bench","at":500},{"id":"b700","type":"placeWorkpiece","transport":"bench","at":700},
+				{"id":"b850","type":"placeWorkpiece","transport":"bench","at":850},{"id":"onPan","type":"placeWorkpiece","transport":"pan","at":50},
 				{"id":"clear","type":"clearTransport","transport":"bench"}],
 			"terminal":{"connectors":[{"id":"W","type":"wires","pins":[{"pin":"flap","drives":"swing.extend"}]}]}}`)},
 	}, testLayer, sensing, catalog.Base).Load("s")
@@ -261,5 +270,51 @@ func TestAColourSensorTellsItsTaughtColours(t *testing.T) {
 				t.Errorf("a %s with water %v: colour%d is wrong", c.kind, c.water, k)
 			}
 		}
+	}
+}
+
+// A light grid says which of its beams a workpiece breaks, how many, and the highest, as a
+// grid that measures heights does (K33).
+func TestALightGridSaysWhichBeamsAreBroken(t *testing.T) {
+	for kind, highest := range map[string]float64{"cup": 4, "coin": 1} {
+		p, plan := lab(t)
+		put(t, p, "m.b850", kind)
+		run(p, 0.01, plcio.Image{})
+		if got := state(t, p, plan, "m.grid.highest"); got != highest || state(t, p, plan, "m.grid.count") != highest || state(t, p, plan, "m.grid.detected") != 1 {
+			t.Errorf("a %s breaks beams 1 to %v: highest %v, count %v", kind, highest, got, state(t, p, plan, "m.grid.count"))
+		}
+		for k := 1; k <= 6; k++ {
+			if got := state(t, p, plan, fmt.Sprintf("m.grid.beam%d", k)); got != b2f(float64(k) <= highest) {
+				t.Errorf("a %s: beam %d is %v", kind, k, got)
+			}
+		}
+	}
+	p, plan := lab(t)
+	run(p, 0.01, plcio.Image{})
+	if state(t, p, plan, "m.grid.free") != 1 || state(t, p, plan, "m.grid.count") != 0 {
+		t.Error("with nothing there, no beam is broken")
+	}
+	// The builder shows where the grid sees workpieces on the bench.
+	if !slices.ContainsFunc(Marks(plan), func(m Mark) bool {
+		return m.Label == "A sensor sees workpieces here" && math.Abs(m.At.X-850) < 1 && math.Abs(m.At.Y-300) < 1e-9
+	}) {
+		t.Error("the builder marks where the grid sees workpieces")
+	}
+}
+
+// A scale weighs what stands on its pan, with what was filled into it and what stands on it
+// in turn (K34).
+func TestAScaleWeighsAllThatItCarries(t *testing.T) {
+	p, plan := lab(t)
+	i := put(t, p, "m.onPan", "cup")
+	run(p, 0.01, plcio.Image{})
+	if m := state(t, p, plan, "m.scale.mass"); m != 30 || state(t, p, plan, "m.scale.detected") != 0 {
+		t.Errorf("an empty cup weighs 30 g, below the switching point: %v", m)
+	}
+	p.parts[i].marks = map[string]float64{"water": 4}
+	p.parts[i].loads = append(p.parts[i].loads, load{kind: "coin", on: -1, off: model.Point{Z: 3}})
+	run(p, 0.01, plcio.Image{})
+	if m := state(t, p, plan, "m.scale.mass"); m != 58 || state(t, p, plan, "m.scale.detected") != 1 || math.Abs(state(t, p, plan, "m.scale.value")-0.58) > 1e-9 {
+		t.Errorf("with 20 g of water and a coin of 8 g it weighs 58 g: %v, %v V", m, state(t, p, plan, "m.scale.value"))
 	}
 }

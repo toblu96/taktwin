@@ -282,6 +282,39 @@ type SensorPlan struct {
 	Local [2]Point
 }
 
+// LightGridPlan is a curtain of through-beams: Beams of them from Origin along Dir, Reach
+// long, each Pitch on from the one before. Broken holds the state of each, and Count, Highest,
+// Detected and Free say how many are broken, the number of the highest, and whether any is.
+type LightGridPlan struct {
+	Name      string
+	Origin    Point
+	Dir       Point
+	Pitch     Point
+	Reach     float64
+	Threshold float64
+	Broken    []int
+	Count     int
+	Highest   int
+	Detected  int
+	Free      int
+	// Rides is the chain of the node it moves with, and Local its origin, a point 1 mm along
+	// its beams and the origin of its second beam in that node's frame.
+	Rides *Chain
+	Local [3]Point
+}
+
+// ScalePlan weighs what a segment carries: Mass in g, Value 0 to 10 V up to Max g, and
+// Detected from Threshold g on, or with anything on it where Threshold is 0.
+type ScalePlan struct {
+	Name      string
+	Segment   int
+	Max       float64
+	Threshold float64
+	Mass      int
+	Value     int
+	Detected  int
+}
+
 // CopyPlan drives a net from a state or a constant.
 type CopyPlan struct {
 	From     int // state index, or -1 for a constant
@@ -339,14 +372,17 @@ type Plan struct {
 	Sensors   []SensorPlan
 	Motors    []MotorControllerPlan
 	Distances []DistancePlan
-	Grippers  []GripperPlan
-	Solids    []SolidPlan
-	Fixtures  []FixturePlan
-	Obstacles []ObstaclePlan
-	Pushers   []PusherPlan
-	Logic     []LogicPlan
-	Safety    []SafetyPlan
-	Programs  []ProgramPlan
+	// LightGrids are curtains of through-beams, and Scales weigh what transports carry.
+	LightGrids []LightGridPlan
+	Scales     []ScalePlan
+	Grippers   []GripperPlan
+	Solids     []SolidPlan
+	Fixtures   []FixturePlan
+	Obstacles  []ObstaclePlan
+	Pushers    []PusherPlan
+	Logic      []LogicPlan
+	Safety     []SafetyPlan
+	Programs   []ProgramPlan
 	// Naming is how the program of each PLC, in the order of PLCs, names its variables over
 	// OPC UA.
 	Naming []plcio.Naming
@@ -705,6 +741,13 @@ func deviceHasState(d *DeviceDef, state string) bool {
 		return state == "detected" || state == "free"
 	case "distanceSensor":
 		return state == "detected" || state == "value" || state == "distance"
+	case "lightGrid":
+		if n, err := strconv.Atoi(strings.TrimPrefix(state, "beam")); err == nil && strings.HasPrefix(state, "beam") {
+			return n >= 1 && n <= maxBeams
+		}
+		return state == "detected" || state == "free" || state == "count" || state == "highest"
+	case "scale":
+		return state == "mass" || state == "value" || state == "detected"
 	case "gripper":
 		return state == "holding" || state == "on" && d.Cylinder == ""
 	case "logic":
@@ -1815,6 +1858,28 @@ func (r *resolver) devicesOf(in *instance) {
 				s.Rides, s.Local = c, [2]Point{c.Local(s.Origin), c.Local(Point{s.Origin.X + s.Dir.X, s.Origin.Y + s.Dir.Y, s.Origin.Z + s.Dir.Z})}
 			}
 			r.plan.Sensors = append(r.plan.Sensors, s)
+		case "lightGrid":
+			n := int(r.num(d.Beams))
+			if n < 1 || n > maxBeams || float64(n) != r.num(d.Beams) {
+				r.fail("light grid %s needs 1 to %d beams", d.ID, maxBeams)
+				continue
+			}
+			g := LightGridPlan{
+				Name: name, Origin: in.world(r.vec(d.Origin)), Dir: in.direction(r.vec(d.Direction)), Pitch: in.direction(r.vec(d.Pitch)), Reach: r.num(d.Reach),
+				Threshold: r.numOr(d.Threshold, 50), Count: r.state(name + ".count"), Highest: r.state(name + ".highest"),
+				Detected: r.state(name + ".detected"), Free: r.state(name + ".free"),
+			}
+			for k := range n {
+				g.Broken = append(g.Broken, r.state(fmt.Sprintf("%s.beam%d", name, k+1)))
+			}
+			if c := r.rider(in); c != nil {
+				g.Rides = c
+				g.Local = [3]Point{c.Local(g.Origin), c.Local(Point{g.Origin.X + g.Dir.X, g.Origin.Y + g.Dir.Y, g.Origin.Z + g.Dir.Z}),
+					c.Local(Point{g.Origin.X + g.Pitch.X, g.Origin.Y + g.Pitch.Y, g.Origin.Z + g.Pitch.Z})}
+			}
+			r.plan.LightGrids = append(r.plan.LightGrids, g)
+		case "scale":
+			// Its transport is resolved with the pushers, once the module's transports are.
 		case "button", "key":
 			r.plan.Controls[name] = r.state(name + ".active")
 		case "motorController":
@@ -2076,6 +2141,21 @@ func (r *resolver) expr(src string) Expr {
 func (r *resolver) pushers(in *instance) {
 	for i := range in.mod.Devices {
 		d := &in.mod.Devices[i]
+		if d.Type == "scale" && r.enabled(d.When) {
+			name := in.def.ID + "." + d.ID
+			if d.Transport == "" {
+				r.fail("scale %s needs the transport it weighs", d.ID)
+				continue
+			}
+			r.plan.Scales = append(r.plan.Scales, ScalePlan{
+				Name: name, Segment: r.segmentRef(in.def.ID + "." + d.Transport), Max: r.num(d.Max), Threshold: r.num(d.Threshold),
+				Mass: r.state(name + ".mass"), Value: r.state(name + ".value"), Detected: r.state(name + ".detected"),
+			})
+			if r.num(d.Max) <= 0 {
+				r.fail("scale %s needs a max above 0", d.ID)
+			}
+			continue
+		}
 		if d.Type != "pusher" || !r.enabled(d.When) {
 			continue
 		}
@@ -2932,3 +3012,6 @@ func ParseColour(c string) ([3]float64, bool) {
 	}
 	return out, true
 }
+
+// maxBeams is how many beams a light grid may have.
+const maxBeams = 32

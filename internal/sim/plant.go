@@ -121,11 +121,12 @@ type Plant struct {
 	hold     []float64 // remaining off-delay per sensor
 	rides    []int     // segments that ride on moving nodes
 	sensors  []model.SensorPlan
-	dists    []model.DistancePlan // the plan's, moved along where they ride on nodes
-	works    []work               // per process
-	goals    []float64            // where each positioning axis is driving to, or NaN
-	goes     []bool               // whether each axis's go input was on in the last step
-	waits    []float64            // how long each logic device has wanted to change
+	dists    []model.DistancePlan  // the plan's, moved along where they ride on nodes
+	grids    []model.LightGridPlan // the same for light grids
+	works    []work                // per process
+	goals    []float64             // where each positioning axis is driving to, or NaN
+	goes     []bool                // whether each axis's go input was on in the last step
+	waits    []float64             // how long each logic device has wanted to change
 	plcOut   map[int]bool
 	failed   []bool // sensor fault per sensor
 	forced   map[int]float64

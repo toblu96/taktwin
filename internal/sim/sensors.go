@@ -30,6 +30,8 @@ func (p *Plant) updateSensors(dt float64) {
 		p.v[s.Free] = b2f(!seen && p.hold[i] <= 0)
 	}
 	p.updateDistances()
+	p.updateLightGrids()
+	p.updateScales()
 	clear(p.was)
 	for i := range p.parts {
 		p.was[p.parts[i].id] = p.world(&p.parts[i])
@@ -305,4 +307,59 @@ func unit(d model.Point) model.Point {
 		return d
 	}
 	return model.Point{X: d.X / n, Y: d.Y / n, Z: d.Z / n}
+}
+
+// updateLightGrids works out which beams of each light grid are broken (K33). Each beam is a
+// through-beam of its own, which also sees what passed it within a step.
+func (p *Plant) updateLightGrids() {
+	for i := range p.grids {
+		g := &p.grids[i]
+		count, highest := 0, 0
+		for k, state := range g.Broken {
+			beam := model.SensorPlan{
+				Origin: model.Point{X: g.Origin.X + float64(k)*g.Pitch.X, Y: g.Origin.Y + float64(k)*g.Pitch.Y, Z: g.Origin.Z + float64(k)*g.Pitch.Z},
+				Dir:    g.Dir, Reach: g.Reach, Detect: "beam", Threshold: g.Threshold,
+			}
+			broken := p.seen(&beam)
+			p.v[state] = b2f(broken)
+			if broken {
+				count, highest = count+1, k+1
+			}
+		}
+		p.v[g.Count], p.v[g.Highest] = float64(count), float64(highest)
+		p.v[g.Detected], p.v[g.Free] = b2f(count > 0), b2f(count == 0)
+	}
+}
+
+// updateScales weighs what each scale's transport carries, with all that stands on it and what
+// was filled into it (K34).
+func (p *Plant) updateScales() {
+	for _, s := range p.plan.Scales {
+		mass, any := 0.0, false
+		for i := range p.parts {
+			if w := &p.parts[i]; w.seg == s.Segment && w.fall == nil {
+				mass, any = mass+p.massOf(w), true
+			}
+		}
+		p.v[s.Mass] = mass
+		p.v[s.Value] = math.Min(10, mass/s.Max*10)
+		p.v[s.Detected] = b2f(any && mass >= s.Threshold)
+	}
+}
+
+// massOf is how heavy a workpiece is in g, with what stands on it and what was filled into
+// each part of it.
+func (p *Plant) massOf(w *part) float64 {
+	marks := func(m map[string]float64) float64 {
+		g := 0.0
+		for _, mark := range p.plan.Scene.Workpieces.Marks {
+			g += m[mark.ID] * mark.Mass
+		}
+		return g
+	}
+	g := p.kinds[w.kind].Mass + marks(w.marks)
+	for _, l := range w.loads {
+		g += p.kinds[l.kind].Mass + marks(l.marks)
+	}
+	return g
 }

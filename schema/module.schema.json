@@ -250,6 +250,10 @@
         "backward": {
           "type": "string"
         },
+        "beams": {
+          "$ref": "#/$defs/Num",
+          "description": "lightGrid: Beams through-beams from Origin along Direction, each Reach long, Pitch apart, as a curtain of light. Each is broken while less than Threshold percent of the light gets through it, 50 without it, and its states beam1 and on say so, count how many are and highest the number of the highest one, 0 for none, as a grid that measures heights."
+        },
         "box": {
           "$ref": "#/$defs/BoxDef",
           "description": "solid: a box that workpieces cannot enter, and that cannot move into them. Its node may only turn about the vertical. Moving into a workpiece is a collision, named by Label. A workpiece running into it just stops. fixture: while its input on is, it holds each workpiece whose middle is in its box where it is, whatever the transport under it does, as a clamp. Its state holding says whether it holds one."
@@ -333,6 +337,9 @@
           "description": "process: works on the workpiece under Origin, within Reach mm below it, while its input on is: after Time seconds, it sets the workpiece's Mark to Amount (1 without one), or with Adds adds Amount to it, as each cycle of a filler adds to what is in it. It works on each workpiece once until it leaves, and its states are busy and done. With Fixes it also fixes what only rests on that workpiece, as a press or a screwdriver does, and then needs no mark.",
           "type": "string"
         },
+        "max": {
+          "$ref": "#/$defs/Num"
+        },
         "metal": {
           "type": "boolean"
         },
@@ -382,6 +389,14 @@
             "minItems": 2,
             "type": "array"
           },
+          "type": "array"
+        },
+        "pitch": {
+          "items": {
+            "$ref": "#/$defs/Num"
+          },
+          "maxItems": 3,
+          "minItems": 3,
           "type": "array"
         },
         "program": {
@@ -464,6 +479,10 @@
         },
         "tolerance": {
           "$ref": "#/$defs/Num"
+        },
+        "transport": {
+          "description": "scale: weighs all that Transport, one of its module's, carries, with what stands on it and what was filled into it, by their masses: mass in g, value 0 to 10 V up to Max g, and detected from Threshold g on, or with anything on it without one.",
+          "type": "string"
         },
         "type": {
           "type": "string"
