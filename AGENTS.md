@@ -13,6 +13,7 @@ Read these before larger changes:
 | [catalog/README.md](catalog/README.md) | The file formats in full, next to the JSON Schemas in [schema/](schema) |
 | [docs/user-guide.md](docs/user-guide.md) | What the app does, as its users see it |
 | [docs/adr/](docs/adr) | Design decisions, such as how signals reach an external PLC |
+| [docs/adr/0003-kinematic-rules.md](docs/adr/0003-kinematic-rules.md) | How workpieces, machines and sensors act on each other, which rules are built and which planned: read it before a module that moves, holds or senses workpieces |
 | [st/README.md](st/README.md) | The Structured Text compiler and runtime |
 
 ## Commands

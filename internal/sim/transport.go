@@ -1,0 +1,412 @@
+package sim
+
+import (
+	"math"
+	"slices"
+	"strings"
+
+	"github.com/toblu96/taktwin/internal/model"
+)
+
+// upOf returns the surface normal of a segment, for tilting workpieces on it.
+func upOf(s *model.SegmentPlan) model.Point {
+	if s.Arc || (s.To.X == s.From.X && s.To.Y == s.From.Y) {
+		return model.Point{Z: 1}
+	}
+	d := model.Point{X: (s.To.X - s.From.X) / s.Length, Y: (s.To.Y - s.From.Y) / s.Length, Z: (s.To.Z - s.From.Z) / s.Length}
+	up := model.Point{X: -d.Z * d.X, Y: -d.Z * d.Y, Z: 1 - d.Z*d.Z}
+	n := math.Sqrt(up.X*up.X + up.Y*up.Y + up.Z*up.Z)
+	return model.Point{X: up.X / n, Y: up.Y / n, Z: up.Z / n}
+}
+
+// takeSegments takes over the transports and sensors of a plan. One that rides on a moving
+// node gets a copy of its own, which follows the node.
+func (p *Plant) takeSegments(plan *model.Plan) {
+	p.sensors, p.dists = slices.Clone(plan.Sensors), slices.Clone(plan.Distances)
+	p.rides = p.rides[:0]
+	for i := range plan.Segments {
+		s := &plan.Segments[i]
+		if s.Rides != nil {
+			own := *s
+			s = &own
+			p.rides = append(p.rides, i)
+		}
+		p.segments[i] = segment{SegmentPlan: s, up: upOf(s)}
+	}
+	if p.v != nil {
+		p.refreshRides()
+	}
+}
+
+// refreshRides moves the transports and sensors that ride on nodes to where those nodes are now.
+func (p *Plant) refreshRides() {
+	for i := range p.sensors {
+		if s := &p.sensors[i]; s.Rides != nil {
+			s.Origin = s.Rides.Apply(s.Local[0], p.v)
+			along := s.Rides.Apply(s.Local[1], p.v)
+			s.Dir = model.Point{X: along.X - s.Origin.X, Y: along.Y - s.Origin.Y, Z: along.Z - s.Origin.Z}
+		}
+	}
+	for i := range p.dists {
+		if d := &p.dists[i]; d.Rides != nil {
+			d.Origin = d.Rides.Apply(d.Local, p.v)
+		}
+	}
+	for _, i := range p.rides {
+		s := &p.segments[i]
+		s.From, s.To = s.Rides.Apply(s.Local[0], p.v), s.Rides.Apply(s.Local[1], p.v)
+		s.up = upOf(s.SegmentPlan)
+	}
+}
+
+// join is the transport that the end of segment i meets now, where one of the two rides on
+// a node, or -1, and where on it a workpiece arrives: below 0 where it crosses a gap, as from
+// the open end of a belt into the nest of a rotary indexing table on the next stand.
+func (p *Plant) join(i int) (int, float64) {
+	if len(p.rides) == 0 {
+		return -1, 0
+	}
+	s := &p.segments[i]
+	root := func(name string) string {
+		name, _, _ = strings.Cut(name, ".")
+		name, _, _ = strings.Cut(name, "/")
+		return name
+	}
+	for j := range p.segments {
+		o := &p.segments[j]
+		if j == i || (s.Rides == nil && o.Rides == nil) || o.Arc || root(o.Name) == root(s.Name) {
+			continue
+		}
+		if dist(s.To, o.From) <= model.LinkTolerance {
+			return j, 0
+		}
+		if s.Open && !s.Arc && o.Length > 0 {
+			dir, other := unitOf(s.From, s.To), unitOf(o.From, o.To)
+			rel := model.Point{X: o.From.X - s.To.X, Y: o.From.Y - s.To.Y, Z: o.From.Z - s.To.Z}
+			ahead := rel.X*dir.X + rel.Y*dir.Y + rel.Z*dir.Z
+			side := math.Hypot(math.Hypot(rel.X-dir.X*ahead, rel.Y-dir.Y*ahead), rel.Z-dir.Z*ahead)
+			if dir.X*other.X+dir.Y*other.Y+dir.Z*other.Z >= 0.999 && ahead > 0 && ahead <= model.BridgeGap && side <= model.LinkTolerance {
+				return j, -ahead
+			}
+		}
+	}
+	return -1, 0
+}
+
+// unitOf is the direction from a to b.
+func unitOf(a, b model.Point) model.Point {
+	d := model.Point{X: b.X - a.X, Y: b.Y - a.Y, Z: b.Z - a.Z}
+	l := math.Sqrt(d.X*d.X + d.Y*d.Y + d.Z*d.Z)
+	if l == 0 {
+		return d
+	}
+	return model.Point{X: d.X / l, Y: d.Y / l, Z: d.Z / l}
+}
+
+func (s *segment) speed(p *Plant) float64 {
+	if s.Factor >= 0 {
+		return s.Speed * p.v[s.Factor]
+	}
+	return s.Speed
+}
+
+// updatePushers takes the lowest workpiece of a stack along with a cylinder, and leaves it
+// on what lies below at the end of the stroke. Without anything there, it stays out there.
+func (p *Plant) updatePushers() {
+	for k := range p.plan.Pushers {
+		push := &p.plan.Pushers[k]
+		to := &p.segments[push.To]
+		at := p.v[push.Position] * to.Length
+		for i := range p.parts {
+			w := &p.parts[i]
+			if w.fall != nil {
+				continue
+			}
+			if push.From < 0 && w.seg != push.To && at > 0 && at <= pushTake && p.standsAt(w, to.From) {
+				w.seg, w.s = push.To, 0
+			}
+			if push.From >= 0 && w.seg == push.From && at > 0 && w.s >= p.segments[push.From].Length-stackRest {
+				w.seg, w.s = push.To, 0
+			}
+			if w.seg != push.To {
+				continue
+			}
+			w.s = math.Max(w.s, at)
+			if w.s >= to.Length-stackRest && to.Next >= 0 {
+				// Over the gap onto the next station's belt, which takes it on from there.
+				w.seg, w.s = to.Next, to.NextAt
+				continue
+			}
+			if w.s >= to.Length-stackRest {
+				c := p.world(w)
+				if seg, s, ok := p.surfaceBelow(c, stackReach, push.To); ok {
+					w.seg, w.s = seg, s
+				}
+			}
+		}
+	}
+}
+
+// standsAt tells whether a workpiece stands on a transport with its centre at a point, as
+// in the nest that an ejector empties.
+func (p *Plant) standsAt(w *part, at model.Point) bool {
+	if _, held := p.carrier[w.seg]; held {
+		return false
+	}
+	c := p.world(w)
+	return math.Hypot(c.X-at.X, c.Y-at.Y) <= model.LinkTolerance && math.Abs(c.Z-at.Z) <= 2
+}
+
+// surfaceBelow finds the straight transport right below a point.
+func (p *Plant) surfaceBelow(c model.Point, reach float64, except int) (int, float64, bool) {
+	best, bestS, bestGap := -1, 0.0, math.Inf(1)
+	for j := range p.segments {
+		s := p.segments[j].SegmentPlan
+		if _, held := p.carrier[j]; held || s.Arc || j == except {
+			continue
+		}
+		dx, dy := s.To.X-s.From.X, s.To.Y-s.From.Y
+		if dx == 0 && dy == 0 {
+			continue // a stack
+		}
+		along := s.Length * ((c.X-s.From.X)*dx + (c.Y-s.From.Y)*dy) / (dx*dx + dy*dy)
+		along = math.Max(0, math.Min(s.Length, along))
+		at := model.PointOn(s, along)
+		gap := c.Z - at.Z
+		if math.Hypot(c.X-at.X, c.Y-at.Y) <= reach && gap > -4 && gap < 40 && gap < bestGap {
+			best, bestS, bestGap = j, along, gap
+		}
+	}
+	return best, bestS, best >= 0
+}
+
+func (p *Plant) move(i int, dt float64) {
+	w := p.parts[i]
+	if w.fall != nil {
+		f := w.fall
+		f.velocity.Z -= gravity * dt
+		was := f.at
+		f.at = model.Point{X: f.at.X + f.velocity.X*dt, Y: f.at.Y + f.velocity.Y*dt, Z: f.at.Z + f.velocity.Z*dt}
+		f.tumbled += tumbleRate * dt
+		p.land(i, was)
+		return
+	}
+	if _, held := p.carrier[w.seg]; held {
+		return
+	}
+	s := &p.segments[w.seg]
+	if s.Reverse >= 0 && p.v[s.Reverse] >= 0.5 {
+		p.moveBack(i, &w, s, dt)
+		return
+	}
+	driven := s.Drive < 0 || p.v[s.Drive] >= 0.5
+	// Past FreeFrom the leading edge is over the next segment and gravity
+	// finishes the transfer.
+	if !driven && !(s.FreeFrom >= 0 && w.s >= s.FreeFrom) {
+		return
+	}
+	next := w
+	next.s = w.s + s.speed(p)*dt
+	moved := false
+	for j := range s.Branches {
+		b := &s.Branches[j]
+		if (b.State < 0 || p.v[b.State] >= 0.5) && w.s < b.At && next.s >= b.At {
+			next.seg, next.s = b.To, next.s-b.At
+			moved = true
+			break
+		}
+	}
+	if !moved && next.s >= s.Length {
+		joined, joinedAt := -1, 0.0
+		if s.Next < 0 {
+			joined, joinedAt = p.join(w.seg)
+		}
+		switch {
+		case s.Next >= 0:
+			next.seg, next.s = s.Next, next.s-s.Length+s.NextAt
+		case joined >= 0:
+			next.seg, next.s = joined, next.s-s.Length+joinedAt
+		case s.Open:
+			p.tipOff(i, s, 1, s.speed(p))
+			return
+		default:
+			next.s = s.Length
+		}
+	}
+	p.advance(i, &w, &next)
+}
+
+// land puts a falling workpiece onto a straight transport it falls onto, as from the end of
+// a belt onto another one below it or beside it, or onto a slide. was is where it fell from
+// in the last step.
+func (p *Plant) land(i int, was model.Point) {
+	w := &p.parts[i]
+	at := w.fall.at
+	if w.gone || p.joinOnto(i, at, 0.5) {
+		return
+	}
+	for j := range p.segments {
+		s := p.segments[j].SegmentPlan
+		if _, held := p.carrier[j]; held || s.Arc || s.Length == 0 {
+			continue
+		}
+		dx, dy := s.To.X-s.From.X, s.To.Y-s.From.Y
+		if dx == 0 && dy == 0 {
+			continue // a stack
+		}
+		along := s.Length * ((at.X-s.From.X)*dx + (at.Y-s.From.Y)*dy) / (dx*dx + dy*dy)
+		if along < 0 || along > s.Length {
+			continue
+		}
+		on := model.PointOn(s, along)
+		if math.Hypot(at.X-on.X, at.Y-on.Y) > p.footOf(w).narrow() || was.Z < on.Z-0.5 || at.Z > on.Z {
+			continue
+		}
+		next := *w
+		next.fall, next.seg, next.s, next.off = nil, j, along, model.Point{}
+		if p.occupied(i, &next) {
+			continue
+		}
+		p.parts[i] = next
+		return
+	}
+}
+
+// sweep removes the workpieces that were joined onto others.
+func (p *Plant) sweep() {
+	p.parts = slices.DeleteFunc(p.parts, func(w part) bool { return w.gone })
+}
+
+// tipOff starts a workpiece falling from the end of a transport.
+func (p *Plant) tipOff(i int, s *segment, sign, speed float64) {
+	w := &p.parts[i]
+	dx, dy := (s.To.X-s.From.X)/s.Length*sign, (s.To.Y-s.From.Y)/s.Length*sign
+	w.fall = &fall{
+		at:       p.world(w),
+		dir:      model.Point{X: dx, Y: dy},
+		velocity: model.Point{X: dx * (speed + tipSpeed), Y: dy * (speed + tipSpeed)},
+	}
+}
+
+// moveBack runs a workpiece towards the start of a reversed transport. It stops there
+// unless that end is open. Deflectors only act in the forward direction.
+func (p *Plant) moveBack(i int, w *part, s *segment, dt float64) {
+	next := *w
+	next.s = w.s - s.speed(p)*dt
+	switch {
+	case s.Prev >= 0 && next.s <= s.PrevAt:
+		// Back onto the transport before it, as onto the belt of the station next to it.
+		next.seg, next.s = s.Prev, p.segments[s.Prev].Length+next.s-s.PrevAt
+	case s.Prev >= 0:
+		// Still crossing the gap to it.
+	case next.s <= 0 && s.Open:
+		p.tipOff(i, s, -1, s.speed(p))
+		return
+	case next.s <= 0:
+		next.s = 0
+	}
+	p.advance(i, w, &next)
+}
+
+// advance moves a workpiece as far as the solids let it, and not into other workpieces.
+// Running into something only stops it: a collision takes something moving into it.
+func (p *Plant) advance(i int, w, next *part) {
+	if next.seg == w.seg && next.s == w.s {
+		return
+	}
+	if p.intoSolid(w, next) {
+		if next.seg != w.seg {
+			return
+		}
+		from, to := w.s, next.s
+		for range contactSteps {
+			next.s = (from + to) / 2
+			if p.intoSolid(w, next) {
+				to = next.s
+			} else {
+				from = next.s
+			}
+		}
+		next.s = from
+	}
+	if !p.blocked(i, w, next) {
+		p.parts[i] = *next
+		return
+	}
+	if next.seg != w.seg {
+		return
+	}
+	// Right up to it, so that a stack adds up to its height.
+	from, to := w.s, next.s
+	for range contactSteps {
+		next.s = (from + to) / 2
+		if p.blocked(i, w, next) {
+			to = next.s
+		} else {
+			from = next.s
+		}
+	}
+	p.parts[i].s = from
+}
+
+// intoSolid reports whether moving from a to b would push a workpiece further into a solid.
+func (p *Plant) intoSolid(a, b *part) bool {
+	from, to, height := p.footOf(a), p.footOf(b), p.heightOf(a)
+	za, zb := p.world(a).Z, p.world(b).Z
+	for s := range p.plan.Solids {
+		solid := &p.plan.Solids[s]
+		if after := p.gap(solid, to, zb, height); after < -touching && after < p.gap(solid, from, za, height)-deeper {
+			return true
+		}
+	}
+	return false
+}
+
+// blocked reports whether moving from a to b would push into another workpiece.
+func (p *Plant) blocked(i int, a, b *part) bool {
+	from, to := p.world(a), p.world(b)
+	for j := range p.parts {
+		if j == i || p.parts[j].fall != nil {
+			continue
+		}
+		o := p.world(&p.parts[j])
+		after := dist(to, o)
+		// One on top of another, in a stack.
+		if math.Abs(to.Z-o.Z) > math.Hypot(to.X-o.X, to.Y-o.Y) {
+			lower := p.heightOf(&p.parts[j])
+			if to.Z < o.Z {
+				lower = p.heightOf(a)
+			}
+			if math.Abs(to.Z-o.Z) < lower && after < dist(from, o) {
+				return true
+			}
+			continue
+		}
+		fb, fo := p.footOf(b), p.footOf(&p.parts[j])
+		if fb.round() && fo.round() {
+			if after < p.diameter && after < dist(from, o) {
+				return true
+			}
+			continue
+		}
+		if g := fb.gapTo(fo); g < 0 && g < p.footOf(a).gapTo(fo) && to.Z < o.Z+p.heightOf(&p.parts[j])-0.5 && o.Z < to.Z+p.heightOf(b)-0.5 {
+			return true
+		}
+	}
+	return false
+}
+
+// occupied reports whether another workpiece is where w would be.
+func (p *Plant) occupied(i int, w *part) bool {
+	c, h := p.world(w), p.heightOf(w)
+	for j := range p.parts {
+		if j == i || p.parts[j].fall != nil {
+			continue
+		}
+		o := p.world(&p.parts[j])
+		if p.footOf(w).gapTo(p.footOf(&p.parts[j])) < -0.5 && c.Z < o.Z+p.heightOf(&p.parts[j]) && o.Z < c.Z+h {
+			return true
+		}
+	}
+	return false
+}

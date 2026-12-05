@@ -92,6 +92,9 @@ type GripperPlan struct {
 	Segment  int // where a held workpiece is, so everything treats it like any other
 	Holding  int
 	Reach    float64
+	// Cup is the diameter of a suction cup's lip, or 0 for a gripper that holds what its tip
+	// comes within Reach of.
+	Cup float64
 }
 
 // ProcessPlan marks the workpiece under Origin once On has been on for Time seconds.
@@ -1786,7 +1789,7 @@ func (r *resolver) devicesOf(in *instance) {
 			r.plan.Segments = append(r.plan.Segments, SegmentPlan{
 				Name: name + ".held", Length: 1, Drive: -1, Reverse: -1, Factor: -1, FreeFrom: -1, Next: -1, Prev: -1, Travel: r.state(name + ".held.travel"), Count: r.state(name + ".held.count"), Before: r.state(name + ".held.before"),
 			})
-			g := GripperPlan{Name: name, Tip: *tip, Position: -1, Open: -1, Hold: -1, Segment: len(r.plan.Segments) - 1, Holding: r.state(name + ".holding"), Reach: r.num(d.Reach)}
+			g := GripperPlan{Name: name, Tip: *tip, Position: -1, Open: -1, Hold: -1, Segment: len(r.plan.Segments) - 1, Holding: r.state(name + ".holding"), Reach: r.num(d.Reach), Cup: r.num(d.Cup)}
 			switch {
 			case d.Cylinder != "" && d.State == "":
 				g.Position, g.Open = r.local(d.Cylinder+".position"), r.local(d.Cylinder+".commanded")
@@ -1801,6 +1804,12 @@ func (r *resolver) devicesOf(in *instance) {
 				r.fail("gripper %s can only be limited to metal, not %q", d.ID, d.Detect)
 			}
 			g.Metal = d.Detect == "metal"
+			switch {
+			case g.Cup < 0:
+				r.fail("gripper %s needs a cup of 0 mm or more, not %g", d.ID, g.Cup)
+			case g.Cup > 0 && g.Hold < 0:
+				r.fail("gripper %s has jaws, so it cannot have a suction cup", d.ID)
+			}
 			r.plan.Grippers = append(r.plan.Grippers, g)
 		case "solid":
 			chain, ok := r.chainTo(in, d.Node)

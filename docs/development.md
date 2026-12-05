@@ -41,7 +41,7 @@ Tests do not show whether a page works. `go build -tags server` builds the app i
 | `catalog/` | The app's own models, built in. `base/` holds what every collection can use and is always there; `reference/` is the app's own collection. See [catalog/README.md](../catalog/README.md) |
 | `schema/` | JSON Schemas of the files of a collection, generated from the Go types |
 | `internal/model` | Loads and validates model files, and resolves them into numbers |
-| `internal/sim` | Runs any resolved station from a small set of device and transport primitives, and the controllers modules bring |
+| `internal/sim` | Runs any resolved station by the kinematic rules of [ADR 0003](adr/0003-kinematic-rules.md), from a small set of device and transport primitives, and the controllers modules bring. `plant.go` has the plant, its step and what the app calls; `actuators.go` cylinders, motors, axes and logic; `transport.go` workpieces on transports, handing on and falling; `contact.go` what stops a move and collisions; `grippers.go` jaws, suction cups and magnets; `workpiece.go` where a workpiece is, its shape and joining; `sensors.go`, `process.go`, `program.go`; `shape.go` footprints and profiles; `marks.go` and `check.go` what the builder shows and checks |
 | `internal/plcio` | The PLC image, its addresses, and the `Controller` interface |
 | `internal/softplc` | The PLC used while none is connected, which keeps every output off |
 | `internal/engine` | Fixed 2 ms simulation clock that couples station and PLC, with no UI dependency |

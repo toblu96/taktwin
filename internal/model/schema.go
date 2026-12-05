@@ -247,7 +247,11 @@ type DeviceDef struct {
 	// gripper: Cylinder opens its jaws, and what they close on at the node Tip is held. Without
 	// one it is a suction cup or a magnet, which holds while its input on is, or State instead:
 	// what its tip touches from above, within Reach mm, and with Detect "metal" only metal.
+	// Cup makes it a suction cup with a lip of that diameter in mm at its tip: coming down, it
+	// stops on what it touches, and it holds whatever its whole lip lies flat on, of any kind,
+	// but not by a load that only rests on it.
 	Tip   string `json:"tip,omitempty"`
+	Cup   Num    `json:"cup"`
 	Fault string `json:"fault,omitempty"` // label of a fault that keeps it low
 
 	// button, key and lamp: the node that is pressed or lit. solid: the node it moves with.

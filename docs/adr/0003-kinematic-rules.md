@@ -1,0 +1,150 @@
+# ADR 0003: Kinematic rules
+
+- **Status:** Proposed. Each rule says whether it is built, partly built or planned
+- **Date:** 2026-12-05
+- **Scope:** how workpieces, machines and sensors act on each other in the simulation (`internal/sim`), and what the engine offers to modules described in JSON
+- **Read this** before adding a module or station that moves, holds, joins, fills or senses workpieces, and before changing `internal/sim`
+
+## Context
+
+The simulation runs any station from a few primitives: devices, transports, joints and expressions (see [catalog/README.md](../../catalog/README.md)). A workpiece is an upright cylinder of the set's diameter, or a box, at a distance along a path. It carries a flat list of what was joined onto it, and numbers for what processes left on it.
+
+That was enough for the first stations. Each new one has since needed a rule of its own. A station that joins caps onto housings showed this. It tells a housing lying with its opening up from one turned over by measuring down into it, and it picks caps with a suction cup that has to land flat on them. Neither worked with a workpiece that is only a cylinder. The fix (a distance sensor and a suction cup that follow the workpiece's shape) is right, but it was the next rule bolted on.
+
+What stations and shop floors still to come will need is known well enough: belts that hand over at right angles, depalletising, filling, colour and weight sensors, parts that are flipped, sources and sinks of a production line, and vehicles on the floor. This ADR sets out one set of rules that covers them, so that a new station is data and not code.
+
+## Requirements
+
+| # | Requirement |
+|---|---|
+| R1 | **General.** Every station, module and exercise is JSON on the engine's primitives. Nothing in the engine knows a particular station, module or vendor. |
+| R2 | **Repeatable.** The same inputs give the same run, step by step, because exercises are checked line by line. |
+| R3 | **True to the machine.** Sensors and tools react to the real shape and material of what is in front of them, as on the real machine, so that a PLC program that works here works there. |
+| R4 | **Explainable.** Every outcome has a cause the app can name: what hit what, why a part did not join, why a sensor saw it. |
+| R5 | **Fast.** On the 2 ms clock, with hundreds of workpieces on several stations. |
+
+Out of scope: liquids, deforming parts, forces and friction beyond a cylinder's pressure regulator, and the dynamics of tipping bodies (a tip goes straight to its resting pose).
+
+## Decision
+
+### Rules, not a physics solver
+
+The simulation is kinematic: things move because a rule says how, never because forces are integrated. A rigid-body solver would make runs differ with timing (R2), make stacks jitter and parts drift on belts, hide why something happened (R4), and need tuning of friction and mass for every module. It would also bring in a native library, while the app builds without cgo. Comparable virtual commissioning tools make the same choice for conveyors and handling: parts move along paths, and a tool holds a part by making it a child of itself. Physics there is an option for special cases, which we leave out.
+
+Each step runs in a fixed order: PLC outputs, programs, actuators (cylinders, motors, axes, with contact), tools, pushers, transports, falling, sensors, processes, logic and nets. Where something moves into something else, the move is halved until it touches (contact by bisection), so a step of any length gives the same end.
+
+### What the rules work on
+
+- **Frames.** Every node, site, transport, sensor and tool tip sits in one tree of frames. Joints move frames, and whatever is attached to a frame moves with it.
+- **Bodies.** A workpiece kind has a shape: a profile turned about its axis (diameter and height from its points), a box, or a compound of these. It also has an orientation, and material properties for sensors: metal, reflectivity, transparency, colour, dielectric, mass. Each workpiece has an id, marks, contents and data of its own.
+- **Support.** Each workpiece is supported by exactly one thing: a transport (where along it, how far across, heading), a tool, a fixture, another workpiece, or nothing while it falls. On another workpiece, the bond says how: resting, seated in a nest, fixed (pressed, screwed), or inside as contents. Supports form a tree, and moving a support moves what it supports.
+
+### The rules
+
+Status: **built** works today, **branch** is on the branch `feat/contact-physics`, **partly** works in a narrower form, **planned** does not exist yet.
+
+#### Machines
+
+| # | Rule | Status |
+|---|---|---|
+| K1 | A joint maps a state from 0 to 1 onto a move of a node: prismatic, revolute, or along a path of lines and arcs (a carriage, a vehicle's route). Joints driven by the same state move together, as coupled mechanics do. | built; path planned |
+| K2 | A cylinder moves at constant speed to the end its valve drives it to: monostable or bistable. A 5/3-way valve holds it where it is, or lets it go free, in its middle position. Extending and retracting can have speeds of their own, as throttles set them. It needs compressed air: without supply it does not move. | built; 5/3 valves, two speeds and air planned |
+| K3 | An axis or motor moves at its speed while driven, or drives to a target or setpoint. It may ramp up and down. An encoder gives pulses or a count for how far a transport or axis has moved. | built; ramps and encoders planned |
+| K4 | A moving part stops where it touches something. Jaws that stall on a workpiece grip it. A cylinder with a pressure regulator (`limited`) stops gently. Anything else that is hit is a collision, named in the top bar. An axis with a force limit stops like a limited cylinder. | built; axes planned |
+| K5 | A module screwed onto a site of a moving node moves with it, also several levels deep (a gripper on a rotary unit on an axis). | partly: `mountedOn` for contained modules only |
+
+#### Workpieces on transports
+
+| # | Rule | Status |
+|---|---|---|
+| K6 | A transport carries what it supports at its speed: driven, reversed, scaled, or always by gravity. | built |
+| K7 | A workpiece is carried by the highest surface under its centre. A lift table, a pop-up transfer or a turntable that rises under a workpiece takes it over, and gives it back as it lowers. | planned; today by links and riding transports |
+| K8 | **Handover by support.** A workpiece whose centre leaves its surface goes onto the surface right under it, within a short drop, whatever way that one runs. With nothing there, it falls. This one rule covers end to start, a gap between two belts, a belt ending beside another at right angles, and a pusher pushing off the side. A link in a station file stays possible where modules do not meet by themselves. | partly: three link rules (within 8 mm, a gap of up to 25 mm straight ahead, the end beside another's side) |
+| K9 | **Position across.** A workpiece keeps where it is across its transport. A guide at an angle, a sorting gate, an aligner or a pusher moves it across while the belt carries it on, and off the edge K8 takes it. | planned; today sorting is a branch onto another path |
+| K10 | A workpiece stops at what is in front of it, a workpiece or a solid, by its shape. The belt slides on under it. | built, by the cylinder or box around it |
+| K11 | A workpiece running off an open end or edge falls with the speed it had. It lands on a surface below or on a workpiece it fits (K16), or it is lost at the floor, which the top bar shows. | built |
+| K12 | **Settling.** A workpiece set down or landed rests only where its centre is over its support. Otherwise it tips over the edge into its nearest stable pose (upright, upside down, on its side) and lands there. | planned |
+
+#### Tools
+
+| # | Rule | Status |
+|---|---|---|
+| K13 | Jaws hold a workpiece they stall on between them. | built |
+| K14 | A suction cup has a lip. Coming down, it stops on the first surface under its lip. It holds what its whole lip lies flat on, within 1 mm. Vacuum takes a moment to build, and the vacuum switch says when it holds. A magnet holds metal within reach. | branch; build-up time planned. Without `cup`, the older rule: whatever is within reach of the tip |
+| K15 | A tool takes the topmost resting body under it, with whatever is fixed to it, never the carrier it rests on. | planned; today it takes the whole workpiece with all its loads, except that a suction cup on a load that only rests (`free`) holds nothing (branch) |
+| K16 | **Setting down**, in this order: into a nest or fixture under it, onto a workpiece it fits, onto a transport or surface under it, or else it falls. | partly: no nests or fixtures |
+| K17 | A held workpiece follows the tool in all three dimensions. A tool turned over turns it upside down, and it stays so when set down. | planned; today it turns about the vertical only |
+| K18 | A pusher pushes the lowest workpiece of a stack along a transport, or what stands at a transport's start. | built |
+| K19 | A fixture holds what is in its zone while its input is on, whatever the transport under it does. A nest centres a workpiece that lands within its capture distance. | planned |
+
+#### Joining and contents
+
+| # | Rule | Status |
+|---|---|---|
+| K20 | A kind with `onto` joins a workpiece of that family when set down or dropped on it, and sinks `depth` into it: onto the middle (a lid), or anywhere on top with `free` (boxes on a pallet). | built |
+| K21 | Joining is recursive: a stack of any height, each part with its own id. A part off its place by more than its tolerance jams. The jam is reported, and the part stays where it is, tilted. It does not just fail to join. | planned; today one lid deep, and a miss does not join |
+| K22 | A bond is resting (lifted off again by a tool), seated in a nest, fixed (by a process such as pressing or screwing), or contents. | planned; today every load is fixed for good |
+| K23 | **Discrete contents.** Parts put into a cavity, such as coins, stack on its floor inside the profile and are seen there by sensors. | planned |
+| K24 | **Bulk contents.** An amount of a material, such as granulate, fills the cavity up from its floor. The level follows from the profile, and what is beyond the rim overflows. | planned; today a mark is drawn as a filling but is only a number |
+| K25 | **Emptying.** A workpiece tipped past the angle at which it spills pours its contents onto what is below, or they are lost. | planned |
+
+#### Sensing
+
+Every sensor is one or more rays from its origin. A ray meets the first surface of a workpiece or of a machine part (a solid), by its real shape. What the sensor gives depends on its kind:
+
+| # | Kind | Gives | Status |
+|---|---|---|---|
+| K26 | Through-beam, fork | On while less light than its threshold gets through all that the beam crosses | built, but any workpiece in reach counts, and machine parts never |
+| K27 | Diffuse | On where the first surface hit sends back at least its threshold, the reflectivity of the body hit (a cap's, not its housing's) | partly: the base kind's reflectivity |
+| K28 | Retro-reflective | On while the beam to its reflector is unbroken | built, with `mirror` |
+| K29 | Inductive | On while metal is within its range, the range scaled by the metal (steel 1, aluminium less) | partly: metal or not |
+| K30 | Capacitive | On while any material is within its range, also through a thin wall | planned |
+| K31 | Colour | The colour of the first surface hit, matched against taught colours within a tolerance, as bits or a number | planned |
+| K32 | Distance | The distance to the first surface hit, as a value and a switching point. A cone of rays for an ultrasonic sensor | branch: straight down, and workpieces only |
+| K33 | Light grid | One bit per beam, or how many are broken | planned |
+| K34 | Weight | The mass of everything a transport or surface supports, contents included | planned |
+| K35 | Identification | A code for the kind, or the workpiece's id, as a vision sensor or a barcode reader gives it | planned |
+| K36 | RFID | Reads and writes the data a workpiece carries. The protocol of a real reader is a `program` device in Structured Text | planned |
+| K37 | Vacuum, pressure, end switches | From the tool or cylinder they sit on | built |
+
+K38: a sensor sees everything that passes it, also what passes within one step. Sensor outputs can be values (distance, weight, code), not only bits. Status: values built for distance.
+
+#### Material flow
+
+| # | Rule | Status |
+|---|---|---|
+| K39 | A source puts a new workpiece on a transport when there is room, by its input, by a time, or by hand, of a kind it is given or picks. | partly: by hand only (`placeWorkpiece`) |
+| K40 | A sink takes away what reaches it and counts it by kind. | partly: by hand only (`clearTransport`, Take away) |
+| K41 | A process works on the workpiece under it after its time. It sets or adds a mark, adds contents, changes the kind (a blank becomes a cap), fixes a bond, or writes data. | built for marks; the rest planned |
+| K42 | A vehicle is a module on a path joint (K1), which chooses its route at junctions by an input and keeps its distance through its own sensors. Its transports and sites carry what is put on it. | planned |
+
+#### For the builder
+
+| # | Rule | Status |
+|---|---|---|
+| K43 | Every transport shows which way it runs, and arrows show where it hands its workpieces on, also round a corner and with the condition of a branch. | partly: paths drawn without direction |
+| K44 | Interaction points are derived from the devices, and a module can declare its own: where a workpiece is stopped, picked, set down, sensed, worked on and handed over. The builder shows them, so that modules can be lined up, and the station checks use them (a gripper that comes down where no workpiece can be). | partly: derived marks for stops, grippers, pushers, branches, handovers and nests |
+
+## Consequences
+
+- **One geometry.** Shapes, rays, top surfaces, overlaps and cavities live in one place in `internal/sim`, and collisions, sensors, tools and joining all use it. `plant.go` was split by subject before the rules grow: actuators, transports, contact, grippers, workpieces, sensors, processes ([development.md](../development.md) has the map).
+- **One format raise.** The new fields of these rules (such as `cup`) come with one raise of the formats, of modules, workpiece sets and stations, once the rules have been tried on new stations. Until then they stay on branches, and a collection that uses them needs that app.
+- **Tests per rule.** Each rule has a test of its own with neutral workpieces (shells and lids, boxes and pallets), as in `internal/sim/contact_test.go`. The reference collection gets a station that shows every rule, as the lab does for the controls, from step 4 of the order of work on.
+- **Scale.** Contact and sensing look up candidates in a grid of the station instead of every pair of workpieces.
+
+## Building a new station or module
+
+1. **Describe it with the primitives.** Give a module the physical dimensions it is built from as parameters (heights, offsets, where its feet are clamped), so a station can set it up the way the real one is screwed together.
+2. **Where nothing fits, find the general rule.** Ask what makes the real machine behave so: a shape, a material, a support, a bond. Add that rule here, in the engine, with a test of its own that uses no station's parts. Never add a flag or a branch in the code for one station or module.
+3. **Check it in the builder and in a run.** The marks and arrows show where workpieces go and where tools come down. A run with the soft PLC shows whether the sequence of the real station works. Collisions, jams and lost workpieces are named in the top bar.
+
+## Order of work
+
+1. Merge the shape-aware distance sensor and suction cup (K14, K32), with a cup that will not seal on a loose load, and split `plant.go`.
+2. Directions and interaction points in the builder (K43, K44).
+3. Shapes per kind: diameter from the profile, collisions and beams by shape (K10, K26, K27), and the level of contents in a distance reading.
+4. Transports in two dimensions: position across, highest support, handover by support (K7, K8, K9). With them, a station in the reference collection that shows the rules, its modules built once on these.
+5. The support tree: removable loads, bonds, nests, fixtures, jams, contents (K15, K16, K19, K21–K25).
+6. Sensing by rays against workpieces and machine parts, and the new kinds (K26–K38).
+7. Kinematics: sites on moving nodes, held workpieces in three dimensions, settling, valves, air, ramps, encoders, force limits (K1–K5, K12, K17).
+8. Material flow: sources, sinks, processes that change kinds, data, vehicles, and the grid for scale (K39–K42).
