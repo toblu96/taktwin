@@ -45,7 +45,10 @@ type SegmentPlan struct {
 	Open      bool // workpieces fall off its ends
 	// Width is how wide its surface is, or 0 for one on which workpieces run along the middle
 	// of its path and go on where links lead.
-	Width    float64
+	Width float64
+	// Capture is how far off a workpiece set down or dropped may be to go onto it, centred,
+	// as into a nest, or 0.
+	Capture  float64
 	Drive    int // state index, or -1 if gravity driven
 	Reverse  int // state index that runs it backwards, or -1
 	Factor   int // state index that scales its speed, or -1
@@ -173,6 +176,15 @@ type SolidPlan struct {
 	Chain    Chain
 	Min, Max Point
 	Outline  []Point // its shape from above, in the same frame, if a box does not do
+}
+
+// FixturePlan holds the workpieces whose middle is in its box, in the frame of Chain, while
+// On is on, and sets Holding while it holds one.
+type FixturePlan struct {
+	Name        string
+	Chain       Chain
+	Min, Max    Point
+	On, Holding int
 }
 
 type CylinderPlan struct {
@@ -316,6 +328,7 @@ type Plan struct {
 	Distances []DistancePlan
 	Grippers  []GripperPlan
 	Solids    []SolidPlan
+	Fixtures  []FixturePlan
 	Obstacles []ObstaclePlan
 	Pushers   []PusherPlan
 	Logic     []LogicPlan
@@ -681,6 +694,8 @@ func deviceHasState(d *DeviceDef, state string) bool {
 		return state == "on" || state == "value"
 	case "process":
 		return state == "on" || state == "busy" || state == "done"
+	case "fixture":
+		return state == "on" || state == "holding"
 	case "button", "key":
 		return state == "active"
 	case "safetyRelay":
@@ -1831,6 +1846,18 @@ func (r *resolver) devicesOf(in *instance) {
 				Min: Point{math.Min(from.X, to.X), math.Min(from.Y, to.Y), math.Min(from.Z, to.Z)},
 				Max: Point{math.Max(from.X, to.X), math.Max(from.Y, to.Y), math.Max(from.Z, to.Z)},
 			})
+		case "fixture":
+			chain, ok := r.chainTo(in, d.Node)
+			if !ok || d.Box == nil {
+				r.fail("fixture %s needs a box and an existing node, not %q", d.ID, d.Node)
+				continue
+			}
+			from, to := r.vec(d.Box.From), r.vec(d.Box.To)
+			r.plan.Fixtures = append(r.plan.Fixtures, FixturePlan{
+				Name: name, Chain: *chain, On: r.state(name + ".on"), Holding: r.state(name + ".holding"),
+				Min: Point{math.Min(from.X, to.X), math.Min(from.Y, to.Y), math.Min(from.Z, to.Z)},
+				Max: Point{math.Max(from.X, to.X), math.Max(from.Y, to.Y), math.Max(from.Z, to.Z)},
+			})
 		case "process":
 			if (d.Mark != "" || !d.Fixes) && !slices.ContainsFunc(r.bundle.Workpieces.Marks, func(m MarkDef) bool { return m.ID == d.Mark }) {
 				r.fail("process %s needs a mark that the workpieces know, not %q", d.ID, d.Mark)
@@ -2208,15 +2235,9 @@ func (r *resolver) transports(in *instance) {
 			s.Rides, s.Local = chain, [2]Point{r.vec(t.Path.Line.From), r.vec(t.Path.Line.To)}
 			s.From, s.To = chain.Apply(s.Local[0], rest), chain.Apply(s.Local[1], rest)
 			s.Length = dist(s.From, s.To)
-			if s.Length == 0 {
-				r.fail("transport %s has no length", t.ID)
-			}
 		case t.Path.Line != nil:
 			s.From, s.To = in.world(r.vec(t.Path.Line.From)), in.world(r.vec(t.Path.Line.To))
 			s.Length = dist(s.From, s.To)
-			if s.Length == 0 {
-				r.fail("transport %s has no length", t.ID)
-			}
 		default:
 			a := t.Path.Arc
 			s.Arc = true
@@ -2248,6 +2269,14 @@ func (r *resolver) transports(in *instance) {
 				r.fail("transport %s has a width below 0", t.ID)
 			}
 		}
+		if t.Capture.set {
+			if s.Capture = r.num(t.Capture); s.Capture <= 0 {
+				r.fail("transport %s needs a capture above 0", t.ID)
+			}
+		}
+		if s.Length == 0 && s.Capture == 0 {
+			r.fail("transport %s has no length", t.ID)
+		}
 		r.segs[name] = len(r.plan.Segments)
 		r.plan.Segments = append(r.plan.Segments, s)
 	}
@@ -2262,6 +2291,9 @@ func PointOn(seg *SegmentPlan, s float64) Point {
 		}
 		a := seg.Start + dir*s/seg.Radius
 		return Point{seg.Center.X + seg.Radius*math.Cos(a), seg.Center.Y + seg.Radius*math.Sin(a), seg.Center.Z}
+	}
+	if seg.Length == 0 {
+		return seg.From
 	}
 	t := s / seg.Length
 	return Point{seg.From.X + (seg.To.X-seg.From.X)*t, seg.From.Y + (seg.To.Y-seg.From.Y)*t, seg.From.Z + (seg.To.Z-seg.From.Z)*t}

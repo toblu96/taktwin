@@ -404,6 +404,8 @@ func (r *resolver) behaviour(in *instance) []string {
 			out = append(out, fmt.Sprintf("Logic %s: %s.", d.ID, what))
 		case "pusher":
 			out = append(out, "Pushes the lowest workpiece of the stack out with its cylinder, and leaves it on what lies below at the end of the stroke.")
+		case "fixture":
+			out = append(out, fmt.Sprintf("Fixture %s: while on, holds the workpiece in it where it is, whatever the transport under it does.", d.ID))
 		case "solid":
 			if text := "Solid: workpieces cannot pass through it, and it cannot move into them."; !slices.Contains(out, text) {
 				out = append(out, text)

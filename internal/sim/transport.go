@@ -206,7 +206,7 @@ func (p *Plant) move(i int, dt float64) {
 		p.land(i, was)
 		return
 	}
-	if _, held := p.carrier[w.seg]; held {
+	if _, held := p.carrier[w.seg]; held || p.clamped(&w) {
 		return
 	}
 	s := &p.segments[w.seg]
@@ -263,7 +263,7 @@ func (p *Plant) move(i int, dt float64) {
 func (p *Plant) land(i int, was model.Point) {
 	w := &p.parts[i]
 	at := w.fall.at
-	if w.gone || p.joinOnto(i, at, 0.5) {
+	if w.gone || p.nest(i, at, at.Z, was.Z+0.5) || p.joinOnto(i, at, 0.5) {
 		return
 	}
 	for j := range p.segments {

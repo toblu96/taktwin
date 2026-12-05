@@ -105,6 +105,7 @@ The device types are implemented once in `internal/sim`. Anything built from the
 | `gripper` | Holds a workpiece at its `tip` node: with the jaws of its `cylinder`, or without one as a suction cup or, with `"detect": "metal"`, a magnet, which holds what its tip touches from above within `reach` mm. With `cup`, the diameter of its lip, a suction cup meets the shape of what is below it: coming down empty it stops on the first surface it touches, which is a collision unless its cylinder is `limited`, and it holds any workpiece its whole lip lies flat on, within 1 mm, but not by a load that only rests on it, as a box on a pallet | `on`, without jaws | `holding` |
 | `pusher` | Its `cylinder` pushes the lowest workpiece of the `from` transport along the `to` transport, as a magazine does, or without `from` whatever stands at the start of `to`, as an ejector | | |
 | `solid` | A `box` that moves with its `node`, which workpieces cannot enter (see below) | | |
+| `fixture` | Holds each workpiece whose middle, half its height up, is in its `box` where it is while it is on, whatever the transport under it does, as a clamp. Its box moves with its `node` | `on` | `holding` |
 | `process` | Works on the workpiece under `origin`, within `reach` mm below it: after `time` seconds on, sets its `mark` to `amount`, or with `adds` adds it. With `fixes` it fixes all that rests on the workpiece, as a press does, and needs no mark | `on` | `busy`, `done` |
 | `button`, `key` | Operated by pressing `node` in 3D. A button follows the pointer; a key flips | | `active` |
 | `lamp` | Colours `node` with `on` or `off`. Lit by `state`, by a pin that drives its `on` input, or always with `alwaysOn`. `glow` is the diameter in mm of its halo while lit | `on` | `on` |
@@ -147,6 +148,8 @@ A transport with a `width`, in mm, carries a workpiece wherever it is across it,
 - A fixed solid at up to 60° to the way the transport runs, such as a guide, steers a workpiece across as it is carried on; a steeper one stops it.
 - Where a workpiece's middle leaves the surface, at an `open` end or at a side, the highest transport with a width right under its middle takes it over, no more than 2 mm lower. Over a gap narrower than the workpiece, it goes on as long as its footprint reaches a surface ahead. Otherwise it falls, and lands where it falls onto one.
 - A transport with a width that rises under a workpiece by its `node`, as a lift, takes it over, and hands it back as it sinks below the one it came from.
+
+A transport with a `capture`, in mm, is a nest: a workpiece set down or dropped with its middle within that distance of the nearest point of its path goes onto it there, centred on its path, before anything else under it, and stays there while the nest does not move it on. A nest may be a single point, its path a line from a point to itself. A gripper sets a workpiece down into a nest under it first, then onto a workpiece it goes onto, then onto a transport.
 
 Transports without a width carry workpieces along the middle of their path and hand them on by links: end to start, over a short gap straight ahead, or over the side of a belt across the end.
 

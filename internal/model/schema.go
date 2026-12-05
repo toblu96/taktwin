@@ -260,6 +260,10 @@ type DeviceDef struct {
 	// solid: a box that workpieces cannot enter, and that cannot move into them. Its node
 	// may only turn about the vertical. Moving into a workpiece is a collision, named by
 	// Label. A workpiece running into it just stops.
+	//
+	// fixture: while its input on is, it holds each workpiece whose middle is in its box where
+	// it is, whatever the transport under it does, as a clamp. Its state holding says whether
+	// it holds one.
 	Box   *BoxDef `json:"box,omitempty"`
 	Label string  `json:"label,omitempty"`
 	// Shoves makes it push a workpiece along its transport instead of stopping, as the belt
@@ -365,6 +369,11 @@ type TransportDef struct {
 	Width    Num `json:"width"`
 	Speed    Num `json:"speed"`
 	FreeFrom Num `json:"freeFrom"`
+	// Capture makes it a nest: a workpiece set down or dropped with its middle within that
+	// many mm of the nearest point of its path goes onto it there, centred on its path, before
+	// anything else under it. A nest may be a single point, its path a line from a point to
+	// itself.
+	Capture Num `json:"capture"`
 	// HandsOver means its end has to lead onto another module's transport, as a gate's
 	// exit onto a slide. Without one there, the station checks say so.
 	HandsOver bool `json:"handsOver,omitempty"`

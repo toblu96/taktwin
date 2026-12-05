@@ -52,10 +52,20 @@ func Marks(plan *model.Plan) []Mark {
 		if seg.HandsOver {
 			out = append(out, Mark{Owner: root(seg.Name), Label: "Hands workpieces on here", At: seg.To})
 		}
+		if seg.Capture > 0 {
+			out = append(out, Mark{Owner: root(seg.Name), Label: "Centres a workpiece set down here", At: model.PointOn(seg, seg.Length/2)})
+		}
 		// A nest that rides on a table stops where it stands at rest, for modules to line up with.
 		if seg.Rides != nil && slices.ContainsFunc(seg.Rides.Links, func(l model.ChainLink) bool { return l.Joint && l.Revolute }) {
 			out = append(out, Mark{Owner: root(seg.Name), Label: "A nest stops here", At: seg.To})
 		}
+	}
+	for k := range plan.Fixtures {
+		f := &plan.Fixtures[k]
+		b := chainBox(&f.Chain, f.Min, f.Max, p.v)
+		c := b.center()
+		lo, _ := b.bounds()
+		out = append(out, Mark{Owner: root(f.Name), Label: "Holds a workpiece here while it is on", At: model.Point{X: c.X, Y: c.Y, Z: lo.Z}})
 	}
 	out = append(out, p.beamMarks()...)
 	for _, d := range p.dists {

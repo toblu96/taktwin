@@ -186,8 +186,9 @@ func (p *Plant) solidOf(grip *model.GripperPlan) int {
 	return 0
 }
 
-// release puts a held workpiece on the straight transport or surface right below it. With
-// nothing there it falls, which counts as lost.
+// release sets a held workpiece down: into a nest under it, onto a workpiece it goes onto, or
+// on the straight transport or surface right below it, in that order (K16). With nothing there
+// it falls, which counts as lost.
 func (p *Plant) release(g int) {
 	grip := &p.plan.Grippers[g]
 	for i := range p.parts {
@@ -196,7 +197,7 @@ func (p *Plant) release(g int) {
 			continue
 		}
 		c := p.world(w)
-		if p.joinOnto(i, c, grip.Reach+2) {
+		if p.nest(i, c, c.Z-grip.Reach-2, c.Z+2) || p.joinOnto(i, c, grip.Reach+2) {
 			return
 		}
 		heading := p.headingOf(w)

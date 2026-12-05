@@ -26,15 +26,32 @@ type box struct {
 }
 
 func solidBox(s *model.SolidPlan, states []float64) box {
-	o := s.Chain.Apply(s.Min, states)
+	return chainBox(&s.Chain, s.Min, s.Max, states)
+}
+
+// chainBox is the box from min to max in the frame at the end of a chain, in the station.
+func chainBox(chain *model.Chain, min, max model.Point, states []float64) box {
+	o := chain.Apply(min, states)
 	edge := func(p model.Point) model.Point {
-		q := s.Chain.Apply(p, states)
+		q := chain.Apply(p, states)
 		return model.Point{X: q.X - o.X, Y: q.Y - o.Y, Z: q.Z - o.Z}
 	}
 	return box{o,
-		edge(model.Point{X: s.Max.X, Y: s.Min.Y, Z: s.Min.Z}),
-		edge(model.Point{X: s.Min.X, Y: s.Max.Y, Z: s.Min.Z}),
-		edge(model.Point{X: s.Min.X, Y: s.Min.Y, Z: s.Max.Z})}
+		edge(model.Point{X: max.X, Y: min.Y, Z: min.Z}),
+		edge(model.Point{X: min.X, Y: max.Y, Z: min.Z}),
+		edge(model.Point{X: min.X, Y: min.Y, Z: max.Z})}
+}
+
+// has tells whether a point is inside the box.
+func (b box) has(c model.Point) bool {
+	d := model.Point{X: c.X - b.o.X, Y: c.Y - b.o.Y, Z: c.Z - b.o.Z}
+	for _, e := range []model.Point{b.u, b.v, b.w} {
+		n := e.X*e.X + e.Y*e.Y + e.Z*e.Z
+		if t := (d.X*e.X + d.Y*e.Y + d.Z*e.Z) / n; n == 0 || t < 0 || t > 1 {
+			return false
+		}
+	}
+	return true
 }
 
 func obstacleBox(o *model.ObstaclePlan) box { return box{o.Origin, o.U, o.V, o.W} }

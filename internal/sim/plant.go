@@ -588,6 +588,7 @@ func (p *Plant) StepAll(dt float64, outs []plcio.Image) {
 		return lost
 	})
 	p.sweep()
+	p.updateFixtures()
 	p.updateSensors(dt)
 	p.updateProcesses(dt)
 	p.updateLogic(dt)
