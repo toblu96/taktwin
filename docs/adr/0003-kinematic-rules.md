@@ -127,7 +127,7 @@ K38: a sensor sees everything that passes it, also what passes within one step. 
 
 ## Consequences
 
-- **One geometry.** Shapes, rays, top surfaces, overlaps and cavities live in one place in `internal/sim`, and collisions, sensors, tools and joining all use it. `plant.go` is split by subject before the rules grow: geometry, transports, contact, tools, sensors, processes.
+- **One geometry.** Shapes, rays, top surfaces, overlaps and cavities live in one place in `internal/sim`, and collisions, sensors, tools and joining all use it. `plant.go` was split by subject before the rules grow: actuators, transports, contact, grippers, workpieces, sensors, processes ([development.md](../development.md) has the map).
 - **One format raise.** The new fields of these rules (such as `cup`) come with one raise of the formats, of modules, workpiece sets and stations, once the rules have been tried on new stations. Until then they stay on branches, and a collection that uses them needs that app.
 - **Tests per rule.** Each rule has a test of its own with neutral workpieces (shells and lids, boxes and pallets), as in `internal/sim/contact_test.go`. The reference collection gets a station that shows every rule, as the lab does for the controls.
 - **Scale.** Contact and sensing look up candidates in a grid of the station instead of every pair of workpieces.
