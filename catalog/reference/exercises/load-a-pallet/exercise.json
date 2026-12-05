@@ -2,7 +2,7 @@
   "format": 1,
   "id": "load-a-pallet",
   "name": "Load a pallet",
-  "description": "From its base position, the station loads one pallet on Start: it pushes the pallet out of the magazine, runs it to the stop, sets each carton that comes along the belt onto it, two layers of four, and runs the full pallet to the end of the conveyor, where it waits to be taken away. The example program does this.",
+  "description": "From its base position, the station loads one pallet on Start: it pushes the pallet out of the magazine, runs it to the stop, clamps it there, sets each carton that comes along the belt onto it, two layers of four, and runs the full pallet to the end of the conveyor, where it waits to be taken away. The example program does this.",
   "station": "pallet-loading",
   "rules": [{ "family": "pallet", "waitsAt": "conveyor.surface", "at": 4166, "place": "the end of the conveyor" }],
   "conditions": {
@@ -20,6 +20,7 @@
     { "line": "The start lamp goes out", "until": "!out.P1", "within": 1 },
     { "line": "A pallet comes out of the magazine onto the conveyor", "until": "onConveyor", "within": 15 },
     { "line": "The pallet runs to the stop", "until": "atStop", "within": 30 },
+    { "line": "The clamp holds it there", "until": "in.B10", "within": 10 },
     {
       "repeat": ["carton-large", "carton-large", "carton-large", "carton-large", "carton-large", "carton-large", "carton-large", "carton-large"],
       "steps": [

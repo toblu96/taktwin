@@ -153,25 +153,27 @@ func TestASuctionCupHoldsOnlyWhereItsLipLiesFlat(t *testing.T) {
 }
 
 // A block that was put down on a tray only rests on it. A suction cup that lies flat on the
-// block cannot hold it, as the block is not a workpiece of its own, and it never lifts the tray
-// by what rests on it.
-func TestASuctionCupDoesNotLiftATrayByWhatRestsOnIt(t *testing.T) {
+// block lifts the block off, with its own id, and leaves the tray where it is (K15).
+func TestASuctionCupLiftsABlockOffATray(t *testing.T) {
 	p, plan := shellStation(t, true)
 	if err := p.RunAction("m.under", map[string]string{"kind": "tray"}); err != nil {
 		t.Fatal(err)
 	}
-	p.parts[0].loads = []load{{kind: "block", off: model.Point{Z: 10}, dir: model.Point{X: 1}}}
+	p.parts[0].loads = []load{{id: 7, kind: "block", on: -1, off: model.Point{Z: 10}, dir: model.Point{X: 1}}}
 	run(p, 0.5, outputs(t, plan, "down"))
 	if z := p.tips[0].Z; math.Abs(z-30) > 0.05 {
 		t.Fatalf("the cup stops on the block's top, 30 mm up, not at %v", z)
 	}
 	run(p, 0.2, outputs(t, plan, "down", "suck"))
-	if input(t, p, plan, "vacuum") {
-		t.Fatal("the cup holds nothing on a block that only rests on the tray")
+	if !input(t, p, plan, "vacuum") {
+		t.Fatal("the cup holds the block")
 	}
 	run(p, 0.5, outputs(t, plan, "suck"))
-	if at := p.world(&p.parts[0]); at.Z > 1e-9 {
-		t.Errorf("the tray stays on the table: %+v", at)
+	if len(p.parts) != 2 || len(p.parts[0].loads) != 0 || p.parts[1].id != 7 || p.parts[1].kind != "block" {
+		t.Fatalf("the block is a workpiece of its own again, and the tray carries nothing: %+v", p.parts)
+	}
+	if at, block := p.world(&p.parts[0]), p.world(&p.parts[1]); at.Z > 1e-9 || block.Z < 30 {
+		t.Errorf("the tray stays on the table, and the block goes up with the cup: %+v %+v", at, block)
 	}
 }
 

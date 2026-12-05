@@ -260,6 +260,10 @@ type DeviceDef struct {
 	// solid: a box that workpieces cannot enter, and that cannot move into them. Its node
 	// may only turn about the vertical. Moving into a workpiece is a collision, named by
 	// Label. A workpiece running into it just stops.
+	//
+	// fixture: while its input on is, it holds each workpiece whose middle is in its box where
+	// it is, whatever the transport under it does, as a clamp. Its state holding says whether
+	// it holds one.
 	Box   *BoxDef `json:"box,omitempty"`
 	Label string  `json:"label,omitempty"`
 	// Shoves makes it push a workpiece along its transport instead of stopping, as the belt
@@ -274,8 +278,11 @@ type DeviceDef struct {
 	// process: works on the workpiece under Origin, within Reach mm below it, while its input
 	// on is: after Time seconds, it sets the workpiece's Mark to Amount (1 without one), or
 	// with Adds adds Amount to it, as each cycle of a filler adds to what is in it. It works on
-	// each workpiece once until it leaves, and its states are busy and done.
+	// each workpiece once until it leaves, and its states are busy and done. With Fixes it
+	// also fixes what only rests on that workpiece, as a press or a screwdriver does, and then
+	// needs no mark.
 	Mark   string `json:"mark,omitempty"`
+	Fixes  bool   `json:"fixes,omitempty"`
 	Amount Num    `json:"amount"`
 	Adds   bool   `json:"adds,omitempty"`
 	Time   Num    `json:"time"`
@@ -362,6 +369,11 @@ type TransportDef struct {
 	Width    Num `json:"width"`
 	Speed    Num `json:"speed"`
 	FreeFrom Num `json:"freeFrom"`
+	// Capture makes it a nest: a workpiece set down or dropped with its middle within that
+	// many mm of the nearest point of its path goes onto it there, centred on its path, before
+	// anything else under it. A nest may be a single point, its path a line from a point to
+	// itself.
+	Capture Num `json:"capture"`
 	// HandsOver means its end has to lead onto another module's transport, as a gate's
 	// exit onto a slide. Without one there, the station checks say so.
 	HandsOver bool `json:"handsOver,omitempty"`
@@ -883,16 +895,27 @@ type OntoDef struct {
 	// what was put there before, as boxes stacked on a pallet. Without it, it only goes onto
 	// the middle of the other one's top, as a cap.
 	Free bool `json:"free,omitempty"`
+	// Bond is how it holds on there: "rests", so that a tool lifts it off again, or "fixed",
+	// so that it goes along with the other one for good, as a cap pressed on. Without it, one
+	// that goes anywhere on top rests and one that goes onto the middle is fixed.
+	Bond string `json:"bond,omitempty"`
+	// Tolerance is how far off the middle of the other one's top it may be set down and
+	// still go on, in mm. Further off, but with its middle over that top, it jams there,
+	// tilted. Without it, the middle half of the other one's width.
+	Tolerance float64 `json:"tolerance,omitempty"`
 }
 
 // MarkDef is something a process leaves on a workpiece, such as a hole or a filling, and
 // how the 3D view shows it. Fill draws it as a filling inside the workpiece that rises that
-// many mm per unit, and Hole as a hole of that diameter into its top.
+// many mm per unit, and Hole as a hole of that diameter into its top. Volume makes it a
+// filling of that many cm³ per unit instead, whose level follows the shape of the inside, and
+// of which what goes beyond the rim overflows.
 type MarkDef struct {
 	ID       string    `json:"id"`
 	Label    string    `json:"label"`
 	Material *Material `json:"material,omitempty"`
 	Fill     float64   `json:"fill,omitempty"`
+	Volume   float64   `json:"volume,omitempty"`
 	Hole     float64   `json:"hole,omitempty"`
 }
 

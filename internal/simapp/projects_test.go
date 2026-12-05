@@ -51,7 +51,7 @@ func TestTheAppStartsWithNoProject(t *testing.T) {
 		t.Errorf("the reference station is the example: %+v", examples)
 	}
 	all := s.AllExercises()
-	if len(all) != 1 || all[0].ID != "load-a-pallet" || all[0].Station != "pallet-loading" || all[0].Collection != "taktwin" {
+	if len(all) != 2 || all[0].ID != "load-a-pallet" || all[1].ID != "unload-a-pallet" || all[0].Station != "pallet-loading" || all[0].Collection != "taktwin" {
 		t.Errorf("every exercise is offered: %+v", all)
 	}
 }
@@ -189,7 +189,7 @@ func TestProjectsAreMadeAndManaged(t *testing.T) {
 	if p := s.Project(); p.Name != "Load a pallet" || p.Exercise != "load-a-pallet" || p.ExerciseName != "Load a pallet" || p.Station != "pallet-loading" {
 		t.Errorf("named after the exercise, on its station: %+v", p)
 	}
-	if got := s.Exercises(); len(got) != 1 || !got[0].Open {
+	if got := s.Exercises(); len(got) != 2 || got[0].ID != "load-a-pallet" || !got[0].Open {
 		t.Errorf("the exercise is set up: %+v", got)
 	}
 

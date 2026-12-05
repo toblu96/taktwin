@@ -136,7 +136,7 @@ func TestAnExerciseIsHandedOutAsOneFile(t *testing.T) {
 	if got := s.Instructions(); !strings.Contains(got, "Write the program.") {
 		t.Errorf("instructions: %q", got)
 	}
-	if got := s.Exercises(); len(got) != 1 || !got[0].Open {
+	if got := s.Exercises(); len(got) == 0 || got[0].ID != "load-a-pallet" || !got[0].Open {
 		t.Errorf("the exercise is there to check: %+v", got)
 	}
 	if _, err := NewBuilderService(s).Edit(); err == nil {

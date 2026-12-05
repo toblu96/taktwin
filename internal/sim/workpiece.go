@@ -7,73 +7,6 @@ import (
 	"github.com/toblu96/taktwin/internal/model"
 )
 
-// joinOnto joins workpiece i, set down or dropped with its base at c, onto the workpiece
-// right below it, if it goes onto that one's family: a lid onto the middle of a body's
-// top, no more than above mm below c, or a box anywhere onto a pallet or onto what was put on
-// it before. It is then gone after this step, and the one below carries it.
-func (p *Plant) joinOnto(i int, c model.Point, above float64) bool {
-	w := &p.parts[i]
-	onto := p.kinds[w.kind].Onto
-	if onto == nil {
-		return false
-	}
-	for j := range p.parts {
-		o := &p.parts[j]
-		if _, held := p.carrier[o.seg]; j == i || held || o.fall != nil || o.gone || p.kinds[o.kind].Family != onto.Family {
-			continue
-		}
-		var l load
-		if onto.Free {
-			var ok bool
-			if l, ok = p.restOn(o, w, c, above); !ok {
-				continue
-			}
-		} else {
-			if len(o.loads) > 0 && p.kinds[o.loads[len(o.loads)-1].kind].Onto != nil {
-				continue
-			}
-			oc := p.world(o)
-			top := oc.Z + p.heightOf(o)
-			if !p.footOf(o).middle(c.X, c.Y) || c.Z < top-onto.Depth-2 || c.Z > top+above {
-				continue
-			}
-			l = load{kind: w.kind, off: model.Point{Z: p.heightOf(o) - onto.Depth}, dir: model.Point{X: 1}}
-		}
-		o.loads = append(slices.Clone(o.loads), l)
-		w.gone = true
-		if w.fall == nil {
-			w.fall = &fall{at: c}
-		}
-		return true
-	}
-	return false
-}
-
-// restOn tells where workpiece w, with its base at c, comes to rest on carrier o: on its top,
-// or on the highest of what was put on it before that lies under w, if that is no more than
-// above mm below c. It gives the load as o carries it.
-func (p *Plant) restOn(o, w *part, c model.Point, above float64) (load, bool) {
-	of := p.footOf(o)
-	if !of.contains(c.X, c.Y, 0) {
-		return load{}, false
-	}
-	wf := p.footOf(w)
-	wf.x, wf.y = c.X, c.Y
-	top := p.kindHeight(o.kind)
-	for _, l := range o.loads {
-		if p.loadFoot(o, l).gapTo(wf) < -1 {
-			top = math.Max(top, l.off.Z+p.kindHeight(l.kind))
-		}
-	}
-	base := p.world(o).Z
-	if c.Z < base+top-2 || c.Z > base+top+above {
-		return load{}, false
-	}
-	lx, ly := of.local(c.X, c.Y)
-	h := p.headingOf(w)
-	return load{kind: w.kind, off: model.Point{X: lx, Y: ly, Z: top}, dir: model.Point{X: h.X*of.ux + h.Y*of.uy, Y: -h.X*of.uy + h.Y*of.ux}}, true
-}
-
 // loadFoot is the footprint of a load in the station.
 func (p *Plant) loadFoot(o *part, l load) foot {
 	of := p.footOf(o)
@@ -94,7 +27,7 @@ func (p *Plant) has(w *part, what string) bool {
 		return true
 	}
 	for _, l := range w.loads {
-		if l.kind == what || p.kinds[l.kind].Family == what {
+		if l.kind == what || p.kinds[l.kind].Family == what || l.marks[what] > 0 {
 			return true
 		}
 	}
@@ -200,7 +133,7 @@ func (p *Plant) body(w *part, c model.Point, k int) body {
 		return b
 	}
 	l := w.loads[k-1]
-	return body{foot: p.loadFoot(w, l), z: c.Z + l.off.Z, height: p.kindHeight(l.kind), kind: l.kind, shape: p.shapes[l.kind], tilted: p.tilted(w)}
+	return body{foot: p.loadFoot(w, l), z: c.Z + l.off.Z, height: p.kindHeight(l.kind), kind: l.kind, shape: p.shapes[l.kind], tilted: p.tilted(w) || l.up != model.Point{}}
 }
 
 // bodies are what a workpiece is made of: itself, and each load it carries.
@@ -285,16 +218,32 @@ func (p *Plant) contents(w *part) (level, reach float64, filled bool) {
 	if !ok || w.upsideDown {
 		return 0, 0, false
 	}
+	top := p.kindHeight(w.kind) - 0.5
 	for _, m := range p.plan.Scene.Workpieces.Marks {
-		if m.Fill > 0 {
-			level = math.Max(level, w.marks[m.ID]*m.Fill)
+		amount := w.marks[m.ID]
+		switch {
+		case amount <= 0:
+		case m.Volume > 0:
+			level = math.Max(level, c.fillLevel(amount*m.Volume*1000, top))
+		case m.Fill > 0:
+			level = math.Max(level, c.floor+math.Min(amount*m.Fill, top-c.floor))
 		}
 	}
-	if level <= 0 {
+	if level <= c.floor {
 		return 0, 0, false
 	}
-	level = c.floor + math.Min(level, p.kindHeight(w.kind)-c.floor-0.5)
 	return level, c.wall.widest(level, level), true
+}
+
+// overflow keeps what a mark that fills a workpiece by volume says it holds to what fits
+// below its rim: the rest overflows (K24).
+func (p *Plant) overflow(w *part, mark string) {
+	c, ok := p.cavities[w.kind]
+	for _, m := range p.plan.Scene.Workpieces.Marks {
+		if m.ID == mark && m.Volume > 0 && ok {
+			w.marks[mark] = math.Min(w.marks[mark], c.holds(p.kindHeight(w.kind)-0.5)/(m.Volume*1000))
+		}
+	}
 }
 
 // level is the level part of a direction, of unit length, or zero.
@@ -331,13 +280,6 @@ func (p *Plant) surfaceAt(w *part, x, y float64) (float64, int, bool) {
 		}
 	}
 	return base + top, of, ok
-}
-
-// loose tells whether a load only rests on the workpiece that carries it, as a box on a
-// pallet, rather than being joined onto it, as a lid.
-func (p *Plant) loose(l load) bool {
-	onto := p.kinds[l.kind].Onto
-	return onto != nil && onto.Free
 }
 
 // shapeTop gives the height of a kind's upper surface over a point, above its base, for a

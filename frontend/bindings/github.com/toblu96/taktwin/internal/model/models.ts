@@ -81,13 +81,16 @@ export interface LabelDef {
 /**
  * MarkDef is something a process leaves on a workpiece, such as a hole or a filling, and
  * how the 3D view shows it. Fill draws it as a filling inside the workpiece that rises that
- * many mm per unit, and Hole as a hole of that diameter into its top.
+ * many mm per unit, and Hole as a hole of that diameter into its top. Volume makes it a
+ * filling of that many cm³ per unit instead, whose level follows the shape of the inside, and
+ * of which what goes beyond the rim overflows.
  */
 export interface MarkDef {
     "id": string;
     "label": string;
     "material"?: Material | null;
     "fill"?: number;
+    "volume"?: number;
     "hole"?: number;
 }
 
@@ -165,6 +168,20 @@ export interface OntoDef {
      * the middle of the other one's top, as a cap.
      */
     "free"?: boolean;
+
+    /**
+     * Bond is how it holds on there: "rests", so that a tool lifts it off again, or "fixed",
+     * so that it goes along with the other one for good, as a cap pressed on. Without it, one
+     * that goes anywhere on top rests and one that goes onto the middle is fixed.
+     */
+    "bond"?: string;
+
+    /**
+     * Tolerance is how far off the middle of the other one's top it may be set down and
+     * still go on, in mm. Further off, but with its middle over that top, it jams there,
+     * tilted. Without it, the middle half of the other one's width.
+     */
+    "tolerance"?: number;
 }
 
 /**

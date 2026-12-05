@@ -1,0 +1,138 @@
+{
+  "format": 2,
+  "id": "pallet-clamp",
+  "version": 1,
+  "group": "Actuators",
+  "name": "Pallet clamp",
+  "description": "Two locating pins between the rollers of a pallet conveyor, under the middle of a pallet. Switching its valve raises them into the bottom of the pallet above, which then stays where it is, whatever the rollers do, until they go down again. It says when it holds a pallet.",
+  "parameters": [
+    {
+      "id": "speed",
+      "default": 200,
+      "label": "Speed",
+      "unit": "mm/s",
+      "kind": "physics",
+      "description": "How fast the pins go up and down.",
+      "min": 50,
+      "max": 1000,
+      "step": 10
+    }
+  ],
+  "mounts": [
+    {
+      "id": "bed",
+      "type": "roller-bed",
+      "at": [0, 0, 0],
+      "screws": [[0, 0, 0]]
+    }
+  ],
+  "model": [
+    {
+      "position": [0, 0, -146],
+      "geometry": {
+        "type": "BoxGeometry",
+        "width": 80,
+        "height": 1140,
+        "depth": 20
+      },
+      "material": "frameDark"
+    },
+    {
+      "position": [0, -300, 0],
+      "children": [
+        {
+          "geometry": {
+            "type": "CylinderGeometry",
+            "radius": 24,
+            "from": [0, 0, -136],
+            "to": [0, 0, -40],
+            "radialSegments": 20
+          },
+          "material": "steelZinc"
+        }
+      ],
+      "repeat": {
+        "count": 2,
+        "step": [0, 600, 0]
+      }
+    },
+    {
+      "name": "pins",
+      "position": [0, 0, 0],
+      "children": [
+        {
+          "position": [0, -300, 0],
+          "children": [
+            {
+              "geometry": {
+                "type": "CylinderGeometry",
+                "radius": 14,
+                "from": [0, 0, -40],
+                "to": [0, 0, 10],
+                "radialSegments": 16
+              },
+              "material": "moveYellow"
+            }
+          ],
+          "repeat": {
+            "count": 2,
+            "step": [0, 600, 0]
+          }
+        }
+      ]
+    }
+  ],
+  "joints": [
+    {
+      "node": "pins",
+      "type": "prismatic",
+      "axis": [0, 0, 1],
+      "range": [0, 50],
+      "driver": "lift.position"
+    }
+  ],
+  "devices": [
+    {
+      "type": "cylinder",
+      "id": "lift",
+      "valve": "monostable",
+      "rest": "retracted",
+      "stroke": 50,
+      "speed": "speed"
+    },
+    {
+      "type": "logic",
+      "id": "up",
+      "expr": "lift.extended",
+      "drives": "grip.on"
+    },
+    {
+      "type": "fixture",
+      "id": "grip",
+      "box": {
+        "from": [-60, -100, 0],
+        "to": [60, 100, 600]
+      }
+    }
+  ],
+  "terminal": {
+    "connectors": [
+      {
+        "id": "W",
+        "type": "wires",
+        "pins": [
+          {
+            "pin": "clamp",
+            "function": "Raise the pins",
+            "drives": "lift.extend"
+          },
+          {
+            "pin": "clamped",
+            "function": "Pallet clamped",
+            "reads": "grip.holding"
+          }
+        ]
+      }
+    ]
+  }
+}

@@ -23,13 +23,25 @@ export interface Handover {
 }
 
 /**
- * LoadView is a workpiece set onto another one: its kind, where its base is from the other's,
- * along the other's heading, to its left and up, and the way it points in that frame.
+ * LoadView is a workpiece set onto another one, or onto one of its loads: its id and kind,
+ * where its base is from the base of the workpiece at the bottom, along that one's heading, to
+ * its left and up, and the way it points in that frame. On is the load it is on, or -1 for
+ * the workpiece itself, and Bond how it holds on there: "rests", "fixed", "jammed", or
+ * "inside" the cavity of what it is on.
  */
 export interface LoadView {
+    "id": number;
     "kind": string;
     "at": model$0.Point;
     "heading": model$0.Point;
+    "on": number;
+    "bond": string;
+    "marks"?: { [_ in string]?: number } | null;
+
+    /**
+     * Up is which way its top points in that frame, for one that leans as it jammed.
+     */
+    "up"?: model$0.Point | null;
 }
 
 /**

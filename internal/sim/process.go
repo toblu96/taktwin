@@ -1,9 +1,13 @@
 package sim
 
-import "maps"
+import (
+	"maps"
+	"slices"
+)
 
 // updateProcesses works on the workpieces under processes that are on. A process works on a
-// workpiece once each time it is switched on, and is done with it until it is switched off.
+// workpiece once each time it is switched on, and is done with it until it is switched off. It
+// leaves its mark, or fixes all that rests on the workpiece, as a press does.
 func (p *Plant) updateProcesses(dt float64) {
 	for k := range p.plan.Processes {
 		pr, st := &p.plan.Processes[k], &p.works[k]
@@ -30,16 +34,28 @@ func (p *Plant) updateProcesses(dt float64) {
 		if on && under >= 0 && !st.done {
 			if st.timer += dt; st.timer >= pr.Time-1e-9 {
 				w := &p.parts[under]
-				marks := maps.Clone(w.marks)
-				if marks == nil {
-					marks = map[string]float64{}
+				if pr.Mark != "" {
+					marks := maps.Clone(w.marks)
+					if marks == nil {
+						marks = map[string]float64{}
+					}
+					if pr.Adds {
+						marks[pr.Mark] += pr.Amount
+					} else {
+						marks[pr.Mark] = pr.Amount
+					}
+					w.marks = marks
+					p.overflow(w, pr.Mark)
 				}
-				if pr.Adds {
-					marks[pr.Mark] += pr.Amount
-				} else {
-					marks[pr.Mark] = pr.Amount
+				if pr.Fixes {
+					w.loads = slices.Clone(w.loads)
+					for k := range w.loads {
+						if w.loads[k].bond == rests {
+							w.loads[k].bond = pressed
+						}
+					}
 				}
-				w.marks, st.done = marks, true
+				st.done = true
 			}
 		}
 		p.v[pr.Busy] = b2f(on && under >= 0 && !st.done)

@@ -16,7 +16,7 @@ import type {
 } from '../../bindings/github.com/toblu96/taktwin/internal/model'
 import type { WorkpieceView } from '../../bindings/github.com/toblu96/taktwin/internal/sim'
 import { BuildLayer, type BuildEvents } from './build'
-import { cavityOf, widest, type Cavity, type Outline } from './cavity'
+import { cavityOf, fillLevel, widest, type Cavity, type Outline } from './cavity'
 
 const DRAG_THRESHOLD = 5
 const CAMERA_FOV = 32
@@ -809,7 +809,8 @@ export class StationScene {
     this.pickedBox.box.setFromObject(mesh)
   }
 
-  // What was set onto a workpiece, where it was put, such as a cap or boxes on a pallet, and
+  // What was set onto a workpiece, where it was put, such as a cap or boxes on a pallet, leaning
+  // where one jammed, and
   // what processes left on it: a filling that rises inside it, and holes into its top.
   private dressWorkpiece(mesh: THREE.Object3D, piece: WorkpieceView) {
     // oxlint-disable-next-line unicorn/no-useless-spread -- a copy, as the loop removes children from the list
@@ -823,7 +824,9 @@ export class StationScene {
     for (const load of piece.loads ?? []) {
       const joined = this.newPiece(load.kind)
       joined.position.set(load.at.x, load.at.y, load.at.z)
-      joined.rotation.z = Math.atan2(load.heading?.y ?? 0, load.heading?.x ?? 1)
+      // Leaning where it jammed, and turned to its heading.
+      joined.quaternion.setFromUnitVectors(new THREE.Vector3(0, 0, 1), load.up ? v(load.up) : new THREE.Vector3(0, 0, 1))
+      joined.quaternion.multiply(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 0, 1), Math.atan2(load.heading?.y ?? 0, load.heading?.x ?? 1)))
       joined.userData.dressing = true
       mesh.add(joined)
     }
@@ -832,9 +835,11 @@ export class StationScene {
       if (!mark || !amount) continue
       const cavity = this.cavities.get(piece.kind)
       const floor = cavity?.floor ?? 0
-      if (mark.fill) {
-        // Up to just below its rim, as wide as its inside is there, where sensors see it.
-        const height = Math.min(amount * mark.fill, own - floor - 0.5)
+      if (mark.fill || mark.volume) {
+        // Up to just below its rim, as wide as its inside is there, where sensors see it: by
+        // the volume it fills, as the shape of the inside has it, or so many mm per unit.
+        const height = mark.volume && cavity ? fillLevel(cavity, amount * mark.volume * 1000, own - 0.5) - floor : Math.min(amount * (mark.fill ?? 0), own - floor - 0.5)
+        if (height <= 0) continue
         const radius = cavity ? widest(cavity.wall, floor + height, floor + height) : this.workpieceInner
         const geometry = new THREE.CylinderGeometry(radius, radius, height, 32).rotateX(Math.PI / 2)
         const fill = new THREE.Mesh(geometry, this.markMaterials.get(id) ?? this.holeMaterial)

@@ -3,7 +3,7 @@
   "id": "pallet-conveyor",
   "version": 1,
   "name": "Pallet conveyor",
-  "description": "A roller conveyor for pallets of 1200 x 800 mm, lengthwise, driven by a gear motor at its end. It comes with three light barriers, at its start, in front of its stop and at its end, a pallet stop between its rollers, and an I/O block on its front frame. A bumper at its end holds pallets back.",
+  "description": "A roller conveyor for pallets of 1200 x 800 mm, lengthwise, driven by a gear motor at its end. Its motor runs both ways. It comes with three light barriers, at its start, in front of its stop and at its end, a pallet stop between its rollers with a clamp that holds the pallet in front of it, and an I/O block on its front frame. A bumper at its end holds pallets back.",
   "parameters": [
     {
       "id": "length",
@@ -503,6 +503,16 @@
         "on": ".bed",
         "at": "stopAt"
       }
+    },
+    {
+      "id": "clamp",
+      "module": "pallet-clamp",
+      "name": "Pallet clamp",
+      "optional": true,
+      "place": {
+        "on": ".bed",
+        "at": "stopAt - 600"
+      }
     }
   ],
   "cables": [
@@ -535,6 +545,18 @@
     {
       "from": "io.T.I3",
       "to": "stop.W.lowered"
+    },
+    {
+      "from": "io.T.Q2",
+      "to": "clamp.W.clamp"
+    },
+    {
+      "from": "io.T.Q3",
+      "to": "W.back"
+    },
+    {
+      "from": "io.T.I4",
+      "to": "clamp.W.clamped"
     }
   ],
   "terminal": {
@@ -551,6 +573,11 @@
             "pin": "run",
             "function": "Run the rollers",
             "drives": "drive.clockwise"
+          },
+          {
+            "pin": "back",
+            "function": "Run the rollers backwards",
+            "drives": "drive.counterclockwise"
           }
         ]
       }

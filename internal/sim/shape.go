@@ -200,6 +200,34 @@ type cavity struct {
 	wall  profile
 }
 
+// volumeStep is the step in which the inside of a cavity is summed up, in mm.
+const volumeStep = 0.1
+
+// fillLevel is how high above its base an amount of mm³ fills a cavity, up to top: the
+// level at which the inside below holds that much, as its wall has it.
+func (cv cavity) fillLevel(volume, top float64) float64 {
+	z, v := cv.floor, 0.0
+	for z < top {
+		r := cv.wall.widest(z+volumeStep/2, z+volumeStep/2)
+		dv := math.Pi * r * r * volumeStep
+		if v+dv >= volume {
+			return math.Min(top, z+volumeStep*(volume-v)/dv)
+		}
+		v, z = v+dv, z+volumeStep
+	}
+	return top
+}
+
+// holds is how many mm³ a cavity holds up to top.
+func (cv cavity) holds(top float64) float64 {
+	v := 0.0
+	for z := cv.floor; z < top; z += volumeStep {
+		r := cv.wall.widest(z+volumeStep/2, z+volumeStep/2)
+		v += math.Pi * r * r * math.Min(volumeStep, top-z)
+	}
+	return v
+}
+
 // cavityOf finds the inside of a body turned from a profile whose last point is on its axis,
 // below its top: the wall is the points before that, back for as long as they rise. ok is
 // false for a body without one.
