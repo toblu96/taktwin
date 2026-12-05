@@ -44,6 +44,8 @@ type part struct {
 	gone  bool // joined onto another one, and removed after this step
 	// upsideDown is a workpiece that lies with its top down, as a cup with its opening.
 	upsideDown bool
+	// data are the words written to the RFID tag it carries, nil while none is.
+	data []float64
 }
 
 // load is a workpiece that was set onto another one, or onto one of its loads, and goes
@@ -62,6 +64,8 @@ type load struct {
 	// up is which way its top points in the frame of the workpiece at the bottom, for one
 	// that leans, or zero for one that stands straight.
 	up model.Point
+	// data are the words written to its RFID tag.
+	data []float64
 }
 
 // bond is how a load holds on to what it is on (ADR 0003, K22).
@@ -121,11 +125,14 @@ type Plant struct {
 	hold     []float64 // remaining off-delay per sensor
 	rides    []int     // segments that ride on moving nodes
 	sensors  []model.SensorPlan
-	dists    []model.DistancePlan // the plan's, moved along where they ride on nodes
-	works    []work               // per process
-	goals    []float64            // where each positioning axis is driving to, or NaN
-	goes     []bool               // whether each axis's go input was on in the last step
-	waits    []float64            // how long each logic device has wanted to change
+	dists    []model.DistancePlan  // the plan's, moved along where they ride on nodes
+	grids    []model.LightGridPlan // the same for light grids
+	readers  []model.ReaderPlan    // and for code and RFID readers
+	writing  []bool                // whether each reader's write was on in the last step
+	works    []work                // per process
+	goals    []float64             // where each positioning axis is driving to, or NaN
+	goes     []bool                // whether each axis's go input was on in the last step
+	waits    []float64             // how long each logic device has wanted to change
 	plcOut   map[int]bool
 	failed   []bool // sensor fault per sensor
 	forced   map[int]float64
@@ -151,8 +158,10 @@ type Plant struct {
 	cavities map[string]cavity  // the inside of each cup-shaped kind
 	radius   float64
 	height   float64
-	reach    float64 // the radius around the largest kind of workpiece
-	wide     bool    // some transport has a width
+	reach    float64             // the radius around the largest kind of workpiece
+	wide     bool                // some transport has a width
+	hits     []hit               // room for what a sensor's ray meets
+	was      map[int]model.Point // where each workpiece was when the sensors last looked, by id
 }
 
 // New returns a plant in its power-on state.
@@ -168,6 +177,7 @@ func New(plan *model.Plan) *Plant {
 		plcOut:   map[int]bool{},
 		failed:   make([]bool, len(plan.Sensors)),
 		forced:   map[int]float64{},
+		was:      map[int]model.Point{},
 		tips:     make([]model.Point, len(plan.Grippers)),
 		turns:    make([]float64, len(plan.Grippers)),
 		carrier:  map[int]int{},
@@ -663,6 +673,8 @@ type WorkpieceView struct {
 	On         string  `json:"on,omitempty"`
 	S          float64 `json:"s"`
 	UpsideDown bool    `json:"upsideDown,omitempty"`
+	// Data are the words written to its RFID tag.
+	Data []float64 `json:"data,omitempty"`
 }
 
 // LoadView is a workpiece set onto another one, or onto one of its loads: its id and kind,
@@ -680,6 +692,8 @@ type LoadView struct {
 	Marks   map[string]float64 `json:"marks,omitempty"`
 	// Up is which way its top points in that frame, for one that leans as it jammed.
 	Up *model.Point `json:"up,omitempty"`
+	// Data are the words written to its RFID tag.
+	Data []float64 `json:"data,omitempty"`
 }
 
 // String is how a bond is named in a view.
@@ -700,9 +714,9 @@ func (p *Plant) Workpieces() []WorkpieceView {
 		if w.gone {
 			continue
 		}
-		view := WorkpieceView{ID: w.id, Kind: w.kind, At: p.world(w), Up: up, Heading: p.headingOf(w), Marks: w.marks, UpsideDown: w.upsideDown}
+		view := WorkpieceView{ID: w.id, Kind: w.kind, At: p.world(w), Up: up, Heading: p.headingOf(w), Marks: w.marks, UpsideDown: w.upsideDown, Data: w.data}
 		for _, l := range w.loads {
-			lv := LoadView{ID: l.id, Kind: l.kind, At: l.off, Heading: l.dir, On: l.on, Bond: l.bond.String(), Marks: l.marks}
+			lv := LoadView{ID: l.id, Kind: l.kind, At: l.off, Heading: l.dir, On: l.on, Bond: l.bond.String(), Marks: l.marks, Data: l.data}
 			if l.up != (model.Point{}) {
 				lv.Up = &l.up
 			}

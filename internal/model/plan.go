@@ -77,14 +77,16 @@ type SegmentPlan struct {
 // DistancePlan is a sensor that measures straight down.
 type DistancePlan struct {
 	Origin    Point
+	Dir       Point   // which way it looks, a unit vector
+	Cone      float64 // the angle of its cone in degrees, 0 for a single ray
 	Min, Max  float64
 	Surface   float64 // distance when nothing is below it
 	Threshold float64
 	Detected  int
 	Value     int    // volts
 	Distance  int    // mm
-	Rides     *Chain // the node it moves with, and Local its origin in that node's frame
-	Local     Point
+	Rides     *Chain // the node it moves with, and Local its origin and a point 1 mm along its ray in that node's frame
+	Local     [2]Point
 }
 
 // GripperPlan holds a workpiece at the end of a chain of joints.
@@ -176,6 +178,10 @@ type SolidPlan struct {
 	Chain    Chain
 	Min, Max Point
 	Outline  []Point // its shape from above, in the same frame, if a box does not do
+	// Reflectivity is the percentage of light it sends back to a diffuse sensor, and Metal
+	// whether an inductive sensor sees it.
+	Reflectivity float64
+	Metal        bool
 }
 
 // FixturePlan holds the workpieces whose middle is in its box, in the frame of Chain, while
@@ -263,8 +269,73 @@ type SensorPlan struct {
 	Detected  int
 	Fault     bool
 	Has       string // a mark or joined part a workpiece needs to be seen
+	// Colours are the taught colours of a colour sensor, as red, green and blue from 0 to
+	// 255, Tolerance how far off one may be in percent, Value the state that says which one it
+	// sees, numbered from 1, and Matches the states that say so one by one.
+	Colours   [][3]float64
+	Tolerance float64
+	Value     int
+	Matches   []int
 	// Rides is the chain of the node it moves with, as on a lift's platform, and Local its
 	// origin and a point 1 mm along its beam in that node's frame.
+	Rides *Chain
+	Local [2]Point
+}
+
+// LightGridPlan is a curtain of through-beams: Beams of them from Origin along Dir, Reach
+// long, each Pitch on from the one before. Broken holds the state of each, and Count, Highest,
+// Detected and Free say how many are broken, the number of the highest, and whether any is.
+type LightGridPlan struct {
+	Name      string
+	Origin    Point
+	Dir       Point
+	Pitch     Point
+	Reach     float64
+	Threshold float64
+	Broken    []int
+	Count     int
+	Highest   int
+	Detected  int
+	Free      int
+	// Rides is the chain of the node it moves with, and Local its origin, a point 1 mm along
+	// its beams and the origin of its second beam in that node's frame.
+	Rides *Chain
+	Local [3]Point
+}
+
+// ScalePlan weighs what a segment carries: Mass in g, Value 0 to 10 V up to Max g, and
+// Detected from Threshold g on, or with anything on it where Threshold is 0.
+type ScalePlan struct {
+	Name      string
+	Segment   int
+	Max       float64
+	Threshold float64
+	Mass      int
+	Value     int
+	Detected  int
+}
+
+// ReaderPlan reads workpieces along a ray from Origin along Dir, within Reach: a code reader,
+// which gives the kind's code or with ID the workpiece's id as Value while Detected, or with
+// Tag an RFID reader, whose states Present, Tag, Data, Address, Store and Write read and write
+// the words of a tag.
+type ReaderPlan struct {
+	Name     string
+	Origin   Point
+	Dir      Point
+	Reach    float64
+	RFID     bool
+	ID       bool
+	Detected int
+	Value    int
+	Present  int
+	Tag      int
+	Data     int
+	Address  int
+	Store    int
+	Write    int
+	// Rides is the chain of the node it moves with, and Local its origin and a point 1 mm
+	// along its ray in that node's frame.
 	Rides *Chain
 	Local [2]Point
 }
@@ -326,6 +397,11 @@ type Plan struct {
 	Sensors   []SensorPlan
 	Motors    []MotorControllerPlan
 	Distances []DistancePlan
+	// LightGrids are curtains of through-beams, and Scales weigh what transports carry.
+	LightGrids []LightGridPlan
+	Scales     []ScalePlan
+	// Readers are code readers and RFID readers.
+	Readers   []ReaderPlan
 	Grippers  []GripperPlan
 	Solids    []SolidPlan
 	Fixtures  []FixturePlan
@@ -685,9 +761,24 @@ func deviceHasState(d *DeviceDef, state string) bool {
 			return true
 		}
 	case "sensor":
+		if d.Detect == "colour" && (state == "value" || strings.HasPrefix(state, "colour")) {
+			n, err := strconv.Atoi(strings.TrimPrefix(state, "colour"))
+			return state == "value" || err == nil && n >= 1 && n <= len(d.Colours)
+		}
 		return state == "detected" || state == "free"
 	case "distanceSensor":
 		return state == "detected" || state == "value" || state == "distance"
+	case "lightGrid":
+		if n, err := strconv.Atoi(strings.TrimPrefix(state, "beam")); err == nil && strings.HasPrefix(state, "beam") {
+			return n >= 1 && n <= maxBeams
+		}
+		return state == "detected" || state == "free" || state == "count" || state == "highest"
+	case "scale":
+		return state == "mass" || state == "value" || state == "detected"
+	case "codeReader":
+		return state == "detected" || state == "value"
+	case "rfid":
+		return state == "present" || state == "tag" || state == "data" || state == "address" || state == "store" || state == "write"
 	case "gripper":
 		return state == "holding" || state == "on" && d.Cylinder == ""
 	case "logic":
@@ -1767,13 +1858,29 @@ func (r *resolver) devicesOf(in *instance) {
 			}
 			r.plan.Axes = append(r.plan.Axes, a)
 		case "sensor":
-			if d.Detect != "metal" && d.Detect != "reflection" && d.Detect != "beam" {
+			if !slices.Contains([]string{"metal", "reflection", "beam", "capacitive", "colour"}, d.Detect) {
 				r.fail("sensor %s cannot detect %q", d.ID, d.Detect)
 			}
 			s := SensorPlan{
 				Name: name, Free: r.state(name + ".free"), Origin: in.world(r.vec(d.Origin)), Dir: in.direction(r.vec(d.Direction)), Reach: r.num(d.Reach),
 				Detect: d.Detect, Threshold: r.num(d.Threshold), OffDelay: r.num(d.OffDelay), Detected: r.state(name + ".detected"), Fault: d.Fault != "", Has: d.Has,
 				Mirror: r.mirror(in, d),
+			}
+			if d.Detect == "colour" {
+				s.Tolerance, s.Value = r.numOr(d.Tolerance, 10), r.state(name+".value")
+				if len(d.Colours) == 0 || len(d.Colours) > 8 {
+					r.fail("colour sensor %s needs one to eight colours", d.ID)
+				}
+				for k, c := range d.Colours {
+					rgb, ok := ParseColour(c)
+					if !ok {
+						r.fail("colour sensor %s cannot read the colour %q", d.ID, c)
+					}
+					s.Colours = append(s.Colours, rgb)
+					s.Matches = append(s.Matches, r.state(fmt.Sprintf("%s.colour%d", name, k+1)))
+				}
+			} else if len(d.Colours) > 0 {
+				r.fail("sensor %s only takes colours as a colour sensor", d.ID)
 			}
 			if c := r.rider(in); c != nil {
 				if s.Mirror != nil {
@@ -1782,6 +1889,50 @@ func (r *resolver) devicesOf(in *instance) {
 				s.Rides, s.Local = c, [2]Point{c.Local(s.Origin), c.Local(Point{s.Origin.X + s.Dir.X, s.Origin.Y + s.Dir.Y, s.Origin.Z + s.Dir.Z})}
 			}
 			r.plan.Sensors = append(r.plan.Sensors, s)
+		case "lightGrid":
+			n := int(r.num(d.Beams))
+			if n < 1 || n > maxBeams || float64(n) != r.num(d.Beams) {
+				r.fail("light grid %s needs 1 to %d beams", d.ID, maxBeams)
+				continue
+			}
+			g := LightGridPlan{
+				Name: name, Origin: in.world(r.vec(d.Origin)), Dir: in.direction(r.vec(d.Direction)), Pitch: in.direction(r.vec(d.Pitch)), Reach: r.num(d.Reach),
+				Threshold: r.numOr(d.Threshold, 50), Count: r.state(name + ".count"), Highest: r.state(name + ".highest"),
+				Detected: r.state(name + ".detected"), Free: r.state(name + ".free"),
+			}
+			for k := range n {
+				g.Broken = append(g.Broken, r.state(fmt.Sprintf("%s.beam%d", name, k+1)))
+			}
+			if c := r.rider(in); c != nil {
+				g.Rides = c
+				g.Local = [3]Point{c.Local(g.Origin), c.Local(Point{g.Origin.X + g.Dir.X, g.Origin.Y + g.Dir.Y, g.Origin.Z + g.Dir.Z}),
+					c.Local(Point{g.Origin.X + g.Pitch.X, g.Origin.Y + g.Pitch.Y, g.Origin.Z + g.Pitch.Z})}
+			}
+			r.plan.LightGrids = append(r.plan.LightGrids, g)
+		case "scale":
+			// Its transport is resolved with the pushers, once the module's transports are.
+		case "codeReader", "rfid":
+			rp := ReaderPlan{Name: name, Origin: in.world(r.vec(d.Origin)), Dir: in.direction(r.vec(d.Direction)), Reach: r.num(d.Reach), RFID: d.Type == "rfid"}
+			if rp.RFID {
+				rp.Present, rp.Tag, rp.Data = r.state(name+".present"), r.state(name+".tag"), r.state(name+".data")
+				rp.Address, rp.Store, rp.Write = r.state(name+".address"), r.state(name+".store"), r.state(name+".write")
+			} else {
+				rp.Detected, rp.Value = r.state(name+".detected"), r.state(name+".value")
+				switch d.Gives {
+				case "", "code":
+				case "id":
+					rp.ID = true
+				default:
+					r.fail("code reader %s gives a kind's code or a workpiece's id, not %q", d.ID, d.Gives)
+				}
+			}
+			if rp.Reach <= 0 {
+				r.fail("reader %s needs a reach above 0", d.ID)
+			}
+			if c := r.rider(in); c != nil {
+				rp.Rides, rp.Local = c, [2]Point{c.Local(rp.Origin), c.Local(Point{rp.Origin.X + rp.Dir.X, rp.Origin.Y + rp.Dir.Y, rp.Origin.Z + rp.Dir.Z})}
+			}
+			r.plan.Readers = append(r.plan.Readers, rp)
 		case "button", "key":
 			r.plan.Controls[name] = r.state(name + ".active")
 		case "motorController":
@@ -1791,12 +1942,19 @@ func (r *resolver) devicesOf(in *instance) {
 				Factor: r.state(name + ".factor"), Ready: r.state(name + ".ready"),
 			})
 		case "distanceSensor":
+			dir := Point{Z: -1}
+			if v := r.vec(d.Direction); v != (Point{}) {
+				dir = in.direction(v)
+			}
 			dp := DistancePlan{
-				Origin: in.world(r.vec(d.Origin)), Min: r.num(d.Min), Max: r.num(d.Reach), Surface: r.num(d.Surface), Threshold: r.num(d.Threshold),
+				Origin: in.world(r.vec(d.Origin)), Dir: dir, Cone: r.num(d.Cone), Min: r.num(d.Min), Max: r.num(d.Reach), Surface: r.num(d.Surface), Threshold: r.num(d.Threshold),
 				Detected: r.state(name + ".detected"), Value: r.state(name + ".value"), Distance: r.state(name + ".distance"),
 			}
+			if dp.Cone < 0 || dp.Cone >= 180 {
+				r.fail("distance sensor %s needs a cone from 0 to 180 degrees, not %v", d.ID, dp.Cone)
+			}
 			if c := r.rider(in); c != nil {
-				dp.Rides, dp.Local = c, c.Local(dp.Origin)
+				dp.Rides, dp.Local = c, [2]Point{c.Local(dp.Origin), c.Local(Point{dp.Origin.X + dir.X, dp.Origin.Y + dir.Y, dp.Origin.Z + dir.Z})}
 			}
 			r.plan.Distances = append(r.plan.Distances, dp)
 		case "gripper":
@@ -1842,7 +2000,7 @@ func (r *resolver) devicesOf(in *instance) {
 				outline = append(outline, Point{X: r.num(q[0]), Y: r.num(q[1])})
 			}
 			r.plan.Solids = append(r.plan.Solids, SolidPlan{
-				Name: name, Root: rootOf(in), Label: d.Label, Shoves: d.Shoves, Chain: *chain, Outline: outline,
+				Name: name, Root: rootOf(in), Label: d.Label, Shoves: d.Shoves, Chain: *chain, Outline: outline, Reflectivity: r.num(d.Reflectivity), Metal: d.Metal,
 				Min: Point{math.Min(from.X, to.X), math.Min(from.Y, to.Y), math.Min(from.Z, to.Z)},
 				Max: Point{math.Max(from.X, to.X), math.Max(from.Y, to.Y), math.Max(from.Z, to.Z)},
 			})
@@ -2036,6 +2194,21 @@ func (r *resolver) expr(src string) Expr {
 func (r *resolver) pushers(in *instance) {
 	for i := range in.mod.Devices {
 		d := &in.mod.Devices[i]
+		if d.Type == "scale" && r.enabled(d.When) {
+			name := in.def.ID + "." + d.ID
+			if d.Transport == "" {
+				r.fail("scale %s needs the transport it weighs", d.ID)
+				continue
+			}
+			r.plan.Scales = append(r.plan.Scales, ScalePlan{
+				Name: name, Segment: r.segmentRef(in.def.ID + "." + d.Transport), Max: r.num(d.Max), Threshold: r.num(d.Threshold),
+				Mass: r.state(name + ".mass"), Value: r.state(name + ".value"), Detected: r.state(name + ".detected"),
+			})
+			if r.num(d.Max) <= 0 {
+				r.fail("scale %s needs a max above 0", d.ID)
+			}
+			continue
+		}
 		if d.Type != "pusher" || !r.enabled(d.When) {
 			continue
 		}
@@ -2876,3 +3049,22 @@ func (r *resolver) actions(defs []ActionDef, prefix string, segment func(string)
 		r.plan.Actions[name] = p
 	}
 }
+
+// ParseColour reads a colour written as "#rrggbb" into red, green and blue from 0 to 255.
+func ParseColour(c string) ([3]float64, bool) {
+	if len(c) != 7 || c[0] != '#' {
+		return [3]float64{}, false
+	}
+	var out [3]float64
+	for i := range 3 {
+		v, err := strconv.ParseUint(c[1+2*i:3+2*i], 16, 8)
+		if err != nil {
+			return [3]float64{}, false
+		}
+		out[i] = float64(v)
+	}
+	return out, true
+}
+
+// maxBeams is how many beams a light grid may have.
+const maxBeams = 32

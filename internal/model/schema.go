@@ -230,26 +230,59 @@ type DeviceDef struct {
 	Origin    Vec3 `json:"origin"`
 	Direction Vec3 `json:"direction"`
 	Reach     Num  `json:"reach"`
-	// Detect is what the sensor reacts to: metal, reflection (a workpiece reflects
-	// at least Threshold percent of the light) or beam (less than Threshold percent
-	// of the light gets through a workpiece in the beam).
+	// Detect is what the sensor reacts to: metal (inductive, within Reach scaled by the
+	// metal), reflection (the first surface its ray meets reflects at least Threshold
+	// percent of the light), beam (less than Threshold percent of the light gets through all
+	// its beam crosses), capacitive (any material within Reach, a body by its outline and,
+	// through a wall it is not tuned to, what was filled into it, of a relative permittivity
+	// of at least Threshold) or colour (the colour of the first surface its ray meets matches
+	// one of Colours, within Tolerance percent).
 	Detect    string `json:"detect,omitempty"`
 	Threshold Num    `json:"threshold"`
 	OffDelay  Num    `json:"offDelay"`
+	// lightGrid: Beams through-beams from Origin along Direction, each Reach long, Pitch apart,
+	// as a curtain of light. Each is broken while less than Threshold percent of the light gets
+	// through it, 50 without it, and its states beam1 and on say so, count how many are and
+	// highest the number of the highest one, 0 for none, as a grid that measures heights.
+	Beams Num  `json:"beams"`
+	Pitch Vec3 `json:"pitch"`
+	// scale: weighs all that Transport, one of its module's, carries, with what stands on it
+	// and what was filled into it, by their masses: mass in g, value 0 to 10 V up to Max g,
+	// and detected from Threshold g on, or with anything on it without one.
+	Transport string `json:"transport,omitempty"`
+	Max       Num    `json:"max"`
+	// codeReader: reads along a ray from Origin along Direction, within Reach, the first
+	// workpiece it meets, as a vision sensor or a barcode reader does: its value is the kind's
+	// code, or with Gives "id" the workpiece's own id, and detected is on while it reads one.
+	//
+	// rfid: reads and writes the tag of the nearest workpiece along its ray within Reach,
+	// through anything in front of it. present is on while a tag is there, and tag is its
+	// workpiece's id. data is the word at address of the tag, and as write comes on it writes
+	// store there. A real reader's protocol is a program device that drives these.
+	Gives string `json:"gives,omitempty"`
+	// Colours are the colours a colour sensor is taught, as "#rrggbb", up to eight. Its states
+	// colour1 to colour8 say which one it sees, and value its number, 0 for none. Tolerance is
+	// how far, in percent of the whole range, a colour may be off and still match, 10 without
+	// it.
+	Colours   []string `json:"colours,omitempty"`
+	Tolerance Num      `json:"tolerance"`
 	// Mirror folds the beam at the end of Reach, so one sensor watches two places.
 	Mirror *MirrorDef `json:"mirror,omitempty"`
-	// distanceSensor: looks straight down from its origin, over Min to Reach mm, and
-	// sees Surface mm below it when nothing is there. Threshold is the distance it
-	// switches at, and its analogue value is 0 to 10 V across that range.
+	// distanceSensor: looks from its origin along Direction, straight down without one, over
+	// Min to Reach mm, and sees Surface mm away when nothing is nearer. It measures to the
+	// first surface it meets, of a workpiece or a machine part. Threshold is the distance it
+	// switches at, and its analogue value is 0 to 10 V across that range. Cone, in degrees,
+	// makes it an ultrasonic sensor that measures to the nearest surface within that cone.
 	Min     Num `json:"min"`
 	Surface Num `json:"surface"`
+	Cone    Num `json:"cone"`
 
 	// gripper: Cylinder opens its jaws, and what they close on at the node Tip is held. Without
 	// one it is a suction cup or a magnet, which holds while its input on is, or State instead:
 	// what its tip touches from above, within Reach mm, and with Detect "metal" only metal.
 	// Cup makes it a suction cup with a lip of that diameter in mm at its tip: coming down, it
 	// stops on what it touches, and it holds whatever its whole lip lies flat on, of any kind,
-	// but not by a load that only rests on it.
+	// if it lifts all that the lip lies on.
 	Tip   string `json:"tip,omitempty"`
 	Cup   Num    `json:"cup"`
 	Fault string `json:"fault,omitempty"` // label of a fault that keeps it low
@@ -266,6 +299,10 @@ type DeviceDef struct {
 	// it holds one.
 	Box   *BoxDef `json:"box,omitempty"`
 	Label string  `json:"label,omitempty"`
+	// Reflectivity is the percentage of light a solid sends back to a diffuse sensor, none
+	// without it, and Metal makes an inductive sensor see it. A solid blocks every beam.
+	Reflectivity Num  `json:"reflectivity"`
+	Metal        bool `json:"metal,omitempty"`
 	// Shoves makes it push a workpiece along its transport instead of stopping, as the belt
 	// just slips under it, so it can return between two workpieces in a queue. On a
 	// transport with a width it pushes it straight out of the face it meets, also across
@@ -864,6 +901,20 @@ type WorkpieceKind struct {
 	Label    string   `json:"label"`
 	Material Material `json:"material"`
 	Metal    bool     `json:"metal,omitempty"`
+	// Inductive is the share of an inductive sensor's range at which it sees a metal one: 1
+	// for steel, its default, about 0.4 for aluminium and 0.3 for copper.
+	Inductive float64 `json:"inductive,omitempty"`
+	// Dielectric is its relative permittivity, which a capacitive sensor is tuned to: about 2
+	// to 4 for plastics, wood and cardboard, its default 3, and 80 for water. Metal counts as
+	// more than any.
+	Dielectric float64 `json:"dielectric,omitempty"`
+	// Mass is how heavy one is, in g, for a scale.
+	Mass float64 `json:"mass,omitempty"`
+	// Code is the number a code reader gives for it, as a barcode on it or what a vision
+	// sensor tells it by, 0 for none. Tag is how many words of data the RFID tag it carries
+	// holds, 0 for none.
+	Code int `json:"code,omitempty"`
+	Tag  int `json:"tag,omitempty"`
 	// Reflectivity is the percentage of light it sends back to an optical sensor,
 	// and Transparency the percentage it lets through a beam.
 	Reflectivity float64 `json:"reflectivity,omitempty"`
@@ -917,6 +968,10 @@ type MarkDef struct {
 	Fill     float64   `json:"fill,omitempty"`
 	Volume   float64   `json:"volume,omitempty"`
 	Hole     float64   `json:"hole,omitempty"`
+	// Dielectric is the relative permittivity of a filling, which a capacitive sensor is
+	// tuned to, 3 without it, and Mass how heavy one unit is, in g, for a scale.
+	Dielectric float64 `json:"dielectric,omitempty"`
+	Mass       float64 `json:"mass,omitempty"`
 }
 
 // WorkpieceSet is the content of a workpieces file. Points is the profile of a

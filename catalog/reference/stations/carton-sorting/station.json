@@ -2,7 +2,7 @@
   "format": 5,
   "id": "carton-sorting",
   "name": "Carton sorting",
-  "description": "Sorts cartons by height, to show how the simulation moves things by where they are. The infeed belt hands each carton over a gap onto the sorting belt. A pop-up transfer lifts the large ones off it and runs them across onto the branch belt beside it. The small ones run off the end of the sorting belt onto the cross belt, across its side. A guide bar steers them across that one onto the belt beside it, and at its end a pusher shoves them off its side, down onto a roller chute. Nothing here needs a PLC: each machine works by its own light barrier.",
+  "description": "Sorts cartons by height, to show how the simulation moves things by where they are. On the infeed belt, a check gate measures each carton with a light grid and reads its code, and its lamps show both. The infeed belt hands each carton over a gap onto the sorting belt. A pop-up transfer lifts the large ones off it and runs them across onto the branch belt beside it. The small ones run off the end of the sorting belt onto the cross belt, across its side. A guide bar steers them across that one onto the belt beside it, and at its end a pusher shoves them off its side, down onto a roller chute. Nothing here needs a PLC: each machine works by its own light barrier.",
   "workpieces": "pallet-loads",
   "modules": [
     {
@@ -25,6 +25,16 @@
       },
       "params": {
         "length": 2400
+      }
+    },
+    {
+      "id": "check",
+      "module": "check-gate",
+      "name": "Check gate",
+      "place": {
+        "on": "base.rails",
+        "slot": 4,
+        "at": -2400
       }
     },
     {

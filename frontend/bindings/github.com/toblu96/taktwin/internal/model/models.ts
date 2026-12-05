@@ -92,6 +92,13 @@ export interface MarkDef {
     "fill"?: number;
     "volume"?: number;
     "hole"?: number;
+
+    /**
+     * Dielectric is the relative permittivity of a filling, which a capacitive sensor is
+     * tuned to, 3 without it, and Mass how heavy one unit is, in g, for a scale.
+     */
+    "dielectric"?: number;
+    "mass"?: number;
 }
 
 /**
@@ -615,6 +622,32 @@ export interface WorkpieceKind {
     "label": string;
     "material": Material;
     "metal"?: boolean;
+
+    /**
+     * Inductive is the share of an inductive sensor's range at which it sees a metal one: 1
+     * for steel, its default, about 0.4 for aluminium and 0.3 for copper.
+     */
+    "inductive"?: number;
+
+    /**
+     * Dielectric is its relative permittivity, which a capacitive sensor is tuned to: about 2
+     * to 4 for plastics, wood and cardboard, its default 3, and 80 for water. Metal counts as
+     * more than any.
+     */
+    "dielectric"?: number;
+
+    /**
+     * Mass is how heavy one is, in g, for a scale.
+     */
+    "mass"?: number;
+
+    /**
+     * Code is the number a code reader gives for it, as a barcode on it or what a vision
+     * sensor tells it by, 0 for none. Tag is how many words of data the RFID tag it carries
+     * holds, 0 for none.
+     */
+    "code"?: number;
+    "tag"?: number;
 
     /**
      * Reflectivity is the percentage of light it sends back to an optical sensor,

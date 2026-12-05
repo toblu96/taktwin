@@ -26,6 +26,7 @@
     {
       "id": "carton-large",
       "label": "Large carton",
+      "code": 1,
       "family": "carton",
       "size": [600, 400],
       "height": 300,
@@ -48,6 +49,7 @@
     {
       "id": "carton-small",
       "label": "Small carton",
+      "code": 2,
       "family": "carton",
       "size": [400, 300],
       "height": 250,

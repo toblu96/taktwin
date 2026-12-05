@@ -217,7 +217,7 @@ func (p *Plant) into(o, w *part, k int, b body, c model.Point) (load, bool) {
 // attach makes workpiece w the load l of carrier o, with what w carries on it in turn. A
 // load that jammed stays so; any other holds on as its kind does.
 func (p *Plant) attach(o, w *part, l load) {
-	l.id, l.marks = w.id, w.marks
+	l.id, l.marks, l.data = w.id, w.marks, w.data
 	if l.bond != jammed && l.bond != inside {
 		l.bond = p.bondOf(w.kind)
 	}
@@ -268,7 +268,7 @@ func (p *Plant) detach(i, base int, with []bool) (int, model.Point, model.Point)
 	at := model.Point{X: lf.x, Y: lf.y, Z: c.Z + l.off.Z}
 	heading := level(model.Point{X: l.dir.X*of.ux - l.dir.Y*of.uy, Y: l.dir.X*of.uy + l.dir.Y*of.ux})
 	turn := -math.Atan2(l.dir.Y, l.dir.X)
-	n := part{id: l.id, kind: l.kind, marks: l.marks, seg: w.seg, s: w.s, across: w.across, dir: heading}
+	n := part{id: l.id, kind: l.kind, marks: l.marks, data: l.data, seg: w.seg, s: w.s, across: w.across, dir: heading}
 	// Where each load that stays or goes is now, by its index before.
 	kept, taken := map[int]int{}, map[int]int{base: -1}
 	var stays []load

@@ -94,20 +94,20 @@ Every sensor is one or more rays from its origin. A ray meets the first surface 
 
 | # | Kind | Gives | Status |
 |---|---|---|---|
-| K26 | Through-beam, fork | On while less light than its threshold gets through all that the beam crosses | built for workpieces and their loads, by their outlines; machine parts never block a beam yet |
-| K27 | Diffuse | On where the first surface hit sends back at least its threshold, the reflectivity of the body hit (a cap's, not its housing's) | built for workpieces and their loads; machine parts planned |
+| K26 | Through-beam, fork | On while less light than its threshold gets through all that the beam crosses | built: workpieces and their loads by their outlines, the light each lets through multiplied, and machine parts (solids), which block it |
+| K27 | Diffuse | On where the first surface hit sends back at least its threshold, the reflectivity of the body hit (a cap's, not its housing's) | built, also onto machine parts, with the solid's `reflectivity` |
 | K28 | Retro-reflective | On while the beam to its reflector is unbroken | built, with `mirror` |
-| K29 | Inductive | On while metal is within its range, the range scaled by the metal (steel 1, aluminium less) | partly: metal or not |
-| K30 | Capacitive | On while any material is within its range, also through a thin wall | planned |
-| K31 | Colour | The colour of the first surface hit, matched against taught colours within a tolerance, as bits or a number | planned |
-| K32 | Distance | The distance to the first surface hit, as a value and a switching point. A cone of rays for an ultrasonic sensor | partly: straight down, onto workpieces, their loads and the level of their contents |
-| K33 | Light grid | One bit per beam, or how many are broken | planned |
-| K34 | Weight | The mass of everything a transport or surface supports, contents included | planned |
-| K35 | Identification | A code for the kind, or the workpiece's id, as a vision sensor or a barcode reader gives it | planned |
-| K36 | RFID | Reads and writes the data a workpiece carries. The protocol of a real reader is a `program` device in Structured Text | planned |
+| K29 | Inductive | On while metal is within its range, the range scaled by the metal (steel 1, aluminium less) | built: the kind's `inductive` factor scales the range, and a solid can be `metal` |
+| K30 | Capacitive | On while any material is within its range, also through a thin wall | built: by the outline of a body, as if its inside were full, and the `dielectric` of its kind or of what was filled in (`detect: capacitive`) |
+| K31 | Colour | The colour of the first surface hit, matched against taught colours within a tolerance, as bits or a number | built: a `sensor` with `detect: colour`, its `colours` and `tolerance` |
+| K32 | Distance | The distance to the first surface hit, as a value and a switching point. A cone of rays for an ultrasonic sensor | built: in any direction, onto workpieces, their loads, the level of their contents and machine parts; `cone` for an ultrasonic sensor |
+| K33 | Light grid | One bit per beam, or how many are broken | built: `lightGrid`, with `beam1`…, `count` and `highest` |
+| K34 | Weight | The mass of everything a transport or surface supports, contents included | built: a `scale` weighs what a transport carries, by the `mass` of kinds and marks |
+| K35 | Identification | A code for the kind, or the workpiece's id, as a vision sensor or a barcode reader gives it | built: `codeReader`, the kind's `code`, else the id |
+| K36 | RFID | Reads and writes the data a workpiece carries. The protocol of a real reader is a `program` device in Structured Text | built: `rfid` reads the words of a kind with a `tag` and writes `store` at `address` as `write` comes on; the words stay with the workpiece |
 | K37 | Vacuum, pressure, end switches | From the tool or cylinder they sit on | built |
 
-K38: a sensor sees everything that passes it, also what passes within one step. Sensor outputs can be values (distance, weight, code), not only bits. Status: values built for distance.
+K38: a sensor sees everything that passes it, also what passes within one step. Sensor outputs can be values (distance, weight, code), not only bits. Status: built. A sensor sweeps the path each workpiece took within the step, and gives values for distance, weight, code, tag and the light grid.
 
 #### Material flow
 
@@ -129,7 +129,7 @@ K38: a sensor sees everything that passes it, also what passes within one step. 
 
 - **One geometry.** Shapes, rays, top surfaces, overlaps and cavities live in one place in `internal/sim`, and collisions, sensors, tools and joining all use it. `plant.go` was split by subject before the rules grow: actuators, transports, contact, grippers, workpieces, sensors, processes ([development.md](../development.md) has the map).
 - **One format raise.** The new fields of these rules (such as `cup`) come with one raise of the formats, of modules, workpiece sets and stations, once the rules have been tried on new stations. Until then they are read in the current formats, and a collection that uses them needs an app that has them.
-- **Tests per rule.** Each rule has a test of its own with neutral workpieces (shells and lids, boxes and pallets), as in `internal/sim/contact_test.go`. The reference collection's stations show the rules, as the lab does for the controls: the carton sorting station those of step 4, and the pallet loading station some of step 5, as its clamp holds the pallet while it is loaded and its gantry unloads it again, carton by carton off the stack (K15, K19). They grow with each step after.
+- **Tests per rule.** Each rule has a test of its own with neutral workpieces (shells and lids, boxes and pallets), as in `internal/sim/contact_test.go`. The reference collection's stations show the rules, as the lab does for the controls: the carton sorting station those of step 4, the pallet loading station some of step 5, as its clamp holds the pallet while it is loaded and its gantry unloads it again, carton by carton off the stack (K15, K19), and the carton sorting station's check gate those of step 6, as its light grid measures each carton and its code reader reads it (K33, K35). They grow with each step after.
 - **Scale.** Contact and sensing look up candidates in a grid of the station instead of every pair of workpieces.
 
 ## Building a new station or module

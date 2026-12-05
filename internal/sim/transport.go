@@ -22,7 +22,8 @@ func upOf(s *model.SegmentPlan) model.Point {
 // takeSegments takes over the transports and sensors of a plan. One that rides on a moving
 // node gets a copy of its own, which follows the node.
 func (p *Plant) takeSegments(plan *model.Plan) {
-	p.sensors, p.dists = slices.Clone(plan.Sensors), slices.Clone(plan.Distances)
+	p.sensors, p.dists, p.grids = slices.Clone(plan.Sensors), slices.Clone(plan.Distances), slices.Clone(plan.LightGrids)
+	p.readers, p.writing = slices.Clone(plan.Readers), make([]bool, len(plan.Readers))
 	p.rides = p.rides[:0]
 	for i := range plan.Segments {
 		s := &plan.Segments[i]
@@ -50,7 +51,24 @@ func (p *Plant) refreshRides() {
 	}
 	for i := range p.dists {
 		if d := &p.dists[i]; d.Rides != nil {
-			d.Origin = d.Rides.Apply(d.Local, p.v)
+			d.Origin = d.Rides.Apply(d.Local[0], p.v)
+			along := d.Rides.Apply(d.Local[1], p.v)
+			d.Dir = model.Point{X: along.X - d.Origin.X, Y: along.Y - d.Origin.Y, Z: along.Z - d.Origin.Z}
+		}
+	}
+	for i := range p.grids {
+		if g := &p.grids[i]; g.Rides != nil {
+			g.Origin = g.Rides.Apply(g.Local[0], p.v)
+			along, next := g.Rides.Apply(g.Local[1], p.v), g.Rides.Apply(g.Local[2], p.v)
+			g.Dir = model.Point{X: along.X - g.Origin.X, Y: along.Y - g.Origin.Y, Z: along.Z - g.Origin.Z}
+			g.Pitch = model.Point{X: next.X - g.Origin.X, Y: next.Y - g.Origin.Y, Z: next.Z - g.Origin.Z}
+		}
+	}
+	for i := range p.readers {
+		if r := &p.readers[i]; r.Rides != nil {
+			r.Origin = r.Rides.Apply(r.Local[0], p.v)
+			along := r.Rides.Apply(r.Local[1], p.v)
+			r.Dir = model.Point{X: along.X - r.Origin.X, Y: along.Y - r.Origin.Y, Z: along.Z - r.Origin.Z}
 		}
 	}
 	for _, i := range p.rides {
