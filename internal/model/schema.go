@@ -306,10 +306,12 @@ type DeviceDef struct {
 	// what its tip touches from above, within Reach mm, and with Detect "metal" only metal.
 	// Cup makes it a suction cup with a lip of that diameter in mm at its tip: coming down, it
 	// stops on what it touches, and it holds whatever its whole lip lies flat on, of any kind,
-	// if it lifts all that the lip lies on.
-	Tip   string `json:"tip,omitempty"`
-	Cup   Num    `json:"cup"`
-	Fault string `json:"fault,omitempty"` // label of a fault that keeps it low
+	// if it lifts all that the lip lies on. BuildUp is how many seconds its vacuum, or its
+	// magnet, takes to hold once it is on and touches: only then does it hold, and say so.
+	Tip     string `json:"tip,omitempty"`
+	Cup     Num    `json:"cup"`
+	BuildUp Num    `json:"buildUp"`
+	Fault   string `json:"fault,omitempty"` // label of a fault that keeps it low
 
 	// button, key and lamp: the node that is pressed or lit. solid: the node it moves with.
 	Node string `json:"node,omitempty"`

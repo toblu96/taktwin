@@ -117,7 +117,7 @@ const sealGap = 1.0 // mm
 
 // updateGrippers picks up what the jaws close on and sets it down as they open. Jaws that
 // close on a workpiece they cannot hold have hit it.
-func (p *Plant) updateGrippers() {
+func (p *Plant) updateGrippers(dt float64) {
 	p.refreshTips()
 	for g := range p.plan.Grippers {
 		grip := &p.plan.Grippers[g]
@@ -126,7 +126,7 @@ func (p *Plant) updateGrippers() {
 			holding = holding || (p.parts[i].seg == grip.Segment && p.parts[i].fall == nil)
 		}
 		if grip.Hold >= 0 {
-			p.v[grip.Holding] = b2f(p.suck(g, holding))
+			p.v[grip.Holding] = b2f(p.suck(g, holding, dt))
 			continue
 		}
 		// Jaws whose cylinder has no force, without air or let go free, open as what they hold
@@ -154,8 +154,9 @@ func (p *Plant) updateGrippers() {
 
 // suck runs a gripper that holds while its state is on, such as a suction cup, and reports
 // whether it holds a workpiece: it takes one its tip touches from above as the state comes
-// on, or while it is on, and lets go when the state drops.
-func (p *Plant) suck(g int, holding bool) bool {
+// on, or while it is on, once it has touched it for its build-up time, and lets go when the
+// state drops (K14).
+func (p *Plant) suck(g int, holding bool, dt float64) bool {
 	grip := &p.plan.Grippers[g]
 	on := p.v[grip.Hold] >= 0.5
 	switch {
@@ -163,8 +164,25 @@ func (p *Plant) suck(g int, holding bool) bool {
 		p.release(g)
 		return false
 	case holding || !on:
+		p.vacuum[g] = 0
 		return holding
 	}
+	i, k, ok := p.touched(g)
+	if !ok {
+		p.vacuum[g] = 0
+		return false
+	}
+	if p.vacuum[g] += dt; p.vacuum[g] < grip.BuildUp-1e-9 {
+		return false
+	}
+	p.take(g, i, k)
+	return true
+}
+
+// touched finds what a gripper that holds by a state would hold now: a workpiece, and which
+// of its bodies, -1 for itself, that its cup seals on, or that its tip touches from above.
+func (p *Plant) touched(g int) (int, int, bool) {
+	grip := &p.plan.Grippers[g]
 	tip := p.tips[g]
 	for i := range p.parts {
 		w := &p.parts[i]
@@ -173,18 +191,16 @@ func (p *Plant) suck(g int, holding bool) bool {
 		}
 		if grip.Cup > 0 {
 			if k, ok := p.seals(g, w); ok {
-				p.take(g, i, k)
-				return true
+				return i, k, true
 			}
 			continue
 		}
 		if top := p.world(w).Z + p.heightOf(w); p.reaches(w, tip, grip.Reach) && tip.Z >= top-1 && tip.Z <= top+grip.Reach {
 			_, k, _ := p.surfaceAt(w, tip.X, tip.Y)
-			p.take(g, i, k)
-			return true
+			return i, k, true
 		}
 	}
-	return false
+	return 0, 0, false
 }
 
 // reaches tells whether a gripper's tip is over a workpiece: within reach of the axis of a

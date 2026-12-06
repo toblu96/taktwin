@@ -35,15 +35,22 @@ var shells = fstest.MapFS{
 // cylinder down.
 func shellStation(t *testing.T, limited bool) (*Plant, *model.Plan) {
 	t.Helper()
+	return shellCell(t, `"limited":`+map[bool]string{true: "true", false: "false"}[limited])
+}
+
+// shellCell is a shellStation with its settings, limited and buildUp, the seconds the vacuum
+// of its cup takes to build.
+func shellCell(t *testing.T, params string) (*Plant, *model.Plan) {
+	t.Helper()
 	bundle, err := model.NewLibrary(fstest.MapFS{
 		"stations/s/station.json": {Data: []byte(`{"format":5,"id":"s","name":"S","workpieces":"test-shells",
-			"modules":[{"id":"plc","module":"test-plc"},{"id":"m","module":"cell","params":{"limited":` + map[bool]string{true: "true", false: "false"}[limited] + `}}],
+			"modules":[{"id":"plc","module":"test-plc"},{"id":"m","module":"cell","params":{` + params + `}}],
 			"wires":[{"from":"plc.X1.Q0","to":"m.W.down"},{"from":"plc.X1.Q1","to":"m.W.suck"},{"from":"plc.X1.Q2","to":"m.W.across"},
 				{"from":"plc.X1.I0","to":"m.W.near"},{"from":"plc.X1.I1","to":"m.W.vacuum"},{"from":"plc.X1.I2","to":"m.W.downOut"}],
 			"plc":{"signals":[{"address":"QB0Bit00","name":"down"},{"address":"QB0Bit01","name":"suck"},{"address":"QB0Bit02","name":"across"},
 				{"address":"IB0Bit00","name":"near"},{"address":"IB0Bit01","name":"vacuum"},{"address":"IB0Bit02","name":"downOut"}]}}`)},
 		"modules/cell/module.json": {Data: []byte(`{"format":2,"id":"cell","version":1,"name":"Cell",
-			"parameters":[{"id":"limited","default":true}],
+			"parameters":[{"id":"limited","default":true},{"id":"buildUp","default":0}],
 			"model":[{"name":"arm","position":[150,0,60],"children":[{"name":"head"}]}],
 			"joints":[{"node":"arm","type":"prismatic","axis":[1,0,0],"range":[0,20],"driver":"x.position"},
 				{"node":"head","type":"prismatic","axis":[0,0,-1],"range":[0,55],"driver":"z.position"}],
@@ -52,7 +59,7 @@ func shellStation(t *testing.T, limited bool) (*Plant, *model.Plan) {
 				{"type":"cylinder","id":"x","valve":"monostable","rest":"retracted","stroke":20,"speed":200},
 				{"type":"cylinder","id":"z","valve":"monostable","rest":"retracted","stroke":55,"speed":275,"limited":"limited"},
 				{"type":"reedSwitch","id":"zOut","cylinder":"z","at":"extended"},
-				{"type":"gripper","id":"cup","tip":"head","reach":4,"cup":20}],
+				{"type":"gripper","id":"cup","tip":"head","reach":4,"cup":20,"buildUp":"buildUp"}],
 			"transport":[{"id":"table","static":true,"path":{"line":{"from":[0,0,0],"to":[200,0,0]}}}],
 			"actions":[{"id":"place","type":"placeWorkpiece","transport":"table","at":50},
 				{"id":"under","type":"placeWorkpiece","transport":"table","at":150},
@@ -106,6 +113,37 @@ func TestADistanceSensorSeesTheShapeOfAWorkpiece(t *testing.T) {
 	p.updateSensors(0)
 	if d := distance(t, p); math.Abs(d-41) > 1e-9 {
 		t.Errorf("onto a shell with its lid it sees the lid, 41 mm away, not %v", d)
+	}
+}
+
+// A cup whose vacuum takes 0.3 s to build holds the lid it lies on, and says so, only after
+// that time. Lifted before, it leaves the lid behind, and the time starts again on the next
+// touch.
+func TestASuctionCupHoldsOnceItsVacuumHasBuilt(t *testing.T) {
+	p, plan := shellCell(t, `"buildUp":0.3`)
+	if err := p.RunAction("m.under", map[string]string{"kind": "lid"}); err != nil {
+		t.Fatal(err)
+	}
+	run(p, 0.5, outputs(t, plan, "down"))
+	run(p, 0.2, outputs(t, plan, "down", "suck"))
+	if input(t, p, plan, "vacuum") {
+		t.Fatal("after 0.2 s the vacuum has not built yet")
+	}
+	run(p, 0.5, outputs(t, plan, "suck"))
+	if at := p.world(&p.parts[0]); at.Z != 0 || input(t, p, plan, "vacuum") {
+		t.Fatalf("lifted too early, the cup leaves the lid on the table: %+v", at)
+	}
+	run(p, 0.4, outputs(t, plan, "down", "suck"))
+	if input(t, p, plan, "vacuum") {
+		t.Fatal("down again, about 0.24 s on the lid are not enough: the time starts again")
+	}
+	run(p, 0.1, outputs(t, plan, "down", "suck"))
+	if !input(t, p, plan, "vacuum") {
+		t.Fatal("0.1 s later the vacuum has built and the cup holds the lid")
+	}
+	run(p, 0.5, outputs(t, plan, "suck"))
+	if at := p.world(&p.parts[0]); at.Z < 30 {
+		t.Errorf("then it lifts the lid: %+v", at)
 	}
 }
 

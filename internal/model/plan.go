@@ -117,6 +117,8 @@ type GripperPlan struct {
 	// Cup is the diameter of a suction cup's lip, or 0 for a gripper that holds what its tip
 	// comes within Reach of.
 	Cup float64
+	// BuildUp is how many seconds one that holds by a state takes to hold what it touches.
+	BuildUp float64
 }
 
 // ProcessPlan marks the workpiece under Origin once On has been on for Time seconds.
@@ -2100,7 +2102,7 @@ func (r *resolver) devicesOf(in *instance) {
 			r.plan.Segments = append(r.plan.Segments, SegmentPlan{
 				Name: name + ".held", Length: 1, Drive: -1, Reverse: -1, Factor: -1, FreeFrom: -1, Next: -1, Prev: -1, Travel: r.state(name + ".held.travel"), Count: r.state(name + ".held.count"), Before: r.state(name + ".held.before"),
 			})
-			g := GripperPlan{Name: name, Tip: *tip, Position: -1, Open: -1, Hold: -1, Segment: len(r.plan.Segments) - 1, Holding: r.state(name + ".holding"), Reach: r.num(d.Reach), Cup: r.num(d.Cup)}
+			g := GripperPlan{Name: name, Tip: *tip, Position: -1, Open: -1, Hold: -1, Segment: len(r.plan.Segments) - 1, Holding: r.state(name + ".holding"), Reach: r.num(d.Reach), Cup: r.num(d.Cup), BuildUp: r.num(d.BuildUp)}
 			switch {
 			case d.Cylinder != "" && d.State == "":
 				g.Position, g.Open = r.local(d.Cylinder+".position"), r.local(d.Cylinder+".commanded")
@@ -2120,6 +2122,8 @@ func (r *resolver) devicesOf(in *instance) {
 				r.fail("gripper %s needs a cup of 0 mm or more, not %g", d.ID, g.Cup)
 			case g.Cup > 0 && g.Hold < 0:
 				r.fail("gripper %s has jaws, so it cannot have a suction cup", d.ID)
+			case g.BuildUp < 0 || g.BuildUp > 0 && g.Hold < 0:
+				r.fail("gripper %s needs a build-up time of 0 s or more, and no jaws for one, not %g", d.ID, g.BuildUp)
 			}
 			r.plan.Grippers = append(r.plan.Grippers, g)
 		case "solid":

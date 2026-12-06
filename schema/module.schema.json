@@ -270,6 +270,9 @@
           "$ref": "#/$defs/BoxDef",
           "description": "solid: a box that workpieces cannot enter, and that cannot move into them. Its node may only turn about the vertical. Moving into a workpiece is a collision, named by Label. A workpiece running into it just stops. fixture: while its input on is, it holds each workpiece whose middle is in its box where it is, whatever the transport under it does, as a clamp. Its state holding says whether it holds one."
         },
+        "buildUp": {
+          "$ref": "#/$defs/Num"
+        },
         "colours": {
           "description": "Colours are the colours a colour sensor is taught, as \"#rrggbb\", up to eight. Its states colour1 to colour8 say which one it sees, and value its number, 0 for none. Tolerance is how far, in percent of the whole range, a colour may be off and still match, 10 without it.",
           "items": {
@@ -510,7 +513,7 @@
           "$ref": "#/$defs/Num"
         },
         "tip": {
-          "description": "gripper: Cylinder opens its jaws, and what they close on at the node Tip is held. Without one it is a suction cup or a magnet, which holds while its input on is, or State instead: what its tip touches from above, within Reach mm, and with Detect \"metal\" only metal. Cup makes it a suction cup with a lip of that diameter in mm at its tip: coming down, it stops on what it touches, and it holds whatever its whole lip lies flat on, of any kind, if it lifts all that the lip lies on.",
+          "description": "gripper: Cylinder opens its jaws, and what they close on at the node Tip is held. Without one it is a suction cup or a magnet, which holds while its input on is, or State instead: what its tip touches from above, within Reach mm, and with Detect \"metal\" only metal. Cup makes it a suction cup with a lip of that diameter in mm at its tip: coming down, it stops on what it touches, and it holds whatever its whole lip lies flat on, of any kind, if it lifts all that the lip lies on. BuildUp is how many seconds its vacuum, or its magnet, takes to hold once it is on and touches: only then does it hold, and say so.",
           "type": "string"
         },
         "to": {

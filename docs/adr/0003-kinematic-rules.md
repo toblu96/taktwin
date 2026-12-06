@@ -70,7 +70,7 @@ Status: **built** works today, **partly** works in a narrower form, **planned** 
 | # | Rule | Status |
 |---|---|---|
 | K13 | Jaws hold a workpiece they stall on between them. | built |
-| K14 | A suction cup has a lip. Coming down, it stops on the first surface under its lip. It holds what its whole lip lies flat on, within 1 mm. Vacuum takes a moment to build, and the vacuum switch says when it holds. A magnet holds metal within reach. | built; build-up time planned. Without `cup`, the older rule: whatever is within reach of the tip |
+| K14 | A suction cup has a lip. Coming down, it stops on the first surface under its lip. It holds what its whole lip lies flat on, within 1 mm. Vacuum takes a moment to build, and the vacuum switch says when it holds. A magnet holds metal within reach. | built, with a gripper's `buildUp` time before its vacuum holds. Without `cup`, the older rule: whatever is within reach of the tip |
 | K15 | A tool takes the topmost resting body under it, with whatever is fixed to it, never the carrier it rests on. | built: jaws take the body between them, a cup the body under its middle, if its whole lip lies on what it then lifts |
 | K16 | **Setting down**, in this order: into a nest or fixture under it, onto a workpiece it fits, onto a transport or surface under it, or else it falls. | built, also for what falls or lands |
 | K17 | A held workpiece follows the tool in all three dimensions. A tool turned over turns it upside down, and it stays so when set down. | built; a workpiece with fixed loads keeps its way up, as they would then be below it |
