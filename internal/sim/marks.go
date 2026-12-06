@@ -17,8 +17,8 @@ type Mark struct {
 
 // Marks finds the special positions of a station at rest: where a part standing in a
 // transport stops a workpiece, where a gripper comes down, where a magazine pushes to, where
-// a transport branches off another, where one hands its workpieces on, and where workpieces
-// come and go.
+// a transport branches off another, where one hands its workpieces on, where workpieces
+// come and go, and the points that modules declare.
 func Marks(plan *model.Plan) []Mark {
 	p := New(plan)
 	out := []Mark{}
@@ -67,6 +67,12 @@ func Marks(plan *model.Plan) []Mark {
 		c := b.center()
 		lo, _ := b.bounds()
 		out = append(out, Mark{Owner: root(f.Name), Label: "Holds a workpiece here while it is on", At: model.Point{X: c.X, Y: c.Y, Z: lo.Z}})
+	}
+	for k := range plan.Points {
+		pt := &plan.Points[k]
+		for _, at := range spots(pt, len(plan.States)) {
+			out = append(out, Mark{Owner: pt.Root, Label: pt.Label, At: at})
+		}
 	}
 	out = append(out, p.beamMarks()...)
 	for _, d := range p.dists {

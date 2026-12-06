@@ -1,5 +1,5 @@
 {
-  "format": 2,
+  "format": 3,
   "id": "shuttle-cart",
   "version": 1,
   "name": "Shuttle cart",
@@ -224,7 +224,6 @@
     {
       "type": "solid",
       "id": "body",
-      "label": "Shuttle cart",
       "box": {
         "from": [-450, -350, 10],
         "to": [450, 350, 440]

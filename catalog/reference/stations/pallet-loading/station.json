@@ -1,5 +1,5 @@
 {
-  "format": 5,
+  "format": 6,
   "id": "pallet-loading",
   "name": "Pallet loading",
   "description": "Loads pallets with cartons, and unloads them again. A pallet is pushed out of the magazine onto the roller conveyor and runs to the stop, where a clamp holds it. There the gantry takes the cartons that the belt behind brings, one by one, and sets them onto the pallet in two layers of four. The full pallet then runs to the end of the conveyor to be taken away. Start with a full pallet at the end brings it back to the stop, and the gantry takes its cartons off, the upper layer first, and sets each onto the belt to be taken away there.",

@@ -1,6 +1,7 @@
 package model
 
 import (
+	"cmp"
 	"fmt"
 	"github.com/toblu96/taktwin/st"
 	"go/token"
@@ -225,6 +226,28 @@ type ObstaclePlan struct {
 	Name    string
 	Origin  Point
 	U, V, W Point
+}
+
+// PointPlan is a place that a module declares, where it does what Kind says to a
+// workpiece: stop, pick, setDown, sense, work or handOn. At is where the bottom of the
+// workpiece is in the middle, in the coordinates of the end of Chain.
+type PointPlan struct {
+	Name  string
+	Root  string // the top-level module it belongs to
+	Kind  string
+	Label string
+	Chain Chain
+	At    Point
+}
+
+// PointKinds are the kinds of a declared point, and what each says a module does there.
+var PointKinds = map[string]string{
+	"stop":    "Stops a workpiece here",
+	"pick":    "Picks a workpiece up here",
+	"setDown": "Sets a workpiece down here",
+	"sense":   "Senses a workpiece here",
+	"work":    "Works on a workpiece here",
+	"handOn":  "Hands workpieces on here",
 }
 
 // SolidPlan is a box that workpieces cannot enter, and that cannot move into them.
@@ -499,6 +522,7 @@ type Plan struct {
 	Encoders  []EncoderPlan
 	Grippers  []GripperPlan
 	Solids    []SolidPlan
+	Points    []PointPlan
 	Fixtures  []FixturePlan
 	Sources   []SourcePlan
 	Sinks     []SinkPlan
@@ -2157,8 +2181,8 @@ func (r *resolver) devicesOf(in *instance) {
 			r.plan.Grippers = append(r.plan.Grippers, g)
 		case "solid":
 			chain, ok := r.chainTo(in, d.Node)
-			if !ok || d.Box == nil || d.Label == "" {
-				r.fail("solid %s needs a box, a label and an existing node, not %q", d.ID, d.Node)
+			if !ok || d.Box == nil {
+				r.fail("solid %s needs a box and an existing node, not %q", d.ID, d.Node)
 				continue
 			}
 			from, to := r.vec(d.Box.From), r.vec(d.Box.To)
@@ -2171,10 +2195,17 @@ func (r *resolver) devicesOf(in *instance) {
 				outline = append(outline, Point{X: r.num(q[0]), Y: r.num(q[1])})
 			}
 			r.plan.Solids = append(r.plan.Solids, SolidPlan{
-				Name: name, Root: rootOf(in), Carrier: carrierOf(in), Label: d.Label, Shoves: d.Shoves, Steer: math.Tan(steers * math.Pi / 180), Chain: *chain, Outline: outline, Reflectivity: r.num(d.Reflectivity), Metal: d.Metal,
+				Name: name, Root: rootOf(in), Carrier: carrierOf(in), Label: cmp.Or(d.Label, in.def.Name, in.mod.Name), Shoves: d.Shoves, Steer: math.Tan(steers * math.Pi / 180), Chain: *chain, Outline: outline, Reflectivity: r.num(d.Reflectivity), Metal: d.Metal,
 				Min: Point{math.Min(from.X, to.X), math.Min(from.Y, to.Y), math.Min(from.Z, to.Z)},
 				Max: Point{math.Max(from.X, to.X), math.Max(from.Y, to.Y), math.Max(from.Z, to.Z)},
 			})
+		case "point":
+			chain, ok := r.chainTo(in, d.Node)
+			if !ok || PointKinds[d.Kind] == "" {
+				r.fail("point %s needs a kind (stop, pick, setDown, sense, work or handOn) and an existing node, not %q and %q", d.ID, d.Kind, d.Node)
+				continue
+			}
+			r.plan.Points = append(r.plan.Points, PointPlan{Name: name, Root: rootOf(in), Kind: d.Kind, Label: cmp.Or(d.Label, PointKinds[d.Kind]), Chain: *chain, At: r.vec(d.Origin)})
 		case "fixture":
 			chain, ok := r.chainTo(in, d.Node)
 			if !ok || d.Box == nil {

@@ -304,7 +304,8 @@ func (s *BuilderService) Move(id string, place BuilderPlace) (BuilderState, erro
 }
 
 // Fit moves a module along the site it is on, to the nearest place where the station has
-// the fewest layout problems, such as a slide right under its gate.
+// the fewest layout problems and its modules line up best, such as a slide right under the
+// point where a gate hands workpieces on.
 func (s *BuilderService) Fit(id string) (BuilderState, error) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
@@ -326,20 +327,23 @@ func (s *BuilderService) Fit(id string) (BuilderState, error) {
 	bare := d.clone()
 	bare.Actions, bare.Docks, bare.PLC.Signals = nil, nil, nil
 	moving, _ := s.placeRef(bare, id)
-	try := func(at float64) (int, bool) {
+	// A try scores the problems there, and how far the points where modules hand workpieces
+	// on are off the transports that take them, in tenths of a mm.
+	try := func(at float64) (int, float64, bool) {
 		moving.At = at
 		_, plan, err := s.load(bare)
 		if err != nil {
-			return 0, false
+			return 0, 0, false
 		}
-		return len(sim.CheckLayout(plan)), true
+		return len(sim.CheckLayout(plan)), math.Round(sim.Alignment(plan) * 10), true
 	}
-	best, fewest := from, math.MaxInt
+	best, fewest, least := from, math.MaxInt, math.Inf(1)
 	search := func(lo, hi, step float64) {
 		for at := lo; at <= hi+1e-9; at += step {
 			at := round(at)
-			if n, ok := try(at); ok && (n < fewest || n == fewest && math.Abs(at-from) < math.Abs(best-from)) {
-				best, fewest = at, n
+			n, off, ok := try(at)
+			if ok && (n < fewest || n == fewest && (off < least || off == least && math.Abs(at-from) < math.Abs(best-from))) {
+				best, fewest, least = at, n, off
 			}
 		}
 	}
@@ -808,6 +812,8 @@ func (s *BuilderService) edit(id string) (*draft, *draftModule, error) {
 
 // commit makes a changed station the one being built, if it loads, and runs it.
 func (s *BuilderService) commit(d *draft) (BuilderState, error) {
+	// A station of an older format is kept in this one, which an older app refuses.
+	d.Format = model.StationFormat
 	bundle, _, err := s.resolve(d)
 	if err != nil {
 		return BuilderState{}, err

@@ -1,5 +1,5 @@
 {
-  "format": 5,
+  "format": 6,
   "id": "carton-shuttle",
   "name": "Carton shuttle",
   "description": "Two shuttle carts drive round a loop of tracks on the floor, to show how vehicles move. Each drives on as long as it sees nothing near ahead, so the second keeps its distance from the first, and waits at each stop marker. At the loading stop a carton is put onto each empty cart, and at the unloading stop it is taken off and counted. With Park on, a cart takes the siding at the end of the back straight and stops at its end; with Reverse on it drives back out. Nothing here needs a PLC: each cart drives by its own sensors.",
