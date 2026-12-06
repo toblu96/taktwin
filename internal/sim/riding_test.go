@@ -116,3 +116,66 @@ func TestASolidOnAMovingSiteHitsWhatItRunsInto(t *testing.T) {
 		t.Errorf("and the carriage stops there: %v", v)
 	}
 }
+
+// carriedCell is a lift whose deck rises 100 mm from 100 mm up, out of a frame 100 mm square
+// and as high, with a box screwed onto a plate on the deck. A skirt of the box hangs down into
+// the box around the frame, 10 mm deep, as into a slot of it, and its body sits 5 mm deep in
+// the deck's solid. A jaw on the deck closes from x 100 onto the box, 10 mm into its body. With post, a post of another module stands over the box, 20 mm above it
+// at rest.
+func carriedCell(t *testing.T, post bool) (*Plant, *model.Plan) {
+	t.Helper()
+	modules := `{"id":"lift","module":"lift"},{"id":"box","module":"box","place":{"on":"lift.top"}}`
+	if post {
+		modules += `,{"id":"post","module":"post","at":[0,0,180]}`
+	}
+	bundle, err := model.NewLibrary(fstest.MapFS{
+		"stations/s/station.json": {Data: []byte(`{"format":5,"id":"s","name":"S","workpieces":"test-forms","modules":[` + modules + `]}`)},
+		"modules/lift/module.json": {Data: []byte(`{"format":2,"id":"lift","version":1,"name":"Lift",
+			"model":[{"name":"frame","position":[0,0,50],"geometry":{"type":"BoxGeometry","width":100,"height":100,"depth":100},"material":"rubber"},
+				{"name":"deck","position":[0,0,100],"children":[{"name":"jaw","position":[100,0,15]}]}],
+			"joints":[{"node":"deck","type":"prismatic","axis":[0,0,1],"range":[0,100],"driver":"up.position"},
+				{"node":"jaw","type":"prismatic","axis":[-1,0,0],"range":[0,70],"driver":"clamp.position"}],
+			"devices":[{"type":"cylinder","id":"up","valve":"monostable","rest":"retracted","stroke":100,"speed":200},
+				{"type":"cylinder","id":"clamp","valve":"monostable","rest":"retracted","stroke":70,"speed":350},
+				{"type":"solid","id":"plate","label":"Deck","node":"deck","box":{"from":[-50,-50,0],"to":[50,50,10]}},
+				{"type":"solid","id":"jaw","label":"Jaw","node":"jaw","box":{"from":[0,-20,0],"to":[20,20,20]}}],
+			"sites":[{"id":"top","type":"plate","node":"deck","from":[0,0,110],"range":[0,0]}]}`)},
+		"modules/box/module.json": {Data: []byte(`{"format":2,"id":"box","version":1,"name":"Box",
+			"mounts":[{"id":"m","type":"plate","at":[0,0,0]}],
+			"devices":[{"type":"solid","id":"body","label":"Box","box":{"from":[-40,-40,-5],"to":[40,40,50]}},
+				{"type":"solid","id":"skirt","label":"Skirt","box":{"from":[40,-40,-60],"to":[55,40,0]}}]}`)},
+		"modules/post/module.json": {Data: []byte(`{"format":2,"id":"post","version":1,"name":"Post",
+			"model":[{"name":"post","position":[0,0,50],"geometry":{"type":"BoxGeometry","width":20,"height":20,"depth":100},"material":"rubber"}]}`)},
+	}, testLayer, forms, catalog.Base).Load("s")
+	if err != nil {
+		t.Fatal(err)
+	}
+	plan, err := bundle.Resolve(nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return New(plan), plan
+}
+
+// A module screwed onto a moving site moves as part of the module that carries it: its skirt
+// slides in the lift's own frame, its body sits in the deck, and the lift's jaw closes on it,
+// none of which is a collision. What
+// stands in its way in another module it still hits.
+func TestACarriedModuleIsPartOfItsCarrier(t *testing.T) {
+	p, plan := carriedCell(t, false)
+	set(t, p, plan, "lift.clamp.extend", 1)
+	run(p, 0.5, plcio.Image{})
+	set(t, p, plan, "lift.up.extend", 1)
+	run(p, 1, plcio.Image{})
+	set(t, p, plan, "lift.up.extend", 0)
+	run(p, 1, plcio.Image{})
+	if hits := p.Hits(); len(hits) != 0 {
+		t.Errorf("clamped, up and down again, the box meets nothing of the lift: %v", hits)
+	}
+	p, plan = carriedCell(t, true)
+	set(t, p, plan, "lift.up.extend", 1)
+	run(p, 1, plcio.Image{})
+	if hits := strings.Join(p.Hits(), "; "); !strings.Contains(hits, "Box hits Post") {
+		t.Errorf("rising, the box hits the post over it: %v", hits)
+	}
+}

@@ -7,7 +7,6 @@ import (
 	"fmt"
 	"math"
 	"slices"
-	"strings"
 
 	"github.com/toblu96/taktwin/internal/model"
 	"github.com/toblu96/taktwin/internal/plcio"
@@ -306,15 +305,13 @@ func (p *Plant) index() {
 				}
 			}
 		}
-		p.near[s] = p.reachable(&solid.Chain, corners, 1, solid.Root)
+		p.near[s] = p.reachable(&solid.Chain, corners, 1, solid.Carrier)
 	}
 	p.nearTip = make([][]int, len(p.plan.Grippers))
 	for g := range p.plan.Grippers {
 		grip := &p.plan.Grippers[g]
 		pad := 2*p.reach + grip.Reach + p.height
-		root, _, _ := strings.Cut(grip.Name, "/")
-		root, _, _ = strings.Cut(root, ".")
-		p.nearTip[g] = p.reachable(&grip.Tip, []model.Point{{}}, pad, root)
+		p.nearTip[g] = p.reachable(&grip.Tip, []model.Point{{}}, pad, grip.Carrier)
 	}
 }
 

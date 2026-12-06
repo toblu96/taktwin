@@ -117,6 +117,9 @@ type GripperPlan struct {
 	// Cup is the diameter of a suction cup's lip, or 0 for a gripper that holds what its tip
 	// comes within Reach of.
 	Cup float64
+	// Carrier is the top-level module it moves with, whose fixed parts what it holds does not
+	// meet: its own, or the one whose moving site its module is screwed onto.
+	Carrier string
 	// BuildUp is how many seconds one that holds by a state takes to hold what it touches.
 	BuildUp float64
 }
@@ -226,8 +229,11 @@ type ObstaclePlan struct {
 
 // SolidPlan is a box that workpieces cannot enter, and that cannot move into them.
 type SolidPlan struct {
-	Name     string
-	Root     string // the top-level module it belongs to
+	Name string
+	Root string // the top-level module it belongs to
+	// Carrier is the top-level module it moves with: the one whose moving site its module is
+	// screwed onto, or Root. It does not meet the fixed and moving parts of that module.
+	Carrier  string
 	Label    string
 	Shoves   bool // pushes a workpiece along its transport instead of stopping
 	Chain    Chain
@@ -2102,7 +2108,7 @@ func (r *resolver) devicesOf(in *instance) {
 			r.plan.Segments = append(r.plan.Segments, SegmentPlan{
 				Name: name + ".held", Length: 1, Drive: -1, Reverse: -1, Factor: -1, FreeFrom: -1, Next: -1, Prev: -1, Travel: r.state(name + ".held.travel"), Count: r.state(name + ".held.count"), Before: r.state(name + ".held.before"),
 			})
-			g := GripperPlan{Name: name, Tip: *tip, Position: -1, Open: -1, Hold: -1, Segment: len(r.plan.Segments) - 1, Holding: r.state(name + ".holding"), Reach: r.num(d.Reach), Cup: r.num(d.Cup), BuildUp: r.num(d.BuildUp)}
+			g := GripperPlan{Name: name, Tip: *tip, Position: -1, Open: -1, Hold: -1, Segment: len(r.plan.Segments) - 1, Holding: r.state(name + ".holding"), Reach: r.num(d.Reach), Cup: r.num(d.Cup), BuildUp: r.num(d.BuildUp), Carrier: carrierOf(in)}
 			switch {
 			case d.Cylinder != "" && d.State == "":
 				g.Position, g.Open = r.local(d.Cylinder+".position"), r.local(d.Cylinder+".commanded")
@@ -2138,7 +2144,7 @@ func (r *resolver) devicesOf(in *instance) {
 				outline = append(outline, Point{X: r.num(q[0]), Y: r.num(q[1])})
 			}
 			r.plan.Solids = append(r.plan.Solids, SolidPlan{
-				Name: name, Root: rootOf(in), Label: d.Label, Shoves: d.Shoves, Chain: *chain, Outline: outline, Reflectivity: r.num(d.Reflectivity), Metal: d.Metal,
+				Name: name, Root: rootOf(in), Carrier: carrierOf(in), Label: d.Label, Shoves: d.Shoves, Chain: *chain, Outline: outline, Reflectivity: r.num(d.Reflectivity), Metal: d.Metal,
 				Min: Point{math.Min(from.X, to.X), math.Min(from.Y, to.Y), math.Min(from.Z, to.Z)},
 				Max: Point{math.Max(from.X, to.X), math.Max(from.Y, to.Y), math.Max(from.Z, to.Z)},
 			})
@@ -2456,6 +2462,15 @@ func (r *resolver) encoder(in *instance, d *DeviceDef) {
 func rootOf(in *instance) string {
 	root, _, _ := strings.Cut(in.def.ID, "/")
 	return root
+}
+
+// carrierOf is the top-level module a module moves with: that of the module whose moving site
+// it is screwed onto, through all that carry that one in turn, or its own.
+func carrierOf(in *instance) string {
+	for in.carrier != nil {
+		in = in.carrier
+	}
+	return rootOf(in)
 }
 
 // obstaclesOf adds a box around each fixed part of a module. Whatever moves has its solid
