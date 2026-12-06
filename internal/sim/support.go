@@ -212,3 +212,32 @@ func (p *Plant) steer(w, next *part) bool {
 	}
 	return found
 }
+
+// clearOfSolids moves a workpiece that lands on a transport with a width across it, the least
+// it takes to be clear of every solid, as one that comes down on a rail beside a belt slides
+// off it onto the belt. It reports false where there is no room for it across the transport.
+func (p *Plant) clearOfSolids(w *part) bool {
+	seg := p.segments[w.seg].SegmentPlan
+	clear := func(across float64) bool {
+		c := *w
+		c.across = across
+		for s := range p.plan.Solids {
+			if p.gapOf(&p.plan.Solids[s], &c) < -touching {
+				return false
+			}
+		}
+		return true
+	}
+	if seg.Width <= 0 || clear(w.across) {
+		return true
+	}
+	for d := shoveStep; d <= seg.Width; d += shoveStep {
+		for _, across := range []float64{w.across - d, w.across + d} {
+			if math.Abs(across) <= seg.Width/2 && clear(across) {
+				w.across = across
+				return true
+			}
+		}
+	}
+	return false
+}

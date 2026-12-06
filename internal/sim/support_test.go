@@ -22,6 +22,7 @@ import (
 //   - belts a3 and b3 in a row with a gap of 24 mm, and a4 and b4 the same, running back
 //   - table m, with a wedge beside it that pushes at 45° and a rail 3 mm past where a
 //     workpiece in its middle reaches, and table n with a wedge and no rail
+//   - belt o, 40 mm up, ending over table q across it, with a kerb 10 mm high along q
 func yard(t *testing.T) (*Plant, *model.Plan) {
 	t.Helper()
 	bundle, err := model.NewLibrary(fstest.MapFS{
@@ -35,7 +36,10 @@ func yard(t *testing.T) (*Plant, *model.Plan) {
 			{"id":"a3","module":"belt","at":[0,1500,0]},{"id":"b3","module":"belt","at":[324,1500,0]},
 			{"id":"a4","module":"back","at":[0,1600,0]},{"id":"b4","module":"back","at":[324,1600,0]},
 			{"id":"m","module":"table","at":[0,1800,20]},{"id":"wedge","module":"wedge","at":[0,1800,20]},{"id":"rail","module":"guide","at":[150,1826,20]},
-			{"id":"n","module":"table","at":[0,2000,20]},{"id":"wedge2","module":"wedge","at":[0,2000,20]}]}`)},
+			{"id":"n","module":"table","at":[0,2000,20]},{"id":"wedge2","module":"wedge","at":[0,2000,20]},
+			{"id":"o","module":"belt","at":[0,2300,40]},{"id":"q","module":"table","at":[320,2150,0],"rotateZ":90},{"id":"kerb","module":"kerb","at":[318,2300,0]}]}`)},
+		"modules/kerb/module.json": {Data: []byte(`{"format":2,"id":"kerb","version":1,"name":"Kerb",
+			"devices":[{"type":"solid","id":"kerb","label":"Kerb","box":{"from":[-4,-100,0],"to":[4,100,10]}}]}`)},
 		"modules/wedge/module.json": {Data: []byte(`{"format":2,"id":"wedge","version":1,"name":"Wedge",
 			"model":[{"name":"slide","position":[150,-30,0]}],
 			"joints":[{"node":"slide","type":"prismatic","axis":[0,1,0],"range":[0,40],"driver":"push.position"}],
@@ -240,6 +244,19 @@ func TestAWorkpieceIsNotPushedIntoARail(t *testing.T) {
 	}
 	if len(p.Hits()) > 0 {
 		t.Errorf("the wedge pushes it, it does not collide: %v", p.Hits())
+	}
+}
+
+// A workpiece that comes down partly on a kerb beside a table slides off it onto the table.
+func TestAWorkpieceLandsClearOfASolid(t *testing.T) {
+	p, plan := yard(t)
+	i := put(t, p, "o.put", "shell")
+	run(p, 3, plcio.Image{})
+	if on(p, i) != "q" {
+		t.Fatalf("it lands on q, not on %q at %+v", on(p, i), p.world(&p.parts[i]))
+	}
+	if gap := p.gapOf(&plan.Solids[solidNamed(plan, "kerb.kerb")], &p.parts[i]); gap < -touching {
+		t.Errorf("it lands %.2f mm into the kerb, at %+v", -gap, p.world(&p.parts[i]))
 	}
 }
 
