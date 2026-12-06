@@ -334,6 +334,11 @@ type DeviceDef struct {
 	// transport with a width it pushes it straight out of the face it meets, also across
 	// and off a side.
 	Shoves bool `json:"shoves,omitempty"`
+	// Steers is the steepest angle in degrees, to the way a workpiece on a transport with a
+	// width moves, at which its faces still steer the workpiece aside rather than stop it:
+	// SteerAngle without it. A smooth plate that turns workpieces off a belt steers at a
+	// steeper angle than a rough one.
+	Steers Num `json:"steers"`
 	// Outline is its shape seen from above, for a part that a box fits badly. Workpieces then
 	// meet that shape, between the heights of Box, which still counts for everything else.
 	Outline [][2]Num `json:"outline,omitempty"`

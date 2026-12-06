@@ -9,6 +9,7 @@ package sim
 
 import (
 	"math"
+	"slices"
 
 	"github.com/toblu96/taktwin/internal/model"
 )
@@ -19,10 +20,7 @@ const (
 	liftReach = 2.0 // mm
 	// stepDown is how far below a workpiece's base a surface may be and still take it over
 	// as it leaves another one, without a fall.
-	stepDown = 2.0 // mm
-	// steerSlope is how far across a guide may move a workpiece for each mm it is carried
-	// along: a guide at up to 60° to the way it runs steers it, a steeper one stops it.
-	steerSlope = 1.7320508075688772 // tan 60°
+	stepDown = 8.0 // mm
 )
 
 // onPath is the point of a transport a distance along it and a distance to the left of its
@@ -135,7 +133,9 @@ func (p *Plant) handOn(w, next *part, way float64) bool {
 // offSide decides what happens to a workpiece whose middle was moved past a side of a
 // transport with a width: the surface under it takes it over, or while its footprint still
 // reaches one at the same height beyond that side, it stays where it is, carried on over the
-// gap. Otherwise it falls off that side.
+// gap. A straight belt beyond that runs away from that side takes it over there instead, its
+// middle still short of its start, as the next belt of a corner pulls a workpiece that a
+// guide pressed against its rail. Otherwise it falls off that side.
 func (p *Plant) offSide(i int) {
 	w := &p.parts[i]
 	seg := p.segments[w.seg].SegmentPlan
@@ -151,11 +151,44 @@ func (p *Plant) offSide(i int) {
 	if w.across < 0 {
 		l = model.Point{X: -l.X, Y: -l.Y}
 	}
+	// Over a gap narrower than it, it goes on while its footprint reaches a surface beyond.
+	// A lower one, as a slide just beyond the side, it tips onto, its middle where it rests.
 	r := p.footOf(w).support(l.X, l.Y)
-	if _, ok := p.supportAt(model.Point{X: c.X + l.X*r, Y: c.Y + l.Y*r, Z: c.Z}, liftReach, stepDown, w.seg); ok {
-		return
+	for d := probeStep; d <= r; d += probeStep {
+		q := model.Point{X: c.X + l.X*d, Y: c.Y + l.Y*d, Z: c.Z}
+		if at, ok := p.supportAt(q, liftReach, stepDown, w.seg); ok {
+			switch {
+			case at.z < c.Z-touching:
+				w.seg, w.s, w.across = at.seg, at.s, at.across
+				p.clearOfSolids(w)
+			case p.runsAway(at.seg, l):
+				w.seg = at.seg
+				w.s, w.across = alongLine(p.segments[at.seg].SegmentPlan, c)
+			}
+			return
+		}
 	}
 	w.fall = &fall{at: c, dir: l, velocity: model.Point{X: l.X * tipSpeed / 4, Y: l.Y * tipSpeed / 4}}
+}
+
+// runsAway tells whether transport j is a straight one that runs forward, away from a side
+// whose outward direction is l, as the next belt at a corner does.
+func (p *Plant) runsAway(j int, l model.Point) bool {
+	seg := p.segments[j].SegmentPlan
+	if seg.Arc || seg.Length == 0 || seg.From.X == seg.To.X && seg.From.Y == seg.To.Y || p.runs[j] <= 0 {
+		return false
+	}
+	d := level(unitOf(seg.From, seg.To))
+	return d.X*l.X+d.Y*l.Y > math.Sqrt2/2
+}
+
+// alongLine is how far along a straight transport, and how far to the left of its middle, a
+// point is, also before its start or past its end.
+func alongLine(seg *model.SegmentPlan, c model.Point) (s, across float64) {
+	dx, dy := seg.To.X-seg.From.X, seg.To.Y-seg.From.Y
+	s = seg.Length * ((c.X-seg.From.X)*dx + (c.Y-seg.From.Y)*dy) / (dx*dx + dy*dy)
+	on, l := model.PointOn(seg, s), leftOf(seg, s)
+	return s, (c.X-on.X)*l.X + (c.Y-on.Y)*l.Y
 }
 
 // lift lets a surface that rose under a workpiece take it over, as a lift or a pop-up
@@ -177,14 +210,25 @@ func (p *Plant) lift() {
 }
 
 // steer moves a workpiece that a solid stops on a transport with a width across it instead,
-// as a guide at an angle does, as far as it needs to get past, but no more than steerSlope
-// times how far it is carried along. It reports whether it could.
+// as a guide at an angle does, as far as it needs to get past, but no more than the Steer of
+// the solids that stop it, the least of them, times how far it is carried along. It reports
+// whether it could.
 func (p *Plant) steer(w, next *part) bool {
 	seg := p.segments[w.seg].SegmentPlan
 	if seg.Width <= 0 || next.seg != w.seg {
 		return false
 	}
-	reach := math.Abs(next.s-w.s) * steerSlope
+	slope := math.Inf(1)
+	for s := range p.plan.Solids {
+		solid := &p.plan.Solids[s]
+		if after := p.gapOf(solid, next); after < -touching && after < p.gapOf(solid, w)-deeper {
+			slope = math.Min(slope, solid.Steer)
+		}
+	}
+	if math.IsInf(slope, 1) {
+		return false
+	}
+	reach := math.Abs(next.s-w.s) * slope
 	clear := func(across float64) bool {
 		c := *next
 		c.across = across
@@ -240,4 +284,80 @@ func (p *Plant) clearOfSolids(w *part) bool {
 		}
 	}
 	return false
+}
+
+// slip lets a workpiece that steering cannot get past slide along the faces that hold it
+// back, as one that a belt presses against a sorting blade and the end of a rail beside it
+// goes off across the belt. It moves as far as it is carried, less what would go into those
+// faces, and a face steeper than its solid's Steer to the way it moves stops it. It reports
+// whether it moved.
+func (p *Plant) slip(w, next *part) bool {
+	seg := p.segments[w.seg].SegmentPlan
+	if seg.Width <= 0 || next.seg != w.seg {
+		return false
+	}
+	from, to := p.world(w), p.world(next)
+	m := model.Point{X: to.X - from.X, Y: to.Y - from.Y}
+	t, l := level(unitOf(model.PointOn(seg, w.s-0.5), model.PointOn(seg, w.s+0.5))), leftOf(seg, w.s)
+	type face struct {
+		n     model.Point
+		slope float64
+	}
+	var faces []face
+	c := *w
+	for range 4 {
+		c = *w
+		c.s, c.across = w.s+m.X*t.X+m.Y*t.Y, w.across+m.X*l.X+m.Y*l.Y
+		added := false
+		for s := range p.plan.Solids {
+			solid := &p.plan.Solids[s]
+			if after := p.gapOf(solid, &c); after >= -touching || after >= p.gapOf(solid, w)-deeper {
+				continue
+			}
+			n := p.faceOf(solid, w, t, l)
+			if n == (model.Point{}) {
+				return false
+			}
+			if !slices.ContainsFunc(faces, func(f face) bool { return f.n == n }) {
+				faces, added = append(faces, face{n, solid.Steer}), true
+			}
+		}
+		if !added {
+			break
+		}
+		for _, f := range faces {
+			n := f.n
+			into := m.X*n.X + m.Y*n.Y
+			if into >= 0 {
+				continue
+			}
+			if -into > math.Hypot(m.X, m.Y)*f.slope/math.Hypot(1, f.slope) {
+				return false // too steep a face to slide along
+			}
+			m = model.Point{X: m.X - into*n.X, Y: m.Y - into*n.Y}
+		}
+		if math.Hypot(m.X, m.Y) < 1e-9 {
+			return false
+		}
+	}
+	if p.intoSolid(w, &c) {
+		return false
+	}
+	next.s, next.across = c.s, c.across
+	return true
+}
+
+// faceOf is the level way out of a solid at the point where a workpiece on a transport with
+// a width touches it, also at a corner: the way its gap grows fastest as it moves along or
+// across. t and l are the transport's direction and its left there. It is zero where moving
+// level changes nothing, as under a solid.
+func (p *Plant) faceOf(solid *model.SolidPlan, w *part, t, l model.Point) model.Point {
+	const h = 0.05 // mm
+	gap := func(ds, da float64) float64 {
+		c := *w
+		c.s, c.across = w.s+ds, w.across+da
+		return p.gapOf(solid, &c)
+	}
+	along, across := gap(h, 0)-gap(-h, 0), gap(0, h)-gap(0, -h)
+	return level(model.Point{X: along*t.X + across*l.X, Y: along*t.Y + across*l.Y})
 }

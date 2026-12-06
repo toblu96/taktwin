@@ -448,7 +448,7 @@ func (p *Plant) advance(i int, w, next *part) {
 	if next.seg == w.seg && next.s == w.s {
 		return
 	}
-	if p.intoSolid(w, next) && !p.steer(w, next) {
+	if p.intoSolid(w, next) && !p.steer(w, next) && !p.slip(w, next) {
 		if next.seg != w.seg {
 			return
 		}
