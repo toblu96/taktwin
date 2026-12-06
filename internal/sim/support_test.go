@@ -20,6 +20,8 @@ import (
 //   - table g, with a blade beside it that shoves across it, and table h beside it, 10 mm lower
 //   - table k, with a lift 40 mm wide under its middle that rises 15 mm
 //   - belts a3 and b3 in a row with a gap of 24 mm, and a4 and b4 the same, running back
+//   - table m, with a wedge beside it that pushes at 45° and a rail 3 mm past where a
+//     workpiece in its middle reaches, and table n with a wedge and no rail
 func yard(t *testing.T) (*Plant, *model.Plan) {
 	t.Helper()
 	bundle, err := model.NewLibrary(fstest.MapFS{
@@ -31,7 +33,15 @@ func yard(t *testing.T) (*Plant, *model.Plan) {
 			{"id":"g","module":"table","at":[0,1000,20]},{"id":"h","module":"table","at":[0,1060,10]},{"id":"blade","module":"blade","at":[0,1000,20]},
 			{"id":"k","module":"table","at":[0,1300,0]},{"id":"lift","module":"lift","at":[150,1300,0]},
 			{"id":"a3","module":"belt","at":[0,1500,0]},{"id":"b3","module":"belt","at":[324,1500,0]},
-			{"id":"a4","module":"back","at":[0,1600,0]},{"id":"b4","module":"back","at":[324,1600,0]}]}`)},
+			{"id":"a4","module":"back","at":[0,1600,0]},{"id":"b4","module":"back","at":[324,1600,0]},
+			{"id":"m","module":"table","at":[0,1800,20]},{"id":"wedge","module":"wedge","at":[0,1800,20]},{"id":"rail","module":"guide","at":[150,1826,20]},
+			{"id":"n","module":"table","at":[0,2000,20]},{"id":"wedge2","module":"wedge","at":[0,2000,20]}]}`)},
+		"modules/wedge/module.json": {Data: []byte(`{"format":2,"id":"wedge","version":1,"name":"Wedge",
+			"model":[{"name":"slide","position":[150,-30,0]}],
+			"joints":[{"node":"slide","type":"prismatic","axis":[0,1,0],"range":[0,40],"driver":"push.position"}],
+			"devices":[{"type":"cylinder","id":"push","valve":"monostable","rest":"retracted","stroke":40,"speed":100},
+				{"type":"solid","id":"wedge","label":"Wedge","node":"slide","shoves":true,"box":{"from":[-30,-60,0],"to":[30,0,30]},
+					"outline":[[-30,-60],[30,-60],[-30,0]]}]}`)},
 		"modules/back/module.json": {Data: []byte(`{"format":2,"id":"back","version":1,"name":"Back",
 			"devices":[{"type":"logic","id":"run","expr":"1"},{"type":"logic","id":"halt","expr":"0"}],
 			"transport":[{"id":"surface","open":true,"width":60,"drive":"halt.on","reverse":"run.on","speed":100,"path":{"line":{"from":[0,0,0],"to":[300,0,0]}}}],
@@ -196,6 +206,40 @@ func TestABladePushesStraightOutOfItsFace(t *testing.T) {
 	run(p, 1, plcio.Image{})
 	if c := p.world(&p.parts[i]); on(p, i) != "h" || math.Abs(c.X-170) > 0.5 {
 		t.Errorf("it lands on h where it stood along the blade, at x 170, not on %q at %+v", on(p, i), c)
+	}
+}
+
+// A wedge pushes a workpiece away from its slanted face, not out of the nearest side of the box
+// around it, so it goes on along the table as much as across it.
+func TestAWedgePushesAwayFromItsSlantedFace(t *testing.T) {
+	p, plan := yard(t)
+	i := put(t, p, "n.put", "shell")
+	drive(t, p, plan, "wedge2.push", true)
+	run(p, 1, plcio.Image{})
+	moved := p.world(&p.parts[i])
+	if dx, dy := moved.X-150, moved.Y-2000; dx < 3 || math.Abs(dx-dy) > 0.5 {
+		t.Errorf("it goes on at 45°, not by %.2f along and %.2f across", dx, dy)
+	}
+}
+
+// A workpiece pushed towards a rail is not pushed into it: it slides along the rail instead,
+// within a step of the push.
+func TestAWorkpieceIsNotPushedIntoARail(t *testing.T) {
+	p, plan := yard(t)
+	i := put(t, p, "m.put", "shell")
+	rail := &plan.Solids[solidNamed(plan, "rail.rail")]
+	drive(t, p, plan, "wedge.push", true)
+	for range 500 {
+		p.Step(0.002, plcio.Image{})
+		if gap := p.gapOf(rail, &p.parts[i]); gap < -touching {
+			t.Fatalf("it is pushed %.2f mm into the rail, at %+v", -gap, p.world(&p.parts[i]))
+		}
+	}
+	if c := p.world(&p.parts[i]); c.X < 154 || c.Y < 1802.75 {
+		t.Errorf("it slides along the rail, at %+v", c)
+	}
+	if len(p.Hits()) > 0 {
+		t.Errorf("the wedge pushes it, it does not collide: %v", p.Hits())
 	}
 }
 

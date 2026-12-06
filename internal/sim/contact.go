@@ -353,20 +353,18 @@ func (p *Plant) boxGapOf(b box, w *part) float64 {
 	return gap
 }
 
-// outlineGap returns how far a workpiece with the footprint f is from a solid's outline. It is
-// negative while they overlap. A rectangle reaches towards the outline's nearest point as far
-// as it reaches in that direction.
-func (p *Plant) outlineGap(s *model.SolidPlan, f foot) float64 {
-	c := model.Point{X: f.x, Y: f.y}
+// nearOutline returns how far a point is from a solid's outline, below zero inside it, and
+// the way to the outline's nearest point from it.
+func (p *Plant) nearOutline(s *model.SolidPlan, c model.Point) (float64, model.Point) {
 	inside, nearest := false, math.Inf(1)
-	var nx, ny float64
+	var to model.Point
 	a := s.Chain.Apply(s.Outline[len(s.Outline)-1], p.v)
 	for _, q := range s.Outline {
 		b := s.Chain.Apply(q, p.v)
 		dx, dy := b.X-a.X, b.Y-a.Y
 		t := math.Max(0, math.Min(1, ((c.X-a.X)*dx+(c.Y-a.Y)*dy)/(dx*dx+dy*dy)))
 		if d := math.Hypot(c.X-(a.X+t*dx), c.Y-(a.Y+t*dy)); d < nearest {
-			nearest, nx, ny = d, a.X+t*dx-c.X, a.Y+t*dy-c.Y
+			nearest, to = d, model.Point{X: a.X + t*dx - c.X, Y: a.Y + t*dy - c.Y}
 		}
 		if (a.Y > c.Y) != (b.Y > c.Y) && c.X < a.X+(c.Y-a.Y)/dy*dx {
 			inside = !inside
@@ -376,13 +374,35 @@ func (p *Plant) outlineGap(s *model.SolidPlan, f foot) float64 {
 	if inside {
 		nearest = -nearest
 	}
+	return nearest, to
+}
+
+// outlineGap returns how far a workpiece with the footprint f is from a solid's outline. It is
+// negative while they overlap. A rectangle reaches towards the outline's nearest point as far
+// as it reaches in that direction.
+func (p *Plant) outlineGap(s *model.SolidPlan, f foot) float64 {
+	nearest, to := p.nearOutline(s, model.Point{X: f.x, Y: f.y})
 	if f.round() {
 		return nearest - f.r
 	}
-	if n := math.Hypot(nx, ny); n > 1e-9 {
-		return nearest - f.support(nx/n, ny/n)
+	if n := math.Hypot(to.X, to.Y); n > 1e-9 {
+		return nearest - f.support(to.X/n, to.Y/n)
 	}
 	return nearest - f.narrow()
+}
+
+// awayFrom returns the level direction that takes a point out of a solid fastest: away from
+// the nearest point of its outline, where it has one, or else out of the nearest face of its
+// box. It is zero where there is none, as straight above a box.
+func (p *Plant) awayFrom(s *model.SolidPlan, c model.Point) model.Point {
+	if len(s.Outline) == 0 {
+		return solidBox(s, p.v).away(c)
+	}
+	nearest, to := p.nearOutline(s, c)
+	if nearest < 0 {
+		return level(to)
+	}
+	return level(model.Point{X: -to.X, Y: -to.Y})
 }
 
 // skin is how much of a fixed part may be touched before it counts. It keeps a surface
