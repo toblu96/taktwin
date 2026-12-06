@@ -163,8 +163,8 @@ type JointDef struct {
 
 // DeviceDef is one working part of a module. Type selects which fields apply: cylinder,
 // reedSwitch, axis, motorController, encoder, sensor, distanceSensor, lightGrid, scale,
-// codeReader, rfid, gripper, pusher, solid, fixture, process, button, key, lamp, logic,
-// safetyRelay, program or plc.
+// codeReader, rfid, gripper, pusher, solid, fixture, process, source, sink, button, key,
+// lamp, logic, safetyRelay, program or plc.
 type DeviceDef struct {
 	Type string `json:"type"`
 	ID   string `json:"id"`
@@ -347,6 +347,28 @@ type DeviceDef struct {
 	Amount Num    `json:"amount"`
 	Adds   bool   `json:"adds,omitempty"`
 	Time   Num    `json:"time"`
+	// Becomes changes the kind of the workpiece it works on, as a press makes a cap of a blank.
+	// It keeps its marks, what is set onto it and its tag. With Word it also writes Amount
+	// into that word of the workpiece's RFID tag, counted from 0, as a station that logs what
+	// it did to each workpiece.
+	Becomes string `json:"becomes,omitempty"`
+	Word    Num    `json:"word"`
+
+	// source: puts a new workpiece with its base at Origin, on the node Node, as its input put
+	// comes on, and with Every each that many seconds, the first at once: onto the transport
+	// there, or else it falls from there, as a part a feeder drops into a cup. It waits for
+	// room, and its state waiting is on while it does. Kinds are what it puts, in turn, or
+	// with Pick "random" picked at random, the same each run. Direction is the way a workpiece
+	// with a size points its length, along the transport without one. With Max it puts that
+	// many and is empty. Its states count how many it has put.
+	//
+	// sink: takes away every workpiece whose middle comes into its Box, on the node Node, as
+	// it rests there or falls through it, with all that is on it and in it, as the end of a
+	// line or a bin. count is how many it took, and value the code of the kind of the last.
+	Kinds []string `json:"kinds,omitempty"`
+	Pick  string   `json:"pick,omitempty"`
+	Every Num      `json:"every"`
+
 	// sensor: Has makes it see only workpieces with that mark, or with a joined part of that
 	// family or kind, as a probe that checks for a hole or a cap.
 	Has string `json:"has,omitempty"`

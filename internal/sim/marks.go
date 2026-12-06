@@ -17,7 +17,8 @@ type Mark struct {
 
 // Marks finds the special positions of a station at rest: where a part standing in a
 // transport stops a workpiece, where a gripper comes down, where a magazine pushes to, where
-// a transport branches off another and where one hands its workpieces on.
+// a transport branches off another, where one hands its workpieces on, and where workpieces
+// come and go.
 func Marks(plan *model.Plan) []Mark {
 	p := New(plan)
 	out := []Mark{}
@@ -77,6 +78,17 @@ func Marks(plan *model.Plan) []Mark {
 		if at, ok := p.below(pr.Origin, pr.Reach+p.height); ok {
 			out = append(out, Mark{Owner: root(pr.Name), Label: "Works on a workpiece here", At: at})
 		}
+	}
+	for k := range plan.Sources {
+		s := &plan.Sources[k]
+		out = append(out, Mark{Owner: root(s.Name), Label: "Puts new workpieces here", At: s.Chain.Apply(s.Origin, p.v)})
+	}
+	for k := range plan.Sinks {
+		s := &plan.Sinks[k]
+		b := chainBox(&s.Chain, s.Min, s.Max, p.v)
+		c := b.center()
+		_, hi := b.bounds()
+		out = append(out, Mark{Owner: root(s.Name), Label: "Takes away workpieces here", At: model.Point{X: c.X, Y: c.Y, Z: hi.Z}})
 	}
 	return out
 }

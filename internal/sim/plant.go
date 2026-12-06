@@ -132,6 +132,8 @@ type Plant struct {
 	readers  []model.ReaderPlan    // and for code and RFID readers
 	writing  []bool                // whether each reader's write was on in the last step
 	works    []work                // per process
+	feeds    []feed                // per source
+	taken    map[string]int        // workpieces the sinks took away, by kind
 	goals    []float64             // where each positioning axis is driving to, or NaN
 	goes     []bool                // whether each axis's go input was on in the last step
 	waits    []float64             // how long each logic device has wanted to change
@@ -179,6 +181,8 @@ func New(plan *model.Plan) *Plant {
 		hold:     make([]float64, len(plan.Sensors)),
 		waits:    make([]float64, len(plan.Logic)),
 		works:    make([]work, len(plan.Processes)),
+		feeds:    make([]feed, len(plan.Sources)),
+		taken:    map[string]int{},
 		goals:    make([]float64, len(plan.Axes)),
 		goes:     make([]bool, len(plan.Axes)),
 		speeds:   make([]float64, len(plan.Axes)),
@@ -367,6 +371,8 @@ func (p *Plant) Reset() {
 	clear(p.hold)
 	clear(p.waits)
 	clear(p.works)
+	clear(p.feeds)
+	clear(p.taken)
 	clear(p.goes)
 	clear(p.free)
 	clear(p.speeds)
@@ -590,6 +596,7 @@ func (p *Plant) StepAll(dt float64, outs []plcio.Image) {
 	}
 	p.hit = p.hit[:0]
 	clear(p.stalled)
+	p.updateSources(dt)
 	p.updatePrograms(dt)
 	p.updateCylinders(dt)
 	p.updateMotors()
@@ -610,6 +617,7 @@ func (p *Plant) StepAll(dt float64, outs []plcio.Image) {
 	for i := range p.parts {
 		p.move(i, dt)
 	}
+	p.updateSinks()
 	// What reaches the floor is lost.
 	p.parts = slices.DeleteFunc(p.parts, func(w part) bool {
 		lost := w.fall != nil && w.fall.at.Z <= floorZ && !w.gone

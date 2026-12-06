@@ -115,8 +115,33 @@ type ProcessPlan struct {
 	Amount         float64
 	Adds           bool
 	Fixes          bool // fixes what rests on the workpiece
+	Becomes        string
+	Word           int // of the tag it writes Amount into, or -1
 	Time           float64
 	On, Busy, Done int
+}
+
+// SourcePlan puts new workpieces with their base at Origin, at the end of Chain: one each
+// time Put comes on, and with Every one each that many seconds. It puts Kinds in turn, or
+// picks one at random, and Max of them at most, without a limit for 0.
+type SourcePlan struct {
+	Name                        string
+	Chain                       Chain
+	Origin, Heading             Point
+	Kinds                       []string
+	Random                      bool
+	Every                       float64
+	Max                         int
+	Put, Count, Waiting, Empty int
+}
+
+// SinkPlan takes away the workpieces whose middle comes into its box, from Min to Max at the
+// end of Chain. Count is how many it took, and Value the code of the kind of the last.
+type SinkPlan struct {
+	Name         string
+	Chain        Chain
+	Min, Max     Point
+	Count, Value int
 }
 
 // LogicPlan works out a state from others: Expr, or a latch that Set turns on and Reset off.
@@ -437,6 +462,8 @@ type Plan struct {
 	Grippers  []GripperPlan
 	Solids    []SolidPlan
 	Fixtures  []FixturePlan
+	Sources   []SourcePlan
+	Sinks     []SinkPlan
 	Obstacles []ObstaclePlan
 	Pushers   []PusherPlan
 	Logic     []LogicPlan
@@ -823,6 +850,10 @@ func deviceHasState(d *DeviceDef, state string) bool {
 		return state == "on" || state == "value"
 	case "process":
 		return state == "on" || state == "busy" || state == "done"
+	case "source":
+		return state == "put" || state == "count" || state == "waiting" || state == "empty"
+	case "sink":
+		return state == "count" || state == "value"
 	case "fixture":
 		return state == "on" || state == "holding"
 	case "button", "key":
@@ -2065,18 +2096,64 @@ func (r *resolver) devicesOf(in *instance) {
 				Max: Point{math.Max(from.X, to.X), math.Max(from.Y, to.Y), math.Max(from.Z, to.Z)},
 			})
 		case "process":
-			if (d.Mark != "" || !d.Fixes) && !slices.ContainsFunc(r.bundle.Workpieces.Marks, func(m MarkDef) bool { return m.ID == d.Mark }) {
+			word := int(math.Round(r.numOr(d.Word, -1)))
+			if (d.Mark != "" || !d.Fixes && d.Becomes == "" && word < 0) && !slices.ContainsFunc(r.bundle.Workpieces.Marks, func(m MarkDef) bool { return m.ID == d.Mark }) {
 				r.fail("process %s needs a mark that the workpieces know, not %q", d.ID, d.Mark)
 				continue
 			}
+			becomes := r.text(d.Becomes)
+			if becomes != "" && !r.isKind(becomes) {
+				r.fail("process %s makes an unknown kind of workpiece, %q", d.ID, becomes)
+			}
+			if d.Word.set && word < 0 {
+				r.fail("process %s writes a word of the tag from 0 on, not %d", d.ID, word)
+			}
 			p := ProcessPlan{
-				Name: name, Origin: in.world(r.vec(d.Origin)), Reach: r.num(d.Reach), Mark: d.Mark, Amount: r.numOr(d.Amount, 1), Adds: d.Adds, Fixes: d.Fixes, Time: r.num(d.Time),
+				Name: name, Origin: in.world(r.vec(d.Origin)), Reach: r.num(d.Reach), Mark: d.Mark, Amount: r.numOr(d.Amount, 1), Adds: d.Adds, Fixes: d.Fixes,
+				Becomes: becomes, Word: word, Time: r.num(d.Time),
 				On: r.state(name + ".on"), Busy: r.state(name + ".busy"), Done: r.state(name + ".done"),
 			}
 			if p.Reach <= 0 || p.Time < 0 {
 				r.fail("process %s needs a reach and a time that is not negative", d.ID)
 			}
 			r.plan.Processes = append(r.plan.Processes, p)
+		case "source":
+			chain, ok := r.chainTo(in, d.Node)
+			if !ok || len(d.Kinds) == 0 {
+				r.fail("source %s needs the kinds it puts and an existing node, not %q", d.ID, d.Node)
+				continue
+			}
+			// The kinds may come from the station's texts, as a feeder set up for its parts.
+			kinds := make([]string, len(d.Kinds))
+			for i, k := range d.Kinds {
+				if kinds[i] = r.text(k); !r.isKind(kinds[i]) {
+					r.fail("source %s puts an unknown kind of workpiece, %q", d.ID, kinds[i])
+				}
+			}
+			if d.Pick != "" && d.Pick != "inTurn" && d.Pick != "random" {
+				r.fail("source %s picks its kinds inTurn or random, not %q", d.ID, d.Pick)
+			}
+			sp := SourcePlan{
+				Name: name, Chain: *chain, Origin: r.vec(d.Origin), Heading: r.vec(d.Direction), Kinds: kinds, Random: d.Pick == "random",
+				Every: r.num(d.Every), Max: int(math.Round(r.num(d.Max))),
+				Put: r.state(name + ".put"), Count: r.state(name + ".count"), Waiting: r.state(name + ".waiting"), Empty: r.state(name + ".empty"),
+			}
+			if sp.Every < 0 || sp.Max < 0 {
+				r.fail("source %s needs an every and a max that are not negative", d.ID)
+			}
+			r.plan.Sources = append(r.plan.Sources, sp)
+		case "sink":
+			chain, ok := r.chainTo(in, d.Node)
+			if !ok || d.Box == nil {
+				r.fail("sink %s needs a box and an existing node, not %q", d.ID, d.Node)
+				continue
+			}
+			from, to := r.vec(d.Box.From), r.vec(d.Box.To)
+			r.plan.Sinks = append(r.plan.Sinks, SinkPlan{
+				Name: name, Chain: *chain, Count: r.state(name + ".count"), Value: r.state(name + ".value"),
+				Min: Point{math.Min(from.X, to.X), math.Min(from.Y, to.Y), math.Min(from.Z, to.Z)},
+				Max: Point{math.Max(from.X, to.X), math.Max(from.Y, to.Y), math.Max(from.Z, to.Z)},
+			})
 		case "lamp", "reedSwitch", "plc", "pusher", "logic", "safetyRelay", "program", "encoder":
 		default:
 			r.fail("unknown device type %q", d.Type)
