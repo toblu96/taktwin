@@ -26,7 +26,7 @@ func (p *Plant) joinOnto(i int, c model.Point, above float64) bool {
 	}
 	for j := range p.parts {
 		o := &p.parts[j]
-		if _, held := p.carrier[o.seg]; j == i || held || o.fall != nil || o.gone {
+		if _, held := p.holder(o.seg); j == i || held || o.fall != nil || o.gone {
 			continue
 		}
 		var l load
@@ -386,7 +386,7 @@ func (p *Plant) pourInto(from int, at model.Point) int {
 	best, bestZ := -1, math.Inf(-1)
 	for j := range p.parts {
 		o := &p.parts[j]
-		if _, held := p.carrier[o.seg]; held || j == from || o.gone || o.fall != nil {
+		if _, held := p.holder(o.seg); held || j == from || o.gone || o.fall != nil {
 			continue
 		}
 		if _, ok := p.cavityIn(o, -1); !ok {
@@ -406,7 +406,7 @@ func (p *Plant) pourInto(from int, at model.Point) int {
 func (p *Plant) turnHeld() {
 	for i := 0; i < len(p.parts); i++ {
 		w := &p.parts[i]
-		if _, held := p.carrier[w.seg]; !held || w.fall != nil || w.gone {
+		if _, held := p.holder(w.seg); !held || w.fall != nil || w.gone {
 			continue
 		}
 		up := p.upOf(w)

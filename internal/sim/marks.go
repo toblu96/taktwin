@@ -154,7 +154,7 @@ func (p *Plant) beamMarks() []Mark {
 	}
 	for j := range p.segments {
 		seg := p.segments[j].SegmentPlan
-		if _, held := p.carrier[j]; held || seg.Length == 0 {
+		if _, held := p.holder(j); held || seg.Length == 0 {
 			continue
 		}
 		w := part{kind: p.probeKind(j), seg: j}
@@ -222,7 +222,7 @@ func (p *Plant) below(c model.Point, reach float64) (model.Point, bool) {
 	best, found := model.Point{}, false
 	for j := range p.segments {
 		seg := p.segments[j].SegmentPlan
-		if _, held := p.carrier[j]; held || seg.Length == 0 {
+		if _, held := p.holder(j); held || seg.Length == 0 {
 			continue
 		}
 		s, d := nearestOn(seg, c)
@@ -288,7 +288,7 @@ func Paths(plan *model.Plan) []Path {
 	of := map[int]int{} // transport to its path
 	for i := range p.segments {
 		seg := p.segments[i].SegmentPlan
-		if _, held := p.carrier[i]; held || seg.Length == 0 {
+		if _, held := p.holder(i); held || seg.Length == 0 {
 			continue
 		}
 		of[i] = len(out)

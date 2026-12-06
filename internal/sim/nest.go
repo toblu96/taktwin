@@ -19,7 +19,7 @@ func (p *Plant) nest(i int, c model.Point, lo, hi float64) bool {
 	heading := p.headingOf(&p.parts[i])
 	for j := range p.segments {
 		s := p.segments[j].SegmentPlan
-		if _, held := p.carrier[j]; held || s.Capture <= 0 || s.Arc {
+		if _, held := p.holder(j); held || s.Capture <= 0 || s.Arc {
 			continue
 		}
 		along := 0.0
@@ -67,7 +67,7 @@ func (p *Plant) updateFixtures() {
 			b := chainBox(&f.Chain, f.Min, f.Max, p.v)
 			for i := range p.parts {
 				w := &p.parts[i]
-				if _, held := p.carrier[w.seg]; held || w.fall != nil {
+				if _, held := p.holder(w.seg); held || w.fall != nil {
 					continue
 				}
 				c := p.world(w)

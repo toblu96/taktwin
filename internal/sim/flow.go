@@ -87,9 +87,10 @@ func (p *Plant) updateSinks() {
 	for k := range p.plan.Sinks {
 		s := &p.plan.Sinks[k]
 		b := chainBox(&s.Chain, s.Min, s.Max, p.v)
-		for i := range p.parts {
+		lo, hi := b.bounds()
+		for i := range p.within(lo, hi) {
 			w := &p.parts[i]
-			if _, held := p.carrier[w.seg]; w.gone || held && w.fall == nil {
+			if _, held := p.holder(w.seg); w.gone || held && w.fall == nil {
 				continue
 			}
 			c := p.world(w)

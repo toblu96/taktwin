@@ -39,13 +39,16 @@ func (p *Plant) rayHitsWith(dst []hit, only int, at model.Point, o, d model.Poin
 	d = unit(d)
 	end := model.Point{X: o.X + d.X*reach, Y: o.Y + d.Y*reach, Z: o.Z + d.Z*reach}
 	out, from := dst, len(dst)
-	for i := range p.parts {
+	// Only the workpieces near the ray can meet it.
+	parts := p.within(model.Point{X: math.Min(o.X, end.X) - p.reach - p.tall, Y: math.Min(o.Y, end.Y) - p.reach - p.tall},
+		model.Point{X: math.Max(o.X, end.X) + p.reach + p.tall, Y: math.Max(o.Y, end.Y) + p.reach + p.tall})
+	if only >= 0 {
+		parts = func(yield func(int) bool) { yield(only) }
+	}
+	for i := range parts {
 		w := &p.parts[i]
 		c := p.world(w)
 		if only >= 0 {
-			if i != only {
-				continue
-			}
 			c = at
 		}
 		for k := range len(w.loads) + 1 {

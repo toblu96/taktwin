@@ -38,7 +38,7 @@ func (p *Plant) world(w *part) model.Point {
 	if w.fall != nil {
 		return w.fall.at
 	}
-	if g, held := p.carrier[w.seg]; held {
+	if g, held := p.holder(w.seg); held {
 		off := p.frames[g].to(w.off)
 		return model.Point{X: p.tips[g].X + off.X, Y: p.tips[g].Y + off.Y, Z: p.tips[g].Z + off.Z}
 	}
@@ -52,7 +52,7 @@ func (p *Plant) upOf(w *part) model.Point {
 		sin, cos := math.Sincos(f.tumbled)
 		return model.Point{X: f.dir.X * sin, Y: f.dir.Y * sin, Z: cos}
 	}
-	if g, held := p.carrier[w.seg]; held {
+	if g, held := p.holder(w.seg); held {
 		return p.frames[g].to(w.up)
 	}
 	return p.segments[w.seg].up
@@ -60,7 +60,7 @@ func (p *Plant) upOf(w *part) model.Point {
 
 // headingOf is the way a workpiece's length points in the station, level and of unit length.
 func (p *Plant) headingOf(w *part) model.Point {
-	if g, held := p.carrier[w.seg]; held && w.fall == nil {
+	if g, held := p.holder(w.seg); held && w.fall == nil {
 		if d := level(p.frames[g].to(w.dir)); d != (model.Point{}) {
 			return d
 		}
@@ -83,6 +83,23 @@ func (p *Plant) footOf(w *part) foot {
 
 // radiusOf is the radius of a round kind: the widest of its outline, or the set's radius for
 // a plain cylinder.
+// reachOf is how far a workpiece reaches from its middle over the floor at most, with what is
+// on it.
+func (p *Plant) reachOf(w *part) float64 {
+	r := p.kindReach(w.kind)
+	for _, l := range w.loads {
+		r = math.Max(r, math.Hypot(l.off.X, l.off.Y)+p.kindReach(l.kind))
+	}
+	return r
+}
+
+func (p *Plant) kindReach(kind string) float64 {
+	if size := p.kinds[kind].Size; len(size) == 2 {
+		return math.Hypot(size[0], size[1]) / 2
+	}
+	return p.radiusOf(kind)
+}
+
 func (p *Plant) radiusOf(kind string) float64 {
 	if r, ok := p.radii[kind]; ok {
 		return r

@@ -210,7 +210,7 @@ func (p *Plant) updatePushers() {
 // standsAt tells whether a workpiece stands on a transport with its centre at a point, as
 // in the nest that an ejector empties.
 func (p *Plant) standsAt(w *part, at model.Point) bool {
-	if _, held := p.carrier[w.seg]; held {
+	if _, held := p.holder(w.seg); held {
 		return false
 	}
 	c := p.world(w)
@@ -222,7 +222,7 @@ func (p *Plant) surfaceBelow(c model.Point, reach float64, except int) (int, flo
 	best, bestS, bestGap := -1, 0.0, math.Inf(1)
 	for j := range p.segments {
 		s := p.segments[j].SegmentPlan
-		if _, held := p.carrier[j]; held || s.Arc || j == except {
+		if _, held := p.holder(j); held || s.Arc || j == except {
 			continue
 		}
 		dx, dy := s.To.X-s.From.X, s.To.Y-s.From.Y
@@ -257,7 +257,7 @@ func (p *Plant) move(i int, dt float64) {
 		p.land(i, was)
 		return
 	}
-	if _, held := p.carrier[w.seg]; held || p.clamped(&w) {
+	if _, held := p.holder(w.seg); held || p.clamped(&w) {
 		return
 	}
 	s := &p.segments[w.seg]
@@ -322,7 +322,7 @@ func (p *Plant) land(i int, was model.Point) {
 	}
 	for j := range p.segments {
 		s := p.segments[j].SegmentPlan
-		if _, held := p.carrier[j]; held || s.Arc || s.Length == 0 {
+		if _, held := p.holder(j); held || s.Arc || s.Length == 0 {
 			continue
 		}
 		dx, dy := s.To.X-s.From.X, s.To.Y-s.From.Y
@@ -357,6 +357,7 @@ func (p *Plant) land(i int, was model.Point) {
 // sweep removes the workpieces that were joined onto others.
 func (p *Plant) sweep() {
 	p.parts = slices.DeleteFunc(p.parts, func(w part) bool { return w.gone })
+	p.grid.stale = true
 }
 
 // tipOff starts a workpiece falling from the end of a transport.
@@ -449,7 +450,7 @@ func (p *Plant) intoSolid(a, b *part) bool {
 // blocked reports whether moving from a to b would push into another workpiece.
 func (p *Plant) blocked(i int, a, b *part) bool {
 	from, to := p.world(a), p.world(b)
-	for j := range p.parts {
+	for j := range p.around(to, math.Max(p.reachOf(b)+p.reach, p.tall)) {
 		if j == i || p.parts[j].fall != nil {
 			continue
 		}
@@ -484,7 +485,7 @@ func (p *Plant) blocked(i int, a, b *part) bool {
 // occupied reports whether another workpiece is where w would be.
 func (p *Plant) occupied(i int, w *part) bool {
 	c, h := p.world(w), p.heightOf(w)
-	for j := range p.parts {
+	for j := range p.around(c, math.Max(p.reachOf(w)+p.reach, p.tall)) {
 		if j == i || p.parts[j].fall != nil {
 			continue
 		}

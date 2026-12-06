@@ -15,12 +15,13 @@ import (
 )
 
 // flowParts are blanks that a press makes caps of, both with a tag of two words, cups and the
-// coins that go into them.
+// coins that go into them, and crates.
 var flowParts = fstest.MapFS{
 	"workpieces/test-flow.json": {Data: []byte(`{"format":2,"id":"test-flow","diameter":40,"height":20,"points":[],"kinds":[
 		{"id":"blank","label":"Blank","family":"blank","code":1,"tag":2,"material":{"type":"MeshLambertMaterial","color":"#888888"}},
 		{"id":"cap","label":"Cap","family":"cap","code":2,"tag":2,"height":12,"material":{"type":"MeshLambertMaterial","color":"#c0392b"}},
 		{"id":"cup","label":"Cup","family":"cup","code":3,"height":25,"points":[[0,0],[20,0],[20,25],[17.5,25],[17.5,3],[0,3]],"material":{"type":"MeshLambertMaterial","color":"#2266aa"}},
+		{"id":"crate","label":"Crate","family":"crate","size":[300,200],"height":150,"material":{"type":"MeshLambertMaterial","color":"#bf8f58"}},
 		{"id":"coin","label":"Coin","family":"coin","height":2,"points":[[0,0],[8,0],[8,2],[0,2]],"onto":{"family":"cup"},"material":{"type":"MeshLambertMaterial","color":"#c9a63a"}}]}`)},
 }
 

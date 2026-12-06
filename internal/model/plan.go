@@ -125,13 +125,13 @@ type ProcessPlan struct {
 // time Put comes on, and with Every one each that many seconds. It puts Kinds in turn, or
 // picks one at random, and Max of them at most, without a limit for 0.
 type SourcePlan struct {
-	Name                        string
-	Chain                       Chain
-	Origin, Heading             Point
-	Kinds                       []string
-	Random                      bool
-	Every                       float64
-	Max                         int
+	Name                       string
+	Chain                      Chain
+	Origin, Heading            Point
+	Kinds                      []string
+	Random                     bool
+	Every                      float64
+	Max                        int
 	Put, Count, Waiting, Empty int
 }
 

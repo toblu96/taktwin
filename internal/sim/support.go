@@ -99,7 +99,7 @@ func (p *Plant) supportAt(c model.Point, above, below float64, except int) (spot
 	best, found := spot{}, false
 	for j := range p.segments {
 		seg := p.segments[j].SegmentPlan
-		if _, held := p.carrier[j]; held || j == except || seg.Width <= 0 {
+		if _, held := p.holder(j); held || j == except || seg.Width <= 0 {
 			continue
 		}
 		s, across, z, ok := onSurface(seg, c)
@@ -165,7 +165,7 @@ func (p *Plant) lift() {
 	}
 	for i := range p.parts {
 		w := &p.parts[i]
-		if _, held := p.carrier[w.seg]; held || w.fall != nil || w.gone {
+		if _, held := p.holder(w.seg); held || w.fall != nil || w.gone {
 			continue
 		}
 		c := p.world(w)
