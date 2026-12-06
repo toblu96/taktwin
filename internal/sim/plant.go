@@ -133,6 +133,7 @@ type Plant struct {
 	writing  []bool                // whether each reader's write was on in the last step
 	works    []work                // per process
 	feeds    []feed                // per source
+	drives   []float64             // how fast each vehicle drives, from -1 back to 1 forward, as it ramps
 	taken    map[string]int        // workpieces the sinks took away, by kind
 	goals    []float64             // where each positioning axis is driving to, or NaN
 	goes     []bool                // whether each axis's go input was on in the last step
@@ -185,6 +186,7 @@ func New(plan *model.Plan) *Plant {
 		waits:    make([]float64, len(plan.Logic)),
 		works:    make([]work, len(plan.Processes)),
 		feeds:    make([]feed, len(plan.Sources)),
+		drives:   make([]float64, len(plan.Vehicles)),
 		taken:    map[string]int{},
 		goals:    make([]float64, len(plan.Axes)),
 		goes:     make([]bool, len(plan.Axes)),
@@ -385,6 +387,11 @@ func (p *Plant) Reset() {
 	clear(p.waits)
 	clear(p.works)
 	clear(p.feeds)
+	clear(p.drives)
+	for k := range p.plan.Vehicles {
+		vp := &p.plan.Vehicles[k]
+		p.v[vp.Track], p.v[vp.Value] = float64(vp.RestTrack+1), vp.RestAt
+	}
 	clear(p.taken)
 	clear(p.goes)
 	clear(p.free)
@@ -617,6 +624,7 @@ func (p *Plant) StepAll(dt float64, outs []plcio.Image) {
 	p.updateCylinders(dt)
 	p.updateMotors()
 	p.updateAxes(dt)
+	p.updateVehicles(dt)
 	p.refreshRides()
 	p.lift()
 	p.updateGrippers()

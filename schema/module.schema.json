@@ -232,7 +232,7 @@
     },
     "DeviceDef": {
       "additionalProperties": false,
-      "description": "DeviceDef is one working part of a module. Type selects which fields apply: cylinder, reedSwitch, axis, motorController, encoder, sensor, distanceSensor, lightGrid, scale, codeReader, rfid, gripper, pusher, solid, fixture, process, source, sink, button, key, lamp, logic, safetyRelay, program or plc.",
+      "description": "DeviceDef is one working part of a module. Type selects which fields apply: cylinder, reedSwitch, axis, motorController, encoder, sensor, distanceSensor, lightGrid, scale, codeReader, rfid, gripper, pusher, solid, fixture, process, source, sink, vehicle, button, key, lamp, logic, safetyRelay, program or plc.",
       "properties": {
         "adds": {
           "type": "boolean"
@@ -1412,6 +1412,9 @@
       "additionalProperties": false,
       "description": "SiteDef is a straight place on a module that others are screwed to, such as a T-slot of a plate or the groove of a guide rail. A position on it counts in mm from From along Dir, within Range. Repeat makes parallel copies, one per slot. A module on it faces along Dir, with its y axis to the left of Dir, turned further by Turn.",
       "properties": {
+        "branch": {
+          "type": "string"
+        },
         "dir": {
           "items": {
             "$ref": "#/$defs/Num"
@@ -1431,9 +1434,19 @@
         "id": {
           "type": "string"
         },
+        "next": {
+          "type": "string"
+        },
         "node": {
           "description": "Node makes the site move with that node, as the plate of a carriage: a module screwed onto it rides along, with all it has. The site is still given in the module's own frame, where the node is at rest.",
           "type": "string"
+        },
+        "path": {
+          "description": "Path makes the site a track over the floor, of lines and arcs, as a tape that vehicles follow, instead of a straight line from From: a module stands on it at a distance along it, x along the way it runs there. A vehicle that drives on it goes on at its end onto the track Next, another site of the same module, or onto Branch instead while its input branch is on, and stops at the end of one without.",
+          "items": {
+            "$ref": "#/$defs/PathDef"
+          },
+          "type": "array"
         },
         "rail": {
           "description": "Rail is the contained rail whose groove this is: where that rail is cut, so is the site, and the rail's own sites are left to this one.",

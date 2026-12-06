@@ -28,7 +28,7 @@ func floor(tb testing.TB, lines int, kinds string) *Plant {
 	}
 	sensors := ""
 	for x := 250; x < 3000; x += 500 {
-		sensors += fmt.Sprintf(`,{"type":"sensor","id":"b%d","detect":"beam","origin":[%d,-210,110],"direction":[0,1,0],"reach":420}`, x, x)
+		sensors += fmt.Sprintf(`,{"type":"sensor","id":"b%d","detect":"beam","origin":[%d,-210,110],"direction":[0,1,0],"reach":420,"threshold":50}`, x, x)
 	}
 	bundle, err := model.NewLibrary(fstest.MapFS{
 		"stations/s/station.json": {Data: []byte(`{"format":5,"id":"s","name":"S","workpieces":"test-flow","modules":[` + strings.Join(modules, ",") + `]}`)},

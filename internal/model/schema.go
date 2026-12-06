@@ -163,8 +163,8 @@ type JointDef struct {
 
 // DeviceDef is one working part of a module. Type selects which fields apply: cylinder,
 // reedSwitch, axis, motorController, encoder, sensor, distanceSensor, lightGrid, scale,
-// codeReader, rfid, gripper, pusher, solid, fixture, process, source, sink, button, key,
-// lamp, logic, safetyRelay, program or plc.
+// codeReader, rfid, gripper, pusher, solid, fixture, process, source, sink, vehicle, button,
+// key, lamp, logic, safetyRelay, program or plc.
 type DeviceDef struct {
 	Type string `json:"type"`
 	ID   string `json:"id"`
@@ -368,6 +368,13 @@ type DeviceDef struct {
 	Kinds []string `json:"kinds,omitempty"`
 	Pick  string   `json:"pick,omitempty"`
 	Every Num      `json:"every"`
+
+	// vehicle: drives the module it belongs to along the track it is placed on, forward while
+	// its input forward is on and back while backward is, at Speed mm/s, taking Ramp seconds
+	// to get up to speed and to stop, and onto the next track at the end of one. Its states
+	// track (the number of the track it is on, from 1, in the order of its module's sites) and
+	// value (how far along that track it is, in mm) say where it is, and moving whether it
+	// moves.
 
 	// sensor: Has makes it see only workpieces with that mark, or with a joined part of that
 	// family or kind, as a probe that checks for a hole or a cap.
@@ -763,6 +770,14 @@ type SiteDef struct {
 	// onto it rides along, with all it has. The site is still given in the module's own frame,
 	// where the node is at rest.
 	Node string `json:"node,omitempty"`
+	// Path makes the site a track over the floor, of lines and arcs, as a tape that vehicles
+	// follow, instead of a straight line from From: a module stands on it at a distance along
+	// it, x along the way it runs there. A vehicle that drives on it goes on at its end onto the
+	// track Next, another site of the same module, or onto Branch instead while its input
+	// branch is on, and stops at the end of one without.
+	Path   []PathDef `json:"path,omitempty"`
+	Next   string    `json:"next,omitempty"`
+	Branch string    `json:"branch,omitempty"`
 }
 
 // MountDef is how a module is screwed onto a site of Type: At is the point of the module

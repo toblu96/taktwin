@@ -135,6 +135,20 @@ type SourcePlan struct {
 	Put, Count, Waiting, Empty int
 }
 
+// VehiclePlan drives a module along the tracks of Route, at Speed mm/s while Forward is on,
+// back while Backward is, getting up to speed in Ramp seconds, onto the next track at the end
+// of one, or the branch while Branch is on. It stands on RestTrack at RestAt mm at rest.
+// Track and Value are where it is, and Moving whether it moves.
+type VehiclePlan struct {
+	Name                      string
+	Route                     *Route
+	Speed, Ramp               float64
+	RestTrack                 int
+	RestAt                    float64
+	Forward, Backward, Branch int
+	Track, Value, Moving      int
+}
+
 // SinkPlan takes away the workpieces whose middle comes into its box, from Min to Max at the
 // end of Chain. Count is how many it took, and Value the code of the kind of the last.
 type SinkPlan struct {
@@ -464,6 +478,7 @@ type Plan struct {
 	Fixtures  []FixturePlan
 	Sources   []SourcePlan
 	Sinks     []SinkPlan
+	Vehicles  []VehiclePlan
 	Obstacles []ObstaclePlan
 	Pushers   []PusherPlan
 	Logic     []LogicPlan
@@ -637,9 +652,21 @@ type instance struct {
 	pins     []*pin
 	conns    map[string]*ConnectorDef
 	// carrier is the module whose site on a moving node this one is screwed onto, and
-	// carrierNode that node, so that it rides along.
+	// carrierNode that node, so that it rides along. A module screwed onto a fixed site of one
+	// that rides has its carrier too, without a node.
 	carrier     *instance
 	carrierNode string
+	// track is where a module stands on a track, and route, for a vehicle, the chain it moves
+	// all it has along the tracks with.
+	track *onTrack
+	route *Chain
+}
+
+// onTrack is where a module stands on the tracks of a route: on which, and how far along it.
+type onTrack struct {
+	route *Route
+	track int
+	at    float64
 }
 
 // resolver turns a Bundle into a Plan. It keeps the first error, with the file
@@ -656,6 +683,7 @@ type resolver struct {
 	instances map[string]*instance
 	order     []*instance
 	segs      map[string]int
+	routes    map[*instance]*Route // the tracks of each module that has any
 	alias     map[string]string
 	pins      map[string]*pin
 	netPLC    map[string]string // net root to PLC address, as %IX0.3
@@ -854,6 +882,11 @@ func deviceHasState(d *DeviceDef, state string) bool {
 		return state == "put" || state == "count" || state == "waiting" || state == "empty"
 	case "sink":
 		return state == "count" || state == "value"
+	case "vehicle":
+		switch state {
+		case "forward", "backward", "branch", "track", "value", "moving":
+			return true
+		}
 	case "fixture":
 		return state == "on" || state == "holding"
 	case "button", "key":
@@ -942,7 +975,7 @@ func (b *Bundle) resolveWith(values map[string]float64, cuts map[string][]gap) (
 	plan.alias = alias
 	r := &resolver{
 		bundle: b, plan: plan, segs: map[string]int{}, alias: alias,
-		pins: map[string]*pin{}, netPLC: map[string]string{}, netPLCOf: map[string]int{}, netPLCOut: map[string]bool{}, instances: map[string]*instance{},
+		pins: map[string]*pin{}, netPLC: map[string]string{}, netPLCOf: map[string]int{}, netPLCOut: map[string]bool{}, instances: map[string]*instance{}, routes: map[*instance]*Route{},
 		cuts: cuts, removed: map[string]bool{},
 	}
 	st := &b.Station
@@ -1174,7 +1207,7 @@ func (r *resolver) sites(in *instance) []siteLine {
 	var out []siteLine
 	for i := range in.mod.Sites {
 		s := &in.mod.Sites[i]
-		if !r.enabled(s.When) {
+		if !r.enabled(s.When) || s.Path != nil {
 			continue
 		}
 		from, dir := r.vec(s.From), r.vec(s.Dir)
@@ -1225,6 +1258,12 @@ func (r *resolver) place(in *instance, parent *instance, outer env) {
 	if owner == nil {
 		r.fail("%s is placed on %s, which is not placed before it", def.ID, ownerID)
 		return
+	}
+	if route := r.routeOf(owner); route != nil {
+		if t := slices.IndexFunc(route.Tracks, func(t Track) bool { return t.Name == siteID }); t >= 0 {
+			r.placeOnTrack(in, owner, route, t, outer)
+			return
+		}
 	}
 	lines := r.sites(owner)
 	var line *siteLine
@@ -1331,6 +1370,9 @@ func (r *resolver) place(in *instance, parent *instance, outer env) {
 					r.fail("%s has its site %s on %q, which is no moving node of it", ownerID, siteID, node)
 				}
 				in.carrier, in.carrierNode = owner, node
+			} else if rider, _, _ := riding(owner); rider != nil {
+				// On a fixed site of a module that rides, it rides along with that module.
+				in.carrier = owner
 			}
 			return
 		}
@@ -2142,6 +2184,17 @@ func (r *resolver) devicesOf(in *instance) {
 				r.fail("source %s needs an every and a max that are not negative", d.ID)
 			}
 			r.plan.Sources = append(r.plan.Sources, sp)
+		case "vehicle":
+			speed := r.num(d.Speed)
+			if in.track == nil || in.route == nil || speed <= 0 || r.num(d.Ramp) < 0 {
+				r.fail("vehicle %s needs its module placed on a track, a speed above 0 and a ramp of 0 s or more", d.ID)
+				continue
+			}
+			r.plan.Vehicles = append(r.plan.Vehicles, VehiclePlan{
+				Name: name, Route: in.track.route, Speed: speed, Ramp: r.num(d.Ramp), RestTrack: in.track.track, RestAt: in.track.at,
+				Forward: r.state(name + ".forward"), Backward: r.state(name + ".backward"), Branch: r.state(name + ".branch"),
+				Track: r.state(name + ".track"), Value: r.state(name + ".value"), Moving: r.state(name + ".moving"),
+			})
 		case "sink":
 			chain, ok := r.chainTo(in, d.Node)
 			if !ok || d.Box == nil {
@@ -3248,3 +3301,100 @@ func ParseColour(c string) ([3]float64, bool) {
 
 // maxBeams is how many beams a light grid may have.
 const maxBeams = 32
+
+// routeOf gives the tracks of a module, in the station, with which each leads on to, or nil
+// for one without tracks. Tracks lie level, so the module may only be turned about z.
+func (r *resolver) routeOf(in *instance) *Route {
+	if route, ok := r.routes[in]; ok {
+		return route
+	}
+	inst, vars, texts, where := r.inst, r.vars, r.texts, r.where
+	defer func() { r.inst, r.vars, r.texts, r.where = inst, vars, texts, where }()
+	r.enter(in)
+	var route *Route
+	for i := range in.mod.Sites {
+		s := &in.mod.Sites[i]
+		if !r.enabled(s.When) || s.Path == nil {
+			continue
+		}
+		if in.rotX != 0 || in.rotY != 0 {
+			r.fail("%s has tracks, so it stands level, turned about z only", in.def.ID)
+			break
+		}
+		if route == nil {
+			route = &Route{}
+		}
+		path := r.pieces(s.Path, "track "+s.ID)
+		length := 0.0
+		for k := range path {
+			q := &path[k]
+			if q.Arc {
+				q.Center = in.world(q.Center)
+				q.Start += in.rotZ * math.Pi / 180
+			} else {
+				q.From, q.To = in.world(q.From), in.world(q.To)
+			}
+			length += q.Length
+		}
+		route.Tracks = append(route.Tracks, Track{Name: s.ID, Path: path, Length: length, Next: -1, Branch: -1})
+	}
+	if route != nil {
+		find := func(from, name string) int {
+			if name == "" {
+				return -1
+			}
+			k := slices.IndexFunc(route.Tracks, func(t Track) bool { return t.Name == name })
+			if k < 0 {
+				r.fail("track %s leads on to %q, which is no track of %s", from, name, in.def.ID)
+			}
+			return k
+		}
+		for i := range in.mod.Sites {
+			s := &in.mod.Sites[i]
+			if k := slices.IndexFunc(route.Tracks, func(t Track) bool { return t.Name == s.ID }); k >= 0 && s.Path != nil {
+				route.Tracks[k].Next, route.Tracks[k].Branch = find(s.ID, s.Next), find(s.ID, s.Branch)
+			}
+		}
+	}
+	r.routes[in] = route
+	return route
+}
+
+// placeOnTrack stands a module on a track of a route, at a distance along it, x along the way
+// the track runs there. A module with a vehicle drives along the tracks from there, with all
+// it has.
+func (r *resolver) placeOnTrack(in *instance, owner *instance, route *Route, track int, outer env) {
+	p, def := in.def.Place, in.def
+	t := &route.Tracks[track]
+	r.vars = outer
+	along, turn := r.num(p.At), r.num(p.Turn)
+	r.vars = in.vars
+	if along < -placeTolerance || along > t.Length+placeTolerance {
+		r.failPlace(def.ID, "", "%s does not fit there: %g mm is off track %s.%s, which is %g mm long", r.nameOf(in), along, owner.def.ID, t.Name, t.Length)
+		return
+	}
+	site := &owner.mod.Sites[slices.IndexFunc(owner.mod.Sites, func(s SiteDef) bool { return s.ID == t.Name && s.Path != nil })]
+	var mount *MountDef
+	for i := range in.mod.Mounts {
+		if m := &in.mod.Mounts[i]; r.enabled(m.When) && m.Type == site.Type && (p.Mount == "" || p.Mount == m.ID) {
+			mount = m
+			break
+		}
+	}
+	if mount == nil {
+		r.fail("%s (%s) has no mount for a site of type %s", def.ID, in.mod.ID, site.Type)
+		return
+	}
+	at, heading := PathAt(t.Path, along)
+	dir := Point{math.Cos(heading), math.Sin(heading), 0}
+	rot := frame(dir, Point{Z: 1}).mul(rotation(0, 0, r.num(mount.Turn)+turn)).mul(rotation(r.num(mount.RotateX), r.num(mount.RotateY), 0))
+	in.setRotation(rot.euler())
+	m := in.direction(r.vec(mount.At))
+	in.at = Point{at.X - m.X, at.Y - m.Y, at.Z - m.Z}
+	in.track = &onTrack{route: route, track: track, at: along}
+	r.plan.Placed[def.ID] = PlacedPlan{On: owner.def.ID + "." + t.Name, At: along, Turn: turn}
+	if slices.ContainsFunc(in.mod.Devices, func(d DeviceDef) bool { return d.Type == "vehicle" && r.enabled(d.When) }) {
+		name := def.ID + "." + in.mod.Devices[slices.IndexFunc(in.mod.Devices, func(d DeviceDef) bool { return d.Type == "vehicle" && r.enabled(d.When) })].ID
+		in.route = &Chain{Links: []ChainLink{{Joint: true, Route: route, State: r.state(name + ".value"), Track: r.state(name + ".track"), RestTrack: track, From: along}}}
+	}
+}

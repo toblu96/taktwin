@@ -428,6 +428,8 @@ func (r *resolver) behaviour(in *instance) []string {
 			out = append(out, line)
 		case "sink":
 			out = append(out, "Sink: takes away every workpiece that comes into it, and counts them.")
+		case "vehicle":
+			out = append(out, fmt.Sprintf("Vehicle: drives along the tracks of the floor at %s mm/s while its input forward is on, and takes the branch at a junction while its input branch is on.", mm(r.num(d.Speed))))
 		case "scale":
 			out = append(out, fmt.Sprintf("Scale: weighs all that %s carries, up to %s g as 0 to 10 V.", d.Transport, mm(r.num(d.Max))))
 		case "gripper":

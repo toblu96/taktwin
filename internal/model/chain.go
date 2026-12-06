@@ -14,6 +14,42 @@ type ChainLink struct {
 	From, To float64
 	State    int
 	Path     []PathPiece // the way a path joint moves the node, or nil
+	// Route moves what rides on a vehicle along the tracks: State is how far along its track it
+	// is, Track the state with the number of that track, from 1, and RestTrack the track it
+	// stands on at rest, From along it.
+	Route     *Route
+	Track     int
+	RestTrack int
+}
+
+// Route is a network of tracks over the floor, in the station, that vehicles drive along.
+type Route struct {
+	Tracks []Track `json:"tracks"`
+}
+
+// Track is one track of a route: its path, how long it is, and the tracks it leads on to at
+// its end, by their index, or -1.
+type Track struct {
+	Name   string      `json:"name"`
+	Path   []PathPiece `json:"path"`
+	Length float64     `json:"length"`
+	Next   int         `json:"next"`
+	Branch int         `json:"branch"`
+}
+
+// moveOn moves a point that stands with a vehicle at rest, at a distance along a track, to
+// where the vehicle is now, turning as the track turns.
+func (r *Route) moveOn(p Point, restTrack int, restAt float64, track int, at float64) Point {
+	if restTrack < 0 || restTrack >= len(r.Tracks) {
+		return p
+	}
+	if track < 0 || track >= len(r.Tracks) {
+		track = restTrack
+	}
+	to, heading := PathAt(r.Tracks[track].Path, at)
+	from, first := PathAt(r.Tracks[restTrack].Path, restAt)
+	q := rotateAbout(Point{p.X - from.X, p.Y - from.Y, p.Z - from.Z}, Point{Z: 1}, (heading-first)*180/math.Pi)
+	return Point{q.X + to.X, q.Y + to.Y, q.Z + to.Z}
 }
 
 // PathPiece is a line or an arc of the path of a path joint, in the node's frame: a line from
@@ -129,7 +165,13 @@ func (c *Chain) Apply(p Point, states []float64) Point {
 			if states != nil {
 				value += (l.To - l.From) * states[l.State]
 			}
-			if l.Path != nil {
+			if l.Route != nil {
+				track := l.RestTrack
+				if states != nil {
+					value, track = states[l.State], int(math.Round(states[l.Track]))-1
+				}
+				p = l.Route.moveOn(p, l.RestTrack, l.From, track, value)
+			} else if l.Path != nil {
 				p = moveAlong(p, l.Path, value)
 			} else if l.Revolute {
 				q := rotateAbout(Point{p.X - l.Origin.X, p.Y - l.Origin.Y, p.Z - l.Origin.Z}, l.Axis, value)
@@ -171,17 +213,22 @@ func (c *Chain) Local(q Point) Point {
 
 // path resolves the path of a path joint, and checks that its pieces join end to end.
 func (r *resolver) path(j *JointDef) []PathPiece {
-	if len(j.Path) == 0 {
-		r.fail("path joint on %s needs a path", j.Node)
+	return r.pieces(j.Path, "path joint on "+j.Node)
+}
+
+// pieces resolves a path of lines and arcs, and checks that its pieces join end to end.
+func (r *resolver) pieces(path []PathDef, what string) []PathPiece {
+	if len(path) == 0 {
+		r.fail("%s needs a path", what)
 		return nil
 	}
-	out := make([]PathPiece, 0, len(j.Path))
-	for i := range j.Path {
-		d := &j.Path[i]
+	out := make([]PathPiece, 0, len(path))
+	for i := range path {
+		d := &path[i]
 		var q PathPiece
 		switch {
 		case (d.Line == nil) == (d.Arc == nil):
-			r.fail("path joint on %s needs a line or an arc for each piece", j.Node)
+			r.fail("%s needs a line or an arc for each piece", what)
 			return nil
 		case d.Line != nil:
 			q = PathPiece{From: r.vec(d.Line.From), To: r.vec(d.Line.To)}
@@ -192,13 +239,13 @@ func (r *resolver) path(j *JointDef) []PathPiece {
 				Start: r.num(a.Start) * math.Pi / 180, Sweep: r.num(a.Sweep) * math.Pi / 180}
 			q.Length = q.Radius * math.Abs(q.Sweep)
 			if q.Radius <= 0 {
-				r.fail("path joint on %s needs arcs with a radius above 0", j.Node)
+				r.fail("%s needs arcs with a radius above 0", what)
 			}
 		}
 		if i > 0 {
 			end, _ := PathAt(out[i-1:], out[i-1].Length)
 			if start, _ := PathAt([]PathPiece{q}, 0); dist(end, start) > 0.5 {
-				r.fail("path joint on %s: piece %d does not start where piece %d ends", j.Node, i+1, i)
+				r.fail("%s: piece %d does not start where piece %d ends", what, i+1, i)
 			}
 		}
 		out = append(out, q)
@@ -213,6 +260,9 @@ func (r *resolver) path(j *JointDef) []PathPiece {
 func riding(in *instance) (rider, owner *instance, node string) {
 	for ; in != nil; in = in.parent {
 		switch {
+		case in.route != nil:
+			return in, nil, ""
+
 		case in.def.MountedOn != "" && in.parent != nil:
 			return in, in.parent, in.def.MountedOn
 		case in.carrier != nil:
@@ -226,7 +276,10 @@ func riding(in *instance) (rider, owner *instance, node string) {
 // platform, or nil for one that stays put. It goes on through what that node's module rides on
 // in turn, as a gripper on a lift on an axis.
 func (r *resolver) rider(in *instance) *Chain {
-	_, owner, node := riding(in)
+	rider, owner, node := riding(in)
+	if rider != nil && rider.route != nil {
+		return rider.route
+	}
 	if owner == nil {
 		return nil
 	}

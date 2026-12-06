@@ -116,7 +116,7 @@ K38: a sensor sees everything that passes it, also what passes within one step. 
 | K39 | A source puts a new workpiece on a transport when there is room, by its input, by a time, or by hand, of a kind it is given or picks. | built: a `source` puts its `kinds` in turn or at random, by its input `put` or `every` few seconds, onto the transport at its origin or dropped from there, as a feeder drops a part into a cup; by hand still with `placeWorkpiece` |
 | K40 | A sink takes away what reaches it and counts it by kind. | built: a `sink` takes away what comes into its box, resting or falling, and counts it, by kind for the app; by hand still with `clearTransport` |
 | K41 | A process works on the workpiece under it after its time. It sets or adds a mark, adds contents, changes the kind (a blank becomes a cap), fixes a bond, or writes data. | built: marks, contents (as a mark, or parts a source drops), fixing bonds, `becomes` and writing a `word` of the tag |
-| K42 | A vehicle is a module on a path joint (K1), which chooses its route at junctions by an input and keeps its distance through its own sensors. Its transports and sites carry what is put on it. | planned |
+| K42 | A vehicle is a module on a path joint (K1), which chooses its route at junctions by an input and keeps its distance through its own sensors. Its transports and sites carry what is put on it. | built: a site with a `path` is a track that leads on to its `next`, or its `branch`; a module with a `vehicle` placed on it drives along the tracks, and all it has rides along |
 
 #### For the builder
 
