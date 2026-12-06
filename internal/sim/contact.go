@@ -153,8 +153,9 @@ func (p *Plant) partGap(b box, body body) float64 {
 	case body.foot.round() && !body.tilted:
 		return tiltedGap(b, body)
 	case body.foot.round() && body.up != (model.Point{}):
-		// A round one tilted too, as on the same slope: upright in its own frame.
-		return tiltedGap(b.in(body), body.upright())
+		// A round one tilted too, as on the same slope: upright in its own frame, where a box
+		// that leans with it, such as the rail of the slope, stands upright as well.
+		return p.partGap(b.in(body), body.upright())
 	default:
 		// A tilted box, such as a slide, and a workpiece that is not round: the box around the
 		// workpiece is close enough.
@@ -185,32 +186,52 @@ func (p *Plant) partGap(b box, body body) float64 {
 
 // tiltedGap returns how far a round body is from a tilted box, such as the rail of a slide,
 // by their true shapes: at the heights both reach, the least distance between the body's
-// outline at a height and the box's cross-section there, found by ternary search, as it
-// changes smoothly with the height. It is negative while they overlap.
+// outline at a height and the box's cross-section there. Between two heights where the
+// outline changes, that distance changes smoothly, so a ternary search finds its least. Clearly
+// apart, it is only how far the boxes around the two are: less than the true distance, which
+// is enough where all that matters is whether they touch. It is negative while they overlap.
 func tiltedGap(b box, body body) float64 {
 	lo, hi := math.Inf(1), math.Inf(-1)
+	minX, maxX, minY, maxY := math.Inf(1), math.Inf(-1), math.Inf(1), math.Inf(-1)
 	for _, q := range b.corners() {
 		lo, hi = math.Min(lo, q.Z), math.Max(hi, q.Z)
+		minX, maxX, minY, maxY = math.Min(minX, q.X), math.Max(maxX, q.X), math.Min(minY, q.Y), math.Max(maxY, q.Y)
 	}
 	top := body.z + body.height
+	r := body.across(body.z, top).r
+	c := model.Point{X: body.foot.x, Y: body.foot.y}
 	apart := math.Max(lo-top, body.z-hi)
+	if far := math.Max(apart, math.Max(math.Max(minX-c.X-r, c.X-r-maxX), math.Max(minY-c.Y-r, c.Y-r-maxY))); far > 5 {
+		return far
+	}
 	from, to := math.Max(lo, body.z), math.Min(hi, top)
 	if from > to {
 		return apart
 	}
-	c := model.Point{X: body.foot.x, Y: body.foot.y}
 	at := func(z float64) float64 {
 		return sliceGap(b, z, c) - body.across(z, z).r
 	}
-	best := math.Min(at(from), at(to))
-	for range 40 {
-		a, d := from+(to-from)/3, to-(to-from)/3
-		fa, fd := at(a), at(d)
-		best = math.Min(best, math.Min(fa, fd))
-		if fa < fd {
-			to = d
-		} else {
-			from = a
+	// The heights where the outline changes, which split the search.
+	cuts := []float64{from, to}
+	for _, q := range body.shape {
+		if z := body.z + q[1]; z > from && z < to {
+			cuts = append(cuts, z)
+		}
+	}
+	slices.Sort(cuts)
+	best := math.Inf(1)
+	for k := 1; k < len(cuts); k++ {
+		a, d := cuts[k-1], cuts[k]
+		best = math.Min(best, math.Min(at(a), at(d)))
+		for range 16 {
+			m1, m2 := a+(d-a)/3, d-(d-a)/3
+			f1, f2 := at(m1), at(m2)
+			best = math.Min(best, math.Min(f1, f2))
+			if f1 < f2 {
+				d = m2
+			} else {
+				a = m1
+			}
 		}
 	}
 	return math.Max(best, apart)
@@ -284,10 +305,12 @@ func sliceGap(b box, z float64, c model.Point) float64 {
 	slices.SortFunc(points, func(a, b model.Point) int {
 		return cmp.Compare(math.Atan2(a.Y-my, a.X-mx), math.Atan2(b.Y-my, b.X-mx))
 	})
-	nearest, inside := math.Inf(1), len(points) > 2
+	// Only a cross-section with an area has an inside: at a corner or along an edge it has none.
+	nearest, inside, area := math.Inf(1), true, 0.0
 	a := points[len(points)-1]
 	for _, q := range points {
 		dx, dy := q.X-a.X, q.Y-a.Y
+		area += a.X*q.Y - q.X*a.Y
 		t := 0.0
 		if n := dx*dx + dy*dy; n > 0 {
 			t = math.Max(0, math.Min(1, ((c.X-a.X)*dx+(c.Y-a.Y)*dy)/n))
@@ -296,7 +319,7 @@ func sliceGap(b box, z float64, c model.Point) float64 {
 		inside = inside && dx*(c.Y-a.Y)-dy*(c.X-a.X) >= 0
 		a = q
 	}
-	if inside {
+	if inside && math.Abs(area) > 1e-9 {
 		return -nearest
 	}
 	return nearest

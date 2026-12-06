@@ -280,7 +280,12 @@ func TestARoundWorkpieceMeetsATiltedBoxByItsShape(t *testing.T) {
 				}
 			}
 			// Deep in, how far it overlaps is the lesser of sideways and up and down, as for any box.
-			if got := p.gapOf(rail, w); want > -5 && math.Abs(got-want) > 0.5 || want <= -5 && got > -5 {
+			// Clearly apart, it may say less than the true distance, but never that they touch.
+			got := p.gapOf(rail, w)
+			switch {
+			case want > 5 && (got < 5 || got > want+0.5),
+				want > -5 && want <= 5 && math.Abs(got-want) > 0.5,
+				want <= -5 && got > -5:
 				t.Errorf("at (%.1f, %.1f) it is %.2f mm from the rail, not %.2f", c.X, c.Y, want, got)
 			}
 		}
@@ -320,5 +325,15 @@ func TestAWorkpieceSlidesBetweenTheRailsOfAChute(t *testing.T) {
 		if end := plan.Segments[0].Length; p.parts[i].s < end-1 || len(p.Hits()) > 0 {
 			t.Errorf("turned %v°, it slides to the end of the chute, %.0f mm, not %.1f: %v", turn, end, p.parts[i].s, p.Hits())
 		}
+	}
+}
+
+// The cross-section of a box at the height of its highest corner is that corner alone, which
+// has no inside: a point beside it is as far from it as it is from the corner.
+func TestACornerOfABoxHasNoInside(t *testing.T) {
+	b := box{model.Point{}, model.Point{X: 10, Z: 5}, model.Point{Y: 10, Z: 1}, model.Point{X: -5, Z: 10}}
+	top := b.corners()[7]
+	if got, want := sliceGap(b, top.Z, model.Point{X: top.X + 3, Y: top.Y + 4}), 5.0; math.Abs(got-want) > 1e-9 {
+		t.Errorf("a point 5 mm from the top corner is %v from it", got)
 	}
 }
