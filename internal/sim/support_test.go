@@ -19,6 +19,10 @@ import (
 //   - belt e, with a guide at 45° over it that leads to belt f beside it, 20 mm apart
 //   - table g, with a blade beside it that shoves across it, and table h beside it, 10 mm lower
 //   - table k, with a lift 40 mm wide under its middle that rises 15 mm
+//   - belts a3 and b3 in a row with a gap of 24 mm, and a4 and b4 the same, running back
+//   - table m, with a wedge beside it that pushes at 45° and a rail 3 mm past where a
+//     workpiece in its middle reaches, and table n with a wedge and no rail
+//   - belt o, 40 mm up, ending over table q across it, with a kerb 10 mm high along q
 func yard(t *testing.T) (*Plant, *model.Plan) {
 	t.Helper()
 	bundle, err := model.NewLibrary(fstest.MapFS{
@@ -28,7 +32,24 @@ func yard(t *testing.T) (*Plant, *model.Plan) {
 			{"id":"c","module":"belt","at":[0,400,0]},{"id":"d","module":"belt","at":[320,250,0],"rotateZ":90},
 			{"id":"e","module":"belt","at":[0,700,0]},{"id":"f","module":"belt","at":[0,780,0]},{"id":"guide","module":"guide","at":[160,700,0],"rotateZ":45},
 			{"id":"g","module":"table","at":[0,1000,20]},{"id":"h","module":"table","at":[0,1060,10]},{"id":"blade","module":"blade","at":[0,1000,20]},
-			{"id":"k","module":"table","at":[0,1300,0]},{"id":"lift","module":"lift","at":[150,1300,0]}]}`)},
+			{"id":"k","module":"table","at":[0,1300,0]},{"id":"lift","module":"lift","at":[150,1300,0]},
+			{"id":"a3","module":"belt","at":[0,1500,0]},{"id":"b3","module":"belt","at":[324,1500,0]},
+			{"id":"a4","module":"back","at":[0,1600,0]},{"id":"b4","module":"back","at":[324,1600,0]},
+			{"id":"m","module":"table","at":[0,1800,20]},{"id":"wedge","module":"wedge","at":[0,1800,20]},{"id":"rail","module":"guide","at":[150,1826,20]},
+			{"id":"n","module":"table","at":[0,2000,20]},{"id":"wedge2","module":"wedge","at":[0,2000,20]},
+			{"id":"o","module":"belt","at":[0,2300,40]},{"id":"q","module":"table","at":[320,2150,0],"rotateZ":90},{"id":"kerb","module":"kerb","at":[318,2300,0]}]}`)},
+		"modules/kerb/module.json": {Data: []byte(`{"format":2,"id":"kerb","version":1,"name":"Kerb",
+			"devices":[{"type":"solid","id":"kerb","label":"Kerb","box":{"from":[-4,-100,0],"to":[4,100,10]}}]}`)},
+		"modules/wedge/module.json": {Data: []byte(`{"format":2,"id":"wedge","version":1,"name":"Wedge",
+			"model":[{"name":"slide","position":[150,-30,0]}],
+			"joints":[{"node":"slide","type":"prismatic","axis":[0,1,0],"range":[0,40],"driver":"push.position"}],
+			"devices":[{"type":"cylinder","id":"push","valve":"monostable","rest":"retracted","stroke":40,"speed":100},
+				{"type":"solid","id":"wedge","label":"Wedge","node":"slide","shoves":true,"box":{"from":[-30,-60,0],"to":[30,0,30]},
+					"outline":[[-30,-60],[30,-60],[-30,0]]}]}`)},
+		"modules/back/module.json": {Data: []byte(`{"format":2,"id":"back","version":1,"name":"Back",
+			"devices":[{"type":"logic","id":"run","expr":"1"},{"type":"logic","id":"halt","expr":"0"}],
+			"transport":[{"id":"surface","open":true,"width":60,"drive":"halt.on","reverse":"run.on","speed":100,"path":{"line":{"from":[0,0,0],"to":[300,0,0]}}}],
+			"actions":[{"id":"start","type":"placeWorkpiece","transport":"surface","at":30}]}`)},
 		"modules/belt/module.json": {Data: []byte(`{"format":2,"id":"belt","version":1,"name":"Belt",
 			"devices":[{"type":"logic","id":"run","expr":"1"}],
 			"transport":[{"id":"surface","open":true,"width":60,"drive":"run.on","speed":100,"path":{"line":{"from":[0,0,0],"to":[300,0,0]}}}],
@@ -100,6 +121,36 @@ func TestAWorkpieceBridgesAGapNarrowerThanItself(t *testing.T) {
 	}
 }
 
+// Over a gap shorter than 25 mm straight ahead, a workpiece crosses onto the next belt even
+// where its footprint does not reach it, running forward or back, as between the belts of two
+// stations side by side, and as it does between belts without a width.
+func TestAWorkpieceCrossesAShortGapEitherWay(t *testing.T) {
+	p, _ := yard(t)
+	forward, back := put(t, p, "a3.put", "shell"), put(t, p, "b4.start", "shell")
+	for range int(2 / dt) {
+		p.Step(dt, plcio.Image{})
+		if len(p.parts) < 2 || p.parts[forward].fall != nil || p.parts[back].fall != nil {
+			t.Fatalf("neither falls into the gap of 24 mm: %d lost, %+v", p.FellOff(), p.parts)
+		}
+	}
+	if on(p, forward) != "b3" || on(p, back) != "a4" {
+		t.Errorf("they cross onto b3 and back onto a4, not %q and %q", on(p, forward), on(p, back))
+	}
+}
+
+// A belt's before says whether another one takes workpieces over at its start, as it runs
+// back: one less than 25 mm before it does, one 60 mm before it does not, and nothing does
+// before the first of a row.
+func TestABeltKnowsWhetherOneTakesOverAtItsStart(t *testing.T) {
+	p, plan := yard(t)
+	p.Step(dt, plcio.Image{})
+	for belt, want := range map[string]float64{"b": 1, "b4": 1, "b2": 0, "a": 0, "a4": 0} {
+		if got := state(t, p, plan, belt+".surface.before"); got != want {
+			t.Errorf("%s.surface.before is %v, not %v", belt, got, want)
+		}
+	}
+}
+
 // A belt that ends beside another one at right angles hands its workpieces over that one's
 // side: they go on along it where they arrived across it, 20 mm off its middle, give or take
 // how far a step takes them past the end.
@@ -162,6 +213,53 @@ func TestABladePushesStraightOutOfItsFace(t *testing.T) {
 	}
 }
 
+// A wedge pushes a workpiece away from its slanted face, not out of the nearest side of the box
+// around it, so it goes on along the table as much as across it.
+func TestAWedgePushesAwayFromItsSlantedFace(t *testing.T) {
+	p, plan := yard(t)
+	i := put(t, p, "n.put", "shell")
+	drive(t, p, plan, "wedge2.push", true)
+	run(p, 1, plcio.Image{})
+	moved := p.world(&p.parts[i])
+	if dx, dy := moved.X-150, moved.Y-2000; dx < 3 || math.Abs(dx-dy) > 0.5 {
+		t.Errorf("it goes on at 45°, not by %.2f along and %.2f across", dx, dy)
+	}
+}
+
+// A workpiece pushed towards a rail is not pushed into it: it slides along the rail instead,
+// within a step of the push.
+func TestAWorkpieceIsNotPushedIntoARail(t *testing.T) {
+	p, plan := yard(t)
+	i := put(t, p, "m.put", "shell")
+	rail := &plan.Solids[solidNamed(plan, "rail.rail")]
+	drive(t, p, plan, "wedge.push", true)
+	for range 500 {
+		p.Step(0.002, plcio.Image{})
+		if gap := p.gapOf(rail, &p.parts[i]); gap < -touching {
+			t.Fatalf("it is pushed %.2f mm into the rail, at %+v", -gap, p.world(&p.parts[i]))
+		}
+	}
+	if c := p.world(&p.parts[i]); c.X < 154 || c.Y < 1802.75 {
+		t.Errorf("it slides along the rail, at %+v", c)
+	}
+	if len(p.Hits()) > 0 {
+		t.Errorf("the wedge pushes it, it does not collide: %v", p.Hits())
+	}
+}
+
+// A workpiece that comes down partly on a kerb beside a table slides off it onto the table.
+func TestAWorkpieceLandsClearOfASolid(t *testing.T) {
+	p, plan := yard(t)
+	i := put(t, p, "o.put", "shell")
+	run(p, 3, plcio.Image{})
+	if on(p, i) != "q" {
+		t.Fatalf("it lands on q, not on %q at %+v", on(p, i), p.world(&p.parts[i]))
+	}
+	if gap := p.gapOf(&plan.Solids[solidNamed(plan, "kerb.kerb")], &p.parts[i]); gap < -touching {
+		t.Errorf("it lands %.2f mm into the kerb, at %+v", -gap, p.world(&p.parts[i]))
+	}
+}
+
 // A lift that rises under a workpiece takes it up with it, and gives it back to the table as
 // it lowers again.
 func TestALiftTakesAWorkpieceUpAndGivesItBack(t *testing.T) {
@@ -205,7 +303,7 @@ func TestAPointOverAnArc(t *testing.T) {
 func TestTheBuilderShowsHandoversBySupport(t *testing.T) {
 	_, plan := yard(t)
 	paths := Paths(plan)
-	for _, w := range []struct{ owner, how, onto string }{{"a", "gap", "b"}, {"c", "corner", "d"}, {"a2", "falls", ""}} {
+	for _, w := range []struct{ owner, how, onto string }{{"a", "gap", "b"}, {"c", "corner", "d"}, {"a2", "falls", ""}, {"a3", "gap", "b3"}} {
 		hs := pathOf(t, paths, w.owner).Handovers
 		if len(hs) != 1 || hs[0].How != w.how || hs[0].Onto != w.onto {
 			t.Errorf("%s hands on %s to %q: %+v", w.owner, w.how, w.onto, hs)

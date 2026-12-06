@@ -153,6 +153,9 @@ type body struct {
 	kind      string
 	shape     profile
 	tilted    bool
+	// up is the way its axis points while it is tilted, from its base: zero where that is not
+	// known, as for a load.
+	up model.Point
 	// marks are its own, which say what was filled into it, and upsideDown whether it lies
 	// turned over, with shape turned with it.
 	marks      map[string]float64
@@ -178,6 +181,9 @@ func (p *Plant) body(w *part, c model.Point, k int) body {
 		}
 		if w.side {
 			b.shape = nil
+		}
+		if b.tilted && !w.side {
+			b.up = p.upOf(w)
 		}
 		return b
 	}

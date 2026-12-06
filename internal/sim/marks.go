@@ -374,14 +374,15 @@ func (p *Plant) handsOn(i int) []Handover {
 
 // offEnd is what becomes of workpieces leaving transport i at its end at, running the way
 // dir: on one with a width, the surface under that end takes them over, or one a little
-// ahead that a workpiece reaches across the gap; otherwise they fall.
+// ahead that a workpiece reaches across the gap, or that is less than model.BridgeGap ahead;
+// otherwise they fall.
 func (p *Plant) offEnd(i int, at, dir model.Point) Handover {
 	falls := Handover{From: at, To: at, How: "falls"}
 	if p.segments[i].Width <= 0 {
 		return falls
 	}
 	d := level(dir)
-	for ahead := 0.0; ahead <= p.reach; ahead += probeStep {
+	for ahead := 0.0; ahead <= math.Max(p.reach, model.BridgeGap); ahead += probeStep {
 		c := model.Point{X: at.X + d.X*ahead, Y: at.Y + d.Y*ahead, Z: at.Z}
 		on, ok := p.supportAt(c, liftReach, stepDown, i)
 		if !ok {

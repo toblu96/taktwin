@@ -6,6 +6,7 @@ package sim
 
 import (
 	"math"
+	"strconv"
 	"strings"
 	"testing"
 	"testing/fstest"
@@ -230,5 +231,109 @@ func TestADistanceSensorSeesTheLevelOfContents(t *testing.T) {
 	}
 	if math.IsNaN(reading()) {
 		t.Fatal("no reading")
+	}
+}
+
+// A round workpiece meets a tilted box, such as the rail of a slide that leans down from a
+// belt, by their true shapes, not by the box around the workpiece: beside the box's corner it
+// is as far from it as the nearest point of the box at the workpiece's heights, and overlaps
+// it where that point is inside.
+func TestARoundWorkpieceMeetsATiltedBoxByItsShape(t *testing.T) {
+	bundle, err := model.NewLibrary(fstest.MapFS{
+		"stations/s/station.json": {Data: []byte(`{"format":5,"id":"s","name":"S","workpieces":"test-forms","modules":[
+			{"id":"table","module":"table"},{"id":"rail","module":"rail","at":[25,30,0]}]}`)},
+		"modules/table/module.json": {Data: []byte(`{"format":2,"id":"table","version":1,"name":"Table",
+			"transport":[{"id":"top","static":true,"width":200,"path":{"line":{"from":[-100,0,0],"to":[100,0,0]}}}],
+			"actions":[{"id":"put","type":"placeWorkpiece","transport":"top","at":100}]}`)},
+		"modules/rail/module.json": {Data: []byte(`{"format":2,"id":"rail","version":1,"name":"Rail",
+			"model":[{"name":"tilt","rotation":[-22,0,0]}],
+			"devices":[{"type":"solid","id":"rail","label":"Rail","node":"tilt","box":{"from":[0,0,-8],"to":[8,200,8]}}]}`)},
+	}, forms, catalog.Base).Load("s")
+	if err != nil {
+		t.Fatal(err)
+	}
+	plan, err := bundle.Resolve(nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	p := New(plan)
+	i := put(t, p, "table.put", "shell")
+	rail := &plan.Solids[solidNamed(plan, "rail.rail")]
+	// The box as points 0.25 mm apart, near the corner the workpiece comes to.
+	var points []model.Point
+	for x := 0.0; x <= 8; x += 0.25 {
+		for y := 0.0; y <= 40; y += 0.25 {
+			for z := -8.0; z <= 8; z += 0.25 {
+				points = append(points, rail.Chain.Apply(model.Point{X: x, Y: y, Z: z}, p.v))
+			}
+		}
+	}
+	for x := 0.0; x <= 20; x += 2.5 {
+		for y := 0.0; y <= 25; y += 2.5 {
+			w := &p.parts[i]
+			w.s, w.across = 100+x, y
+			c := p.world(w)
+			want := math.Inf(1)
+			for _, q := range points {
+				if q.Z >= c.Z && q.Z <= c.Z+25 {
+					want = math.Min(want, math.Hypot(q.X-c.X, q.Y-c.Y)-20)
+				}
+			}
+			// Deep in, how far it overlaps is the lesser of sideways and up and down, as for any box.
+			// Clearly apart, it may say less than the true distance, but never that they touch.
+			got := p.gapOf(rail, w)
+			switch {
+			case want > 5 && (got < 5 || got > want+0.5),
+				want > -5 && want <= 5 && math.Abs(got-want) > 0.5,
+				want <= -5 && got > -5:
+				t.Errorf("at (%.1f, %.1f) it is %.2f mm from the rail, not %.2f", c.X, c.Y, want, got)
+			}
+		}
+	}
+}
+
+// A round workpiece on a chute meets the chute's rails, which lean with it, by their true
+// shapes, upright in its own frame: 1 mm from rails 1 mm clear of it on each side, on a chute
+// straight or turned 45°, and it slides down between them.
+func TestAWorkpieceSlidesBetweenTheRailsOfAChute(t *testing.T) {
+	for _, turn := range []float64{0, 45} {
+		bundle, err := model.NewLibrary(fstest.MapFS{
+			"stations/s/station.json": {Data: []byte(`{"format":5,"id":"s","name":"S","workpieces":"test-forms","modules":[
+				{"id":"chute","module":"chute","rotateZ":` + strconv.FormatFloat(turn, 'f', -1, 64) + `}]}`)},
+			"modules/chute/module.json": {Data: []byte(`{"format":2,"id":"chute","version":1,"name":"Chute",
+				"model":[{"name":"tilt","position":[0,0,100],"rotation":[0,26.565,0]}],
+				"transport":[{"id":"slide","speed":100,"path":{"line":{"from":[0,0,100],"to":[200,0,0]}}}],
+				"devices":[{"type":"solid","id":"left","label":"Left rail","node":"tilt","box":{"from":[-10,21,-5],"to":[230,29,15]}},
+					{"type":"solid","id":"right","label":"Right rail","node":"tilt","box":{"from":[-10,-29,-5],"to":[230,-21,15]}}],
+				"actions":[{"id":"put","type":"placeWorkpiece","transport":"slide","at":20}]}`)},
+		}, forms, catalog.Base).Load("s")
+		if err != nil {
+			t.Fatal(err)
+		}
+		plan, err := bundle.Resolve(nil)
+		if err != nil {
+			t.Fatal(err)
+		}
+		p := New(plan)
+		i := put(t, p, "chute.put", "shell")
+		for _, rail := range []string{"chute.left", "chute.right"} {
+			if gap := p.gapOf(&plan.Solids[solidNamed(plan, rail)], &p.parts[i]); math.Abs(gap-1) > 0.1 {
+				t.Errorf("turned %v°, it is 1 mm from %s, not %.2f", turn, rail, gap)
+			}
+		}
+		run(p, 3, plcio.Image{})
+		if end := plan.Segments[0].Length; p.parts[i].s < end-1 || len(p.Hits()) > 0 {
+			t.Errorf("turned %v°, it slides to the end of the chute, %.0f mm, not %.1f: %v", turn, end, p.parts[i].s, p.Hits())
+		}
+	}
+}
+
+// The cross-section of a box at the height of its highest corner is that corner alone, which
+// has no inside: a point beside it is as far from it as it is from the corner.
+func TestACornerOfABoxHasNoInside(t *testing.T) {
+	b := box{model.Point{}, model.Point{X: 10, Z: 5}, model.Point{Y: 10, Z: 1}, model.Point{X: -5, Z: 10}}
+	top := b.corners()[7]
+	if got, want := sliceGap(b, top.Z, model.Point{X: top.X + 3, Y: top.Y + 4}), 5.0; math.Abs(got-want) > 1e-9 {
+		t.Errorf("a point 5 mm from the top corner is %v from it", got)
 	}
 }
