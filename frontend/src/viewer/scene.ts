@@ -335,6 +335,7 @@ export class StationScene {
   private workpieceInner = 0 // the radius of a filling in a kind without an inside
   private readonly beltBase = beltTexture()
   private selectionBox: THREE.Box3Helper | null = null
+  private selected: string | null = null
   // The workpiece picked, outlined as it moves along, and its outline.
   private picked: number | null = null
   private pickedBox: THREE.Box3Helper | null = null
@@ -738,6 +739,7 @@ export class StationScene {
 
   // Shows the selection as a bounding box, which costs one draw call.
   select(id: string | null) {
+    this.selected = id
     if (this.selectionBox) {
       this.scene.remove(this.selectionBox)
       this.selectionBox.dispose()
@@ -909,6 +911,7 @@ export class StationScene {
       }
       object.matrixWorldNeedsUpdate = true
     }
+    let moved = false
     for (const { group, base, route } of this.vehicles) {
       // From where it stands at rest to where it is on its track, turning as the track turns.
       const tracks = route.route?.tracks ?? []
@@ -917,13 +920,22 @@ export class StationScene {
       const track = tracks[Math.round(states[route.track] ?? 0) - 1] ?? rest
       const [at, heading] = pathAt(track.path ?? [], states[route.value] ?? route.restAt)
       const [from, first] = pathAt(rest.path ?? [], route.restAt)
+      const before = group.matrix.clone()
       group.matrix
         .makeTranslation(at.x, at.y, at.z)
         .multiply(step.makeRotationZ(heading - first))
         .multiply(step.makeTranslation(-from.x, -from.y, -from.z))
         .multiply(base)
       group.matrixWorldNeedsUpdate = true
+      moved ||= !group.matrix.equals(before)
     }
+    if (moved && this.selectionBox && this.selected) {
+      // The selection's box goes along with it.
+      this.root.updateMatrixWorld(true)
+      const box = this.moduleBox(this.selected)
+      if (box) this.selectionBox.box.copy(box)
+    }
+    if (moved) this.build?.follow()
     for (const lamp of this.lamps) lamp.material.color.setHex(lamp.state < 0 || states[lamp.state] >= 0.5 ? lamp.on : lamp.off)
     for (const range of this.lampRanges) {
       const lit = range.state < 0 || states[range.state] >= 0.5

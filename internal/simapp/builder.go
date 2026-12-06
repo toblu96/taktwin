@@ -1668,6 +1668,25 @@ func (s *BuilderService) prefer(ids []string, collection string) []string {
 	return out
 }
 
+// usualStand is the module that the station a collection opens first stands on, which a new
+// station of that collection stands on too, or "" where it names none.
+func (s *BuilderService) usualStand(collection string) string {
+	c, ok := s.lib.Collection(collection)
+	if !ok || c.Station == "" {
+		return ""
+	}
+	b, err := s.lib.Load(c.Station)
+	if err != nil {
+		return ""
+	}
+	for _, in := range b.Station.Modules {
+		if m := b.Modules[in.Module]; m != nil && m.Role == model.RoleStation {
+			return in.Module
+		}
+	}
+	return ""
+}
+
 // moduleOf is the module an instance of the station being built is of.
 func (s *BuilderService) moduleOf(instance string) string {
 	if s.draft != nil {
@@ -1692,6 +1711,11 @@ func b2i(b bool) int {
 // cables one that is put in.
 func (s *BuilderService) startEmpty(collection string) (BuilderState, error) {
 	stands := s.prefer(s.lib.WithRole(model.RoleStation), collection)
+	if i := slices.Index(stands, s.usualStand(collection)); i > 0 {
+		// To the front, the others in their order.
+		slices.Reverse(stands[:i+1])
+		slices.Reverse(stands[1 : i+1])
+	}
 	if len(stands) == 0 {
 		return BuilderState{}, errors.New("the library has nothing for a station to stand on")
 	}

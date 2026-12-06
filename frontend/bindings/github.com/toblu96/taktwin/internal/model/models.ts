@@ -659,6 +659,12 @@ export interface SitePlan {
      * Gaps are where its rail is cut, for a module that needs the gap.
      */
     "gaps": SiteGap[] | null;
+
+    /**
+     * Path is where a track runs, in points along it no more than trackStep apart, from Min to
+     * Max: a module on it stands where it is that far along, facing the way it runs.
+     */
+    "path"?: Point[] | null;
 }
 
 /**

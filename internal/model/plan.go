@@ -1439,7 +1439,13 @@ type SitePlan struct {
 	Turn float64 `json:"turn"`
 	// Gaps are where its rail is cut, for a module that needs the gap.
 	Gaps []SiteGap `json:"gaps"`
+	// Path is where a track runs, in points along it no more than trackStep apart, from Min to
+	// Max: a module on it stands where it is that far along, facing the way it runs.
+	Path []Point `json:"path,omitempty"`
 }
+
+// trackStep is how far apart the points of a track's path are, in mm, at most.
+const trackStep = 25.0
 
 // SiteGap is a stretch of a site cut out of its rail, from and to in mm along the site, for
 // the module By.
@@ -1524,6 +1530,20 @@ func (r *resolver) sitePlans() {
 			r.plan.Sites = append(r.plan.Sites, SitePlan{
 				Owner: in.def.ID, ID: l.site.ID, Type: l.site.Type, Slot: l.slot,
 				From: in.world(l.from), Dir: in.direction(l.dir), Min: l.min, Max: l.max, Turn: r.num(l.site.Turn), Gaps: gaps,
+			})
+		}
+		for _, t := range r.routeOf(in).tracks() {
+			site := &in.mod.Sites[slices.IndexFunc(in.mod.Sites, func(s SiteDef) bool { return s.ID == t.Name && s.Path != nil })]
+			n := max(1, int(math.Ceil(t.Length/trackStep)))
+			path := make([]Point, 0, n+1)
+			for k := range n + 1 {
+				at, _ := PathAt(t.Path, t.Length*float64(k)/float64(n))
+				path = append(path, at)
+			}
+			_, heading := PathAt(t.Path, 0)
+			r.plan.Sites = append(r.plan.Sites, SitePlan{
+				Owner: in.def.ID, ID: t.Name, Type: site.Type, From: path[0], Dir: Point{math.Cos(heading), math.Sin(heading), 0},
+				Max: t.Length, Gaps: []SiteGap{}, Path: path,
 			})
 		}
 		if in.parent == nil {
@@ -2209,8 +2229,12 @@ func (r *resolver) devicesOf(in *instance) {
 			r.plan.Sources = append(r.plan.Sources, sp)
 		case "vehicle":
 			speed := r.num(d.Speed)
-			if in.track == nil || in.route == nil || speed <= 0 || r.num(d.Ramp) < 0 {
-				r.fail("vehicle %s needs its module placed on a track, a speed above 0 and a ramp of 0 s or more", d.ID)
+			if speed <= 0 || r.num(d.Ramp) < 0 {
+				r.fail("vehicle %s needs a speed above 0 and a ramp of 0 s or more", d.ID)
+				continue
+			}
+			if in.track == nil || in.route == nil {
+				// Not placed on a track, as a module shown on its own, it stands still.
 				continue
 			}
 			r.plan.Vehicles = append(r.plan.Vehicles, VehiclePlan{
