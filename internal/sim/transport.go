@@ -73,7 +73,7 @@ func (p *Plant) refreshRides() {
 	}
 	for _, i := range p.rides {
 		s := &p.segments[i]
-		s.From, s.To = s.Rides.Apply(s.Local[0], p.v), s.Rides.Apply(s.Local[1], p.v)
+		s.Follow(p.v)
 		s.up = upOf(s.SegmentPlan)
 	}
 }

@@ -163,7 +163,7 @@ Transports without a width carry workpieces along the middle of their path and h
 
 Modules hand workpieces to each other where they are mounted, without station links. A transport with `branch` starts on another module's transport and takes workpieces off it while `branch.when` holds. A transport that ends where another module's transport starts, within 8 mm, goes on onto it. Where an open end stops less than 25 mm short of the start of another module's transport, straight ahead and at the same height, workpieces cross onto it, as between two conveyors side by side.
 
-A transport with `node` rides on that node, such as a lift's platform or a nest on a turntable, and moves with its joints. Where its ends meet another transport is worked out as it moves.
+A transport with `node` rides on that node, such as a lift's platform or a nest on a turntable, and moves with its joints. Where its ends meet another transport is worked out as it moves. An arc with a `width` on a node stays level and turns with it about the upright: a full circle of `sweep` 360 is the ring or the round top of a turntable, which carries round whatever stands on it, takes over what it rises under and gives it back as it lowers.
 
 ### terminal
 

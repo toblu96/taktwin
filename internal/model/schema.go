@@ -471,9 +471,10 @@ type TransportDef struct {
 	// exit onto a slide. Without one there, the station checks say so.
 	HandsOver bool `json:"handsOver,omitempty"`
 	// Node makes it ride on a node that moves, such as a lift's platform or a nest of a
-	// turntable. Its path, a line, is then in the frame of that node. Where its ends meet
-	// another transport's is worked out as it moves, so it takes workpieces on and hands them
-	// over wherever it lines up.
+	// turntable. Its path is then in the frame of that node. An arc with a width stays level
+	// and turns with it about the upright, as the ring or round top of a turntable does. Where
+	// a line's ends meet another transport's is worked out as it moves, so it takes
+	// workpieces on and hands them over wherever it lines up.
 	Node string `json:"node,omitempty"`
 	// Branch makes it start on a transport of another module, wherever it is mounted, and
 	// take workpieces off that one while When holds, or always without it. A shared

@@ -68,10 +68,23 @@ type SegmentPlan struct {
 	Prev   int
 	PrevAt float64
 	Travel int // state index of the distance travelled
-	// Rides is the chain of the node it moves with, and Local its ends in that node's frame.
-	// From and To are where they are at rest. Its handovers are worked out as it moves.
+	// Rides is the chain of the node it moves with, and Local its ends in that node's frame,
+	// or for an arc its centre and the point where it starts. From and To are where they are
+	// at rest. Its handovers are worked out as it moves.
 	Rides *Chain
 	Local [2]Point
+}
+
+// Follow moves a transport that rides on a node to where that node is with the states v. An
+// arc stays level: it turns with its node about the upright, as the ring of a turntable does.
+func (s *SegmentPlan) Follow(v []float64) {
+	if !s.Arc {
+		s.From, s.To = s.Rides.Apply(s.Local[0], v), s.Rides.Apply(s.Local[1], v)
+		return
+	}
+	c, start := s.Rides.Apply(s.Local[0], v), s.Rides.Apply(s.Local[1], v)
+	s.Center, s.Start = c, math.Atan2(start.Y-c.Y, start.X-c.X)
+	s.From, s.To = PointOn(s, 0), PointOn(s, s.Length)
 }
 
 // CylinderPlan is a pneumatic cylinder.
@@ -2625,19 +2638,25 @@ func (r *resolver) transports(in *instance) {
 		case (t.Path.Line == nil) == (t.Path.Arc == nil):
 			r.fail("transport %s needs a line or an arc path", t.ID)
 			return
-		case (t.Node != "" || rides != nil) && t.Path.Line == nil:
-			r.fail("transport %s rides on a node, so its path is a line", t.ID)
-			return
 		case t.Node != "" || rides != nil:
 			chain, ok := r.chainTo(in, t.Node)
 			if !ok {
 				r.fail("transport %s rides on node %q, which the module does not have", t.ID, t.Node)
 				return
 			}
-			rest := make([]float64, len(r.plan.States))
-			s.Rides, s.Local = chain, [2]Point{r.vec(t.Path.Line.From), r.vec(t.Path.Line.To)}
-			s.From, s.To = chain.Apply(s.Local[0], rest), chain.Apply(s.Local[1], rest)
-			s.Length = dist(s.From, s.To)
+			s.Rides = chain
+			if a := t.Path.Arc; a != nil {
+				c, start := Point{r.num(a.Center[0]), r.num(a.Center[1]), r.num(a.Z)}, r.num(a.Start)*math.Pi/180
+				s.Arc, s.Radius, s.Sweep = true, r.num(a.Radius), r.num(a.Sweep)*math.Pi/180
+				s.Local = [2]Point{c, {c.X + s.Radius*math.Cos(start), c.Y + s.Radius*math.Sin(start), c.Z}}
+				s.Length = s.Radius * math.Abs(s.Sweep)
+			} else {
+				s.Local = [2]Point{r.vec(t.Path.Line.From), r.vec(t.Path.Line.To)}
+			}
+			s.Follow(make([]float64, len(r.plan.States)))
+			if !s.Arc {
+				s.Length = dist(s.From, s.To)
+			}
 		case t.Path.Line != nil:
 			s.From, s.To = in.world(r.vec(t.Path.Line.From)), in.world(r.vec(t.Path.Line.To))
 			s.Length = dist(s.From, s.To)

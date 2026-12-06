@@ -57,7 +57,7 @@ func Marks(plan *model.Plan) []Mark {
 			out = append(out, Mark{Owner: root(seg.Name), Label: "Centres a workpiece set down here", At: model.PointOn(seg, seg.Length/2)})
 		}
 		// A nest that rides on a table stops where it stands at rest, for modules to line up with.
-		if seg.Rides != nil && slices.ContainsFunc(seg.Rides.Joints(), func(l model.ChainLink) bool { return l.Revolute }) {
+		if seg.Rides != nil && !seg.Arc && slices.ContainsFunc(seg.Rides.Joints(), func(l model.ChainLink) bool { return l.Revolute }) {
 			out = append(out, Mark{Owner: root(seg.Name), Label: "A nest stops here", At: seg.To})
 		}
 	}
