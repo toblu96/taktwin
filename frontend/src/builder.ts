@@ -349,9 +349,12 @@ export const selectedFlow = computed(() => {
           rides: `Hands workpieces on to ${name(h.onto)} where it stands at rest`,
           branch: `Workpieces go off to ${name(h.onto)}`,
           pushes: `Pushes workpieces onto ${name(h.onto)}`,
+          steers: `${name(h.by ?? path.owner)} steers workpieces off onto ${name(h.onto)}`,
           falls: atStart ? 'Workpieces fall off its start when it runs backwards' : 'Workpieces fall off its end',
         }[h.how]
         if (text) out.push({ text, when: h.when || undefined })
+      } else if (h.by === id) {
+        out.push({ text: `Steers workpieces off ${name(path.owner)} onto ${name(h.onto)}` })
       } else if (h.onto === id) {
         out.push({ text: `Takes workpieces from ${name(path.owner)}`, when: h.when || undefined })
       }

@@ -176,7 +176,7 @@ func handovers(plan *model.Plan) []model.SceneCheck {
 			continue
 		}
 		for _, at := range spots(pt, len(plan.States)) {
-			if _, ok := p.takenAt(at, pt.Root); !ok {
+			if _, _, ok := p.takenAt(at, pt.Root); !ok {
 				name, _ := named(pt.Name)
 				out = append(out, model.SceneCheck{Text: fmt.Sprintf("%s hands workpieces on where no other module's transport takes them", name), Instances: []string{pt.Root}, At: &at})
 			}
@@ -269,7 +269,7 @@ func Alignment(plan *model.Plan) float64 {
 	for k := range plan.Points {
 		if pt := &plan.Points[k]; pt.Kind == "handOn" {
 			for _, at := range spots(pt, len(plan.States)) {
-				if off, ok := p.takenAt(at, pt.Root); ok {
+				if _, off, ok := p.takenAt(at, pt.Root); ok {
 					sum += off
 				}
 			}
@@ -279,11 +279,11 @@ func Alignment(plan *model.Plan) float64 {
 }
 
 // takenAt finds the transport of a module other than owner that takes a workpiece handed on
-// at c, and tells how far c is off its middle. It is one whose surface lies from 4 mm above
+// at c, and tells which it is and how far c is off its middle. It is one whose surface lies from 4 mm above
 // to 40 mm below c, with c over it, or within gripReach of one without a width, from where a
 // workpiece there reaches its start to its end.
-func (p *Plant) takenAt(c model.Point, owner string) (float64, bool) {
-	best, found := math.Inf(1), false
+func (p *Plant) takenAt(c model.Point, owner string) (int, float64, bool) {
+	taker, best := -1, math.Inf(1)
 	radius := p.plan.Scene.Workpieces.Diameter / 2
 	for j := range p.segments {
 		s := p.segments[j].SegmentPlan
@@ -298,10 +298,10 @@ func (p *Plant) takenAt(c model.Point, owner string) (float64, bool) {
 			continue
 		}
 		if math.Abs(across) < best {
-			best, found = math.Abs(across), true
+			taker, best = j, math.Abs(across)
 		}
 	}
-	return best, found
+	return taker, best, taker >= 0
 }
 
 // spots returns where a declared point is, at each end of the joints it moves with.

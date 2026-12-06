@@ -277,13 +277,16 @@ type Path struct {
 // across its end, "branch" takes them off partway while the state When holds, "rides" goes
 // onto a transport on a moving node where it stands at rest, and "falls" drops them off an
 // open end, with nothing to take them. "pushes" is where a pusher leaves them at the end of
-// its stroke.
+// its stroke, and "steers" where a module that declares a point to hand them on, as a gate
+// over a belt, turns them off the transport they ride on onto the one that takes them.
 type Handover struct {
 	From model.Point `json:"from"`
 	To   model.Point `json:"to"`
 	Onto string      `json:"onto"`
 	How  string      `json:"how"`
 	When string      `json:"when,omitempty"`
+	// By is the module that hands them on where that is not the transport's own, as a gate.
+	By string `json:"by,omitempty"`
 }
 
 // Paths works out the transports of a station at rest, which way each runs and where it
@@ -320,6 +323,24 @@ func Paths(plan *model.Plan) []Path {
 			path.Handovers = append(path.Handovers, p.handsOn(i)...)
 		}
 		out = append(out, path)
+	}
+	// A module that hands workpieces on at a point, as a gate that steers them off a belt, does
+	// so from the transport that carries them there onto the one under the point.
+	for k := range plan.Points {
+		pt := &plan.Points[k]
+		if pt.Kind != "handOn" {
+			continue
+		}
+		for _, at := range spots(pt, len(plan.States)) {
+			j, _, ok := p.takenAt(at, pt.Root)
+			i, s, carried := p.carriedTo(at, j)
+			if _, shown := of[i]; !ok || !carried || !shown {
+				continue
+			}
+			from, onto := p.segments[i].SegmentPlan, p.segments[j].SegmentPlan
+			along, _ := alongLine(onto, at)
+			out[of[i]].Handovers = append(out[of[i]].Handovers, Handover{From: model.PointOn(from, s), To: model.PointOn(onto, math.Max(0, along)), Onto: root(onto.Name), How: "steers", By: pt.Root})
+		}
 	}
 	// A pusher leaves what it pushes on what lies below the end of its path, as it does running.
 	for _, push := range plan.Pushers {
@@ -405,4 +426,27 @@ func (p *Plant) offEnd(i int, at, dir model.Point) Handover {
 		return Handover{From: at, To: model.PointOn(next, on.s), Onto: root(next.Name), How: how}
 	}
 	return falls
+}
+
+// carriedTo finds the transport with a width, other than taker, that carries workpieces to
+// where a module hands them on at c: one whose surface is level with c, within 4 mm, and that
+// c is over or beside, as a workpiece at its side is. It returns it and how far along it c is.
+func (p *Plant) carriedTo(c model.Point, taker int) (int, float64, bool) {
+	radius := p.plan.Scene.Workpieces.Diameter / 2
+	best, bestS, bestOff := -1, 0.0, math.Inf(1)
+	for j := range p.segments {
+		s := p.segments[j].SegmentPlan
+		if _, held := p.holder(j); held || j == taker || s.Arc || s.Width <= 0 || s.Length == 0 || s.Drive < 0 && s.Speed <= 0 {
+			continue
+		}
+		along, across := alongLine(s, c)
+		if along < 0 || along > s.Length || math.Abs(across) > s.Width/2+radius {
+			continue
+		}
+		if math.Abs(c.Z-model.PointOn(s, along).Z) > 4 || math.Abs(across) >= bestOff {
+			continue
+		}
+		best, bestS, bestOff = j, along, math.Abs(across)
+	}
+	return best, bestS, best >= 0
 }

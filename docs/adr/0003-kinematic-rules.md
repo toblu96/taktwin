@@ -122,7 +122,7 @@ K38: a sensor sees everything that passes it, also what passes within one step. 
 
 | # | Rule | Status |
 |---|---|---|
-| K43 | Every transport shows which way it runs, and arrows show where it hands its workpieces on, also round a corner and with the condition of a branch. | built, with the edges of a transport with a width; where a guide or a gate steers workpieces off a side is not shown yet |
+| K43 | Every transport shows which way it runs, and arrows show where it hands its workpieces on, also round a corner and with the condition of a branch. | built, with the edges of a transport with a width, and where a module that declares a point to hand workpieces on, as a guide or a gate, steers them off a side |
 | K44 | Interaction points are derived from the devices, and a module can declare its own: where a workpiece is stopped, picked, set down, sensed, worked on and handed over. The builder shows them, so that modules can be lined up, and the station checks use them (a gripper that comes down where no workpiece can be). | built: derived for stops, end stops, grippers, pushers, branches, handovers, nests, fixtures, sensor beams, distance sensors and processes, and declared by a module with a `point` device of a kind. A point where workpieces are handed on, as where a steering gate or guide turns them off a belt, is checked to lie over another module's transport, and the builder's Fit puts that transport's middle under it. The other declared kinds are only shown; checks of the derived points: grippers and pushers |
 
 ## Consequences
