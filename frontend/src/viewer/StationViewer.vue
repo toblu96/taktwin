@@ -6,6 +6,8 @@ import { thumbnails, useSim } from '../sim'
 import type { SceneInstance } from '../../bindings/github.com/toblu96/taktwin/internal/model'
 import type { GhostPose, Handle, Overlay, SiteLine } from './build'
 import { StationScene, type CameraView } from './scene'
+import { borrowRenderer, giveBack } from './renderers'
+import type { WebGLRenderer } from 'three'
 
 const props = withDefaults(
   defineProps<{
@@ -45,7 +47,6 @@ const emit = defineEmits<{
 const { actionMessage, highlight, operate, pickWorkpiece, scene: sceneData, selected, selection, service, snapshot, workpiece } = useSim()
 
 const host = ref<HTMLDivElement>()
-const canvas = ref<HTMLCanvasElement>()
 const failed = ref(false)
 const popup = ref<HTMLDivElement>()
 
@@ -56,16 +57,21 @@ let scene: StationScene | undefined
 let observer: ResizeObserver | undefined
 let view: CameraView | undefined
 let builtFrom = ''
-const canvasKey = ref(0)
+// The view keeps one renderer from mounting to unmounting, whatever scene it shows.
+let renderer: WebGLRenderer | undefined
 // The hint sits on the view in a quiet label, light as the view, that stays readable over the
 // station without drawing the eye.
 const chip = 'pointer-events-none absolute top-2 m-0 rounded-sm bg-white/45 px-1.5 py-0.5 text-[11px] text-black/60'
 
 function start() {
-  if (scene || !sceneData.value || !canvas.value) return
+  if (scene || !sceneData.value || !host.value || failed.value) return
   try {
+    if (!renderer) {
+      renderer = borrowRenderer()
+      host.value.prepend(renderer.domElement)
+    }
     scene = new StationScene(
-      canvas.value,
+      renderer,
       sceneData.value,
       {
         select: (id) => {
@@ -148,7 +154,6 @@ async function rebuild() {
   view = sameEntry ? scene?.view() : undefined
   scene?.dispose()
   scene = undefined
-  canvasKey.value++
   await nextTick()
   builtFrom = sceneData.value?.id ?? ''
   start()
@@ -192,13 +197,13 @@ onBeforeUnmount(() => {
   if (thumbnails.take === takeThumbnail) thumbnails.take = null
   observer?.disconnect()
   scene?.dispose()
+  if (renderer) giveBack(renderer)
 })
 </script>
 
 <template>
   <!-- The 3D view keeps its own colours in a light and a dark look, as the station does. -->
   <div ref="host" class="relative min-h-0 bg-[#d5dcdc]">
-    <canvas :key="canvasKey" ref="canvas" class="absolute inset-0 block size-full touch-none" aria-label="3D view" />
     <p v-if="failed" class="absolute top-1/2 left-1/2 m-0 -translate-1/2 rounded-card bg-s1 px-4 py-3 text-danger shadow-pop" role="alert">
       3D view unavailable: this machine could not start WebGL.
     </p>

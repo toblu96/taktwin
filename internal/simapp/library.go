@@ -9,7 +9,6 @@ import (
 
 	"github.com/toblu96/taktwin/internal/engine"
 	"github.com/toblu96/taktwin/internal/model"
-	"github.com/toblu96/taktwin/internal/softplc"
 )
 
 // LibraryEvent is emitted once per frame with the preview's engine.Snapshot.
@@ -73,7 +72,7 @@ func (s *LibraryService) Open(level, id string) (model.Scene, error) {
 
 // start runs a new engine for the bundle. If that fails, the old one keeps running.
 func (s *LibraryService) start(bundle *model.Bundle) (model.Scene, error) {
-	e, err := engine.New(bundle, softplc.Idle{})
+	e, err := engine.NewPreview(bundle)
 	if err != nil {
 		return model.Scene{}, err
 	}

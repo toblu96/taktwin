@@ -99,19 +99,32 @@ type Engine struct {
 	speed  float64
 	// ioTest is set while the outputs of every PLC are switched by hand.
 	ioTest bool
+	// check finds what is wrong with how the station is built.
+	check func(*model.Plan) []model.SceneCheck
 }
 
 // New returns an engine for a loaded station and a controller.
 func New(bundle *model.Bundle, ctl plcio.Controller) (*Engine, error) {
+	return start(bundle, ctl, sim.Check)
+}
+
+// NewPreview returns an engine for a station only looked at, as in the library. It checks
+// only how the station is laid out, without running each PLC output, which takes a while
+// for a large station, as nothing shows what that finds.
+func NewPreview(bundle *model.Bundle) (*Engine, error) {
+	return start(bundle, idle{}, sim.CheckLayout)
+}
+
+func start(bundle *model.Bundle, ctl plcio.Controller, check func(*model.Plan) []model.SceneCheck) (*Engine, error) {
 	params := map[string]float64{}
 	for _, p := range bundle.Station.Parameters {
 		params[p.ID] = p.Default
 	}
-	plan, err := resolve(bundle, params)
+	plan, err := resolve(bundle, params, check)
 	if err != nil {
 		return nil, err
 	}
-	e := &Engine{bundle: bundle, plan: plan, plant: sim.New(plan), params: params, speed: 1}
+	e := &Engine{bundle: bundle, plan: plan, plant: sim.New(plan), params: params, speed: 1, check: check}
 	ids := plan.PLCs
 	if len(ids) == 0 {
 		ids = []string{""}
@@ -151,12 +164,12 @@ func (e *Engine) PLCs() []string {
 }
 
 // resolve evaluates the station and checks how it is built.
-func resolve(bundle *model.Bundle, params map[string]float64) (*model.Plan, error) {
+func resolve(bundle *model.Bundle, params map[string]float64, check func(*model.Plan) []model.SceneCheck) (*model.Plan, error) {
 	plan, err := bundle.Resolve(params)
 	if err != nil {
 		return nil, err
 	}
-	plan.Scene.Checks = sim.Check(plan)
+	plan.Scene.Checks = check(plan)
 	return plan, nil
 }
 
@@ -514,7 +527,7 @@ func (e *Engine) SetParameter(id string, value float64) error {
 		values[k] = v
 	}
 	values[id] = value
-	plan, err := resolve(e.bundle, values)
+	plan, err := resolve(e.bundle, values, e.check)
 	if err != nil {
 		return err
 	}
