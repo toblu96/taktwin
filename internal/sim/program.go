@@ -85,7 +85,7 @@ func (p *Plant) updateCounts() {
 	for i := range p.segments {
 		s := &p.segments[i]
 		p.v[s.Count] = 0
-		p.v[s.Before] = b2f(s.Prev >= 0)
+		p.v[s.Before] = b2f(s.takenBack)
 	}
 	for i := range p.parts {
 		if w := &p.parts[i]; w.fall == nil && !w.gone {

@@ -311,8 +311,8 @@ func (p *Plant) travel(state, position int, from, to float64) float64 {
 // shove pushes a workpiece back along its transport until it is clear of a solid, and takes
 // along what it runs into. It goes back and not forward, as what comes down between two
 // workpieces has to end up in front of the second. On a transport with a width it goes away
-// from the solid, also across, and one that falls is pushed on level as it falls, as off the
-// edge it was shoved over. It reports whether that worked.
+// from the solid, also across, but not into another solid, and one that falls is pushed on
+// level as it falls, as off the edge it was shoved over. It reports whether that worked.
 func (p *Plant) shove(i int, solid *model.SolidPlan) bool {
 	w := p.parts[i]
 	if w.fall != nil {
@@ -326,15 +326,24 @@ func (p *Plant) shove(i int, solid *model.SolidPlan) bool {
 	along, across := -1.0, 0.0
 	seg := p.segments[w.seg].SegmentPlan
 	if seg.Width > 0 {
-		if d := solidBox(solid, p.v).away(p.world(&w)); d != (model.Point{}) {
+		if d := p.awayFrom(solid, p.world(&w)); d != (model.Point{}) {
 			t, l := level(unitOf(model.PointOn(seg, w.s-0.5), model.PointOn(seg, w.s+0.5))), leftOf(seg, w.s)
 			along, across = d.X*t.X+d.Y*t.Y, d.X*l.X+d.Y*l.Y
 		}
 	}
-	for d := shoveStep; d <= shoveLimit && w.s+along*d >= 0; d += shoveStep {
-		c := w
-		c.s, c.across = w.s+along*d, w.across+across*d
-		if p.gapOf(solid, &c) >= -touching {
+	// Where going straight away would push it into another solid, such as a rail beside the
+	// belt, it slides along that one: only along its transport, or only across it.
+	ways := [][2]float64{{along, across}}
+	if across != 0 {
+		ways = append(ways, [2]float64{math.Copysign(1, along), 0}, [2]float64{0, math.Copysign(1, across)})
+	}
+	for d := shoveStep; d <= shoveLimit; d += shoveStep {
+		for _, way := range ways {
+			c := w
+			c.s, c.across = w.s+way[0]*d, w.across+way[1]*d
+			if c.s < 0 || p.gapOf(solid, &c) < -touching || p.intoSolid(&w, &c) {
+				continue
+			}
 			p.parts[i].s, p.parts[i].across = c.s, c.across
 			p.bump(i)
 			p.offSide(i)
@@ -348,7 +357,7 @@ func (p *Plant) shove(i int, solid *model.SolidPlan) bool {
 // until it is clear of it.
 func (p *Plant) shoveFalling(i int, solid *model.SolidPlan) bool {
 	f := p.parts[i].fall
-	d := solidBox(solid, p.v).away(f.at)
+	d := p.awayFrom(solid, f.at)
 	if d == (model.Point{}) {
 		return false
 	}

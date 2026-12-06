@@ -361,7 +361,7 @@ func (p *Plant) land(i int, was model.Point) {
 		case 2:
 			next.upsideDown = !next.upsideDown
 		}
-		if p.occupied(i, &next) {
+		if p.occupied(i, &next) || !p.clearOfSolids(&next) {
 			continue
 		}
 		if pose == 1 {

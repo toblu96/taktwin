@@ -122,7 +122,7 @@ The device types are implemented once in `internal/sim`. Anything built from the
 | `program` | A controller of the module's own, in Structured Text. See [Programs](#programs) | its `VAR_INPUT` variables | its `VAR_OUTPUT` variables |
 | `plc` | Marks the module as the PLC, so clicking it shows the whole PLC image | | |
 
-A `solid` is a `box` that moves with its `node`, or stays put without one. Workpieces cannot enter it and it cannot move into them, but they can always move away. A workpiece running into it just stops. A solid moving into a workpiece stops too, and that is a collision, which the top bar shows with its `label`. Its node may only turn about the vertical. Where a box fits a part badly, an `outline` gives its shape from above. With `shoves` it pushes a workpiece back along its transport instead of stopping; on a transport with a `width` it pushes it straight out of the face it meets, also across and off a side, and on as it falls from there.
+A `solid` is a `box` that moves with its `node`, or stays put without one. Workpieces cannot enter it and it cannot move into them, but they can always move away. A workpiece running into it just stops. A solid moving into a workpiece stops too, and that is a collision, which the top bar shows with its `label`. Its node may only turn about the vertical, while it moves. A box that stands tilted, such as the rail of a slide, meets a round workpiece by their true shapes, also one tilted on the slide itself, and any other by the box around it. Where a box fits a part badly, an `outline` gives its shape from above. With `shoves` it pushes a workpiece back along its transport instead of stopping; on a transport with a `width` it pushes it straight out of the face it meets, or of its `outline`, also across and off a side, and on as it falls from there. It never pushes a workpiece into another solid: where going straight would, as against a rail, the workpiece slides along the transport or across it, and where it can do neither, the solid stops.
 
 Everything else collides without being declared. Each fixed node with a box, cylinder or extruded geometry becomes an obstacle, except with `noPick`. A solid or a carried workpiece that moves into an obstacle or into a solid of another top-level module stops there and reports it. Parts of the same top-level module ignore each other.
 
@@ -145,7 +145,7 @@ The app compiles `source`, from the module's folder, when it reads the module, a
 - `writes` sets inputs of the module's devices to variables after each cycle.
 - A name ending in `[a..b]` binds the elements of an array, with `{}` in the state standing for the index.
 - A BOOL is 0 or 1, and a TIME counts seconds.
-- A transport's `count` is how many workpieces are on it. Its `before` is on while another transport takes them over at its start.
+- A transport's `count` is how many workpieces are on it. Its `before` is on while another transport takes them over at its start, as it runs back: by a link, or for one with a width, as the surface under its open start or a short gap before it does.
 
 ### transport
 
@@ -154,7 +154,7 @@ A path is a `line` or an `arc`. `drive` names the state that runs it; without on
 A transport with a `width`, in mm, carries a workpiece wherever it is across it, and the surface under a workpiece decides where it goes:
 
 - A fixed solid at up to 60° to the way the transport runs, such as a guide, steers a workpiece across as it is carried on; a steeper one stops it.
-- Where a workpiece's middle leaves the surface, at an `open` end or at a side, the highest transport with a width right under its middle takes it over, no more than 2 mm lower. Over a gap narrower than the workpiece, it goes on as long as its footprint reaches a surface ahead. Otherwise it falls, and lands where it falls onto one.
+- Where a workpiece's middle leaves the surface, at an `open` end or at a side, the highest transport with a width right under its middle takes it over, no more than 2 mm lower. Over a gap narrower than the workpiece, it goes on as long as its footprint reaches a surface ahead, and over one of less than 25 mm straight ahead in any case, as between the belts of two stations side by side, either way the belt runs. Otherwise it falls, and lands where it falls onto one, moved across it the least it takes to be clear of solids, as one that comes down partly on a rail slides off it onto the belt.
 - A transport with a width that rises under a workpiece by its `node`, as a lift, takes it over, and hands it back as it sinks below the one it came from.
 
 A transport with a `capture`, in mm, is a nest: a workpiece set down or dropped with its middle within that distance of the nearest point of its path goes onto it there, centred on its path, before anything else under it, and stays there while the nest does not move it on. A nest may be a single point, its path a line from a point to itself. A gripper sets a workpiece down into a nest under it first, then onto a workpiece it goes onto, then onto a transport.
