@@ -1,7 +1,7 @@
 # ADR 0003: Kinematic rules
 
-- **Status:** Proposed. Each rule says whether it is built, partly built or planned
-- **Date:** 2026-12-05
+- **Status:** Accepted on 2026-12-06. Every rule is built; [Known limits](#known-limits) says where one works in a narrower form
+- **Date:** proposed 2026-12-05
 - **Scope:** how workpieces, machines and sensors act on each other in the simulation (`internal/sim`), and what the engine offers to modules described in JSON
 - **Read this** before adding a module or station that moves, holds, joins, fills or senses workpieces, and before changing `internal/sim`
 
@@ -41,7 +41,7 @@ Each step runs in a fixed order: PLC outputs, programs, actuators (cylinders, mo
 
 ### The rules
 
-Status: **built** works today, **partly** works in a narrower form, **planned** does not exist yet.
+Status: **built** works today, and what follows it says how far.
 
 #### Machines
 
@@ -129,16 +129,23 @@ K38: a sensor sees everything that passes it, also what passes within one step. 
 
 - **One geometry.** Shapes, rays, top surfaces, overlaps and cavities live in one place in `internal/sim`, and collisions, sensors, tools and joining all use it. `plant.go` was split by subject before the rules grow: actuators, transports, contact, grippers, workpieces, sensors, processes ([development.md](../development.md) has the map).
 - **One format raise.** The new fields of these rules (such as `cup`, `width`, `steers` and `point`) came with one raise of the formats, once the rules had been tried on new stations: stations to 6, and modules, parts and workpiece sets to 3, which are now checked too. The app still reads the formats before, which the new ones only add to, so that projects keep opening, and an older app refuses the new files rather than misread them. A solid without a `label` is named after its module.
-- **Tests per rule.** Each rule has a test of its own with neutral workpieces (shells and lids, boxes and pallets), as in `internal/sim/contact_test.go`. The reference collection's stations show the rules, as the lab does for the controls: the carton sorting station those of step 4, the pallet loading station some of step 5, as its clamp holds the pallet while it is loaded and its gantry unloads it again, carton by carton off the stack (K15, K19), and the carton sorting station's check gate those of step 6, as its light grid measures each carton and its code reader reads it (K33, K35), and the pallet loading station's gantry those of step 7, as its suction frame is a module of its own that rides on the flange of the mast, and its axes ramp up to speed and brake in time (K3, K5), and the carton sorting station those of step 8, as its feeder puts large and small cartons onto the infeed belt at random while it is switched on, and the cartons are taken away and counted at the ends of the branch belt and the roller chute (K39, K40), and the carton shuttle station those of step 9, as two carts drive round a loop of tracks, keep their distance and wait at the stops where cartons are put onto them and taken off (K39, K40, K42). They grow with each step after.
+- **Tests per rule.** Each rule has a test of its own with neutral workpieces (shells and lids, boxes and pallets), as in `internal/sim/contact_test.go`. The reference collection's stations show the rules, as the lab does for the controls: the carton sorting station those of step 4, the pallet loading station some of step 5, as its clamp holds the pallet while it is loaded and its gantry unloads it again, carton by carton off the stack (K15, K19), and the carton sorting station's check gate those of step 6, as its light grid measures each carton and its code reader reads it (K33, K35), and the pallet loading station's gantry those of step 7, as its suction frame is a module of its own that rides on the flange of the mast, and its axes ramp up to speed and brake in time (K3, K5), and the carton sorting station those of step 8, as its feeder puts large and small cartons onto the infeed belt at random while it is switched on, and the cartons are taken away and counted at the ends of the branch belt and the roller chute (K39, K40), and the carton shuttle station those of step 9, as two carts drive round a loop of tracks, keep their distance and wait at the stops where cartons are put onto them and taken off (K39, K40, K42). A new rule comes with its own test in the same way.
 - **Scale.** Contact and sensing look up candidates in a grid of the station instead of every pair of workpieces. Built: the workpieces are filed in cells over the floor each step, and a step of ten belts with about 570 workpieces and 60 light barriers takes about 2 ms instead of 31 ms (`BenchmarkAStep`).
+
+## Known limits
+
+- **Sideways only with a width.** A workpiece has a position across a transport, is steered by solids at an angle and goes over a side or a short gap only on a transport with a `width` (K8, K9). A transport where workpieces move or are steered across has one, as every belt of the built-in collections does. Fixed places, nests and stacks, where a tool sets a workpiece down at one spot, need none, and a workpiece on them sits on their middle line.
+- **Checks of points.** A declared point where a module hands workpieces on is checked to lie over another module's transport. Points of the other kinds, declared or derived, are only shown, except that a gripper must come down and a pusher push out over a transport (K44). A check for another kind comes with the first module that needs it, so that it is shaped by a real case rather than raising false alarms.
 
 ## Building a new station or module
 
 1. **Describe it with the primitives.** Give a module the physical dimensions it is built from as parameters (heights, offsets, where its feet are clamped), so a station can set it up the way the real one is screwed together.
-2. **Where nothing fits, find the general rule.** Ask what makes the real machine behave so: a shape, a material, a support, a bond. Add that rule here, in the engine, with a test of its own that uses no station's parts. Never add a flag or a branch in the code for one station or module.
+2. **Where nothing fits, find the general rule.** Ask what makes the real machine behave so: a shape, a material, a support, a bond. Add that rule here as a new one, or widen one past a known limit, and build it in the engine with a test of its own that uses no station's parts. Never add a flag or a branch in the code for one station or module.
 3. **Check it in the builder and in a run.** The marks and arrows show where workpieces go and where tools come down. A run with the soft PLC shows whether the sequence of the real station works. Collisions, jams and lost workpieces are named in the top bar.
 
-## Order of work
+## How it was built
+
+The rules were built in this order, each step tried on the reference collection's stations and on a private collection of a real training system:
 
 1. Merge the shape-aware distance sensor and suction cup (K14, K32), with a cup that will not seal on a loose load, and split `plant.go`.
 2. Directions and interaction points in the builder (K43, K44).
@@ -149,3 +156,6 @@ K38: a sensor sees everything that passes it, also what passes within one step. 
 7. Kinematics: sites on moving nodes, held workpieces in three dimensions, settling, valves, air, ramps, encoders, force limits (K1–K5, K12, K17).
 8. Material flow: sources, sinks, processes that change kinds, data, vehicles, and the grid for scale (K39–K42).
 9. Closing the gaps: turntables, lying on the side, vacuum that takes time to build (K7, K12, K14), vehicles that go back onto the track before, modules on a vehicle that are part of it, and tracks in the builder (K42).
+10. Handing over by width: belts with a width cross short gaps either way, and round workpieces meet tilted boxes by their shapes (K8, K10).
+11. Steering: solids steer up to their own angle (`steers`), workpieces slide along faces, step down onto lower surfaces and are taken over by a belt that runs away beyond a side (K8, K9), so that sorting gates and guides are solids rather than branches.
+12. The format raise, with points that modules declare (K44), the builder's arrows where gates and guides steer workpieces off (K43), and widths for the reference conveyors.
