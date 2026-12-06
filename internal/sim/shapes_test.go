@@ -232,3 +232,56 @@ func TestADistanceSensorSeesTheLevelOfContents(t *testing.T) {
 		t.Fatal("no reading")
 	}
 }
+
+// A round workpiece meets a tilted box, such as the rail of a slide that leans down from a
+// belt, by their true shapes, not by the box around the workpiece: beside the box's corner it
+// is as far from it as the nearest point of the box at the workpiece's heights, and overlaps
+// it where that point is inside.
+func TestARoundWorkpieceMeetsATiltedBoxByItsShape(t *testing.T) {
+	bundle, err := model.NewLibrary(fstest.MapFS{
+		"stations/s/station.json": {Data: []byte(`{"format":5,"id":"s","name":"S","workpieces":"test-forms","modules":[
+			{"id":"table","module":"table"},{"id":"rail","module":"rail","at":[25,30,0]}]}`)},
+		"modules/table/module.json": {Data: []byte(`{"format":2,"id":"table","version":1,"name":"Table",
+			"transport":[{"id":"top","static":true,"width":200,"path":{"line":{"from":[-100,0,0],"to":[100,0,0]}}}],
+			"actions":[{"id":"put","type":"placeWorkpiece","transport":"top","at":100}]}`)},
+		"modules/rail/module.json": {Data: []byte(`{"format":2,"id":"rail","version":1,"name":"Rail",
+			"model":[{"name":"tilt","rotation":[-22,0,0]}],
+			"devices":[{"type":"solid","id":"rail","label":"Rail","node":"tilt","box":{"from":[0,0,-8],"to":[8,200,8]}}]}`)},
+	}, forms, catalog.Base).Load("s")
+	if err != nil {
+		t.Fatal(err)
+	}
+	plan, err := bundle.Resolve(nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	p := New(plan)
+	i := put(t, p, "table.put", "shell")
+	rail := &plan.Solids[solidNamed(plan, "rail.rail")]
+	// The box as points 0.25 mm apart, near the corner the workpiece comes to.
+	var points []model.Point
+	for x := 0.0; x <= 8; x += 0.25 {
+		for y := 0.0; y <= 40; y += 0.25 {
+			for z := -8.0; z <= 8; z += 0.25 {
+				points = append(points, rail.Chain.Apply(model.Point{X: x, Y: y, Z: z}, p.v))
+			}
+		}
+	}
+	for x := 0.0; x <= 20; x += 2.5 {
+		for y := 0.0; y <= 25; y += 2.5 {
+			w := &p.parts[i]
+			w.s, w.across = 100+x, y
+			c := p.world(w)
+			want := math.Inf(1)
+			for _, q := range points {
+				if q.Z >= c.Z && q.Z <= c.Z+25 {
+					want = math.Min(want, math.Hypot(q.X-c.X, q.Y-c.Y)-20)
+				}
+			}
+			// Deep in, how far it overlaps is the lesser of sideways and up and down, as for any box.
+			if got := p.gapOf(rail, w); want > -5 && math.Abs(got-want) > 0.5 || want <= -5 && got > -5 {
+				t.Errorf("at (%.1f, %.1f) it is %.2f mm from the rail, not %.2f", c.X, c.Y, want, got)
+			}
+		}
+	}
+}

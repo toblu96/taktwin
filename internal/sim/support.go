@@ -113,8 +113,9 @@ func (p *Plant) supportAt(c model.Point, above, below float64, except int) (spot
 
 // handOn decides what happens to a workpiece whose middle is past the end of a transport
 // with a width, at next: the surface under it takes it over, or a surface just ahead that its
-// footprint reaches carries it on over the gap, while it stays on this transport, past its
-// end. It reports false where neither holds, so that it falls or stops.
+// footprint reaches, or one less than model.BridgeGap ahead as between the belts of two
+// stations side by side, carries it on over the gap, while it stays on this transport, past
+// its end. It reports false where neither holds, so that it falls or stops.
 func (p *Plant) handOn(w, next *part, way float64) bool {
 	c := p.world(next)
 	if at, ok := p.supportAt(c, liftReach, stepDown, w.seg); ok {
@@ -125,7 +126,7 @@ func (p *Plant) handOn(w, next *part, way float64) bool {
 	seg := p.segments[w.seg].SegmentPlan
 	edge := math.Max(0, math.Min(seg.Length, next.s))
 	d := level(unitOf(model.PointOn(seg, edge-way*0.5), model.PointOn(seg, edge+way*0.5)))
-	r := p.footOf(next).narrow()
+	r := math.Max(p.footOf(next).narrow(), model.BridgeGap)
 	front := model.Point{X: c.X + d.X*r, Y: c.Y + d.Y*r, Z: c.Z}
 	_, ok := p.supportAt(front, liftReach, stepDown, w.seg)
 	return ok

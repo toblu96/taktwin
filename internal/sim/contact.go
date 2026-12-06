@@ -1,6 +1,7 @@
 package sim
 
 import (
+	"cmp"
 	"math"
 	"slices"
 
@@ -149,8 +150,11 @@ func (p *Plant) partGap(b box, body body) float64 {
 		u, v, w = b.u, b.w, b.v
 	case upright(b.u):
 		u, v, w = b.v, b.w, b.u
+	case body.foot.round() && !body.tilted:
+		return tiltedGap(b, body)
 	default:
-		// A tilted box, such as a slide: the box around the workpiece is close enough.
+		// A tilted box, such as a slide, and a workpiece that is not round: the box around the
+		// workpiece is close enough.
 		r := body.across(c.Z, c.Z+height).extent()
 		return boxGap(b, box{
 			model.Point{X: c.X - r, Y: c.Y - r, Z: c.Z},
@@ -174,6 +178,104 @@ func (p *Plant) partGap(b box, body body) float64 {
 		side = f.gapTo(boxFoot(b.o, u, v))
 	}
 	return math.Max(side, math.Max(low-(c.Z+height), c.Z-high))
+}
+
+// tiltedGap returns how far a round body is from a tilted box, such as the rail of a slide,
+// by their true shapes: at the heights both reach, the least distance between the body's
+// outline at a height and the box's cross-section there, found by ternary search, as it
+// changes smoothly with the height. It is negative while they overlap.
+func tiltedGap(b box, body body) float64 {
+	lo, hi := math.Inf(1), math.Inf(-1)
+	for _, q := range b.corners() {
+		lo, hi = math.Min(lo, q.Z), math.Max(hi, q.Z)
+	}
+	top := body.z + body.height
+	apart := math.Max(lo-top, body.z-hi)
+	from, to := math.Max(lo, body.z), math.Min(hi, top)
+	if from > to {
+		return apart
+	}
+	c := model.Point{X: body.foot.x, Y: body.foot.y}
+	at := func(z float64) float64 {
+		return sliceGap(b, z, c) - body.across(z, z).r
+	}
+	best := math.Min(at(from), at(to))
+	for range 40 {
+		a, d := from+(to-from)/3, to-(to-from)/3
+		fa, fd := at(a), at(d)
+		best = math.Min(best, math.Min(fa, fd))
+		if fa < fd {
+			to = d
+		} else {
+			from = a
+		}
+	}
+	return math.Max(best, apart)
+}
+
+// corners are the eight corners of the box.
+func (b box) corners() [8]model.Point {
+	var out [8]model.Point
+	for k := range 8 {
+		q := b.o
+		for i, e := range [3]model.Point{b.u, b.v, b.w} {
+			if k>>i&1 == 1 {
+				q = model.Point{X: q.X + e.X, Y: q.Y + e.Y, Z: q.Z + e.Z}
+			}
+		}
+		out[k] = q
+	}
+	return out
+}
+
+// sliceGap returns how far a point is from the cross-section of a box at a height, level, and
+// below zero how far inside it.
+func sliceGap(b box, z float64, c model.Point) float64 {
+	corners := b.corners()
+	var points []model.Point
+	for k := range 8 {
+		for i := range 3 {
+			if k>>i&1 == 1 {
+				continue // each edge once, from the corner without that axis
+			}
+			p, q := corners[k], corners[k|1<<i]
+			switch {
+			case p.Z == q.Z && p.Z == z:
+				points = append(points, p, q)
+			case (p.Z-z)*(q.Z-z) <= 0 && p.Z != q.Z:
+				t := (z - p.Z) / (q.Z - p.Z)
+				points = append(points, model.Point{X: p.X + t*(q.X-p.X), Y: p.Y + t*(q.Y-p.Y)})
+			}
+		}
+	}
+	if len(points) == 0 {
+		return math.Inf(1)
+	}
+	// The points lie round the edge of a convex polygon: in order by their angle about its middle.
+	var mx, my float64
+	for _, q := range points {
+		mx, my = mx+q.X, my+q.Y
+	}
+	mx, my = mx/float64(len(points)), my/float64(len(points))
+	slices.SortFunc(points, func(a, b model.Point) int {
+		return cmp.Compare(math.Atan2(a.Y-my, a.X-mx), math.Atan2(b.Y-my, b.X-mx))
+	})
+	nearest, inside := math.Inf(1), len(points) > 2
+	a := points[len(points)-1]
+	for _, q := range points {
+		dx, dy := q.X-a.X, q.Y-a.Y
+		t := 0.0
+		if n := dx*dx + dy*dy; n > 0 {
+			t = math.Max(0, math.Min(1, ((c.X-a.X)*dx+(c.Y-a.Y)*dy)/n))
+		}
+		nearest = math.Min(nearest, math.Hypot(c.X-(a.X+t*dx), c.Y-(a.Y+t*dy)))
+		inside = inside && dx*(c.Y-a.Y)-dy*(c.X-a.X) >= 0
+		a = q
+	}
+	if inside {
+		return -nearest
+	}
+	return nearest
 }
 
 // gap returns how far an upright body is from a solid.

@@ -19,6 +19,7 @@ import (
 //   - belt e, with a guide at 45° over it that leads to belt f beside it, 20 mm apart
 //   - table g, with a blade beside it that shoves across it, and table h beside it, 10 mm lower
 //   - table k, with a lift 40 mm wide under its middle that rises 15 mm
+//   - belts a3 and b3 in a row with a gap of 24 mm, and a4 and b4 the same, running back
 func yard(t *testing.T) (*Plant, *model.Plan) {
 	t.Helper()
 	bundle, err := model.NewLibrary(fstest.MapFS{
@@ -28,7 +29,13 @@ func yard(t *testing.T) (*Plant, *model.Plan) {
 			{"id":"c","module":"belt","at":[0,400,0]},{"id":"d","module":"belt","at":[320,250,0],"rotateZ":90},
 			{"id":"e","module":"belt","at":[0,700,0]},{"id":"f","module":"belt","at":[0,780,0]},{"id":"guide","module":"guide","at":[160,700,0],"rotateZ":45},
 			{"id":"g","module":"table","at":[0,1000,20]},{"id":"h","module":"table","at":[0,1060,10]},{"id":"blade","module":"blade","at":[0,1000,20]},
-			{"id":"k","module":"table","at":[0,1300,0]},{"id":"lift","module":"lift","at":[150,1300,0]}]}`)},
+			{"id":"k","module":"table","at":[0,1300,0]},{"id":"lift","module":"lift","at":[150,1300,0]},
+			{"id":"a3","module":"belt","at":[0,1500,0]},{"id":"b3","module":"belt","at":[324,1500,0]},
+			{"id":"a4","module":"back","at":[0,1600,0]},{"id":"b4","module":"back","at":[324,1600,0]}]}`)},
+		"modules/back/module.json": {Data: []byte(`{"format":2,"id":"back","version":1,"name":"Back",
+			"devices":[{"type":"logic","id":"run","expr":"1"},{"type":"logic","id":"halt","expr":"0"}],
+			"transport":[{"id":"surface","open":true,"width":60,"drive":"halt.on","reverse":"run.on","speed":100,"path":{"line":{"from":[0,0,0],"to":[300,0,0]}}}],
+			"actions":[{"id":"start","type":"placeWorkpiece","transport":"surface","at":30}]}`)},
 		"modules/belt/module.json": {Data: []byte(`{"format":2,"id":"belt","version":1,"name":"Belt",
 			"devices":[{"type":"logic","id":"run","expr":"1"}],
 			"transport":[{"id":"surface","open":true,"width":60,"drive":"run.on","speed":100,"path":{"line":{"from":[0,0,0],"to":[300,0,0]}}}],
@@ -97,6 +104,23 @@ func TestAWorkpieceBridgesAGapNarrowerThanItself(t *testing.T) {
 	}
 	if len(p.parts) > wide && p.parts[wide].fall == nil || len(p.parts) == 1 && p.FellOff() != 1 {
 		t.Errorf("into a gap of 60 mm it falls: %d lost, %+v", p.FellOff(), p.parts)
+	}
+}
+
+// Over a gap shorter than 25 mm straight ahead, a workpiece crosses onto the next belt even
+// where its footprint does not reach it, running forward or back, as between the belts of two
+// stations side by side, and as it does between belts without a width.
+func TestAWorkpieceCrossesAShortGapEitherWay(t *testing.T) {
+	p, _ := yard(t)
+	forward, back := put(t, p, "a3.put", "shell"), put(t, p, "b4.start", "shell")
+	for range int(2 / dt) {
+		p.Step(dt, plcio.Image{})
+		if len(p.parts) < 2 || p.parts[forward].fall != nil || p.parts[back].fall != nil {
+			t.Fatalf("neither falls into the gap of 24 mm: %d lost, %+v", p.FellOff(), p.parts)
+		}
+	}
+	if on(p, forward) != "b3" || on(p, back) != "a4" {
+		t.Errorf("they cross onto b3 and back onto a4, not %q and %q", on(p, forward), on(p, back))
 	}
 }
 
@@ -205,7 +229,7 @@ func TestAPointOverAnArc(t *testing.T) {
 func TestTheBuilderShowsHandoversBySupport(t *testing.T) {
 	_, plan := yard(t)
 	paths := Paths(plan)
-	for _, w := range []struct{ owner, how, onto string }{{"a", "gap", "b"}, {"c", "corner", "d"}, {"a2", "falls", ""}} {
+	for _, w := range []struct{ owner, how, onto string }{{"a", "gap", "b"}, {"c", "corner", "d"}, {"a2", "falls", ""}, {"a3", "gap", "b3"}} {
 		hs := pathOf(t, paths, w.owner).Handovers
 		if len(hs) != 1 || hs[0].How != w.how || hs[0].Onto != w.onto {
 			t.Errorf("%s hands on %s to %q: %+v", w.owner, w.how, w.onto, hs)
