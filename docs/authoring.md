@@ -51,7 +51,8 @@ A module is something you could unscrew from where it stands: a conveyor, a maga
 | [accessories/pallet-stop](../catalog/reference/accessories/pallet-stop/module.json) | A small actuator: a setting, a mount, a model, a cylinder-like device and its pins |
 | [accessories/photo-sensor](../catalog/reference/accessories/photo-sensor/module.json) | A sensor that sees workpieces, with a threshold |
 | [modules/pallet-conveyor](../catalog/reference/modules/pallet-conveyor/module.json) | A transport that carries workpieces, with sites to screw others onto |
-| [modules/xyz-gantry](../catalog/reference/modules/xyz-gantry/module.json) | Axes that move to positions, and a gripper |
+| [modules/xyz-gantry](../catalog/reference/modules/xyz-gantry/module.json) | Axes that move to positions and ramp up to speed, and a site on a moving node: the flange under its mast |
+| [accessories/suction-frame](../catalog/reference/accessories/suction-frame/module.json) | A gripper as a module of its own, screwed onto that flange, where it rides along |
 | [modules/belt-conveyor](../catalog/reference/modules/belt-conveyor/module.json) | A transport with a width, which carries a workpiece wherever it is across it, and a site for an insert |
 | [modules/pop-up-transfer](../catalog/reference/modules/pop-up-transfer/module.json) | A module set into another, which works by its own light barrier through a `logic` device, with no PLC |
 | [modules/check-gate](../catalog/reference/modules/check-gate/module.json) | Sensors that give values: a light grid that measures how high a workpiece is, and a code reader, with lamps that show what they see |

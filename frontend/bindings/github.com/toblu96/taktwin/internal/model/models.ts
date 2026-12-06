@@ -192,6 +192,22 @@ export interface OntoDef {
 }
 
 /**
+ * PathPiece is a line or an arc of the path of a path joint, in the node's frame: a line from
+ * From to To, or an arc round Center, Radius from it at the height of Center, from the angle
+ * Start through Sweep, in radians, left for a positive one. Length is how long it is.
+ */
+export interface PathPiece {
+    "arc"?: boolean;
+    "from": Point;
+    "to": Point;
+    "center": Point;
+    "radius": number;
+    "start": number;
+    "sweep": number;
+    "length": number;
+}
+
+/**
  * Point is a resolved position in station coordinates (mm, z up).
  */
 export interface Point {
@@ -345,6 +361,12 @@ export interface SceneInstance {
     "level": string;
     "selectAs"?: string;
     "mountedOn"?: string;
+
+    /**
+     * Carrier is the module whose site on the moving node MountedOn this one is screwed onto,
+     * where that is not the module around it.
+     */
+    "carrier"?: string;
     "isPlc": boolean;
     "nodes": SceneNode[] | null;
     "controls": SceneWidget[] | null;
@@ -365,6 +387,11 @@ export interface SceneJoint {
     "from": number;
     "to": number;
     "state": number;
+
+    /**
+     * Path is the way a path joint moves its node.
+     */
+    "path"?: PathPiece[] | null;
 }
 
 /**

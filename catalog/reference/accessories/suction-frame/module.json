@@ -1,0 +1,120 @@
+{
+  "format": 2,
+  "id": "suction-frame",
+  "version": 1,
+  "group": "Actuators",
+  "name": "Suction frame",
+  "description": "A frame with four suction cups for cartons, on the flange of a lift. With its vacuum on, it holds a carton it touches from above, and sets it down on what is below when the vacuum goes off. Its vacuum switch says when it holds one, and a lamp on it shows it.",
+  "mounts": [
+    {
+      "id": "flange",
+      "type": "tool-flange",
+      "at": [0, 0, 130]
+    }
+  ],
+  "model": [
+    {
+      "position": [0, 0, 0],
+      "children": [
+        {
+          "position": [0, 0, 52],
+          "geometry": {
+            "type": "BoxGeometry",
+            "width": 580,
+            "height": 380,
+            "depth": 24
+          },
+          "material": "frameGrey"
+        },
+        {
+          "position": [0, 0, 97],
+          "geometry": {
+            "type": "BoxGeometry",
+            "width": 120,
+            "height": 120,
+            "depth": 66
+          },
+          "material": "frameDark"
+        },
+        {
+          "position": [90, 0, 84],
+          "geometry": {
+            "type": "BoxGeometry",
+            "width": 60,
+            "height": 40,
+            "depth": 40
+          },
+          "material": "sensorBody"
+        },
+        {
+          "name": "vacuumLed",
+          "position": [90, -21, 96],
+          "geometry": {
+            "type": "BoxGeometry",
+            "width": 8,
+            "height": 2,
+            "depth": 6
+          },
+          "material": "plasticGrey"
+        },
+        {
+          "part": "suction-cup",
+          "position": [-200, -120, 0]
+        },
+        {
+          "part": "suction-cup",
+          "position": [-200, 120, 0]
+        },
+        {
+          "part": "suction-cup",
+          "position": [200, -120, 0]
+        },
+        {
+          "part": "suction-cup",
+          "position": [200, 120, 0]
+        }
+      ]
+    },
+    {
+      "name": "tip",
+      "position": [0, 0, 0]
+    }
+  ],
+  "devices": [
+    {
+      "type": "gripper",
+      "id": "vacuum",
+      "tip": "tip",
+      "reach": 60
+    },
+    {
+      "type": "lamp",
+      "id": "vacuumLamp",
+      "node": "vacuumLed",
+      "on": "#5dff8f",
+      "off": "#163a22",
+      "state": "vacuum.holding",
+      "glow": 12
+    }
+  ],
+  "terminal": {
+    "connectors": [
+      {
+        "id": "W",
+        "type": "wires",
+        "pins": [
+          {
+            "pin": "vacuum",
+            "function": "Vacuum on",
+            "drives": "vacuum.on"
+          },
+          {
+            "pin": "holding",
+            "function": "Vacuum switch: holding a carton",
+            "reads": "vacuum.holding"
+          }
+        ]
+      }
+    ]
+  }
+}

@@ -15,12 +15,33 @@ func (p *Plant) isJaw(position int) bool {
 	return false
 }
 
+// frame is the axes x, y and z of a gripper's tip in the station, of unit length.
+type frame [3]model.Point
+
+// to turns a direction in the frame into the station.
+func (f frame) to(v model.Point) model.Point {
+	return model.Point{
+		X: f[0].X*v.X + f[1].X*v.Y + f[2].X*v.Z,
+		Y: f[0].Y*v.X + f[1].Y*v.Y + f[2].Y*v.Z,
+		Z: f[0].Z*v.X + f[1].Z*v.Y + f[2].Z*v.Z,
+	}
+}
+
+// from turns a direction in the station into the frame.
+func (f frame) from(v model.Point) model.Point {
+	return model.Point{X: dot(v, f[0]), Y: dot(v, f[1]), Z: dot(v, f[2])}
+}
+
+// refreshTips works out where each gripper's tip is, and how it is turned.
 func (p *Plant) refreshTips() {
 	for g := range p.plan.Grippers {
 		tip := &p.plan.Grippers[g].Tip
-		p.tips[g] = tip.Point(p.v)
-		ahead := tip.Apply(model.Point{X: 1}, p.v)
-		p.turns[g] = math.Atan2(ahead.Y-p.tips[g].Y, ahead.X-p.tips[g].X)
+		o := tip.Point(p.v)
+		p.tips[g] = o
+		for k, e := range []model.Point{{X: 1}, {Y: 1}, {Z: 1}} {
+			a := tip.Apply(e, p.v)
+			p.frames[g][k] = model.Point{X: a.X - o.X, Y: a.Y - o.Y, Z: a.Z - o.Z}
+		}
 	}
 }
 
@@ -108,7 +129,9 @@ func (p *Plant) updateGrippers() {
 			p.v[grip.Holding] = b2f(p.suck(g, holding))
 			continue
 		}
-		open := p.v[grip.Open] >= 0.5
+		// Jaws whose cylinder has no force, without air or let go free, open as what they hold
+		// pushes them apart.
+		open := p.v[grip.Open] >= 0.5 || p.free[grip.Position]
 		switch {
 		case holding && open:
 			p.release(g)
@@ -177,8 +200,8 @@ func (p *Plant) reaches(w *part, tip model.Point, reach float64) bool {
 // solidOf returns a solid moved by a gripper's jaws, to name it in a report.
 func (p *Plant) solidOf(grip *model.GripperPlan) int {
 	for s := range p.plan.Solids {
-		for _, l := range p.plan.Solids[s].Chain.Links {
-			if l.Joint && l.State == grip.Position {
+		for _, l := range p.plan.Solids[s].Chain.Joints() {
+			if l.State == grip.Position {
 				return s
 			}
 		}
@@ -204,9 +227,43 @@ func (p *Plant) release(g int) {
 		best, bestS, ok := p.surfaceBelow(c, grip.Reach, -1)
 		if !ok {
 			w.fall, w.dir = &fall{at: c, dir: model.Point{X: 1}}, heading
+			if d, edge := p.edgeUnder(w, c); edge {
+				w.fall.dir, w.fall.velocity = d, model.Point{X: d.X * tipSpeed / 4, Y: d.Y * tipSpeed / 4}
+			}
 			return
 		}
 		w.seg, w.s, w.off, w.dir = best, bestS, model.Point{}, heading
 		return
 	}
+}
+
+// edgeUnder tells whether a workpiece set down with its base at c, its middle over nothing,
+// still has a surface under part of its footprint, and gives the level way from there to its
+// middle, which it tips over the edge to (K12).
+func (p *Plant) edgeUnder(w *part, c model.Point) (model.Point, bool) {
+	f := p.footOf(w)
+	var sum model.Point
+	n := 0
+	try := func(x, y float64) {
+		if _, ok := p.supportAt(model.Point{X: x, Y: y, Z: c.Z}, 2, 40, -1); ok {
+			sum, n = model.Point{X: sum.X + x, Y: sum.Y + y}, n+1
+		}
+	}
+	if f.round() {
+		for k := range 16 {
+			a := 2 * math.Pi * float64(k) / 16
+			try(f.x+0.9*f.r*math.Cos(a), f.y+0.9*f.r*math.Sin(a))
+		}
+	} else {
+		for _, a := range []float64{-0.9, 0, 0.9} {
+			for _, b := range []float64{-0.9, 0, 0.9} {
+				try(f.x+a*f.a*f.ux-b*f.b*f.uy, f.y+a*f.a*f.uy+b*f.b*f.ux)
+			}
+		}
+	}
+	if n == 0 {
+		return model.Point{}, false
+	}
+	d := level(model.Point{X: c.X - sum.X/float64(n), Y: c.Y - sum.Y/float64(n)})
+	return d, d != (model.Point{})
 }

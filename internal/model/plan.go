@@ -54,6 +54,7 @@ type SegmentPlan struct {
 	Factor   int // state index that scales its speed, or -1
 	Speed    float64
 	FreeFrom float64 // distance from which it moves without its drive, or -1
+	Ramp     float64 // seconds to get up to its speed and to stop, or 0
 	Branches []BranchPlan
 	Next     int // segment after the end, or -1
 	// NextAt is where on Next a workpiece arrives: below 0 where it crosses a gap, such as
@@ -194,21 +195,36 @@ type FixturePlan struct {
 }
 
 type CylinderPlan struct {
-	Name      string
-	Bistable  bool
-	RestOut   bool
-	Extend    int // state index, or -1
-	Retract   int // state index, or -1
-	Travel    float64
-	Position  int
-	Extended  int
-	Retracted int
-	Commanded int
-	Midway    int
-	Limited   bool    // stops on what it presses on without that being a collision
-	Stop      int     // a state that holds it at StopAt on its way out, or -1
-	StopAt    float64 // 0 to 1
+	Name     string
+	Bistable bool
+	// Centre is how a 5/3-way valve leaves it in its middle position, with neither coil on.
+	Centre  Centre
+	RestOut bool
+	Extend  int // state index, or -1
+	Retract int // state index, or -1
+	// Travel is how many seconds it takes to extend all the way, and TravelBack to retract.
+	Travel     float64
+	TravelBack float64
+	Air        int // the state that says it has compressed air, or -1 for always
+	Position   int
+	Extended   int
+	Retracted  int
+	Commanded  int
+	Midway     int
+	Limited    bool    // stops on what it presses on without that being a collision
+	Stop       int     // a state that holds it at StopAt on its way out, or -1
+	StopAt     float64 // 0 to 1
 }
+
+// Centre is the middle position of a 5/3-way valve: none for a valve without one, closed to
+// hold the cylinder where it is, or exhaust to let it go free.
+type Centre uint8
+
+const (
+	NoCentre Centre = iota
+	ClosedCentre
+	ExhaustCentre
+)
 
 // AxisPlan is a motor that moves to any position: Position runs from 0 to 1 over Stroke
 // in Travel seconds, and Value is how far that is. With Targets, Go drives it to the one that
@@ -227,6 +243,20 @@ type AxisPlan struct {
 	Enable             int       // input without which it does not move, or -1
 	Ready, Homed       int       // states of its controller, or -1
 	Error              int
+	// Ramp is how many seconds it takes to get up to its speed and to stop, or 0, and Limited
+	// an axis with a force limit, which stops on what it presses on.
+	Ramp    float64
+	Limited bool
+}
+
+// EncoderPlan counts how far a transport or an axis has moved: Count once each Resolution
+// mm or degrees, and the tracks A and B, a quarter of a count apart. Reset sets it to 0.
+type EncoderPlan struct {
+	Name          string
+	Segment, Axis int // what it counts, the other one -1
+	Resolution    float64
+	Count, A, B   int
+	Reset         int
 }
 
 // maxRecordBits is how many record inputs a positioning axis has at most.
@@ -401,7 +431,9 @@ type Plan struct {
 	LightGrids []LightGridPlan
 	Scales     []ScalePlan
 	// Readers are code readers and RFID readers.
-	Readers   []ReaderPlan
+	Readers []ReaderPlan
+	// Encoders count how far transports and axes move.
+	Encoders  []EncoderPlan
 	Grippers  []GripperPlan
 	Solids    []SolidPlan
 	Fixtures  []FixturePlan
@@ -577,6 +609,10 @@ type instance struct {
 	devices  map[string]*DeviceDef
 	pins     []*pin
 	conns    map[string]*ConnectorDef
+	// carrier is the module whose site on a moving node this one is screwed onto, and
+	// carrierNode that node, so that it rides along.
+	carrier     *instance
+	carrierNode string
 }
 
 // resolver turns a Bundle into a Plan. It keeps the first error, with the file
@@ -733,10 +769,12 @@ func deviceHasState(d *DeviceDef, state string) bool {
 		case "position", "extended", "retracted", "commanded", "midway":
 			return true
 		case "extend":
-			return d.Valve == "bistable" || d.Rest != "extended"
+			return twoCoils(d) || d.Rest != "extended"
 		case "retract":
-			return d.Valve == "bistable" || d.Rest == "extended"
+			return twoCoils(d) || d.Rest == "extended"
 		}
+	case "encoder":
+		return state == "count" || state == "a" || state == "b" || state == "reset"
 	case "reedSwitch", "lamp":
 		return state == "on"
 	case "axis":
@@ -1257,6 +1295,12 @@ func (r *resolver) place(in *instance, parent *instance, outer env) {
 		b, w, ok := try(mount)
 		if ok {
 			r.plan.Placed[def.ID] = PlacedPlan{On: ownerID + "." + siteID, Slot: p.Slot, At: along, Turn: turn}
+			if node := line.site.Node; node != "" {
+				if !slices.ContainsFunc(owner.mod.Joints, func(j JointDef) bool { return j.Node == node }) {
+					r.fail("%s has its site %s on %q, which is no moving node of it", ownerID, siteID, node)
+				}
+				in.carrier, in.carrierNode = owner, node
+			}
 			return
 		}
 		if k == 0 {
@@ -1828,6 +1872,10 @@ func (r *resolver) devicesOf(in *instance) {
 				Forward: r.state(name + ".forward"), Backward: r.state(name + ".backward"), Position: r.state(name + ".position"),
 				Value: r.state(name + ".value"), Start: r.state(name + ".start"), End: r.state(name + ".end"), Moving: r.state(name + ".moving"),
 				Go: -1, Done: -1, Enable: -1, Ready: -1, Homed: -1, Error: -1, Setpoint: -1,
+				Ramp: r.num(d.Ramp), Limited: r.num(d.Limited) >= 0.5,
+			}
+			if a.Ramp < 0 {
+				r.fail("axis %s needs a ramp of 0 s or more", d.ID)
 			}
 			if d.Setpoint {
 				if len(d.Targets) > 0 || d.Wrap {
@@ -2029,7 +2077,7 @@ func (r *resolver) devicesOf(in *instance) {
 				r.fail("process %s needs a reach and a time that is not negative", d.ID)
 			}
 			r.plan.Processes = append(r.plan.Processes, p)
-		case "lamp", "reedSwitch", "plc", "pusher", "logic", "safetyRelay", "program":
+		case "lamp", "reedSwitch", "plc", "pusher", "logic", "safetyRelay", "program", "encoder":
 		default:
 			r.fail("unknown device type %q", d.Type)
 		}
@@ -2209,6 +2257,10 @@ func (r *resolver) pushers(in *instance) {
 			}
 			continue
 		}
+		if d.Type == "encoder" && r.enabled(d.When) {
+			r.encoder(in, d)
+			continue
+		}
 		if d.Type != "pusher" || !r.enabled(d.When) {
 			continue
 		}
@@ -2227,6 +2279,33 @@ func (r *resolver) pushers(in *instance) {
 	}
 }
 
+// encoder resolves an encoder, once its module's transports and axes are.
+func (r *resolver) encoder(in *instance, d *DeviceDef) {
+	name := in.def.ID + "." + d.ID
+	e := EncoderPlan{
+		Name: name, Segment: -1, Axis: -1, Resolution: r.num(d.Resolution),
+		Count: r.state(name + ".count"), A: r.state(name + ".a"), B: r.state(name + ".b"), Reset: r.state(name + ".reset"),
+	}
+	switch {
+	case (d.Transport == "") == (d.Axis == ""):
+		r.fail("encoder %s counts either a transport or an axis", d.ID)
+		return
+	case d.Transport != "":
+		e.Segment = r.segmentRef(in.def.ID + "." + d.Transport)
+	default:
+		e.Axis = slices.IndexFunc(r.plan.Axes, func(a AxisPlan) bool { return a.Name == in.def.ID+"."+d.Axis })
+		if e.Axis < 0 {
+			r.fail("encoder %s counts the axis %q, which the module does not have", d.ID, d.Axis)
+			return
+		}
+	}
+	if e.Resolution <= 0 {
+		r.fail("encoder %s needs a resolution above 0", d.ID)
+		return
+	}
+	r.plan.Encoders = append(r.plan.Encoders, e)
+}
+
 func rootOf(in *instance) string {
 	root, _, _ := strings.Cut(in.def.ID, "/")
 	return root
@@ -2235,7 +2314,7 @@ func rootOf(in *instance) string {
 // obstaclesOf adds a box around each fixed part of a module. Whatever moves has its solid
 // instead, and what cannot be touched, such as a beam of light, is not picked either.
 func (r *resolver) obstaclesOf(in *instance) {
-	if riding(in) != nil {
+	if rider, _, _ := riding(in); rider != nil {
 		return
 	}
 	name := in.def.Name
@@ -2348,9 +2427,15 @@ func (r *resolver) mirror(in *instance, d *DeviceDef) *BeamPlan {
 	}
 }
 
+// twoCoils tells whether a cylinder's valve has a coil for each way: a bistable one or a
+// 5/3-way valve.
+func twoCoils(d *DeviceDef) bool {
+	return d.Valve == "bistable" || d.Valve == "closedCentre" || d.Valve == "exhaustCentre"
+}
+
 func (r *resolver) cylinder(d *DeviceDef, name string) {
-	if d.Valve != "monostable" && d.Valve != "bistable" {
-		r.fail("cylinder %s needs a monostable or bistable valve", d.ID)
+	if d.Valve != "monostable" && !twoCoils(d) {
+		r.fail("cylinder %s needs a monostable, bistable, closedCentre or exhaustCentre valve", d.ID)
 		return
 	}
 	if d.Rest != "retracted" && d.Rest != "extended" {
@@ -2362,8 +2447,13 @@ func (r *resolver) cylinder(d *DeviceDef, name string) {
 		r.fail("cylinder %s needs a positive stroke and speed", d.ID)
 		return
 	}
+	back := r.numOr(d.RetractSpeed, speed)
+	if back <= 0 {
+		r.fail("cylinder %s needs a positive retract speed", d.ID)
+		return
+	}
 	c := CylinderPlan{
-		Name: name, Bistable: d.Valve == "bistable", RestOut: d.Rest == "extended", Travel: stroke / speed, Extend: -1, Retract: -1,
+		Name: name, Bistable: twoCoils(d), RestOut: d.Rest == "extended", Travel: stroke / speed, TravelBack: stroke / back, Extend: -1, Retract: -1, Air: -1,
 		Position: r.state(name + ".position"), Extended: r.state(name + ".extended"), Retracted: r.state(name + ".retracted"),
 		Commanded: r.state(name + ".commanded"), Midway: r.state(name + ".midway"),
 		Limited: r.num(d.Limited) >= 0.5, Stop: -1,
@@ -2373,6 +2463,15 @@ func (r *resolver) cylinder(d *DeviceDef, name string) {
 		if c.StopAt <= 0 || c.StopAt >= 1 {
 			r.fail("cylinder %s stops at %g mm, which is not within its stroke", d.ID, r.num(d.StopAt))
 		}
+	}
+	switch d.Valve {
+	case "closedCentre":
+		c.Centre = ClosedCentre
+	case "exhaustCentre":
+		c.Centre = ExhaustCentre
+	}
+	if d.Air != "" {
+		c.Air = r.local(d.Air)
 	}
 	if c.Bistable || !c.RestOut {
 		c.Extend = r.state(name + ".extend")
@@ -2391,14 +2490,15 @@ func (r *resolver) transports(in *instance) {
 		}
 		name := in.def.ID + "." + t.ID
 		s := SegmentPlan{Name: name, HandsOver: t.HandsOver, Open: t.Open, Drive: -1, Reverse: -1, Factor: -1, FreeFrom: -1, Next: -1, Prev: -1, Speed: r.num(t.Speed), Travel: r.state(name + ".travel"), Count: r.state(name + ".count"), Before: r.state(name + ".before")}
+		rides, _, _ := riding(in)
 		switch {
 		case (t.Path.Line == nil) == (t.Path.Arc == nil):
 			r.fail("transport %s needs a line or an arc path", t.ID)
 			return
-		case t.Node != "" && t.Path.Line == nil:
+		case (t.Node != "" || rides != nil) && t.Path.Line == nil:
 			r.fail("transport %s rides on a node, so its path is a line", t.ID)
 			return
-		case t.Node != "":
+		case t.Node != "" || rides != nil:
 			chain, ok := r.chainTo(in, t.Node)
 			if !ok {
 				r.fail("transport %s rides on node %q, which the module does not have", t.ID, t.Node)
@@ -2436,6 +2536,9 @@ func (r *resolver) transports(in *instance) {
 		}
 		if t.FreeFrom.set {
 			s.FreeFrom = r.num(t.FreeFrom)
+		}
+		if s.Ramp = r.num(t.Ramp); s.Ramp < 0 {
+			r.fail("transport %s needs a ramp of 0 s or more", t.ID)
 		}
 		if t.Width.set {
 			if s.Width = r.num(t.Width); s.Width < 0 {

@@ -131,6 +131,36 @@ func unitOf(a, b model.Point) model.Point {
 	return model.Point{X: d.X / l, Y: d.Y / l, Z: d.Z / l}
 }
 
+// updateRuns works out how fast each transport runs, from -1 backwards to 1 forwards: at once
+// the way its drive says, or with a ramp getting there over that many seconds (ADR 0003, K3).
+// One without a drive always runs, as by gravity.
+func (p *Plant) updateRuns(dt float64) {
+	for i := range p.segments {
+		s := &p.segments[i]
+		want := 0.0
+		switch {
+		case s.Reverse >= 0 && p.v[s.Reverse] >= 0.5:
+			want = -1
+		case s.Drive < 0 || p.v[s.Drive] >= 0.5:
+			want = 1
+		}
+		p.runs[i] = towards(p.runs[i], want, s.Ramp, dt)
+	}
+}
+
+// towards moves a speed, from -1 to 1, towards the one wanted: at once without a ramp, or by
+// dt/ramp.
+func towards(now, want, ramp, dt float64) float64 {
+	if ramp <= 0 {
+		return want
+	}
+	if step := dt / ramp; now < want {
+		return math.Min(want, now+step)
+	} else {
+		return math.Max(want, now-step)
+	}
+}
+
 func (s *segment) speed(p *Plant) float64 {
 	if s.Factor >= 0 {
 		return s.Speed * p.v[s.Factor]
@@ -219,7 +249,7 @@ func (p *Plant) move(i int, dt float64) {
 		f.at = model.Point{X: f.at.X + f.velocity.X*dt, Y: f.at.Y + f.velocity.Y*dt, Z: f.at.Z + f.velocity.Z*dt}
 		f.tumbled += tumbleRate * dt
 		if f.tumbled >= spillAngle {
-			p.spill(i)
+			p.spill(i, f.dir, f.velocity)
 		}
 		p.land(i, was)
 		return
@@ -228,18 +258,21 @@ func (p *Plant) move(i int, dt float64) {
 		return
 	}
 	s := &p.segments[w.seg]
-	if s.Reverse >= 0 && p.v[s.Reverse] >= 0.5 {
-		p.moveBack(i, &w, s, dt)
+	run := p.runs[w.seg]
+	if run < 0 {
+		p.moveBack(i, &w, s, -run*dt)
 		return
 	}
-	driven := s.Drive < 0 || p.v[s.Drive] >= 0.5
 	// Past FreeFrom the leading edge is over the next segment and gravity
 	// finishes the transfer.
-	if !driven && !(s.FreeFrom >= 0 && w.s >= s.FreeFrom) {
+	if s.FreeFrom >= 0 && w.s >= s.FreeFrom {
+		run = 1
+	}
+	if run == 0 {
 		return
 	}
 	next := w
-	next.s = w.s + s.speed(p)*dt
+	next.s = w.s + s.speed(p)*run*dt
 	moved := false
 	for j := range s.Branches {
 		b := &s.Branches[j]
@@ -266,7 +299,7 @@ func (p *Plant) move(i int, dt float64) {
 			next.across = p.keepAcross(next.seg, next.across)
 		case s.Open && s.Width > 0 && p.handOn(&w, &next, 1):
 		case s.Open:
-			p.tipOff(i, s, 1, s.speed(p))
+			p.tipOff(i, s, 1, s.speed(p)*run)
 			return
 		default:
 			next.s = s.Length
@@ -335,7 +368,8 @@ func (p *Plant) tipOff(i int, s *segment, sign, speed float64) {
 }
 
 // moveBack runs a workpiece towards the start of a reversed transport. It stops there
-// unless that end is open. Deflectors only act in the forward direction.
+// unless that end is open. Deflectors only act in the forward direction. dt is scaled by how
+// fast the transport runs, as it ramps.
 func (p *Plant) moveBack(i int, w *part, s *segment, dt float64) {
 	next := *w
 	next.s = w.s - s.speed(p)*dt
@@ -348,7 +382,7 @@ func (p *Plant) moveBack(i int, w *part, s *segment, dt float64) {
 		// Still crossing the gap to it.
 	case next.s <= 0 && s.Open && s.Width > 0 && p.handOn(w, &next, -1):
 	case next.s <= 0 && s.Open:
-		p.tipOff(i, s, -1, s.speed(p))
+		p.tipOff(i, s, -1, s.speed(p)*-p.runs[w.seg])
 		return
 	case next.s <= 0:
 		next.s = 0

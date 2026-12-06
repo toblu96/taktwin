@@ -195,7 +195,7 @@ func handovers(plan *model.Plan) []model.SceneCheck {
 		}
 	}
 	for _, g := range plan.Grippers {
-		if slices.ContainsFunc(g.Tip.Links, func(l model.ChainLink) bool { return l.Joint && positioning[l.State] }) {
+		if slices.ContainsFunc(g.Tip.Joints(), func(l model.ChainLink) bool { return positioning[l.State] }) {
 			continue
 		}
 		for _, at := range lowered(&g.Tip, len(plan.States)) {
@@ -251,12 +251,7 @@ func (p *Plant) over(c model.Point, reach float64, except int) bool {
 
 // ends returns where a point of a moving node is with each of its joints at either end.
 func ends(c *model.Chain, local model.Point, states int) []model.Point {
-	var joints []int
-	for _, l := range c.Links {
-		if l.Joint {
-			joints = append(joints, l.State)
-		}
-	}
+	joints := jointsOf(c)
 	var at []model.Point
 	v := make([]float64, states)
 	for combo := range 1 << len(joints) {
@@ -271,12 +266,7 @@ func ends(c *model.Chain, local model.Point, states int) []model.Point {
 // lowered returns each place a gripper's tip comes down to: of the positions its joints
 // reach at their ends, the lowest one at each spot.
 func lowered(tip *model.Chain, states int) []model.Point {
-	var joints []int
-	for _, l := range tip.Links {
-		if l.Joint {
-			joints = append(joints, l.State)
-		}
-	}
+	joints := jointsOf(tip)
 	var spots []model.Point
 	v := make([]float64, states)
 	for combo := range 1 << len(joints) {

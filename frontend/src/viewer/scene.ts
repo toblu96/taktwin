@@ -5,6 +5,7 @@ import type { Snapshot } from '../../bindings/github.com/toblu96/taktwin/interna
 import type {
   MarkDef,
   Material,
+  PathPiece,
   Point,
   Scene,
   SceneGeometry,
@@ -466,11 +467,13 @@ export class StationScene {
     batch.build(group, this.materials, this.lampRanges)
   }
 
-  // Puts a module on the moving node of the one around it, where it stands at rest.
+  // Puts a module on the moving node of the one around it, or of the one whose site it is
+  // screwed onto, where it stands at rest.
   private mount(instance: SceneInstance, mounted: Set<string>) {
-    if (!instance.mountedOn || !instance.parent) return
+    const owner = instance.carrier || instance.parent
+    if (!instance.mountedOn || !owner) return
     let node: THREE.Object3D | undefined
-    this.instances.get(instance.parent)?.traverse((o) => {
+    this.instances.get(owner)?.traverse((o) => {
       if (o.userData.node === instance.mountedOn) node = o
     })
     const group = this.instances.get(instance.id)
@@ -873,7 +876,12 @@ export class StationScene {
       const o = joint.origin
       const axis = v(joint.axis)
       object.matrix.copy(base)
-      if (joint.type === 'revolute') {
+      if (joint.path?.length) {
+        // Along its path, turning as the path turns, from where the path starts.
+        const [at, heading] = pathAt(joint.path, value)
+        const [start, first] = pathAt(joint.path, 0)
+        object.matrix.multiply(step.makeTranslation(at.x - start.x, at.y - start.y, at.z - start.z)).multiply(step.makeRotationZ(heading - first))
+      } else if (joint.type === 'revolute') {
         object.matrix
           .multiply(step.makeTranslation(o.x, o.y, o.z))
           .multiply(step.makeRotationAxis(axis.normalize(), rad(value)))
@@ -981,4 +989,26 @@ export class StationScene {
     // Each page can open many previews, and browsers limit the WebGL contexts.
     this.renderer.forceContextLoss()
   }
+}
+
+// pathAt gives the point a distance along the path of a path joint, and the way it runs there,
+// in radians about z, as the simulation's PathAt does.
+function pathAt(path: PathPiece[], s: number): [Point, number] {
+  for (let i = 0; i < path.length; i++) {
+    const q = path[i]
+    if (s > q.length && i < path.length - 1) {
+      s -= q.length
+      continue
+    }
+    s = Math.max(0, Math.min(q.length, s))
+    if (!q.arc) {
+      const f = q.length > 0 ? s / q.length : 0
+      const at = { x: q.from.x + (q.to.x - q.from.x) * f, y: q.from.y + (q.to.y - q.from.y) * f, z: q.from.z + (q.to.z - q.from.z) * f }
+      return [at, Math.atan2(q.to.y - q.from.y, q.to.x - q.from.x)]
+    }
+    const turn = q.sweep < 0 ? -1 : 1
+    const a = q.start + (turn * s) / q.radius
+    return [{ x: q.center.x + q.radius * Math.cos(a), y: q.center.y + q.radius * Math.sin(a), z: q.center.z }, a + (turn * Math.PI) / 2]
+  }
+  return [{ x: 0, y: 0, z: 0 }, 0]
 }

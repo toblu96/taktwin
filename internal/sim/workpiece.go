@@ -39,16 +39,32 @@ func (p *Plant) world(w *part) model.Point {
 		return w.fall.at
 	}
 	if g, held := p.carrier[w.seg]; held {
-		off := turned(w.off, p.turns[g])
+		off := p.frames[g].to(w.off)
 		return model.Point{X: p.tips[g].X + off.X, Y: p.tips[g].Y + off.Y, Z: p.tips[g].Z + off.Z}
 	}
 	return onPath(p.segments[w.seg].SegmentPlan, w.s, w.across)
 }
 
+// upOf is which way a workpiece's top points in the station: as its transport tilts it, as it
+// tumbles while it falls, or as the tool that holds it turns it (K17).
+func (p *Plant) upOf(w *part) model.Point {
+	if f := w.fall; f != nil {
+		sin, cos := math.Sincos(f.tumbled)
+		return model.Point{X: f.dir.X * sin, Y: f.dir.Y * sin, Z: cos}
+	}
+	if g, held := p.carrier[w.seg]; held {
+		return p.frames[g].to(w.up)
+	}
+	return p.segments[w.seg].up
+}
+
 // headingOf is the way a workpiece's length points in the station, level and of unit length.
 func (p *Plant) headingOf(w *part) model.Point {
 	if g, held := p.carrier[w.seg]; held && w.fall == nil {
-		return turned(w.dir, p.turns[g])
+		if d := level(p.frames[g].to(w.dir)); d != (model.Point{}) {
+			return d
+		}
+		return model.Point{X: 1}
 	}
 	if w.dir == (model.Point{}) {
 		return model.Point{X: 1}
@@ -123,7 +139,7 @@ func (p *Plant) tilted(w *part) bool {
 	if w.fall != nil {
 		return w.fall.tumbled != 0
 	}
-	return p.segments[w.seg].up.Z < 1-1e-9
+	return p.upOf(w).Z < 1-1e-9
 }
 
 // body gives a body of a workpiece whose base is at c: 0 is the workpiece itself, and then

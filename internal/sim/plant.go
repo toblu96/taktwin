@@ -31,10 +31,12 @@ type part struct {
 	s    float64
 	// across is how far its middle is to the left of the middle of a transport with a width.
 	across float64
-	off    model.Point // from a gripper's tip while it holds this, turned with the tip
+	off    model.Point // where its base is from a gripper's tip while it holds this, in the tip's frame
 	// dir is the way its length points, level and of unit length: in the station, or while a
-	// gripper holds it, from the tip, turned with it. It matters for one with a size.
-	dir  model.Point
+	// gripper holds it, in the tip's frame. It matters for one with a size.
+	dir model.Point
+	// up is which way its top points in the frame of the tip of a gripper that holds it.
+	up   model.Point
 	fall *fall // set once it has left the station
 	// loads are what was set onto it, such as a cap, or boxes on a pallet, and onto those in
 	// turn, in the order they came, so that each comes after what it is on.
@@ -137,10 +139,15 @@ type Plant struct {
 	failed   []bool // sensor fault per sensor
 	forced   map[int]float64
 	tips     []model.Point // where each gripper's tip is
-	turns    []float64     // how far each gripper's tip has turned about the vertical, in radians
+	frames   []frame       // the axes of each gripper's tip, as its joints turn it
 	carrier  map[int]int   // segment that carries a gripper's workpiece, to its gripper
 	moves    map[int]moved // what each cylinder's position moves
-	limited  map[int]bool  // positions of cylinders that stop on what they press on
+	limited  map[int]bool  // positions of cylinders and axes that stop on what they press on
+	free     map[int]bool  // positions of cylinders without force, by their valve or without air
+	runs     []float64     // how fast each transport runs, from -1 back to 1 forward, as it ramps
+	speeds   []float64     // the same for each axis
+	counted  []float64     // how far each encoder has moved since its reset
+	last     []float64     // where what each encoder counts was in the last step
 	near     [][]int       // obstacles each solid can reach
 	nearTip  [][]int       // obstacles a workpiece in each gripper can reach
 	stalled  map[int]int   // cylinder position that a workpiece stopped this step, to the workpiece
@@ -174,12 +181,14 @@ func New(plan *model.Plan) *Plant {
 		works:    make([]work, len(plan.Processes)),
 		goals:    make([]float64, len(plan.Axes)),
 		goes:     make([]bool, len(plan.Axes)),
+		speeds:   make([]float64, len(plan.Axes)),
+		free:     map[int]bool{},
 		plcOut:   map[int]bool{},
 		failed:   make([]bool, len(plan.Sensors)),
 		forced:   map[int]float64{},
 		was:      map[int]model.Point{},
 		tips:     make([]model.Point, len(plan.Grippers)),
-		turns:    make([]float64, len(plan.Grippers)),
+		frames:   make([]frame, len(plan.Grippers)),
 		carrier:  map[int]int{},
 		moves:    map[int]moved{},
 		stalled:  map[int]int{},
@@ -232,6 +241,11 @@ func (p *Plant) index() {
 			p.limited[c.Position] = true
 		}
 	}
+	for _, a := range p.plan.Axes {
+		if a.Limited {
+			p.limited[a.Position] = true
+		}
+	}
 	for s := range p.plan.Solids {
 		for _, state := range jointsOf(&p.plan.Solids[s].Chain) {
 			m := p.moves[state]
@@ -275,11 +289,12 @@ func (p *Plant) index() {
 	}
 }
 
+// jointsOf lists the states that move a chain, also by what it rides on.
 func jointsOf(c *model.Chain) []int {
 	var states []int
-	for i := range c.Links {
-		if c.Links[i].Joint && !slices.Contains(states, c.Links[i].State) {
-			states = append(states, c.Links[i].State)
+	for _, l := range c.Joints() {
+		if !slices.Contains(states, l.State) {
+			states = append(states, l.State)
 		}
 	}
 	return states
@@ -353,6 +368,11 @@ func (p *Plant) Reset() {
 	clear(p.waits)
 	clear(p.works)
 	clear(p.goes)
+	clear(p.free)
+	clear(p.speeds)
+	p.runs = make([]float64, len(p.segments))
+	p.counted = make([]float64, len(p.plan.Encoders))
+	p.last = make([]float64, len(p.plan.Encoders))
 	p.startPrograms()
 	// The safety circuit is closed at power-on.
 	for i := range p.plan.Safety {
@@ -375,6 +395,7 @@ func (p *Plant) Reset() {
 	p.updateCylinders(0)
 	p.updateMotors()
 	p.updateAxes(0)
+	p.updateEncoders()
 	p.refreshRides()
 	p.refreshTips()
 	p.updateSensors(0)
@@ -576,14 +597,14 @@ func (p *Plant) StepAll(dt float64, outs []plcio.Image) {
 	p.refreshRides()
 	p.lift()
 	p.updateGrippers()
+	p.turnHeld()
 	p.sweep()
 	p.updatePushers()
+	p.updateRuns(dt)
 	for i := range p.segments {
 		s := &p.segments[i]
-		if s.Drive >= 0 && p.v[s.Drive] >= 0.5 {
-			p.v[s.Travel] += s.speed(p) * dt
-		} else if s.Reverse >= 0 && p.v[s.Reverse] >= 0.5 {
-			p.v[s.Travel] -= s.speed(p) * dt
+		if s.Drive >= 0 || p.runs[i] < 0 {
+			p.v[s.Travel] += p.runs[i] * s.speed(p) * dt
 		}
 	}
 	for i := range p.parts {
@@ -599,6 +620,7 @@ func (p *Plant) StepAll(dt float64, outs []plcio.Image) {
 	})
 	p.sweep()
 	p.updateFixtures()
+	p.updateEncoders()
 	p.updateSensors(dt)
 	p.updateProcesses(dt)
 	p.updateLogic(dt)
@@ -706,11 +728,7 @@ func (p *Plant) Workpieces() []WorkpieceView {
 	out := make([]WorkpieceView, 0, len(p.parts))
 	for i := range p.parts {
 		w := &p.parts[i]
-		up := p.segments[w.seg].up
-		if f := w.fall; f != nil {
-			sin, cos := math.Sincos(f.tumbled)
-			up = model.Point{X: f.dir.X * sin, Y: f.dir.Y * sin, Z: cos}
-		}
+		up := p.upOf(w)
 		if w.gone {
 			continue
 		}

@@ -47,11 +47,11 @@ Status: **built** works today, **partly** works in a narrower form, **planned** 
 
 | # | Rule | Status |
 |---|---|---|
-| K1 | A joint maps a state from 0 to 1 onto a move of a node: prismatic, revolute, or along a path of lines and arcs (a carriage, a vehicle's route). Joints driven by the same state move together, as coupled mechanics do. | built; path planned |
-| K2 | A cylinder moves at constant speed to the end its valve drives it to: monostable or bistable. A 5/3-way valve holds it where it is, or lets it go free, in its middle position. Extending and retracting can have speeds of their own, as throttles set them. It needs compressed air: without supply it does not move. | built; 5/3 valves, two speeds and air planned |
-| K3 | An axis or motor moves at its speed while driven, or drives to a target or setpoint. It may ramp up and down. An encoder gives pulses or a count for how far a transport or axis has moved. | built; ramps and encoders planned |
-| K4 | A moving part stops where it touches something. Jaws that stall on a workpiece grip it. A cylinder with a pressure regulator (`limited`) stops gently. Anything else that is hit is a collision, named in the top bar. An axis with a force limit stops like a limited cylinder. | built; axes planned |
-| K5 | A module screwed onto a site of a moving node moves with it, also several levels deep (a gripper on a rotary unit on an axis). | partly: `mountedOn` for contained modules only |
+| K1 | A joint maps a state from 0 to 1 onto a move of a node: prismatic, revolute, or along a path of lines and arcs (a carriage, a vehicle's route). Joints driven by the same state move together, as coupled mechanics do. | built, also `path` joints |
+| K2 | A cylinder moves at constant speed to the end its valve drives it to: monostable or bistable. A 5/3-way valve holds it where it is, or lets it go free, in its middle position. Extending and retracting can have speeds of their own, as throttles set them. It needs compressed air: without supply it does not move. | built: `closedCentre` and `exhaustCentre` 5/3-way valves, `retractSpeed`, and `air`; a cylinder without air or let go free has no force, so jaws it drives let go |
+| K3 | An axis or motor moves at its speed while driven, or drives to a target or setpoint. It may ramp up and down. An encoder gives pulses or a count for how far a transport or axis has moved. | built: `ramp` on axes and transports, an axis driving to a target brakes in time; `encoder` with `count` and tracks `a` and `b` |
+| K4 | A moving part stops where it touches something. Jaws that stall on a workpiece grip it. A cylinder with a pressure regulator (`limited`) stops gently. Anything else that is hit is a collision, named in the top bar. An axis with a force limit stops like a limited cylinder. | built, also `limited` axes |
+| K5 | A module screwed onto a site of a moving node moves with it, also several levels deep (a gripper on a rotary unit on an axis). | built: a module rides with all it has, on the node of the module around it (`mountedOn`) or on a site with a `node`, also several levels deep |
 
 #### Workpieces on transports
 
@@ -63,7 +63,7 @@ Status: **built** works today, **partly** works in a narrower form, **planned** 
 | K9 | **Position across.** A workpiece keeps where it is across its transport. A guide at an angle, a sorting gate, an aligner or a pusher moves it across while the belt carries it on, and off the edge K8 takes it. | built for transports with a `width`: fixed solids at up to 60° steer, solids that `shove` push straight out of their face, across and off a side; sorting gates in existing modules are still branches |
 | K10 | A workpiece stops at what is in front of it, a workpiece or a solid, by its shape. The belt slides on under it. | built: a round kind is as wide as its outline at the heights where the two meet, each load by its own; a workpiece on a slope or tumbling counts as the cylinder around it, as its outline only holds upright |
 | K11 | A workpiece running off an open end or edge falls with the speed it had. It lands on a surface below or on a workpiece it fits (K16), or it is lost at the floor, which the top bar shows. | built |
-| K12 | **Settling.** A workpiece set down or landed rests only where its centre is over its support. Otherwise it tips over the edge into its nearest stable pose (upright, upside down, on its side) and lands there. | planned |
+| K12 | **Settling.** A workpiece set down or landed rests only where its centre is over its support. Otherwise it tips over the edge into its nearest stable pose (upright, upside down, on its side) and lands there. | partly: one set down with its middle beyond the edge of a transport with a width tips over that edge and falls; it lands upright |
 
 #### Tools
 
@@ -73,7 +73,7 @@ Status: **built** works today, **partly** works in a narrower form, **planned** 
 | K14 | A suction cup has a lip. Coming down, it stops on the first surface under its lip. It holds what its whole lip lies flat on, within 1 mm. Vacuum takes a moment to build, and the vacuum switch says when it holds. A magnet holds metal within reach. | built; build-up time planned. Without `cup`, the older rule: whatever is within reach of the tip |
 | K15 | A tool takes the topmost resting body under it, with whatever is fixed to it, never the carrier it rests on. | built: jaws take the body between them, a cup the body under its middle, if its whole lip lies on what it then lifts |
 | K16 | **Setting down**, in this order: into a nest or fixture under it, onto a workpiece it fits, onto a transport or surface under it, or else it falls. | built, also for what falls or lands |
-| K17 | A held workpiece follows the tool in all three dimensions. A tool turned over turns it upside down, and it stays so when set down. | planned; today it turns about the vertical only |
+| K17 | A held workpiece follows the tool in all three dimensions. A tool turned over turns it upside down, and it stays so when set down. | built; a workpiece with fixed loads keeps its way up, as they would then be below it |
 | K18 | A pusher pushes the lowest workpiece of a stack along a transport, or what stands at a transport's start. | built |
 | K19 | A fixture holds what is in its zone while its input is on, whatever the transport under it does. A nest centres a workpiece that lands within its capture distance. | built: a fixture holds a workpiece once its middle is in its box; a nest is a transport without length and with a `capture` |
 
@@ -86,7 +86,7 @@ Status: **built** works today, **partly** works in a narrower form, **planned** 
 | K22 | A bond is resting (lifted off again by a tool), seated in a nest, fixed (by a process such as pressing or screwing), or contents. | built: resting, fixed (by `bond` or a process with `fixes`), jammed, inside; a workpiece in a nest stands on the nest's transport |
 | K23 | **Discrete contents.** Parts put into a cavity, such as coins, stack on its floor inside the profile and are seen there by sensors. | built: a part goes in where it fits through the narrowest of the inside, onto the floor or onto what is already in it |
 | K24 | **Bulk contents.** An amount of a material, such as granulate, fills the cavity up from its floor. The level follows from the profile, and what is beyond the rim overflows. | built: a mark with a `volume` per unit fills the inside to the level that holds it, and what is beyond the rim is lost; a mark without one rises as before |
-| K25 | **Emptying.** A workpiece tipped past the angle at which it spills pours its contents onto what is below, or they are lost. | partly: a falling workpiece that tumbles past 90° loses its filling and drops its parts beside it; pouring from a tool waits for K17 |
+| K25 | **Emptying.** A workpiece tipped past the angle at which it spills pours its contents onto what is below, or they are lost. | built: a workpiece that tumbles or is turned by a tool past 90° pours its filling into a cup-shaped workpiece under its rim, or loses it, and what is in it or only rests on it falls off |
 
 #### Sensing
 
@@ -129,7 +129,7 @@ K38: a sensor sees everything that passes it, also what passes within one step. 
 
 - **One geometry.** Shapes, rays, top surfaces, overlaps and cavities live in one place in `internal/sim`, and collisions, sensors, tools and joining all use it. `plant.go` was split by subject before the rules grow: actuators, transports, contact, grippers, workpieces, sensors, processes ([development.md](../development.md) has the map).
 - **One format raise.** The new fields of these rules (such as `cup`) come with one raise of the formats, of modules, workpiece sets and stations, once the rules have been tried on new stations. Until then they are read in the current formats, and a collection that uses them needs an app that has them.
-- **Tests per rule.** Each rule has a test of its own with neutral workpieces (shells and lids, boxes and pallets), as in `internal/sim/contact_test.go`. The reference collection's stations show the rules, as the lab does for the controls: the carton sorting station those of step 4, the pallet loading station some of step 5, as its clamp holds the pallet while it is loaded and its gantry unloads it again, carton by carton off the stack (K15, K19), and the carton sorting station's check gate those of step 6, as its light grid measures each carton and its code reader reads it (K33, K35). They grow with each step after.
+- **Tests per rule.** Each rule has a test of its own with neutral workpieces (shells and lids, boxes and pallets), as in `internal/sim/contact_test.go`. The reference collection's stations show the rules, as the lab does for the controls: the carton sorting station those of step 4, the pallet loading station some of step 5, as its clamp holds the pallet while it is loaded and its gantry unloads it again, carton by carton off the stack (K15, K19), and the carton sorting station's check gate those of step 6, as its light grid measures each carton and its code reader reads it (K33, K35), and the pallet loading station's gantry those of step 7, as its suction frame is a module of its own that rides on the flange of the mast, and its axes ramp up to speed and brake in time (K3, K5). They grow with each step after.
 - **Scale.** Contact and sensing look up candidates in a grid of the station instead of every pair of workpieces.
 
 ## Building a new station or module
