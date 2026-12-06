@@ -170,6 +170,18 @@ func handovers(plan *model.Plan) []model.SceneCheck {
 		}
 	}
 	p := New(plan)
+	for k := range plan.Points {
+		pt := &plan.Points[k]
+		if pt.Kind != "handOn" {
+			continue
+		}
+		for _, at := range spots(pt, len(plan.States)) {
+			if _, ok := p.takenAt(at, pt.Root); !ok {
+				name, _ := named(pt.Name)
+				out = append(out, model.SceneCheck{Text: fmt.Sprintf("%s hands workpieces on where no other module's transport takes them", name), Instances: []string{pt.Root}, At: &at})
+			}
+		}
+	}
 	for _, push := range plan.Pushers {
 		to := &plan.Segments[push.To]
 		end := model.PointOn(to, to.Length)
@@ -247,6 +259,60 @@ const gripReach = 3.0
 func (p *Plant) over(c model.Point, reach float64, except int) bool {
 	_, _, ok := p.surfaceBelow(c, reach, except)
 	return ok
+}
+
+// Alignment is how far, in mm and summed, the points where modules hand workpieces on are
+// off the middle of the transports that take them. Of two layouts with as few problems,
+// the one with less lines the modules up better.
+func Alignment(plan *model.Plan) float64 {
+	p, sum := New(plan), 0.0
+	for k := range plan.Points {
+		if pt := &plan.Points[k]; pt.Kind == "handOn" {
+			for _, at := range spots(pt, len(plan.States)) {
+				if off, ok := p.takenAt(at, pt.Root); ok {
+					sum += off
+				}
+			}
+		}
+	}
+	return sum
+}
+
+// takenAt finds the transport of a module other than owner that takes a workpiece handed on
+// at c, and tells how far c is off its middle. It is one whose surface lies from 4 mm above
+// to 40 mm below c, with c over it, or within gripReach of one without a width, from where a
+// workpiece there reaches its start to its end.
+func (p *Plant) takenAt(c model.Point, owner string) (float64, bool) {
+	best, found := math.Inf(1), false
+	radius := p.plan.Scene.Workpieces.Diameter / 2
+	for j := range p.segments {
+		s := p.segments[j].SegmentPlan
+		if _, held := p.holder(j); held || s.Arc || s.Length == 0 || root(s.Name) == owner || s.To.X == s.From.X && s.To.Y == s.From.Y {
+			continue
+		}
+		along, across := alongLine(s, c)
+		if along < -math.Max(gripReach, radius) || along > s.Length || math.Abs(across) > math.Max(gripReach, s.Width/2) {
+			continue
+		}
+		if gap := c.Z - model.PointOn(s, math.Max(0, along)).Z; gap < -4 || gap > 40 {
+			continue
+		}
+		if math.Abs(across) < best {
+			best, found = math.Abs(across), true
+		}
+	}
+	return best, found
+}
+
+// spots returns where a declared point is, at each end of the joints it moves with.
+func spots(pt *model.PointPlan, states int) []model.Point {
+	var out []model.Point
+	for _, at := range ends(&pt.Chain, pt.At, states) {
+		if !slices.ContainsFunc(out, func(q model.Point) bool { return math.Abs(q.X-at.X)+math.Abs(q.Y-at.Y)+math.Abs(q.Z-at.Z) < 0.5 }) {
+			out = append(out, at)
+		}
+	}
+	return out
 }
 
 // ends returns where a point of a moving node is with each of its joints at either end.

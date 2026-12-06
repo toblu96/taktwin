@@ -56,6 +56,7 @@ func TestInvalidModulesGiveClearErrors(t *testing.T) {
 		"no valve":            {`"devices":[{"type":"cylinder","id":"c","rest":"retracted","stroke":1,"speed":1}]`, "valve"},
 		"no stroke":           {`"devices":[{"type":"cylinder","id":"c","valve":"bistable","rest":"retracted"}]`, "stroke"},
 		"unknown device":      {`"devices":[{"type":"warp","id":"w"}]`, "warp"},
+		"point without kind":  {`"devices":[{"type":"point","id":"p","origin":[0,0,0]}]`, "needs a kind"},
 		"pin not on type":     {`"terminal":{"connectors":[{"id":"T","type":"spring-4x4","pins":[{"pin":"I9"}]}]}`, "I9"},
 		"unknown connector":   {`"terminal":{"connectors":[{"id":"T","type":"hdmi"}]}`, "hdmi"},
 		"bridge misfit":       {`"terminal":{"connectors":[{"id":"A","type":"spring-8x8"},{"id":"B","type":"spring-4x4"}],"bridges":[{"a":"A","b":"B"}]}`, "does not fit"},

@@ -14,12 +14,32 @@ import (
 	"github.com/toblu96/taktwin/st"
 )
 
-// FormatVersion is the format of module and part files this build reads. Stations have
-// their own, StationFormat.
-const FormatVersion = 2
+// FormatVersion is the format of module, part and workpiece files this build writes, and
+// the newest it reads. Stations have their own, StationFormat.
+const FormatVersion = 3
 
-// StationFormat is the format of station files this build reads and writes.
-const StationFormat = 5
+// StationFormat is the format of station files this build writes, and the newest it reads.
+const StationFormat = 6
+
+// OldestFormat and OldestStationFormat are the oldest formats this build still reads. Each
+// newer format only adds to the one before, so this build reads an older file as it is, and
+// an older app refuses a newer one rather than misread what it does not know.
+const (
+	OldestFormat        = 2
+	OldestStationFormat = 5
+)
+
+// checkFormat tells whether this build reads a file of the format got, of those from oldest
+// to newest, and why not.
+func checkFormat(what string, got, oldest, newest int) error {
+	switch {
+	case got > newest:
+		return fmt.Errorf("%s is of format %d, from a newer version of Taktwin: this version reads up to %d", what, got, newest)
+	case got < oldest:
+		return fmt.Errorf("%s: format %d is not supported, this version reads %d to %d", what, got, oldest, newest)
+	}
+	return nil
+}
 
 // Vec3 is a point or direction in a model file.
 type Vec3 [3]Num
@@ -163,8 +183,8 @@ type JointDef struct {
 
 // DeviceDef is one working part of a module. Type selects which fields apply: cylinder,
 // reedSwitch, axis, motorController, encoder, sensor, distanceSensor, lightGrid, scale,
-// codeReader, rfid, gripper, pusher, solid, fixture, process, source, sink, vehicle, button,
-// key, lamp, logic, safetyRelay, program or plc.
+// codeReader, rfid, gripper, pusher, solid, fixture, process, source, sink, vehicle, point,
+// button, key, lamp, logic, safetyRelay, program or plc.
 type DeviceDef struct {
 	Type string `json:"type"`
 	ID   string `json:"id"`
@@ -313,12 +333,24 @@ type DeviceDef struct {
 	BuildUp Num    `json:"buildUp"`
 	Fault   string `json:"fault,omitempty"` // label of a fault that keeps it low
 
-	// button, key and lamp: the node that is pressed or lit. solid: the node it moves with.
+	// button, key and lamp: the node that is pressed or lit. solid and point: the node it
+	// moves with.
 	Node string `json:"node,omitempty"`
+
+	// point: a place that the module declares, where the bottom of a workpiece is in the
+	// middle when the module does what Kind says to it: stop (stops it), pick (picks it up),
+	// setDown (sets it down), sense (senses it), work (works on it) or handOn (hands it on
+	// to another module, such as a plate that steers workpieces off a belt onto a slide). Its
+	// Origin is in the coordinates of its node. The builder shows it, labelled by Label or by
+	// its kind, and lines modules up with it: a point that hands workpieces on must lie over
+	// another module's transport, and moving that transport to fit puts its middle under the
+	// point. One on a moving node counts at each end of its joints.
+	Kind string `json:"kind,omitempty"`
 
 	// solid: a box that workpieces cannot enter, and that cannot move into them. Its node
 	// may only turn about the vertical. Moving into a workpiece is a collision, named by
-	// Label. A workpiece running into it just stops.
+	// Label, or without one by the module it belongs to. A workpiece running into it just
+	// stops.
 	//
 	// fixture: while its input on is, it holds each workpiece whose middle is in its box where
 	// it is, whatever the transport under it does, as a clamp. Its state holding says whether

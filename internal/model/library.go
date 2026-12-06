@@ -365,8 +365,8 @@ func (l *Library) Load(station string) (*Bundle, error) {
 	if err := l.read(path.Join("stations", station, "station.json"), &b.Station); err != nil {
 		return nil, err
 	}
-	if b.Station.Format != StationFormat {
-		return nil, fmt.Errorf("station %s: format %d is not supported, this version reads %d", station, b.Station.Format, StationFormat)
+	if err := checkFormat("station "+station, b.Station.Format, OldestStationFormat, StationFormat); err != nil {
+		return nil, err
 	}
 	if err := l.complete(b, b.Station.Modules); err != nil {
 		return nil, err
@@ -380,6 +380,9 @@ func (l *Library) complete(b *Bundle, instances []InstanceDef) error {
 		return fmt.Errorf("station %s: invalid workpieces id %q", b.Station.ID, b.Station.Workpieces)
 	}
 	if err := l.read(path.Join("workpieces", b.Station.Workpieces+".json"), &b.Workpieces); err != nil {
+		return err
+	}
+	if err := checkFormat("workpieces "+b.Station.Workpieces, b.Workpieces.Format, OldestFormat, FormatVersion); err != nil {
 		return err
 	}
 	for _, k := range b.Workpieces.Kinds {
@@ -433,8 +436,8 @@ func (l *Library) loadModules(b *Bundle, instances []InstanceDef, using []string
 					}
 				}
 			}
-			if m.Format != FormatVersion {
-				return fmt.Errorf("module %s: format %d is not supported, this version reads %d", id, m.Format, FormatVersion)
+			if err := checkFormat("module "+id, m.Format, OldestFormat, FormatVersion); err != nil {
+				return err
 			}
 			if err := m.checkRole(); err != nil {
 				return fmt.Errorf("module %s: %w", id, err)
@@ -474,8 +477,8 @@ func (l *Library) loadParts(b *Bundle, nodes []NodeDef, using []string) error {
 				if err := l.read(path.Join("parts", id+".json"), part); err != nil {
 					return err
 				}
-				if part.Format != FormatVersion {
-					return fmt.Errorf("part %s: format %d is not supported, this version reads %d", id, part.Format, FormatVersion)
+				if err := checkFormat("part "+id, part.Format, OldestFormat, FormatVersion); err != nil {
+					return err
 				}
 				b.Parts[id] = part
 			}

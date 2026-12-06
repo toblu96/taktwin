@@ -74,7 +74,8 @@ export function Edit(): $CancellablePromise<$models.BuilderState> {
 
 /**
  * Fit moves a module along the site it is on, to the nearest place where the station has
- * the fewest layout problems, such as a slide right under its gate.
+ * the fewest layout problems and its modules line up best, such as a slide right under the
+ * point where a gate hands workpieces on.
  */
 export function Fit(id: string): $CancellablePromise<$models.BuilderState> {
     return $Call.ByID(412563262, id);

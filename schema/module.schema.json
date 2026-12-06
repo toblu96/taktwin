@@ -232,7 +232,7 @@
     },
     "DeviceDef": {
       "additionalProperties": false,
-      "description": "DeviceDef is one working part of a module. Type selects which fields apply: cylinder, reedSwitch, axis, motorController, encoder, sensor, distanceSensor, lightGrid, scale, codeReader, rfid, gripper, pusher, solid, fixture, process, source, sink, vehicle, button, key, lamp, logic, safetyRelay, program or plc.",
+      "description": "DeviceDef is one working part of a module. Type selects which fields apply: cylinder, reedSwitch, axis, motorController, encoder, sensor, distanceSensor, lightGrid, scale, codeReader, rfid, gripper, pusher, solid, fixture, process, source, sink, vehicle, point, button, key, lamp, logic, safetyRelay, program or plc.",
       "properties": {
         "adds": {
           "type": "boolean"
@@ -268,7 +268,7 @@
         },
         "box": {
           "$ref": "#/$defs/BoxDef",
-          "description": "solid: a box that workpieces cannot enter, and that cannot move into them. Its node may only turn about the vertical. Moving into a workpiece is a collision, named by Label. A workpiece running into it just stops. fixture: while its input on is, it holds each workpiece whose middle is in its box where it is, whatever the transport under it does, as a clamp. Its state holding says whether it holds one."
+          "description": "solid: a box that workpieces cannot enter, and that cannot move into them. Its node may only turn about the vertical. Moving into a workpiece is a collision, named by Label, or without one by the module it belongs to. A workpiece running into it just stops. fixture: while its input on is, it holds each workpiece whose middle is in its box where it is, whatever the transport under it does, as a clamp. Its state holding says whether it holds one."
         },
         "buildUp": {
           "$ref": "#/$defs/Num"
@@ -348,6 +348,10 @@
         "id": {
           "type": "string"
         },
+        "kind": {
+          "description": "point: a place that the module declares, where the bottom of a workpiece is in the middle when the module does what Kind says to it: stop (stops it), pick (picks it up), setDown (sets it down), sense (senses it), work (works on it) or handOn (hands it on to another module, such as a plate that steers workpieces off a belt onto a slide). Its Origin is in the coordinates of its node. The builder shows it, labelled by Label or by its kind, and lines modules up with it: a point that hands workpieces on must lie over another module's transport, and moving that transport to fit puts its middle under the point. One on a moving node counts at each end of its joints.",
+          "type": "string"
+        },
         "kinds": {
           "description": "source: puts a new workpiece with its base at Origin, on the node Node, as its input put comes on, and with Every each that many seconds, the first at once: onto the transport there, or else it falls from there, as a part a feeder drops into a cup. It waits for room, and its state waiting is on while it does. Kinds are what it puts, in turn, or with Pick \"random\" picked at random, the same each run. Direction is the way a workpiece with a size points its length, along the transport without one. With Max it puts that many and is empty. Its states count how many it has put. sink: takes away every workpiece whose middle comes into its Box, on the node Node, as it rests there or falls through it, with all that is on it and in it, as the end of a line or a bin. count is how many it took, and value the code of the kind of the last.",
           "items": {
@@ -381,7 +385,7 @@
           "description": "Mirror folds the beam at the end of Reach, so one sensor watches two places."
         },
         "node": {
-          "description": "button, key and lamp: the node that is pressed or lit. solid: the node it moves with.",
+          "description": "button, key and lamp: the node that is pressed or lit. solid and point: the node it moves with.",
           "type": "string"
         },
         "off": {
