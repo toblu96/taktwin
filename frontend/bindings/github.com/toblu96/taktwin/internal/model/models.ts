@@ -663,7 +663,9 @@ export interface SitePlan {
 
 /**
  * Track is one track of a route: its path, how long it is, and the tracks it leads on to at
- * its end, by their index, or -1.
+ * its end, by their index, or -1. Prev is the track that leads onto it, which a vehicle
+ * going back goes onto at its start, and PrevBranch another one, which it goes onto instead
+ * while its input branch is on.
  */
 export interface Track {
     "name": string;
@@ -671,6 +673,8 @@ export interface Track {
     "length": number;
     "next": number;
     "branch": number;
+    "prev": number;
+    "prevBranch": number;
 }
 
 /**

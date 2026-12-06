@@ -3359,7 +3359,7 @@ func (r *resolver) routeOf(in *instance) *Route {
 			}
 			length += q.Length
 		}
-		route.Tracks = append(route.Tracks, Track{Name: s.ID, Path: path, Length: length, Next: -1, Branch: -1})
+		route.Tracks = append(route.Tracks, Track{Name: s.ID, Path: path, Length: length, Next: -1, Branch: -1, Prev: -1, PrevBranch: -1})
 	}
 	if route != nil {
 		find := func(from, name string) int {
@@ -3376,6 +3376,19 @@ func (r *resolver) routeOf(in *instance) *Route {
 			s := &in.mod.Sites[i]
 			if k := slices.IndexFunc(route.Tracks, func(t Track) bool { return t.Name == s.ID }); k >= 0 && s.Path != nil {
 				route.Tracks[k].Next, route.Tracks[k].Branch = find(s.ID, s.Next), find(s.ID, s.Branch)
+			}
+		}
+	}
+	// Going back, a track leads onto the first one that leads onto it by its next, and with
+	// the branch on onto another that leads onto it.
+	for j, from := range route.tracks() {
+		for _, to := range []int{from.Next, from.Branch} {
+			switch t := &route.Tracks[max(to, 0)]; {
+			case to < 0:
+			case t.Prev < 0 && to == from.Next:
+				t.Prev = j
+			case t.PrevBranch < 0 && t.Prev != j:
+				t.PrevBranch = j
 			}
 		}
 	}
