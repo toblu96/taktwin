@@ -225,6 +225,13 @@ export interface RepeatDef {
 }
 
 /**
+ * Route is a network of tracks over the floor, in the station, that vehicles drive along.
+ */
+export interface Route {
+    "tracks": Track[] | null;
+}
+
+/**
  * Scene is everything the frontend needs to show a station. It holds no
  * expressions, so the frontend never has to understand the model format.
  */
@@ -367,6 +374,11 @@ export interface SceneInstance {
      * where that is not the module around it.
      */
     "carrier"?: string;
+
+    /**
+     * Route is how a vehicle moves along its tracks, with all it has.
+     */
+    "route"?: SceneRoute | null;
     "isPlc": boolean;
     "nodes": SceneNode[] | null;
     "controls": SceneWidget[] | null;
@@ -524,6 +536,19 @@ export interface ScenePin {
 }
 
 /**
+ * SceneRoute moves a vehicle from where it stands at rest, RestAt mm along the track
+ * RestTrack, to how far along the track it is on it is: the states Value and Track, the number
+ * of that track from 1.
+ */
+export interface SceneRoute {
+    "route": Route | null;
+    "track": number;
+    "value": number;
+    "restTrack": number;
+    "restAt": number;
+}
+
+/**
  * SceneSignal is one named bit of the PLC image.
  */
 export interface SceneSignal {
@@ -634,6 +659,18 @@ export interface SitePlan {
      * Gaps are where its rail is cut, for a module that needs the gap.
      */
     "gaps": SiteGap[] | null;
+}
+
+/**
+ * Track is one track of a route: its path, how long it is, and the tracks it leads on to at
+ * its end, by their index, or -1.
+ */
+export interface Track {
+    "name": string;
+    "path": PathPiece[] | null;
+    "length": number;
+    "next": number;
+    "branch": number;
 }
 
 /**

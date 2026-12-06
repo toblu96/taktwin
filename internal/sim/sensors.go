@@ -50,7 +50,9 @@ func (p *Plant) seen(s *model.SensorPlan) bool {
 	if p.switches(s, p.beamHits(s, -1, model.Point{})) {
 		return true
 	}
-	for i := range p.parts {
+	lo, hi := beamBox(s)
+	r := p.reach + p.tall
+	for i := range p.within(model.Point{X: lo.X - r, Y: lo.Y - r}, model.Point{X: hi.X + r, Y: hi.Y + r}) {
 		w := &p.parts[i]
 		was, ok := p.was[w.id]
 		c := p.world(w)
@@ -92,6 +94,22 @@ func (p *Plant) beamHits(s *model.SensorPlan, only int, at model.Point) []hit {
 	}
 	p.hits = hits
 	return hits
+}
+
+// beamBox is the box over the floor that a sensor's beam crosses.
+func beamBox(s *model.SensorPlan) (lo, hi model.Point) {
+	lo, hi = model.Point{X: math.Inf(1), Y: math.Inf(1)}, model.Point{X: math.Inf(-1), Y: math.Inf(-1)}
+	add := func(o, d model.Point, reach float64) {
+		d = unit(d)
+		for _, q := range []model.Point{o, {X: o.X + d.X*reach, Y: o.Y + d.Y*reach}} {
+			lo.X, lo.Y, hi.X, hi.Y = math.Min(lo.X, q.X), math.Min(lo.Y, q.Y), math.Max(hi.X, q.X), math.Max(hi.Y, q.Y)
+		}
+	}
+	add(s.Origin, s.Dir, s.Reach)
+	if s.Mirror != nil {
+		add(s.Mirror.Origin, s.Mirror.Dir, s.Mirror.Reach)
+	}
+	return lo, hi
 }
 
 // switches tells whether what a sensor's beam meets makes it switch.

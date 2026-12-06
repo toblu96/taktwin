@@ -163,8 +163,8 @@ type JointDef struct {
 
 // DeviceDef is one working part of a module. Type selects which fields apply: cylinder,
 // reedSwitch, axis, motorController, encoder, sensor, distanceSensor, lightGrid, scale,
-// codeReader, rfid, gripper, pusher, solid, fixture, process, button, key, lamp, logic,
-// safetyRelay, program or plc.
+// codeReader, rfid, gripper, pusher, solid, fixture, process, source, sink, vehicle, button,
+// key, lamp, logic, safetyRelay, program or plc.
 type DeviceDef struct {
 	Type string `json:"type"`
 	ID   string `json:"id"`
@@ -347,6 +347,35 @@ type DeviceDef struct {
 	Amount Num    `json:"amount"`
 	Adds   bool   `json:"adds,omitempty"`
 	Time   Num    `json:"time"`
+	// Becomes changes the kind of the workpiece it works on, as a press makes a cap of a blank.
+	// It keeps its marks, what is set onto it and its tag. With Word it also writes Amount
+	// into that word of the workpiece's RFID tag, counted from 0, as a station that logs what
+	// it did to each workpiece.
+	Becomes string `json:"becomes,omitempty"`
+	Word    Num    `json:"word"`
+
+	// source: puts a new workpiece with its base at Origin, on the node Node, as its input put
+	// comes on, and with Every each that many seconds, the first at once: onto the transport
+	// there, or else it falls from there, as a part a feeder drops into a cup. It waits for
+	// room, and its state waiting is on while it does. Kinds are what it puts, in turn, or
+	// with Pick "random" picked at random, the same each run. Direction is the way a workpiece
+	// with a size points its length, along the transport without one. With Max it puts that
+	// many and is empty. Its states count how many it has put.
+	//
+	// sink: takes away every workpiece whose middle comes into its Box, on the node Node, as
+	// it rests there or falls through it, with all that is on it and in it, as the end of a
+	// line or a bin. count is how many it took, and value the code of the kind of the last.
+	Kinds []string `json:"kinds,omitempty"`
+	Pick  string   `json:"pick,omitempty"`
+	Every Num      `json:"every"`
+
+	// vehicle: drives the module it belongs to along the track it is placed on, forward while
+	// its input forward is on and back while backward is, at Speed mm/s, taking Ramp seconds
+	// to get up to speed and to stop, and onto the next track at the end of one. Its states
+	// track (the number of the track it is on, from 1, in the order of its module's sites) and
+	// value (how far along that track it is, in mm) say where it is, and moving whether it
+	// moves.
+
 	// sensor: Has makes it see only workpieces with that mark, or with a joined part of that
 	// family or kind, as a probe that checks for a hole or a cap.
 	Has string `json:"has,omitempty"`
@@ -588,7 +617,7 @@ type ActionDef struct {
 }
 
 // WidgetDef is a control shown when a module is clicked, or in a station dock.
-// Type is push, switch, lamp, fill, button or group.
+// Type is push, switch, lamp, value, fill, button or group.
 type WidgetDef struct {
 	Type string `json:"type"`
 	When Num    `json:"when"`
@@ -741,6 +770,14 @@ type SiteDef struct {
 	// onto it rides along, with all it has. The site is still given in the module's own frame,
 	// where the node is at rest.
 	Node string `json:"node,omitempty"`
+	// Path makes the site a track over the floor, of lines and arcs, as a tape that vehicles
+	// follow, instead of a straight line from From: a module stands on it at a distance along
+	// it, x along the way it runs there. A vehicle that drives on it goes on at its end onto the
+	// track Next, another site of the same module, or onto Branch instead while its input
+	// branch is on, and stops at the end of one without.
+	Path   []PathDef `json:"path,omitempty"`
+	Next   string    `json:"next,omitempty"`
+	Branch string    `json:"branch,omitempty"`
 }
 
 // MountDef is how a module is screwed onto a site of Type: At is the point of the module

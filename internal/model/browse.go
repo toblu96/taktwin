@@ -410,6 +410,26 @@ func (r *resolver) behaviour(in *instance) []string {
 			out = append(out, fmt.Sprintf("Code reader: reads %s off the first workpiece within %s mm.", what, mm(r.num(d.Reach))))
 		case "rfid":
 			out = append(out, fmt.Sprintf("RFID reader: reads and writes the tag of the nearest workpiece within %s mm, word by word.", mm(r.num(d.Reach))))
+		case "source":
+			how := "puts one each time its input comes on"
+			if every := r.num(d.Every); every > 0 {
+				how = fmt.Sprintf("puts one each %s s, and each time its input comes on", mm(every))
+			}
+			what := "of " + strings.Join(d.Kinds, ", ")
+			if len(d.Kinds) > 1 && d.Pick == "random" {
+				what = "picked at random from " + strings.Join(d.Kinds, ", ")
+			} else if len(d.Kinds) > 1 {
+				what = "in turn of " + strings.Join(d.Kinds, ", ")
+			}
+			line := fmt.Sprintf("Source: %s, %s, as soon as there is room.", how, what)
+			if limit := r.num(d.Max); limit > 0 {
+				line += fmt.Sprintf(" It is empty after %s.", mm(limit))
+			}
+			out = append(out, line)
+		case "sink":
+			out = append(out, "Sink: takes away every workpiece that comes into it, and counts them.")
+		case "vehicle":
+			out = append(out, fmt.Sprintf("Vehicle: drives along the tracks of the floor at %s mm/s while its input forward is on, and takes the branch at a junction while its input branch is on.", mm(r.num(d.Speed))))
 		case "scale":
 			out = append(out, fmt.Sprintf("Scale: weighs all that %s carries, up to %s g as 0 to 10 V.", d.Transport, mm(r.num(d.Max))))
 		case "gripper":

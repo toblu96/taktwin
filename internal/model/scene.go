@@ -160,7 +160,9 @@ type SceneInstance struct {
 	MountedOn   string  `json:"mountedOn,omitempty"`
 	// Carrier is the module whose site on the moving node MountedOn this one is screwed onto,
 	// where that is not the module around it.
-	Carrier    string           `json:"carrier,omitempty"`
+	Carrier string `json:"carrier,omitempty"`
+	// Route is how a vehicle moves along its tracks, with all it has.
+	Route      *SceneRoute      `json:"route,omitempty"`
 	IsPLC      bool             `json:"isPlc"`
 	Nodes      []SceneNode      `json:"nodes"`
 	Controls   []SceneWidget    `json:"controls"`
@@ -169,6 +171,17 @@ type SceneInstance struct {
 	Faults     []SceneFault     `json:"faults"`
 	Behaviour  []string         `json:"behaviour"`
 	Tests      []SceneTest      `json:"tests,omitempty"`
+}
+
+// SceneRoute moves a vehicle from where it stands at rest, RestAt mm along the track
+// RestTrack, to how far along the track it is on it is: the states Value and Track, the number
+// of that track from 1.
+type SceneRoute struct {
+	Route     *Route  `json:"route"`
+	Track     int     `json:"track"`
+	Value     int     `json:"value"`
+	RestTrack int     `json:"restTrack"`
+	RestAt    float64 `json:"restAt"`
 }
 
 // SceneParameter is a station setting users can change.
@@ -289,6 +302,10 @@ func (r *resolver) sceneInstance(in *instance) SceneInstance {
 	}
 	if in.carrier != nil {
 		s.Carrier, s.MountedOn = in.carrier.def.ID, in.carrierNode
+	}
+	if in.route != nil {
+		l := in.route.Links[0]
+		s.Route = &SceneRoute{Route: l.Route, Track: l.Track, Value: l.State, RestTrack: l.RestTrack, RestAt: l.From}
 	}
 	for i := range in.mod.Devices {
 		d := &in.mod.Devices[i]
@@ -627,7 +644,7 @@ func (r *resolver) widgets(defs []WidgetDef, prefix string) []SceneWidget {
 			if d.Type == "push" && d.State != "" {
 				w.Lamp = state(d.State)
 			}
-		case "lamp":
+		case "lamp", "value":
 			w.State = state(d.State)
 		case "button":
 			w.Action = prefix + d.Action

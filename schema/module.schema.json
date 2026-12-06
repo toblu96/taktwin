@@ -232,7 +232,7 @@
     },
     "DeviceDef": {
       "additionalProperties": false,
-      "description": "DeviceDef is one working part of a module. Type selects which fields apply: cylinder, reedSwitch, axis, motorController, encoder, sensor, distanceSensor, lightGrid, scale, codeReader, rfid, gripper, pusher, solid, fixture, process, button, key, lamp, logic, safetyRelay, program or plc.",
+      "description": "DeviceDef is one working part of a module. Type selects which fields apply: cylinder, reedSwitch, axis, motorController, encoder, sensor, distanceSensor, lightGrid, scale, codeReader, rfid, gripper, pusher, solid, fixture, process, source, sink, vehicle, button, key, lamp, logic, safetyRelay, program or plc.",
       "properties": {
         "adds": {
           "type": "boolean"
@@ -261,6 +261,10 @@
         "beams": {
           "$ref": "#/$defs/Num",
           "description": "lightGrid: Beams through-beams from Origin along Direction, each Reach long, Pitch apart, as a curtain of light. Each is broken while less than Threshold percent of the light gets through it, 50 without it, and its states beam1 and on say so, count how many are and highest the number of the highest one, 0 for none, as a grid that measures heights."
+        },
+        "becomes": {
+          "description": "Becomes changes the kind of the workpiece it works on, as a press makes a cap of a blank. It keeps its marks, what is set onto it and its tag. With Word it also writes Amount into that word of the workpiece's RFID tag, counted from 0, as a station that logs what it did to each workpiece.",
+          "type": "string"
         },
         "box": {
           "$ref": "#/$defs/BoxDef",
@@ -305,6 +309,9 @@
           "description": "Enable gives a positioning axis's controller an input enable, without which it does not move, and the states ready (enabled), homed and error, as a stepper motor's controller reports them.",
           "type": "boolean"
         },
+        "every": {
+          "$ref": "#/$defs/Num"
+        },
         "expr": {
           "description": "safetyRelay: the station's safety circuit. It opens while Reset holds, such as an emergency stop being pressed, and only closes again while Set holds and Reset does not, such as a reset button pressed after the emergency stop is released. Its state ok is on while it is closed. While any safety relay is open, the PLC's outputs that pass through a switched connector are off, and positioning axes stop and forget their target. logic: a state worked out from others, as a relay circuit or a module's own small controller would. Expr is an expression over states of the module and its parts, written with dots, and its parameters, such as \"gate.extended && !stop.detected\": true is 1, and a state counts as true from 0.5. With Set and Reset instead, it turns on when Set holds and off when Reset does, Reset winning. OnDelay and OffDelay hold off a change for that many seconds. Its states are on and value, and Drives sets an input of a device of the module, such as a valve's, to it, unless a pin of the PLC drives that.",
           "type": "string"
@@ -337,6 +344,13 @@
         },
         "id": {
           "type": "string"
+        },
+        "kinds": {
+          "description": "source: puts a new workpiece with its base at Origin, on the node Node, as its input put comes on, and with Every each that many seconds, the first at once: onto the transport there, or else it falls from there, as a part a feeder drops into a cup. It waits for room, and its state waiting is on while it does. Kinds are what it puts, in turn, or with Pick \"random\" picked at random, the same each run. Direction is the way a workpiece with a size points its length, along the transport without one. With Max it puts that many and is empty. Its states count how many it has put. sink: takes away every workpiece whose middle comes into its Box, on the node Node, as it rests there or falls through it, with all that is on it and in it, as the end of a line or a bin. count is how many it took, and value the code of the kind of the last.",
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
         },
         "label": {
           "type": "string"
@@ -402,6 +416,9 @@
             "type": "array"
           },
           "type": "array"
+        },
+        "pick": {
+          "type": "string"
         },
         "pitch": {
           "items": {
@@ -514,6 +531,9 @@
           "type": "string"
         },
         "when": {
+          "$ref": "#/$defs/Num"
+        },
+        "word": {
           "$ref": "#/$defs/Num"
         },
         "wrap": {
@@ -1392,6 +1412,9 @@
       "additionalProperties": false,
       "description": "SiteDef is a straight place on a module that others are screwed to, such as a T-slot of a plate or the groove of a guide rail. A position on it counts in mm from From along Dir, within Range. Repeat makes parallel copies, one per slot. A module on it faces along Dir, with its y axis to the left of Dir, turned further by Turn.",
       "properties": {
+        "branch": {
+          "type": "string"
+        },
         "dir": {
           "items": {
             "$ref": "#/$defs/Num"
@@ -1411,9 +1434,19 @@
         "id": {
           "type": "string"
         },
+        "next": {
+          "type": "string"
+        },
         "node": {
           "description": "Node makes the site move with that node, as the plate of a carriage: a module screwed onto it rides along, with all it has. The site is still given in the module's own frame, where the node is at rest.",
           "type": "string"
+        },
+        "path": {
+          "description": "Path makes the site a track over the floor, of lines and arcs, as a tape that vehicles follow, instead of a straight line from From: a module stands on it at a distance along it, x along the way it runs there. A vehicle that drives on it goes on at its end onto the track Next, another site of the same module, or onto Branch instead while its input branch is on, and stops at the end of one without.",
+          "items": {
+            "$ref": "#/$defs/PathDef"
+          },
+          "type": "array"
         },
         "rail": {
           "description": "Rail is the contained rail whose groove this is: where that rail is cut, so is the site, and the rail's own sites are left to this one.",
@@ -1542,7 +1575,7 @@
     },
     "WidgetDef": {
       "additionalProperties": false,
-      "description": "WidgetDef is a control shown when a module is clicked, or in a station dock. Type is push, switch, lamp, fill, button or group.",
+      "description": "WidgetDef is a control shown when a module is clicked, or in a station dock. Type is push, switch, lamp, value, fill, button or group.",
       "properties": {
         "action": {
           "description": "button",

@@ -13,6 +13,7 @@ import type {
   SceneLabel,
   SceneLamp,
   SceneNode,
+  SceneRoute,
   WorkpieceKind,
 } from '../../bindings/github.com/toblu96/taktwin/internal/model'
 import type { WorkpieceView } from '../../bindings/github.com/toblu96/taktwin/internal/sim'
@@ -315,6 +316,8 @@ export class StationScene {
   private readonly materials = new Map<string, THREE.Material>()
   private readonly instances = new Map<string, THREE.Group>()
   private readonly moving: Moving[] = []
+  // Vehicles, each moved from where it stands at rest along its route.
+  private readonly vehicles: { group: THREE.Group; base: THREE.Matrix4; route: SceneRoute }[] = []
   private readonly lamps: { material: THREE.MeshBasicMaterial; state: number; on: number; off: number }[] = []
   private readonly lampRanges: LampRange[] = []
   private readonly belts: { texture: THREE.Texture; state: number }[] = []
@@ -416,6 +419,7 @@ export class StationScene {
     for (const instance of data.instances ?? []) this.buildInstance(instance)
     const mounted = new Set((data.instances ?? []).filter((instance) => instance.mountedOn).map((instance) => instance.id))
     for (const instance of data.instances ?? []) this.mount(instance, mounted)
+    for (const instance of data.instances ?? []) this.drive(instance, mounted)
 
     this.controls = new OrbitControls(this.camera, canvas)
     this.controls.maxPolarAngle = Math.PI * 0.62
@@ -468,13 +472,13 @@ export class StationScene {
   }
 
   // Puts a module on the moving node of the one around it, or of the one whose site it is
-  // screwed onto, where it stands at rest.
+  // screwed onto, where it stands at rest, or onto that one itself where it rides.
   private mount(instance: SceneInstance, mounted: Set<string>) {
     const owner = instance.carrier || instance.parent
-    if (!instance.mountedOn || !owner) return
-    let node: THREE.Object3D | undefined
+    if (!owner || (!instance.mountedOn && !instance.carrier)) return
+    let node: THREE.Object3D | undefined = instance.mountedOn ? undefined : this.instances.get(owner)
     this.instances.get(owner)?.traverse((o) => {
-      if (o.userData.node === instance.mountedOn) node = o
+      if (instance.mountedOn && o.userData.node === instance.mountedOn) node = o
     })
     const group = this.instances.get(instance.id)
     if (!group || !node) return
@@ -485,6 +489,20 @@ export class StationScene {
     for (const [id, part] of this.instances) {
       if (id.startsWith(prefix) && part.parent === this.root && !mounted.has(id)) group.attach(part)
     }
+  }
+
+  // Lets a vehicle drive along its route with all it has: its own parts, unless they ride on a
+  // node of their own.
+  private drive(instance: SceneInstance, mounted: Set<string>) {
+    const group = this.instances.get(instance.id)
+    if (!instance.route || !group) return
+    const prefix = instance.id + '/'
+    for (const [id, part] of this.instances) {
+      if (id.startsWith(prefix) && part.parent === this.root && !mounted.has(id)) group.attach(part)
+    }
+    group.updateMatrix()
+    group.matrixAutoUpdate = false
+    this.vehicles.push({ group, base: group.matrix.clone(), route: instance.route })
   }
 
   private buildNodes(nodes: SceneNode[], parent: THREE.Matrix4, batch: StaticBatch, object: THREE.Object3D) {
@@ -890,6 +908,21 @@ export class StationScene {
         object.matrix.multiply(step.makeTranslation(axis.x * value, axis.y * value, axis.z * value))
       }
       object.matrixWorldNeedsUpdate = true
+    }
+    for (const { group, base, route } of this.vehicles) {
+      // From where it stands at rest to where it is on its track, turning as the track turns.
+      const tracks = route.route?.tracks ?? []
+      const rest = tracks[route.restTrack]
+      if (!rest) continue
+      const track = tracks[Math.round(states[route.track] ?? 0) - 1] ?? rest
+      const [at, heading] = pathAt(track.path ?? [], states[route.value] ?? route.restAt)
+      const [from, first] = pathAt(rest.path ?? [], route.restAt)
+      group.matrix
+        .makeTranslation(at.x, at.y, at.z)
+        .multiply(step.makeRotationZ(heading - first))
+        .multiply(step.makeTranslation(-from.x, -from.y, -from.z))
+        .multiply(base)
+      group.matrixWorldNeedsUpdate = true
     }
     for (const lamp of this.lamps) lamp.material.color.setHex(lamp.state < 0 || states[lamp.state] >= 0.5 ? lamp.on : lamp.off)
     for (const range of this.lampRanges) {

@@ -54,7 +54,7 @@ const cupLip = 12
 // the workpiece is held or falling, they cannot meet.
 func (p *Plant) cupGap(g, i int) float64 {
 	w := &p.parts[i]
-	if _, held := p.carrier[w.seg]; held || w.fall != nil {
+	if _, held := p.holder(w.seg); held || w.fall != nil {
 		return math.Inf(1)
 	}
 	tip := p.tips[g]
@@ -168,7 +168,7 @@ func (p *Plant) suck(g int, holding bool) bool {
 	tip := p.tips[g]
 	for i := range p.parts {
 		w := &p.parts[i]
-		if _, carried := p.carrier[w.seg]; carried || w.fall != nil || grip.Metal && !p.kinds[w.kind].Metal {
+		if _, carried := p.holder(w.seg); carried || w.fall != nil || grip.Metal && !p.kinds[w.kind].Metal {
 			continue
 		}
 		if grip.Cup > 0 {

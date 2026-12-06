@@ -318,7 +318,7 @@ func (p *Plant) shove(i int, solid *model.SolidPlan) bool {
 	if w.fall != nil {
 		return p.shoveFalling(i, solid)
 	}
-	if _, held := p.carrier[w.seg]; held {
+	if _, held := p.holder(w.seg); held {
 		return false
 	}
 	// Back along its transport, or on one with a width, out of the face of the solid it is

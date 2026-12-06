@@ -47,6 +47,7 @@ func (p *Plant) updateProcesses(dt float64) {
 					w.marks = marks
 					p.overflow(w, pr.Mark)
 				}
+				p.rework(pr, w)
 				if pr.Fixes {
 					w.loads = slices.Clone(w.loads)
 					for k := range w.loads {

@@ -132,6 +132,9 @@ type Plant struct {
 	readers  []model.ReaderPlan    // and for code and RFID readers
 	writing  []bool                // whether each reader's write was on in the last step
 	works    []work                // per process
+	feeds    []feed                // per source
+	drives   []float64             // how fast each vehicle drives, from -1 back to 1 forward, as it ramps
+	taken    map[string]int        // workpieces the sinks took away, by kind
 	goals    []float64             // where each positioning axis is driving to, or NaN
 	goes     []bool                // whether each axis's go input was on in the last step
 	waits    []float64             // how long each logic device has wanted to change
@@ -140,7 +143,7 @@ type Plant struct {
 	forced   map[int]float64
 	tips     []model.Point // where each gripper's tip is
 	frames   []frame       // the axes of each gripper's tip, as its joints turn it
-	carrier  map[int]int   // segment that carries a gripper's workpiece, to its gripper
+	carrier  []int         // per segment, the gripper whose workpiece it carries, or -1
 	moves    map[int]moved // what each cylinder's position moves
 	limited  map[int]bool  // positions of cylinders and axes that stop on what they press on
 	free     map[int]bool  // positions of cylinders without force, by their valve or without air
@@ -169,6 +172,9 @@ type Plant struct {
 	wide     bool                // some transport has a width
 	hits     []hit               // room for what a sensor's ray meets
 	was      map[int]model.Point // where each workpiece was when the sensors last looked, by id
+	grid     grid                // the workpieces by where they are
+	span     float64             // how far apart two workpieces that touch are at most, over the floor
+	tall     float64             // the height of the tallest kind
 }
 
 // New returns a plant in its power-on state.
@@ -179,6 +185,9 @@ func New(plan *model.Plan) *Plant {
 		hold:     make([]float64, len(plan.Sensors)),
 		waits:    make([]float64, len(plan.Logic)),
 		works:    make([]work, len(plan.Processes)),
+		feeds:    make([]feed, len(plan.Sources)),
+		drives:   make([]float64, len(plan.Vehicles)),
+		taken:    map[string]int{},
 		goals:    make([]float64, len(plan.Axes)),
 		goes:     make([]bool, len(plan.Axes)),
 		speeds:   make([]float64, len(plan.Axes)),
@@ -189,7 +198,6 @@ func New(plan *model.Plan) *Plant {
 		was:      map[int]model.Point{},
 		tips:     make([]model.Point, len(plan.Grippers)),
 		frames:   make([]frame, len(plan.Grippers)),
-		carrier:  map[int]int{},
 		moves:    map[int]moved{},
 		stalled:  map[int]int{},
 		kinds:    map[string]model.WorkpieceKind{},
@@ -211,6 +219,16 @@ func New(plan *model.Plan) *Plant {
 		}
 		p.shapeKind(k)
 		p.reach = math.Max(p.reach, p.radiusOf(k.ID))
+	}
+	for _, k := range plan.Scene.Workpieces.Kinds {
+		p.tall = math.Max(p.tall, p.kindHeight(k.ID))
+	}
+	// Two workpieces that touch, side by side or one on the other, are at most this far apart.
+	p.span = 2*p.reach + p.tall
+	p.grid = newGrid(math.Max(p.span/6, 60))
+	p.carrier = make([]int, len(plan.Segments))
+	for i := range p.carrier {
+		p.carrier[i] = -1
 	}
 	for i := range plan.Grippers {
 		p.carrier[plan.Grippers[i].Segment] = i
@@ -362,11 +380,19 @@ func (p *Plant) Reset() {
 	p.everHit = nil
 	p.fell = 0
 	p.parts = p.parts[:0]
+	p.grid.stale = true
 	p.nextID = 0
 	clear(p.v)
 	clear(p.hold)
 	clear(p.waits)
 	clear(p.works)
+	clear(p.feeds)
+	clear(p.drives)
+	for k := range p.plan.Vehicles {
+		vp := &p.plan.Vehicles[k]
+		p.v[vp.Track], p.v[vp.Value] = float64(vp.RestTrack+1), vp.RestAt
+	}
+	clear(p.taken)
 	clear(p.goes)
 	clear(p.free)
 	clear(p.speeds)
@@ -543,12 +569,13 @@ func (p *Plant) blockedBy(state int) error {
 // clearAt takes away what stands at a point.
 func (p *Plant) clearAt(at model.Point) {
 	p.parts = slices.DeleteFunc(p.parts, func(w part) bool {
-		if _, held := p.carrier[w.seg]; held || w.fall != nil {
+		if _, held := p.holder(w.seg); held || w.fall != nil {
 			return false
 		}
 		c := p.world(&w)
 		return p.footOf(&w).contains(at.X, at.Y, 0) && math.Abs(c.Z-at.Z) <= 4
 	})
+	p.grid.stale = true
 }
 
 func (p *Plant) clearSegment(seg int) {
@@ -559,6 +586,7 @@ func (p *Plant) clearSegment(seg int) {
 		}
 	}
 	p.parts = kept
+	p.grid.stale = true
 }
 
 // Step advances the plant by dt seconds with the given outputs of its first PLC, and none of
@@ -590,10 +618,13 @@ func (p *Plant) StepAll(dt float64, outs []plcio.Image) {
 	}
 	p.hit = p.hit[:0]
 	clear(p.stalled)
+	p.grid.stale = true
+	p.updateSources(dt)
 	p.updatePrograms(dt)
 	p.updateCylinders(dt)
 	p.updateMotors()
 	p.updateAxes(dt)
+	p.updateVehicles(dt)
 	p.refreshRides()
 	p.lift()
 	p.updateGrippers()
@@ -610,6 +641,7 @@ func (p *Plant) StepAll(dt float64, outs []plcio.Image) {
 	for i := range p.parts {
 		p.move(i, dt)
 	}
+	p.updateSinks()
 	// What reaches the floor is lost.
 	p.parts = slices.DeleteFunc(p.parts, func(w part) bool {
 		lost := w.fall != nil && w.fall.at.Z <= floorZ && !w.gone
@@ -618,6 +650,7 @@ func (p *Plant) StepAll(dt float64, outs []plcio.Image) {
 		}
 		return lost
 	})
+	p.grid.stale = true
 	p.sweep()
 	p.updateFixtures()
 	p.updateEncoders()
@@ -740,7 +773,7 @@ func (p *Plant) Workpieces() []WorkpieceView {
 			}
 			view.Loads = append(view.Loads, lv)
 		}
-		if _, held := p.carrier[w.seg]; !held && w.fall == nil {
+		if _, held := p.holder(w.seg); !held && w.fall == nil {
 			view.On, view.S = p.segments[w.seg].Name, w.s
 		}
 		if w.upsideDown {
@@ -761,6 +794,7 @@ func (p *Plant) Take(id int) error {
 		return fmt.Errorf("there is no workpiece %d", id)
 	}
 	p.parts = slices.Delete(p.parts, i, i+1)
+	p.grid.stale = true
 	p.updateSensors(0)
 	p.copyNets()
 	return nil
@@ -796,4 +830,12 @@ func turned(a model.Point, by float64) model.Point {
 func dist(a, b model.Point) float64 {
 	dx, dy, dz := a.X-b.X, a.Y-b.Y, a.Z-b.Z
 	return math.Sqrt(dx*dx + dy*dy + dz*dz)
+}
+
+// holder returns the gripper whose workpiece a segment carries, and whether there is one.
+func (p *Plant) holder(seg int) (int, bool) {
+	if seg < 0 || seg >= len(p.carrier) || p.carrier[seg] < 0 {
+		return -1, false
+	}
+	return p.carrier[seg], true
 }

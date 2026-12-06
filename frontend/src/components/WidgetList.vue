@@ -15,6 +15,9 @@ const { operate, runAction, scene, snapshot, stateOn } = useSim()
 const round = computed(() => props.widgets.filter((w) => w.type === 'push' || w.type === 'lamp'))
 const others = computed(() => props.widgets.filter((w) => w.type !== 'push' && w.type !== 'lamp'))
 
+// A value reads as a whole number, as a count.
+const valueOf = (widget: SceneWidget) => Math.round(widget.state >= 0 ? (snapshot.value?.states?.[widget.state] ?? 0) : 0)
+
 const kind = (id: string) => scene.value?.workpieces.kinds?.find((k) => k.id === id)
 
 function fill(widget: SceneWidget) {
@@ -73,6 +76,11 @@ const keyOptions = (widget: SceneWidget) => (widget.labels ?? []).slice(0, 2).ma
           <template v-if="fill(widget).wrong">{{ fill(widget).wrong }} wrongly sorted</template>
           <template v-else>{{ fill(widget).pieces.length }} of {{ widget.capacity }}</template>
         </span>
+      </div>
+
+      <div v-else-if="widget.type === 'value'" class="flex items-baseline gap-1.5">
+        <span class="text-xs text-muted">{{ widget.label }}</span>
+        <span class="text-xs tabular-nums">{{ valueOf(widget) }}</span>
       </div>
 
       <button v-else-if="widget.type === 'button'" class="t-btn self-start" :disabled="stateOn(widget.disabledWhen)" @click="runAction(widget.action ?? '', widget.args)">

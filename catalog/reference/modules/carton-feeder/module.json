@@ -1,0 +1,176 @@
+{
+  "format": 2,
+  "id": "carton-feeder",
+  "version": 1,
+  "name": "Carton feeder",
+  "description": "A frame over the start of a belt, where cartons come down onto it from the floor above, large and small ones picked at random. While its key switch is on, it puts one each few seconds, as soon as there is room on the belt, and its lamp is lit.",
+  "parameters": [
+    {
+      "id": "width",
+      "default": 700,
+      "label": "Belt width",
+      "unit": "mm",
+      "kind": "build",
+      "description": "How wide the belt is that it stands over.",
+      "min": 300,
+      "max": 1200,
+      "step": 50
+    },
+    {
+      "id": "height",
+      "default": 800,
+      "label": "Belt height",
+      "unit": "mm",
+      "kind": "build",
+      "description": "How high the belt is that it stands over.",
+      "min": 400,
+      "max": 1100,
+      "step": 10
+    },
+    {
+      "id": "every",
+      "default": 4,
+      "label": "Every",
+      "unit": "s",
+      "kind": "physics",
+      "description": "How often it puts a carton onto the belt.",
+      "min": 1,
+      "max": 30,
+      "step": 0.5
+    }
+  ],
+  "mounts": [
+    {
+      "id": "floor",
+      "type": "floor-rail",
+      "at": [0, 0, 0],
+      "screws": [
+        [0, "-200 * round((width / 2 + 70) / 200)", 0],
+        [0, "200 * round((width / 2 + 70) / 200)", 0]
+      ]
+    }
+  ],
+  "model": [
+    {
+      "position": [0, "-(width / 2 + 70)", "(height + 1100) / 2"],
+      "geometry": {
+        "type": "BoxGeometry",
+        "width": 40,
+        "height": 40,
+        "depth": "height + 1100"
+      },
+      "material": "steelZinc"
+    },
+    {
+      "position": [0, "width / 2 + 70", "(height + 1100) / 2"],
+      "geometry": {
+        "type": "BoxGeometry",
+        "width": 40,
+        "height": 40,
+        "depth": "height + 1100"
+      },
+      "material": "steelZinc"
+    },
+    {
+      "position": [0, 0, "height + 1120"],
+      "geometry": {
+        "type": "BoxGeometry",
+        "width": 40,
+        "height": "width + 180",
+        "depth": 40
+      },
+      "material": "steelZinc"
+    },
+    {
+      "position": [0, 0, "height + 1000"],
+      "geometry": {
+        "type": "BoxGeometry",
+        "width": 720,
+        "height": "width - 100",
+        "depth": 200
+      },
+      "material": "frameGrey"
+    },
+    {
+      "position": [0, 0, "height + 890"],
+      "geometry": {
+        "type": "BoxGeometry",
+        "width": 680,
+        "height": "width - 140",
+        "depth": 20
+      },
+      "material": "frameDark"
+    },
+    {
+      "position": [0, "-(width / 2 + 110)", "height + 300"],
+      "geometry": {
+        "type": "BoxGeometry",
+        "width": 80,
+        "height": 60,
+        "depth": 120
+      },
+      "material": "plasticGrey"
+    },
+    {
+      "name": "runKey",
+      "position": [0, "-(width / 2 + 142)", "height + 280"],
+      "geometry": {
+        "type": "BoxGeometry",
+        "width": 12,
+        "height": 8,
+        "depth": 26
+      },
+      "material": "plasticBlack"
+    },
+    {
+      "name": "runLed",
+      "position": [0, "-(width / 2 + 142)", "height + 335"],
+      "geometry": {
+        "type": "CylinderGeometry",
+        "radius": 10,
+        "from": [0, 0, 0],
+        "to": [0, -6, 0],
+        "radialSegments": 16
+      },
+      "material": "labelWhite"
+    }
+  ],
+  "devices": [
+    {
+      "type": "key",
+      "id": "run",
+      "node": "runKey"
+    },
+    {
+      "type": "lamp",
+      "id": "runLamp",
+      "node": "runLed",
+      "on": "#5dff8f",
+      "off": "#1f7a43",
+      "state": "run.active",
+      "glow": 18
+    },
+    {
+      "type": "logic",
+      "id": "clock",
+      "expr": "run.active && !clock.on",
+      "onDelay": "every",
+      "drives": "src.put"
+    },
+    {
+      "type": "source",
+      "id": "src",
+      "origin": [0, 0, "height"],
+      "kinds": ["carton-large", "carton-small"],
+      "pick": "random"
+    }
+  ],
+  "controls": [
+    {
+      "type": "switch",
+      "device": "run",
+      "label": "Feed cartons",
+      "labels": ["Off", "On"]
+    }
+  ]
+}
