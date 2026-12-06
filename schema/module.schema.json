@@ -486,6 +486,10 @@
           "description": "lamp: lit by State, by a pin that drives its \"on\" input, or always when it shows that the station has power. Glow is the diameter in mm of the halo around it while lit.",
           "type": "string"
         },
+        "steers": {
+          "$ref": "#/$defs/Num",
+          "description": "Steers is the steepest angle in degrees, to the way a workpiece on a transport with a width moves, at which its faces still steer the workpiece aside rather than stop it: SteerAngle without it. A smooth plate that turns workpieces off a belt steers at a steeper angle than a rough one."
+        },
         "stop": {
           "description": "Stop names a state that, while on, holds the cylinder at StopAt mm on its way out, as a stop cylinder that comes out into its path gives a lifting axis a middle position.",
           "type": "string"

@@ -233,9 +233,12 @@ type SolidPlan struct {
 	Root string // the top-level module it belongs to
 	// Carrier is the top-level module it moves with: the one whose moving site its module is
 	// screwed onto, or Root. It does not meet the fixed and moving parts of that module.
-	Carrier  string
-	Label    string
-	Shoves   bool // pushes a workpiece along its transport instead of stopping
+	Carrier string
+	Label   string
+	Shoves  bool // pushes a workpiece along its transport instead of stopping
+	// Steer is how far across its faces may move a workpiece for each mm it is carried
+	// along: the tangent of the steepest angle to the way it runs at which they steer it.
+	Steer    float64
 	Chain    Chain
 	Min, Max Point
 	Outline  []Point // its shape from above, in the same frame, if a box does not do
@@ -2159,12 +2162,16 @@ func (r *resolver) devicesOf(in *instance) {
 				continue
 			}
 			from, to := r.vec(d.Box.From), r.vec(d.Box.To)
+			steers := r.numOr(d.Steers, SteerAngle)
+			if steers < 0 || steers >= 90 {
+				r.fail("solid %s steers at 0° up to below 90°, not %g", d.ID, steers)
+			}
 			var outline []Point
 			for _, q := range d.Outline {
 				outline = append(outline, Point{X: r.num(q[0]), Y: r.num(q[1])})
 			}
 			r.plan.Solids = append(r.plan.Solids, SolidPlan{
-				Name: name, Root: rootOf(in), Carrier: carrierOf(in), Label: d.Label, Shoves: d.Shoves, Chain: *chain, Outline: outline, Reflectivity: r.num(d.Reflectivity), Metal: d.Metal,
+				Name: name, Root: rootOf(in), Carrier: carrierOf(in), Label: d.Label, Shoves: d.Shoves, Steer: math.Tan(steers * math.Pi / 180), Chain: *chain, Outline: outline, Reflectivity: r.num(d.Reflectivity), Metal: d.Metal,
 				Min: Point{math.Min(from.X, to.X), math.Min(from.Y, to.Y), math.Min(from.Z, to.Z)},
 				Max: Point{math.Max(from.X, to.X), math.Max(from.Y, to.Y), math.Max(from.Z, to.Z)},
 			})
@@ -2955,6 +2962,10 @@ const bridgeGap = 25.0
 // BridgeGap is how far apart the end of a belt and the start of the next may be for a
 // workpiece to cross onto it.
 const BridgeGap = bridgeGap
+
+// SteerAngle is the steepest angle in degrees, to the way a workpiece on a transport with a
+// width moves, at which the face of a solid steers it aside, unless the solid says otherwise.
+const SteerAngle = 60.0
 
 // bridge finds the transport of another module that starts a short way past the open end
 // of a segment, straight ahead and at the same height, and how far before its start a
