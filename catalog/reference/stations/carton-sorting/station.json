@@ -2,7 +2,7 @@
   "format": 5,
   "id": "carton-sorting",
   "name": "Carton sorting",
-  "description": "Sorts cartons by height, to show how the simulation moves things by where they are. On the infeed belt, a check gate measures each carton with a light grid and reads its code, and its lamps show both. The infeed belt hands each carton over a gap onto the sorting belt. A pop-up transfer lifts the large ones off it and runs them across onto the branch belt beside it. The small ones run off the end of the sorting belt onto the cross belt, across its side. A guide bar steers them across that one onto the belt beside it, and at its end a pusher shoves them off its side, down onto a roller chute. Nothing here needs a PLC: each machine works by its own light barrier.",
+  "description": "Sorts cartons by height, to show how the simulation moves things by where they are. A feeder puts large and small cartons onto the infeed belt by itself while it is switched on. On the infeed belt, a check gate measures each carton with a light grid and reads its code, and its lamps show both. The infeed belt hands each carton over a gap onto the sorting belt. A pop-up transfer lifts the large ones off it and runs them across onto the branch belt beside it. The small ones run off the end of the sorting belt onto the cross belt, across its side. A guide bar steers them across that one onto the belt beside it, and at its end a pusher shoves them off its side, down onto a roller chute. At the end of the branch belt and of the roller chute, someone takes the cartons away and counts them. Nothing here needs a PLC: each machine works by its own light barrier.",
   "workpieces": "pallet-loads",
   "modules": [
     {
@@ -25,6 +25,16 @@
       },
       "params": {
         "length": 2400
+      }
+    },
+    {
+      "id": "feeder",
+      "module": "carton-feeder",
+      "name": "Carton feeder",
+      "place": {
+        "on": "base.rails",
+        "slot": 4,
+        "at": -3450
       }
     },
     {
@@ -73,7 +83,8 @@
         "length": 1800,
         "height": 830,
         "open": false,
-        "putAt": 400
+        "putAt": 400,
+        "takeAway": true
       }
     },
     {
@@ -146,7 +157,8 @@
         "turn": -90
       },
       "params": {
-        "height": 600
+        "height": 600,
+        "takeAway": true
       }
     }
   ],
@@ -175,22 +187,31 @@
                 "kind": "carton-small"
               },
               "swatch": "#c99b63"
+            },
+            {
+              "type": "switch",
+              "device": "feeder.run",
+              "label": "Feeder",
+              "labels": [
+                "Off",
+                "On"
+              ]
             }
           ]
         },
         {
           "type": "group",
-          "label": "Take away",
+          "label": "Taken away",
           "widgets": [
             {
-              "type": "button",
-              "label": "Branch belt",
-              "action": "branch.empty"
+              "type": "value",
+              "label": "Large cartons",
+              "state": "branch.taken.count"
             },
             {
-              "type": "button",
-              "label": "Roller chute",
-              "action": "chute.empty"
+              "type": "value",
+              "label": "Small cartons",
+              "state": "chute.taken.count"
             }
           ]
         }

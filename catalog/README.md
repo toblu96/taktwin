@@ -207,6 +207,7 @@ A control is a widget. It opens in a popup on the module when clicked, or in the
 | `push` | Holds a `button` device while pressed. `state` lights it |
 | `switch` | Sets a `key` device, with two `labels` |
 | `lamp` | Shows a `state` |
+| `value` | Shows a `state` as a whole number with its `label`, as how many cartons a sink took |
 | `group` | Titled set of `widgets` |
 
 ## PLCs

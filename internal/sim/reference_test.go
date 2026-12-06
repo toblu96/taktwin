@@ -2,7 +2,6 @@ package sim
 
 import (
 	"fmt"
-	"slices"
 	"testing"
 
 	"github.com/toblu96/taktwin/catalog"
@@ -215,10 +214,9 @@ func TestTheEmergencyStop(t *testing.T) {
 	}
 }
 
-// The carton sorting station sorts as its description says, with no PLC: large cartons go
-// off the sorting belt onto the branch belt, small ones over the cross belt and the outfeed
-// belt down onto the roller chute, and none is lost or hits anything on the way.
-func TestCartonSortingSortsByHeight(t *testing.T) {
+// cartonSorting is the carton sorting station of the app's own collection.
+func cartonSorting(t *testing.T) *model.Plan {
+	t.Helper()
 	bundle, err := model.NewLibrary(catalog.Reference, catalog.Base).Load("carton-sorting")
 	if err != nil {
 		t.Fatal(err)
@@ -227,6 +225,15 @@ func TestCartonSortingSortsByHeight(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
+	return plan
+}
+
+// The carton sorting station sorts as its description says, with no PLC: large cartons go
+// off the sorting belt onto the branch belt, small ones over the cross belt and the outfeed
+// belt down onto the roller chute, where they are taken away and counted, and none is lost or
+// hits anything on the way.
+func TestCartonSortingSortsByHeight(t *testing.T) {
+	plan := cartonSorting(t)
 	if checks := Overlaps(plan); len(checks) > 0 {
 		t.Errorf("its modules stand clear of each other: %v", checks)
 	}
@@ -236,12 +243,32 @@ func TestCartonSortingSortsByHeight(t *testing.T) {
 		run(p, 5, plcio.Image{})
 	}
 	run(p, 30, plcio.Image{})
-	where := map[string][]string{}
-	for _, w := range p.Workpieces() {
-		where[w.Kind] = append(where[w.Kind], root(w.On))
+	if large, small := state(t, p, plan, "branch.taken.count"), state(t, p, plan, "chute.taken.count"); large != 2 || small != 2 || len(p.Workpieces()) != 0 {
+		t.Errorf("two large cartons are taken off the branch belt and two small ones off the chute: %v and %v, %+v left", large, small, p.Workpieces())
 	}
-	if !slices.Equal(where["carton-large"], []string{"branch", "branch"}) || !slices.Equal(where["carton-small"], []string{"chute", "chute"}) {
-		t.Errorf("large cartons end on the branch belt and small ones on the chute: %v", where)
+	if p.FellOff() > 0 || len(p.Collisions()) > 0 {
+		t.Errorf("none is lost or hits anything: %d lost, %v", p.FellOff(), p.Collisions())
+	}
+}
+
+// Switched on, the feeder puts cartons onto the infeed belt by itself, large and small ones
+// at random, and the station sorts them all as they come, without losing any.
+func TestTheFeederKeepsTheCartonSortingBusy(t *testing.T) {
+	plan := cartonSorting(t)
+	p := New(plan)
+	if err := p.SetControl("feeder.run", true); err != nil {
+		t.Fatal(err)
+	}
+	run(p, 120, plcio.Image{})
+	if err := p.SetControl("feeder.run", false); err != nil {
+		t.Fatal(err)
+	}
+	run(p, 40, plcio.Image{})
+	put := state(t, p, plan, "feeder.src.count")
+	large, small := state(t, p, plan, "branch.taken.count"), state(t, p, plan, "chute.taken.count")
+	taken := p.Taken()
+	if put < 20 || large+small != put || large == 0 || small == 0 || float64(taken["carton-large"]) != large || float64(taken["carton-small"]) != small {
+		t.Errorf("all %v cartons it put are sorted, large and small: %v large, %v small, %v", put, large, small, taken)
 	}
 	if p.FellOff() > 0 || len(p.Collisions()) > 0 {
 		t.Errorf("none is lost or hits anything: %d lost, %v", p.FellOff(), p.Collisions())
@@ -252,14 +279,7 @@ func TestCartonSortingSortsByHeight(t *testing.T) {
 // reads its code as it passes: a large carton breaks six beams of the light grid and reads 1,
 // lighting the green lamp, a small one breaks five and reads 2, lighting the blue one.
 func TestTheCheckGateMeasuresAndReadsCartons(t *testing.T) {
-	bundle, err := model.NewLibrary(catalog.Reference, catalog.Base).Load("carton-sorting")
-	if err != nil {
-		t.Fatal(err)
-	}
-	plan, err := bundle.Resolve(nil)
-	if err != nil {
-		t.Fatal(err)
-	}
+	plan := cartonSorting(t)
 	for _, c := range []struct {
 		kind           string
 		highest, code  float64

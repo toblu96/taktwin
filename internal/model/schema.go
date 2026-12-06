@@ -617,7 +617,7 @@ type ActionDef struct {
 }
 
 // WidgetDef is a control shown when a module is clicked, or in a station dock.
-// Type is push, switch, lamp, fill, button or group.
+// Type is push, switch, lamp, value, fill, button or group.
 type WidgetDef struct {
 	Type string `json:"type"`
 	When Num    `json:"when"`

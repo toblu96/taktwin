@@ -644,7 +644,7 @@ func (r *resolver) widgets(defs []WidgetDef, prefix string) []SceneWidget {
 			if d.Type == "push" && d.State != "" {
 				w.Lamp = state(d.State)
 			}
-		case "lamp":
+		case "lamp", "value":
 			w.State = state(d.State)
 		case "button":
 			w.Action = prefix + d.Action
