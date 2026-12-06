@@ -57,6 +57,9 @@ A module is something you could unscrew from where it stands: a conveyor, a maga
 | [modules/pop-up-transfer](../catalog/reference/modules/pop-up-transfer/module.json) | A module set into another, which works by its own light barrier through a `logic` device, with no PLC |
 | [modules/check-gate](../catalog/reference/modules/check-gate/module.json) | Sensors that give values: a light grid that measures how high a workpiece is, and a code reader, with lamps that show what they see |
 | [modules/carton-feeder](../catalog/reference/modules/carton-feeder/module.json) | A `source` that puts workpieces of two kinds at random, on a clock made of a `logic` device, while its key switch is on; the belt conveyor's `takeAway` setting adds a `sink` at its end |
+| [accessories/track-loop](../catalog/reference/accessories/track-loop/module.json) | A floor with tracks of lines and arcs that lead on to each other, and a branch to a siding |
+| [modules/shuttle-cart](../catalog/reference/modules/shuttle-cart/module.json) | A `vehicle` that drives along the tracks by its own `logic`: it keeps its distance by a distance sensor, and waits where its sensor underneath sees a marker |
+| [modules/shuttle-stop](../catalog/reference/modules/shuttle-stop/module.json) | A stop beside a track, with the marker the carts wait at, that loads a carton onto a cart through a `source` or takes it off through a `sink` |
 
 Build a module in this order, and look at it in the Library after each step. The Library shows it on its own, with its settings, and lets you switch its inputs by hand.
 

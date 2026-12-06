@@ -2,6 +2,7 @@ package sim
 
 import (
 	"fmt"
+	"math"
 	"testing"
 
 	"github.com/toblu96/taktwin/catalog"
@@ -311,5 +312,72 @@ func TestTheCheckGateMeasuresAndReadsCartons(t *testing.T) {
 		if len(codes) != 1 || !codes[c.code] || !lit || dark {
 			t.Errorf("%s reads %v and lights only its own lamp: read %v, lit %v, other lit %v", c.kind, c.code, codes, lit, dark)
 		}
+	}
+}
+
+// cartonShuttle is the carton shuttle station of the app's own collection.
+func cartonShuttle(t *testing.T) (*Plant, *model.Plan) {
+	t.Helper()
+	bundle, err := model.NewLibrary(catalog.Reference, catalog.Base).Load("carton-shuttle")
+	if err != nil {
+		t.Fatal(err)
+	}
+	plan, err := bundle.Resolve(nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if checks := Overlaps(plan); len(checks) > 0 {
+		t.Errorf("its modules stand clear of each other: %v", checks)
+	}
+	return New(plan), plan
+}
+
+// The carton shuttle station works as its description says: switched on, both carts drive
+// round, the second keeping its distance from the first, wait at each stop, and deliver every
+// carton put onto them, none lost.
+func TestTheShuttlesDeliverCartons(t *testing.T) {
+	p, plan := cartonShuttle(t)
+	for _, cart := range []string{"cart1.run", "cart2.run"} {
+		if err := p.SetControl(cart, true); err != nil {
+			t.Fatal(err)
+		}
+	}
+	one, two := &plan.Solids[solidNamed(plan, "cart1.body")], &plan.Solids[solidNamed(plan, "cart2.body")]
+	closest, waited := math.Inf(1), false
+	for range int(120 / dt) {
+		p.Step(dt, plcio.Image{})
+		a, b := one.Chain.Apply(model.Point{}, p.v), two.Chain.Apply(model.Point{}, p.v)
+		closest = math.Min(closest, math.Hypot(a.X-b.X, a.Y-b.Y))
+		// Cart 2 waits behind cart 1 while that one waits at the loading stop.
+		waited = waited || state(t, p, plan, "cart2.eye.detected") == 1 && state(t, p, plan, "cart2.drive.moving") == 0
+	}
+	loaded, delivered := state(t, p, plan, "loader.put.count"), state(t, p, plan, "unloader.taken.count")
+	if delivered < 6 || loaded-delivered != float64(len(p.Workpieces())) || p.FellOff() != 0 {
+		t.Errorf("in two minutes, the carts deliver what they are loaded with: %v loaded, %v delivered, %d on the way, %d lost", loaded, delivered, len(p.Workpieces()), p.FellOff())
+	}
+	if !waited || closest < 1150 {
+		t.Errorf("cart 2 waits behind cart 1, and they never come near enough to touch: %v, %.0f mm apart at the closest", waited, closest)
+	}
+}
+
+// With Park on, cart 2 takes the siding at the end of the back straight and stops at its end.
+// With Reverse on, it drives back out onto the back straight.
+func TestAShuttleParksAndReversesOut(t *testing.T) {
+	p, plan := cartonShuttle(t)
+	for _, control := range []string{"cart2.run", "cart2.park"} {
+		if err := p.SetControl(control, true); err != nil {
+			t.Fatal(err)
+		}
+	}
+	run(p, 30, plcio.Image{})
+	if tr, v := state(t, p, plan, "cart2.drive.track"), state(t, p, plan, "cart2.drive.value"); tr != 5 || v != 1200 || state(t, p, plan, "cart2.drive.moving") != 0 {
+		t.Fatalf("cart 2 stands at the end of the siding: track %v at %v", tr, v)
+	}
+	if err := p.SetControl("cart2.reverse", true); err != nil {
+		t.Fatal(err)
+	}
+	run(p, 4, plcio.Image{})
+	if tr := state(t, p, plan, "cart2.drive.track"); tr != 3 {
+		t.Errorf("reversing, it drives back out onto the back straight: track %v", tr)
 	}
 }

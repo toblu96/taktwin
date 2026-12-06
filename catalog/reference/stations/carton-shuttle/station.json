@@ -1,0 +1,117 @@
+{
+  "format": 5,
+  "id": "carton-shuttle",
+  "name": "Carton shuttle",
+  "description": "Two shuttle carts drive round a loop of tracks on the floor, to show how vehicles move. Each drives on as long as it sees nothing near ahead, so the second keeps its distance from the first, and waits at each stop marker. At the loading stop a carton is put onto each empty cart, and at the unloading stop it is taken off and counted. With Park on, a cart takes the siding at the end of the back straight and stops at its end; with Reverse on it drives back out. Nothing here needs a PLC: each cart drives by its own sensors.",
+  "workpieces": "pallet-loads",
+  "modules": [
+    {
+      "id": "floor",
+      "module": "track-loop"
+    },
+    {
+      "id": "loader",
+      "module": "shuttle-stop",
+      "name": "Loading stop",
+      "place": {
+        "on": "floor.out",
+        "at": 1500
+      }
+    },
+    {
+      "id": "unloader",
+      "module": "shuttle-stop",
+      "name": "Unloading stop",
+      "place": {
+        "on": "floor.back",
+        "at": 1500
+      },
+      "params": {
+        "loads": false
+      }
+    },
+    {
+      "id": "cart1",
+      "module": "shuttle-cart",
+      "name": "Cart 1",
+      "place": {
+        "on": "floor.out",
+        "at": 600
+      }
+    },
+    {
+      "id": "cart2",
+      "module": "shuttle-cart",
+      "name": "Cart 2",
+      "place": {
+        "on": "floor.return",
+        "at": 1000
+      }
+    }
+  ],
+  "docks": [
+    {
+      "place": "bottom",
+      "widgets": [
+        {
+          "type": "group",
+          "label": "Carts",
+          "widgets": [
+            {
+              "type": "switch",
+              "device": "cart1.run",
+              "label": "Cart 1",
+              "labels": [
+                "Off",
+                "On"
+              ]
+            },
+            {
+              "type": "switch",
+              "device": "cart2.run",
+              "label": "Cart 2",
+              "labels": [
+                "Off",
+                "On"
+              ]
+            },
+            {
+              "type": "switch",
+              "device": "cart2.park",
+              "label": "Park cart 2",
+              "labels": [
+                "Off",
+                "On"
+              ]
+            },
+            {
+              "type": "switch",
+              "device": "cart2.reverse",
+              "label": "Reverse cart 2",
+              "labels": [
+                "Off",
+                "On"
+              ]
+            }
+          ]
+        },
+        {
+          "type": "group",
+          "label": "Cartons",
+          "widgets": [
+            {
+              "type": "value",
+              "label": "Loaded",
+              "state": "loader.put.count"
+            },
+            {
+              "type": "value",
+              "label": "Delivered",
+              "state": "unloader.taken.count"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

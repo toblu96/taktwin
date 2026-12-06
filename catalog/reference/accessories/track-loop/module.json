@@ -1,0 +1,196 @@
+{
+  "format": 2,
+  "id": "track-loop",
+  "version": 1,
+  "group": "Mechanical",
+  "name": "Track loop",
+  "role": "station",
+  "description": "A hall floor with a loop of tracks marked on it, which shuttle carts drive round: two straights joined by half circles, and a siding off the end of the back straight, where a cart parks while its branch is on.",
+  "parameters": [
+    {
+      "id": "length",
+      "default": 3000,
+      "label": "Straight length",
+      "unit": "mm",
+      "kind": "build",
+      "description": "How long the two straights of the loop are.",
+      "min": 1500,
+      "max": 8000,
+      "step": 100
+    },
+    {
+      "id": "radius",
+      "default": 600,
+      "label": "Curve radius",
+      "unit": "mm",
+      "kind": "build",
+      "description": "The radius of the half circles at both ends of the loop.",
+      "min": 400,
+      "max": 1500,
+      "step": 50
+    }
+  ],
+  "floor": {
+    "width": "2400 + length + radius",
+    "depth": "2000 + 2 * radius"
+  },
+  "model": [
+    {
+      "name": "floor",
+      "position": ["(2400 + length + radius) / 2", "1000 + radius", 0.5],
+      "geometry": {
+        "type": "BoxGeometry",
+        "width": "2400 + length + radius",
+        "height": "2000 + 2 * radius",
+        "depth": 1
+      },
+      "material": "floorPlate"
+    },
+    {
+      "name": "tape",
+      "children": [
+        {
+          "position": ["1800 + length / 2", "1000 + radius", 2],
+          "geometry": {
+            "type": "BoxGeometry",
+            "width": "length",
+            "height": "2 * radius + 50",
+            "depth": 2
+          },
+          "material": "guardYellow"
+        },
+        {
+          "geometry": {
+            "type": "CylinderGeometry",
+            "from": [1800, "1000 + radius", 1],
+            "to": [1800, "1000 + radius", 3],
+            "radius": "radius + 25",
+            "radialSegments": 64
+          },
+          "material": "guardYellow"
+        },
+        {
+          "geometry": {
+            "type": "CylinderGeometry",
+            "from": ["1800 + length", "1000 + radius", 1],
+            "to": ["1800 + length", "1000 + radius", 3],
+            "radius": "radius + 25",
+            "radialSegments": 64
+          },
+          "material": "guardYellow"
+        },
+        {
+          "position": ["1800 - 600", "1000 + 2 * radius", 2],
+          "geometry": {
+            "type": "BoxGeometry",
+            "width": 1200,
+            "height": 50,
+            "depth": 2
+          },
+          "material": "guardYellow"
+        },
+        {
+          "position": ["1800 + length / 2", "1000 + radius", 2.5],
+          "geometry": {
+            "type": "BoxGeometry",
+            "width": "length",
+            "height": "2 * radius - 50",
+            "depth": 2
+          },
+          "material": "floorPlate"
+        },
+        {
+          "geometry": {
+            "type": "CylinderGeometry",
+            "from": [1800, "1000 + radius", 1.5],
+            "to": [1800, "1000 + radius", 3.5],
+            "radius": "radius - 25",
+            "radialSegments": 64
+          },
+          "material": "floorPlate"
+        },
+        {
+          "geometry": {
+            "type": "CylinderGeometry",
+            "from": ["1800 + length", "1000 + radius", 1.5],
+            "to": ["1800 + length", "1000 + radius", 3.5],
+            "radius": "radius - 25",
+            "radialSegments": 64
+          },
+          "material": "floorPlate"
+        }
+      ]
+    }
+  ],
+  "sites": [
+    {
+      "id": "out",
+      "type": "track",
+      "path": [
+        {
+          "line": {
+            "from": [1800, 1000, 0],
+            "to": ["1800 + length", 1000, 0]
+          }
+        }
+      ],
+      "next": "turn"
+    },
+    {
+      "id": "turn",
+      "type": "track",
+      "path": [
+        {
+          "arc": {
+            "center": ["1800 + length", "1000 + radius"],
+            "radius": "radius",
+            "start": -90,
+            "sweep": 180
+          }
+        }
+      ],
+      "next": "back"
+    },
+    {
+      "id": "back",
+      "type": "track",
+      "path": [
+        {
+          "line": {
+            "from": ["1800 + length", "1000 + 2 * radius", 0],
+            "to": [1800, "1000 + 2 * radius", 0]
+          }
+        }
+      ],
+      "next": "return",
+      "branch": "park"
+    },
+    {
+      "id": "return",
+      "type": "track",
+      "path": [
+        {
+          "arc": {
+            "center": [1800, "1000 + radius"],
+            "radius": "radius",
+            "start": 90,
+            "sweep": 180
+          }
+        }
+      ],
+      "next": "out"
+    },
+    {
+      "id": "park",
+      "type": "track",
+      "path": [
+        {
+          "line": {
+            "from": [1800, "1000 + 2 * radius", 0],
+            "to": ["1800 - 1200", "1000 + 2 * radius", 0]
+          }
+        }
+      ]
+    }
+  ]
+}
