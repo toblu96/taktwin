@@ -4,8 +4,10 @@ import (
 	"cmp"
 	"fmt"
 	"math"
+	"runtime"
 	"slices"
 	"strings"
+	"sync"
 
 	"github.com/toblu96/taktwin/internal/model"
 	"github.com/toblu96/taktwin/internal/plcio"
@@ -220,27 +222,45 @@ func handovers(plan *model.Plan) []model.SceneCheck {
 	return out
 }
 
-// sweep runs each PLC output on its own and reports what then runs into a fixed part.
+// sweep runs each PLC output on its own and reports what then runs into a fixed part. The
+// outputs run side by side, each on a plant of its own, as one does not change another, and
+// their findings come in the order of the outputs.
 func sweep(plan *model.Plan) []model.SceneCheck {
-	var out []model.SceneCheck
 	names := map[plcio.Addr]string{}
 	for _, s := range plan.Scene.PLC.Outputs {
 		names[plcio.Addr{Byte: s.Byte, Bit: s.Bit}] = s.Name
 	}
-	for _, o := range plan.PLCOut {
-		sweep := New(plan)
-		var image plcio.Image
-		image.Set(o.Addr, true)
-		for range int(sweepTime / 0.002) {
-			sweep.Step(0.002, image)
-		}
-		name := plan.Show(o.PLC, plcio.BitAddress(false, o.Addr))
-		if n := names[o.Addr]; n != "" {
-			name = n + " (" + name + ")"
-		}
-		for _, hit := range sweep.struck {
-			out = append(out, model.SceneCheck{Text: fmt.Sprintf("With only %s on: %s", name, hit.text), Instances: hit.roots})
-		}
+	found := make([][]model.SceneCheck, len(plan.PLCOut))
+	work := make(chan int)
+	var wg sync.WaitGroup
+	for range min(runtime.GOMAXPROCS(0), len(plan.PLCOut)) {
+		wg.Go(func() {
+			for k := range work {
+				o := plan.PLCOut[k]
+				sweep := New(plan)
+				var image plcio.Image
+				image.Set(o.Addr, true)
+				for range int(sweepTime / 0.002) {
+					sweep.Step(0.002, image)
+				}
+				name := plan.Show(o.PLC, plcio.BitAddress(false, o.Addr))
+				if n := names[o.Addr]; n != "" {
+					name = n + " (" + name + ")"
+				}
+				for _, hit := range sweep.struck {
+					found[k] = append(found[k], model.SceneCheck{Text: fmt.Sprintf("With only %s on: %s", name, hit.text), Instances: hit.roots})
+				}
+			}
+		})
+	}
+	for k := range plan.PLCOut {
+		work <- k
+	}
+	close(work)
+	wg.Wait()
+	var out []model.SceneCheck
+	for _, f := range found {
+		out = append(out, f...)
 	}
 	return out
 }

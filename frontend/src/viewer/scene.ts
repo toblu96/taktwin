@@ -307,7 +307,7 @@ export interface CameraView {
 }
 
 export class StationScene {
-  private readonly renderer: THREE.WebGLRenderer
+  private readonly canvas: HTMLCanvasElement
   private readonly scene = new THREE.Scene()
   private readonly camera = new THREE.PerspectiveCamera(CAMERA_FOV, 1, 20, 8000)
   private readonly controls: OrbitControls
@@ -342,20 +342,24 @@ export class StationScene {
   private signature = ''
   private frame = 0
   private active = true
+  // Drawn only once the shaders it needs are compiled, which goes on beside the page.
+  private ready = false
+  private disposed = false
   private pressed: { name: string; toggle: boolean } | null = null
   private downAt: { x: number; y: number } | null = null
   private readonly marks = new THREE.Group()
   // In the builder: handles, ghosts and what modules line up with, instead of controls.
   readonly build: BuildLayer | null = null
 
+  // renderer is borrowed: the scene draws with it, and leaves it to the next one.
   constructor(
-    private readonly canvas: HTMLCanvasElement,
+    private readonly renderer: THREE.WebGLRenderer,
     data: Scene,
     private readonly events: StationEvents,
     private readonly options: { fit?: boolean; view?: CameraView; building?: boolean; workpieces?: boolean } = {},
   ) {
-    this.renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'low-power' })
-    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2))
+    const canvas = renderer.domElement
+    this.canvas = canvas
     this.scene.background = new THREE.Color(0xd5dcdc)
 
     for (const [name, m] of Object.entries(data.materials ?? {})) {
@@ -446,7 +450,15 @@ export class StationScene {
       )
     }
 
-    this.invalidate()
+    // The shaders compile without holding up the page; those the renderer compiled for an
+    // earlier scene are ready at once.
+    void this.renderer
+      .compileAsync(this.scene, this.camera)
+      .catch((error) => console.error(error))
+      .finally(() => {
+        this.ready = true
+        this.invalidate()
+      })
 
     // Capture so a press on a control can disable orbiting before it starts.
     canvas.addEventListener('pointerdown', this.onPointerDown, { capture: true })
@@ -959,7 +971,7 @@ export class StationScene {
   }
 
   private invalidate() {
-    if (this.frame || !this.active) return
+    if (this.frame || !this.active || !this.ready || this.disposed) return
     this.frame = requestAnimationFrame(() => {
       this.frame = 0
       this.build?.beforeRender()
@@ -1030,9 +1042,21 @@ export class StationScene {
     window.removeEventListener('pointerup', this.onPointerUp)
     window.removeEventListener('pointercancel', this.onPointerUp)
     this.controls.dispose()
-    this.renderer.dispose()
-    // Each page can open many previews, and browsers limit the WebGL contexts.
-    this.renderer.forceContextLoss()
+    this.disposed = true
+    this.canvas.style.cursor = ''
+    // The renderer goes on to the next scene: what this one put on the graphics card goes,
+    // but not its materials, so that the programs compiled for them stay for the next.
+    const textures = new Set<THREE.Texture>([this.beltBase])
+    this.scene.traverse((object) => {
+      const mesh = object as THREE.Mesh
+      mesh.geometry?.dispose()
+      for (const material of [mesh.material ?? []].flat()) {
+        for (const value of Object.values(material)) if (value instanceof THREE.Texture) textures.add(value)
+      }
+    })
+    for (const geometry of this.workpieceGeometry.values()) geometry.dispose()
+    for (const belt of this.belts) textures.add(belt.texture)
+    for (const texture of textures) texture.dispose()
   }
 }
 
