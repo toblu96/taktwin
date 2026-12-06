@@ -89,7 +89,7 @@ func (p *Plant) restOn(o, w *part, c model.Point, above float64) (load, bool) {
 	}
 	wf := p.footOf(w)
 	wf.x, wf.y = c.X, c.Y
-	top, on := p.kindHeight(o.kind), -1
+	top, on := p.ownHeight(o), -1
 	for k, l := range o.loads {
 		if t := l.off.Z + p.kindHeight(l.kind); p.loadFoot(o, l).gapTo(wf) < -1 && t > top {
 			top, on = t, k
@@ -169,7 +169,7 @@ func (p *Plant) cavityIn(w *part, k int) (cavity, bool) {
 	kind := w.kind
 	if k >= 0 {
 		kind = w.loads[k].kind
-	} else if w.upsideDown {
+	} else if w.upsideDown || w.side {
 		return cavity{}, false
 	}
 	c, ok := p.cavities[kind]
@@ -302,6 +302,12 @@ func (p *Plant) take(g, i, k int) {
 	}
 	w, tip, f := &p.parts[i], p.tips[g], p.frames[g]
 	up := p.upOf(w)
+	if w.side {
+		// Held, it keeps its way by its tool: its base is half its height back along its axis.
+		h, r := p.kindHeight(w.kind), p.radiusOf(w.kind)
+		c = model.Point{X: c.X - up.X*h/2, Y: c.Y - up.Y*h/2, Z: c.Z + r}
+		w.side = false
+	}
 	w.off = f.from(model.Point{X: c.X - tip.X, Y: c.Y - tip.Y, Z: c.Z - tip.Z})
 	w.dir, w.up = f.from(heading), f.from(up)
 	w.seg, w.s, w.across = p.plan.Grippers[g].Segment, 0, 0

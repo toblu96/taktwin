@@ -46,6 +46,9 @@ type part struct {
 	gone  bool // joined onto another one, and removed after this step
 	// upsideDown is a workpiece that lies with its top down, as a cup with its opening.
 	upsideDown bool
+	// side is a round workpiece that lies on its side, its axis level along dir, from its
+	// base to its top, and its position under its middle (K12).
+	side bool
 	// data are the words written to the RFID tag it carries, nil while none is.
 	data []float64
 }
@@ -101,6 +104,9 @@ type fall struct {
 	at, velocity model.Point
 	dir          model.Point // horizontal, the way it tips over
 	tumbled      float64     // radians
+	// over is one that tipped over an edge it was set down on, which lands in the pose it
+	// turned nearest to: upright, on its side or upside down (K12).
+	over bool
 }
 
 const (
@@ -169,6 +175,7 @@ type Plant struct {
 	radius   float64
 	height   float64
 	reach    float64             // the radius around the largest kind of workpiece
+	lying    float64             // how far the largest round kind reaches from its middle on its side
 	wide     bool                // some transport has a width
 	hits     []hit               // room for what a sensor's ray meets
 	was      map[int]model.Point // where each workpiece was when the sensors last looked, by id
@@ -219,12 +226,14 @@ func New(plan *model.Plan) *Plant {
 		}
 		p.shapeKind(k)
 		p.reach = math.Max(p.reach, p.radiusOf(k.ID))
+		// On its side, a round one reaches half its height along its axis.
+		p.lying = math.Max(p.lying, math.Hypot(p.radiusOf(k.ID), p.kindHeight(k.ID)/2))
 	}
 	for _, k := range plan.Scene.Workpieces.Kinds {
 		p.tall = math.Max(p.tall, p.kindHeight(k.ID))
 	}
 	// Two workpieces that touch, side by side or one on the other, are at most this far apart.
-	p.span = 2*p.reach + p.tall
+	p.span = 2*math.Max(p.reach, p.lying) + p.tall
 	p.grid = newGrid(math.Max(p.span/6, 60))
 	p.carrier = make([]int, len(plan.Segments))
 	for i := range p.carrier {
@@ -728,6 +737,7 @@ type WorkpieceView struct {
 	On         string  `json:"on,omitempty"`
 	S          float64 `json:"s"`
 	UpsideDown bool    `json:"upsideDown,omitempty"`
+	Side       bool    `json:"side,omitempty"` // lying on its side, its axis Up
 	// Data are the words written to its RFID tag.
 	Data []float64 `json:"data,omitempty"`
 }
@@ -765,7 +775,7 @@ func (p *Plant) Workpieces() []WorkpieceView {
 		if w.gone {
 			continue
 		}
-		view := WorkpieceView{ID: w.id, Kind: w.kind, At: p.world(w), Up: up, Heading: p.headingOf(w), Marks: w.marks, UpsideDown: w.upsideDown, Data: w.data}
+		view := WorkpieceView{ID: w.id, Kind: w.kind, At: p.world(w), Up: up, Heading: p.headingOf(w), Marks: w.marks, UpsideDown: w.upsideDown, Side: w.side, Data: w.data}
 		for _, l := range w.loads {
 			lv := LoadView{ID: l.id, Kind: l.kind, At: l.off, Heading: l.dir, On: l.on, Bond: l.bond.String(), Marks: l.marks, Data: l.data}
 			if l.up != (model.Point{}) {
@@ -775,6 +785,11 @@ func (p *Plant) Workpieces() []WorkpieceView {
 		}
 		if _, held := p.holder(w.seg); !held && w.fall == nil {
 			view.On, view.S = p.segments[w.seg].Name, w.s
+		}
+		if w.side {
+			// Drawn from the middle of its base, half its height back along its axis.
+			h, r := p.kindHeight(w.kind), p.radiusOf(w.kind)
+			view.At = model.Point{X: view.At.X - w.dir.X*h/2, Y: view.At.Y - w.dir.Y*h/2, Z: view.At.Z + r}
 		}
 		if w.upsideDown {
 			// Turned over about its middle: the base it is drawn from is on top.

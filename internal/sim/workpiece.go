@@ -48,6 +48,9 @@ func (p *Plant) world(w *part) model.Point {
 // upOf is which way a workpiece's top points in the station: as its transport tilts it, as it
 // tumbles while it falls, or as the tool that holds it turns it (K17).
 func (p *Plant) upOf(w *part) model.Point {
+	if w.side {
+		return w.dir
+	}
 	if f := w.fall; f != nil {
 		sin, cos := math.Sincos(f.tumbled)
 		return model.Point{X: f.dir.X * sin, Y: f.dir.Y * sin, Z: cos}
@@ -78,6 +81,9 @@ func (p *Plant) footOf(w *part) foot {
 	if k := p.kinds[w.kind]; len(k.Size) == 2 {
 		return rect(c, k.Size[0], k.Size[1], p.headingOf(w))
 	}
+	if w.side {
+		return rect(c, p.kindHeight(w.kind), 2*p.radiusOf(w.kind), w.dir)
+	}
 	return round(c, p.radiusOf(w.kind))
 }
 
@@ -87,6 +93,9 @@ func (p *Plant) footOf(w *part) foot {
 // on it.
 func (p *Plant) reachOf(w *part) float64 {
 	r := p.kindReach(w.kind)
+	if w.side {
+		r = math.Hypot(r, p.kindHeight(w.kind)/2)
+	}
 	for _, l := range w.loads {
 		r = math.Max(r, math.Hypot(l.off.X, l.off.Y)+p.kindReach(l.kind))
 	}
@@ -156,16 +165,19 @@ func (p *Plant) tilted(w *part) bool {
 	if w.fall != nil {
 		return w.fall.tumbled != 0
 	}
-	return p.upOf(w).Z < 1-1e-9
+	return !w.side && p.upOf(w).Z < 1-1e-9
 }
 
 // body gives a body of a workpiece whose base is at c: 0 is the workpiece itself, and then
 // each load it carries in turn.
 func (p *Plant) body(w *part, c model.Point, k int) body {
 	if k == 0 {
-		b := body{foot: p.footOf(w), z: c.Z, height: p.kindHeight(w.kind), kind: w.kind, shape: p.shapes[w.kind], tilted: p.tilted(w), marks: w.marks, upsideDown: w.upsideDown}
+		b := body{foot: p.footOf(w), z: c.Z, height: p.ownHeight(w), kind: w.kind, shape: p.shapes[w.kind], tilted: p.tilted(w), marks: w.marks, upsideDown: w.upsideDown}
 		if w.upsideDown {
 			b.shape = p.turnedTo[w.kind]
+		}
+		if w.side {
+			b.shape = nil
 		}
 		return b
 	}
@@ -251,7 +263,7 @@ func (p *Plant) sideReach(a, b *part) float64 {
 // rim, as the 3D view draws them. filled is false for one that is empty, has no inside, or
 // lies upside down.
 func (p *Plant) contents(w *part) (level, reach float64, filled bool) {
-	return p.filling(w.kind, w.marks, w.upsideDown)
+	return p.filling(w.kind, w.marks, w.upsideDown || w.side)
 }
 
 // filling is how high above its base what was filled into a body of a kind with these marks
@@ -313,6 +325,12 @@ func (p *Plant) surfaceAt(w *part, x, y float64) (float64, int, bool) {
 	base := p.world(w).Z
 	f := p.footOf(w)
 	top, ok := p.shapeTop(w.kind, f, x, y, w.upsideDown)
+	if w.side && ok {
+		// Lying on its side, it is round across its axis.
+		r := p.radiusOf(w.kind)
+		d := math.Abs((x-f.x)*-f.uy + (y-f.y)*f.ux)
+		top = r + math.Sqrt(math.Max(0, r*r-d*d))
+	}
 	if level, reach, filled := p.contents(w); filled && math.Hypot(x-f.x, y-f.y) <= reach && (!ok || level > top) {
 		top, ok = level, true
 	}
@@ -342,11 +360,20 @@ func (p *Plant) shapeTop(kind string, f foot, x, y float64, upsideDown bool) (fl
 }
 
 func (p *Plant) heightOf(w *part) float64 {
-	h := p.kindHeight(w.kind)
+	h := p.ownHeight(w)
 	for _, l := range w.loads {
 		h = math.Max(h, l.off.Z+p.kindHeight(l.kind))
 	}
 	return h
+}
+
+// ownHeight is how high a workpiece itself is, as it lies: as high as it is across, on its
+// side.
+func (p *Plant) ownHeight(w *part) float64 {
+	if w.side {
+		return 2 * p.radiusOf(w.kind)
+	}
+	return p.kindHeight(w.kind)
 }
 
 func (p *Plant) kindHeight(kind string) float64 {

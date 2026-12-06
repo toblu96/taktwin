@@ -220,21 +220,50 @@ func (p *Plant) release(g int) {
 			continue
 		}
 		c := p.world(w)
-		if p.nest(i, c, c.Z-grip.Reach-2, c.Z+2) || p.joinOnto(i, c, grip.Reach+2) {
+		heading := p.headingOf(w)
+		laid, lying := p.laid(i)
+		w = &p.parts[i]
+		if lying {
+			// It lies on its side from now on: under its middle is where it is.
+			c, heading = laid, w.dir
+		} else if p.nest(i, c, c.Z-grip.Reach-2, c.Z+2) || p.joinOnto(i, c, grip.Reach+2) {
 			return
 		}
-		heading := p.headingOf(w)
 		best, bestS, ok := p.surfaceBelow(c, grip.Reach, -1)
 		if !ok {
 			w.fall, w.dir = &fall{at: c, dir: model.Point{X: 1}}, heading
-			if d, edge := p.edgeUnder(w, c); edge {
-				w.fall.dir, w.fall.velocity = d, model.Point{X: d.X * tipSpeed / 4, Y: d.Y * tipSpeed / 4}
+			if d, edge := p.edgeUnder(w, c); edge && !lying {
+				w.fall.dir, w.fall.velocity, w.fall.over = d, model.Point{X: d.X * tipSpeed / 4, Y: d.Y * tipSpeed / 4}, true
 			}
 			return
 		}
 		w.seg, w.s, w.off, w.dir = best, bestS, model.Point{}, heading
 		return
 	}
+}
+
+// laid lays workpiece i, which a gripper sets down, on its side, where it is a round one that
+// can lie so, with nothing on it, turned between 45° and 135°: it spills what is in it, and lies with its axis
+// level the way it pointed, from its base to its top. It gives the point under its middle
+// (K12).
+func (p *Plant) laid(i int) (model.Point, bool) {
+	w := &p.parts[i]
+	if !p.liesOnItsSide(w.kind) || len(w.loads) > 0 {
+		return model.Point{}, false
+	}
+	base, up, h := p.world(w), p.upOf(w), p.kindHeight(w.kind)
+	if math.Abs(up.Z) > math.Cos(math.Pi/4) {
+		return model.Point{}, false
+	}
+	mid := model.Point{X: base.X + up.X*h/2, Y: base.Y + up.Y*h/2, Z: base.Z + up.Z*h/2 - p.radiusOf(w.kind)}
+	if w.upsideDown {
+		up = model.Point{X: -up.X, Y: -up.Y, Z: -up.Z}
+	}
+	axis := level(up)
+	p.spill(i, axis, model.Point{})
+	w = &p.parts[i]
+	w.side, w.upsideDown, w.dir, w.up = true, false, axis, model.Point{}
+	return mid, true
 }
 
 // edgeUnder tells whether a workpiece set down with its base at c, its middle over nothing,
