@@ -152,6 +152,9 @@ func (p *Plant) partGap(b box, body body) float64 {
 		u, v, w = b.v, b.w, b.u
 	case body.foot.round() && !body.tilted:
 		return tiltedGap(b, body)
+	case body.foot.round() && body.up != (model.Point{}):
+		// A round one tilted too, as on the same slope: upright in its own frame.
+		return tiltedGap(b.in(body), body.upright())
 	default:
 		// A tilted box, such as a slide, and a workpiece that is not round: the box around the
 		// workpiece is close enough.
@@ -211,6 +214,27 @@ func tiltedGap(b box, body body) float64 {
 		}
 	}
 	return math.Max(best, apart)
+}
+
+// in turns the box into the frame of a tilted body, in which the body stands upright with its
+// base at the origin.
+func (b box) in(body body) box {
+	z := body.up
+	x := cross(model.Point{Y: 1}, z)
+	if dot(x, x) < 1e-6 {
+		x = cross(model.Point{X: 1}, z)
+	}
+	x = unit(x)
+	y := cross(z, x)
+	to := func(q model.Point) model.Point { return model.Point{X: dot(q, x), Y: dot(q, y), Z: dot(q, z)} }
+	base := model.Point{X: b.o.X - body.foot.x, Y: b.o.Y - body.foot.y, Z: b.o.Z - body.z}
+	return box{to(base), to(b.u), to(b.v), to(b.w)}
+}
+
+// upright is a tilted body as it stands in its own frame: upright, its base at the origin.
+func (b body) upright() body {
+	b.foot.x, b.foot.y, b.z, b.tilted, b.up = 0, 0, 0, false, model.Point{}
+	return b
 }
 
 // corners are the eight corners of the box.

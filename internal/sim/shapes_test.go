@@ -6,6 +6,7 @@ package sim
 
 import (
 	"math"
+	"strconv"
 	"strings"
 	"testing"
 	"testing/fstest"
@@ -282,6 +283,42 @@ func TestARoundWorkpieceMeetsATiltedBoxByItsShape(t *testing.T) {
 			if got := p.gapOf(rail, w); want > -5 && math.Abs(got-want) > 0.5 || want <= -5 && got > -5 {
 				t.Errorf("at (%.1f, %.1f) it is %.2f mm from the rail, not %.2f", c.X, c.Y, want, got)
 			}
+		}
+	}
+}
+
+// A round workpiece on a chute meets the chute's rails, which lean with it, by their true
+// shapes, upright in its own frame: 1 mm from rails 1 mm clear of it on each side, on a chute
+// straight or turned 45°, and it slides down between them.
+func TestAWorkpieceSlidesBetweenTheRailsOfAChute(t *testing.T) {
+	for _, turn := range []float64{0, 45} {
+		bundle, err := model.NewLibrary(fstest.MapFS{
+			"stations/s/station.json": {Data: []byte(`{"format":5,"id":"s","name":"S","workpieces":"test-forms","modules":[
+				{"id":"chute","module":"chute","rotateZ":` + strconv.FormatFloat(turn, 'f', -1, 64) + `}]}`)},
+			"modules/chute/module.json": {Data: []byte(`{"format":2,"id":"chute","version":1,"name":"Chute",
+				"model":[{"name":"tilt","position":[0,0,100],"rotation":[0,26.565,0]}],
+				"transport":[{"id":"slide","speed":100,"path":{"line":{"from":[0,0,100],"to":[200,0,0]}}}],
+				"devices":[{"type":"solid","id":"left","label":"Left rail","node":"tilt","box":{"from":[-10,21,-5],"to":[230,29,15]}},
+					{"type":"solid","id":"right","label":"Right rail","node":"tilt","box":{"from":[-10,-29,-5],"to":[230,-21,15]}}],
+				"actions":[{"id":"put","type":"placeWorkpiece","transport":"slide","at":20}]}`)},
+		}, forms, catalog.Base).Load("s")
+		if err != nil {
+			t.Fatal(err)
+		}
+		plan, err := bundle.Resolve(nil)
+		if err != nil {
+			t.Fatal(err)
+		}
+		p := New(plan)
+		i := put(t, p, "chute.put", "shell")
+		for _, rail := range []string{"chute.left", "chute.right"} {
+			if gap := p.gapOf(&plan.Solids[solidNamed(plan, rail)], &p.parts[i]); math.Abs(gap-1) > 0.1 {
+				t.Errorf("turned %v°, it is 1 mm from %s, not %.2f", turn, rail, gap)
+			}
+		}
+		run(p, 3, plcio.Image{})
+		if end := plan.Segments[0].Length; p.parts[i].s < end-1 || len(p.Hits()) > 0 {
+			t.Errorf("turned %v°, it slides to the end of the chute, %.0f mm, not %.1f: %v", turn, end, p.parts[i].s, p.Hits())
 		}
 	}
 }
