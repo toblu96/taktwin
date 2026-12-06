@@ -12,7 +12,8 @@ import * as model$0 from "../model/models.js";
  * across its end, "branch" takes them off partway while the state When holds, "rides" goes
  * onto a transport on a moving node where it stands at rest, and "falls" drops them off an
  * open end, with nothing to take them. "pushes" is where a pusher leaves them at the end of
- * its stroke.
+ * its stroke, and "steers" where a module that declares a point to hand them on, as a gate
+ * over a belt, turns them off the transport they ride on onto the one that takes them.
  */
 export interface Handover {
     "from": model$0.Point;
@@ -20,6 +21,11 @@ export interface Handover {
     "onto": string;
     "how": string;
     "when"?: string;
+
+    /**
+     * By is the module that hands them on where that is not the transport's own, as a gate.
+     */
+    "by"?: string;
 }
 
 /**

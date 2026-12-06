@@ -308,6 +308,7 @@
     {
       "id": "surface",
       "label": "belt",
+      "width": 500,
       "drive": "drive.forward",
       "reverse": "drive.backward",
       "factor": "drive.factor",

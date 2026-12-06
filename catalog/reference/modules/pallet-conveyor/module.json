@@ -437,6 +437,7 @@
     {
       "id": "surface",
       "label": "rollers",
+      "width": 1140,
       "drive": "drive.forward",
       "reverse": "drive.backward",
       "factor": "drive.factor",

@@ -105,3 +105,31 @@ func TestDeclaredPointsAreMarked(t *testing.T) {
 		t.Errorf("no mark %q at %v", label, at)
 	}
 }
+
+// The builder shows where a module hands workpieces on as a handover of the transport that
+// carries them there: from the belt's middle beside the point onto the chute
+// under it, where the point is. Without a chute, nothing takes them, and there is none.
+func TestAPointThatHandsOnShowsAsAHandover(t *testing.T) {
+	steers := func(plan *model.Plan) []Handover {
+		var out []Handover
+		for _, path := range Paths(plan) {
+			for _, h := range path.Handovers {
+				if h.How == "steers" {
+					if path.Owner != "belt" {
+						t.Errorf("only the belt carries workpieces to the plate's point, not %s", path.Owner)
+					}
+					out = append(out, h)
+				}
+			}
+		}
+		return out
+	}
+	got := steers(handing(t, chuteAt(0)))
+	want := Handover{From: model.Point{X: 150, Y: 0, Z: 20}, To: model.Point{X: 150, Y: 50, Z: 10}, Onto: "chute", How: "steers", By: "plate"}
+	if len(got) != 1 || got[0] != want {
+		t.Errorf("the belt should hand shells onto the chute where the plate's point is: %+v", got)
+	}
+	if got := steers(handing(t, "")); len(got) != 0 {
+		t.Errorf("without a chute, nothing is handed on: %+v", got)
+	}
+}
