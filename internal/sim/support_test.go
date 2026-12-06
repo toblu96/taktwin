@@ -124,6 +124,19 @@ func TestAWorkpieceCrossesAShortGapEitherWay(t *testing.T) {
 	}
 }
 
+// A belt's before says whether another one takes workpieces over at its start, as it runs
+// back: one less than 25 mm before it does, one 60 mm before it does not, and nothing does
+// before the first of a row.
+func TestABeltKnowsWhetherOneTakesOverAtItsStart(t *testing.T) {
+	p, plan := yard(t)
+	p.Step(dt, plcio.Image{})
+	for belt, want := range map[string]float64{"b": 1, "b4": 1, "b2": 0, "a": 0, "a4": 0} {
+		if got := state(t, p, plan, belt+".surface.before"); got != want {
+			t.Errorf("%s.surface.before is %v, not %v", belt, got, want)
+		}
+	}
+}
+
 // A belt that ends beside another one at right angles hands its workpieces over that one's
 // side: they go on along it where they arrived across it, 20 mm off its middle, give or take
 // how far a step takes them past the end.

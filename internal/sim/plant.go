@@ -120,6 +120,9 @@ const (
 type segment struct {
 	*model.SegmentPlan
 	up model.Point
+	// takenBack is whether another transport takes workpieces over at its start, as it runs
+	// back: by a link, or for one with a width, by the surface under its open start.
+	takenBack bool
 }
 
 // Plant is the state of a running station. It is not safe for concurrent use.
@@ -251,6 +254,11 @@ func New(plan *model.Plan) *Plant {
 	}
 	p.index()
 	p.Reset()
+	for i := range p.segments {
+		s := &p.segments[i]
+		back := tangent(s.SegmentPlan, 0)
+		s.takenBack = s.Prev >= 0 || s.Open && s.Width > 0 && p.offEnd(i, s.From, model.Point{X: -back.X, Y: -back.Y, Z: -back.Z}).Onto != ""
+	}
 	return p
 }
 

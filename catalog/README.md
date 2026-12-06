@@ -145,7 +145,7 @@ The app compiles `source`, from the module's folder, when it reads the module, a
 - `writes` sets inputs of the module's devices to variables after each cycle.
 - A name ending in `[a..b]` binds the elements of an array, with `{}` in the state standing for the index.
 - A BOOL is 0 or 1, and a TIME counts seconds.
-- A transport's `count` is how many workpieces are on it. Its `before` is on while another transport takes them over at its start.
+- A transport's `count` is how many workpieces are on it. Its `before` is on while another transport takes them over at its start, as it runs back: by a link, or for one with a width, as the surface under its open start or a short gap before it does.
 
 ### transport
 
