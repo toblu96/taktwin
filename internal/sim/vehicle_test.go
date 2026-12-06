@@ -17,7 +17,8 @@ import (
 
 // hall is a floor with a loop of tracks: a, 1000 mm along x from the origin, a half circle b of
 // 500 mm round to d, which runs back along y 1000, and a half circle e back to a. At the end of
-// a, the branch c goes on along x to 2000 and ends there. Carts drive on it at 1000 mm/s,
+// a, the branch c goes on along x to 2000 and ends there. Further on, f along x from 3000 and g
+// at a slant from y 500 both lead onto h at x 4000, which runs on to 5000. Carts drive on it at 1000 mm/s,
 // getting up to speed in 0.2 s: each has a body, a deck that carries a workpiece, a plate on
 // its top, and an eye at its front that sees 1000 mm ahead and switches within 300 mm. A cart
 // set to auto drives on as long as its eye sees nothing. A gate across d at x 500 sees what
@@ -38,7 +39,10 @@ func turnedHall(t *testing.T, turn int, modules string) (*Plant, *model.Plan) {
 			{"id":"b","type":"track","path":[{"arc":{"center":[1000,500],"radius":500,"start":-90,"sweep":180}}],"next":"d"},
 			{"id":"c","type":"track","path":[{"line":{"from":[1000,0,0],"to":[2000,0,0]}}]},
 			{"id":"d","type":"track","path":[{"line":{"from":[1000,1000,0],"to":[0,1000,0]}}],"next":"e"},
-			{"id":"e","type":"track","path":[{"arc":{"center":[0,500],"radius":500,"start":90,"sweep":180}}],"next":"a"}]}`)},
+			{"id":"e","type":"track","path":[{"arc":{"center":[0,500],"radius":500,"start":90,"sweep":180}}],"next":"a"},
+			{"id":"f","type":"track","path":[{"line":{"from":[3000,0,0],"to":[4000,0,0]}}],"next":"h"},
+			{"id":"g","type":"track","path":[{"line":{"from":[3000,500,0],"to":[4000,0,0]}}],"next":"h"},
+			{"id":"h","type":"track","path":[{"line":{"from":[4000,0,0],"to":[5000,0,0]}}]}]}`)},
 		"modules/gate/module.json": {Data: []byte(`{"format":2,"id":"gate","version":1,"name":"Gate",
 			"devices":[{"type":"sensor","id":"beam","detect":"beam","origin":[500,800,100],"direction":[0,1,0],"reach":400,"threshold":50}]}`)},
 		"modules/cart/module.json": {Data: []byte(`{"format":2,"id":"cart","version":1,"name":"Cart",
@@ -159,5 +163,42 @@ func TestTracksTurnWithTheirModule(t *testing.T) {
 	p.Step(dt, plcio.Image{})
 	if c := plan.Solids[solidNamed(plan, "cart.body")].Chain.Apply(model.Point{X: 150}, p.v); math.Abs(c.X+650) > 1e-6 || math.Abs(c.Y-1500) > 1e-6 {
 		t.Errorf("the front of its body points along -x: %+v", c)
+	}
+}
+
+// Going back, a cart crosses the start of a onto the half circle e that leads onto it, and
+// from the branch c back onto a. Where f and g both lead onto h, it goes back onto f, or onto g
+// while its branch is on.
+func TestAVehicleGoesBackOntoTheTrackBefore(t *testing.T) {
+	back := func(on string, branch bool) (*Plant, *model.Plan) {
+		p, plan := hall(t, `{"id":"cart","module":"cart","place":{"on":"floor.`+on+`","at":100},"params":{"auto":0}}`)
+		set(t, p, plan, "cart.drive.branch", b2f(branch))
+		set(t, p, plan, "cart.drive.backward", 1)
+		run(p, 0.5, plcio.Image{})
+		set(t, p, plan, "cart.drive.backward", 0)
+		run(p, 0.5, plcio.Image{})
+		return p, plan
+	}
+	where := func(p *Plant, plan *model.Plan) (float64, float64) {
+		return state(t, p, plan, "cart.drive.track"), state(t, p, plan, "cart.drive.value")
+	}
+	p, plan := back("a", false)
+	if tr, v := where(p, plan); tr != 5 || math.Abs(v-(500*math.Pi-400)) > 2 {
+		t.Errorf("500 mm back from 100 mm along a, it is 400 mm short of the end of e: track %v at %v", tr, v)
+	}
+	p, plan = back("c", false)
+	if tr, v := where(p, plan); tr != 1 || math.Abs(v-600) > 2 {
+		t.Errorf("and from c onto a, 400 mm short of its end: track %v at %v", tr, v)
+	}
+	p, plan = back("h", false)
+	if tr, _ := where(p, plan); tr != 6 {
+		t.Errorf("from h it goes back onto f: track %v", tr)
+	}
+	p, plan = back("h", true)
+	if tr, _ := where(p, plan); tr != 7 {
+		t.Errorf("with its branch on, from h it goes back onto g: track %v", tr)
+	}
+	if c := plan.Solids[solidNamed(plan, "cart.body")].Chain.Apply(model.Point{}, p.v); c.Y <= 0 {
+		t.Errorf("up the slant of g: %+v", c)
 	}
 }

@@ -68,10 +68,23 @@ type SegmentPlan struct {
 	Prev   int
 	PrevAt float64
 	Travel int // state index of the distance travelled
-	// Rides is the chain of the node it moves with, and Local its ends in that node's frame.
-	// From and To are where they are at rest. Its handovers are worked out as it moves.
+	// Rides is the chain of the node it moves with, and Local its ends in that node's frame,
+	// or for an arc its centre and the point where it starts. From and To are where they are
+	// at rest. Its handovers are worked out as it moves.
 	Rides *Chain
 	Local [2]Point
+}
+
+// Follow moves a transport that rides on a node to where that node is with the states v. An
+// arc stays level: it turns with its node about the upright, as the ring of a turntable does.
+func (s *SegmentPlan) Follow(v []float64) {
+	if !s.Arc {
+		s.From, s.To = s.Rides.Apply(s.Local[0], v), s.Rides.Apply(s.Local[1], v)
+		return
+	}
+	c, start := s.Rides.Apply(s.Local[0], v), s.Rides.Apply(s.Local[1], v)
+	s.Center, s.Start = c, math.Atan2(start.Y-c.Y, start.X-c.X)
+	s.From, s.To = PointOn(s, 0), PointOn(s, s.Length)
 }
 
 // CylinderPlan is a pneumatic cylinder.
@@ -104,6 +117,11 @@ type GripperPlan struct {
 	// Cup is the diameter of a suction cup's lip, or 0 for a gripper that holds what its tip
 	// comes within Reach of.
 	Cup float64
+	// Carrier is the top-level module it moves with, whose fixed parts what it holds does not
+	// meet: its own, or the one whose moving site its module is screwed onto.
+	Carrier string
+	// BuildUp is how many seconds one that holds by a state takes to hold what it touches.
+	BuildUp float64
 }
 
 // ProcessPlan marks the workpiece under Origin once On has been on for Time seconds.
@@ -211,8 +229,11 @@ type ObstaclePlan struct {
 
 // SolidPlan is a box that workpieces cannot enter, and that cannot move into them.
 type SolidPlan struct {
-	Name     string
-	Root     string // the top-level module it belongs to
+	Name string
+	Root string // the top-level module it belongs to
+	// Carrier is the top-level module it moves with: the one whose moving site its module is
+	// screwed onto, or Root. It does not meet the fixed and moving parts of that module.
+	Carrier  string
 	Label    string
 	Shoves   bool // pushes a workpiece along its transport instead of stopping
 	Chain    Chain
@@ -1418,7 +1439,13 @@ type SitePlan struct {
 	Turn float64 `json:"turn"`
 	// Gaps are where its rail is cut, for a module that needs the gap.
 	Gaps []SiteGap `json:"gaps"`
+	// Path is where a track runs, in points along it no more than trackStep apart, from Min to
+	// Max: a module on it stands where it is that far along, facing the way it runs.
+	Path []Point `json:"path,omitempty"`
 }
+
+// trackStep is how far apart the points of a track's path are, in mm, at most.
+const trackStep = 25.0
 
 // SiteGap is a stretch of a site cut out of its rail, from and to in mm along the site, for
 // the module By.
@@ -1503,6 +1530,20 @@ func (r *resolver) sitePlans() {
 			r.plan.Sites = append(r.plan.Sites, SitePlan{
 				Owner: in.def.ID, ID: l.site.ID, Type: l.site.Type, Slot: l.slot,
 				From: in.world(l.from), Dir: in.direction(l.dir), Min: l.min, Max: l.max, Turn: r.num(l.site.Turn), Gaps: gaps,
+			})
+		}
+		for _, t := range r.routeOf(in).tracks() {
+			site := &in.mod.Sites[slices.IndexFunc(in.mod.Sites, func(s SiteDef) bool { return s.ID == t.Name && s.Path != nil })]
+			n := max(1, int(math.Ceil(t.Length/trackStep)))
+			path := make([]Point, 0, n+1)
+			for k := range n + 1 {
+				at, _ := PathAt(t.Path, t.Length*float64(k)/float64(n))
+				path = append(path, at)
+			}
+			_, heading := PathAt(t.Path, 0)
+			r.plan.Sites = append(r.plan.Sites, SitePlan{
+				Owner: in.def.ID, ID: t.Name, Type: site.Type, From: path[0], Dir: Point{math.Cos(heading), math.Sin(heading), 0},
+				Max: t.Length, Gaps: []SiteGap{}, Path: path,
 			})
 		}
 		if in.parent == nil {
@@ -2087,7 +2128,7 @@ func (r *resolver) devicesOf(in *instance) {
 			r.plan.Segments = append(r.plan.Segments, SegmentPlan{
 				Name: name + ".held", Length: 1, Drive: -1, Reverse: -1, Factor: -1, FreeFrom: -1, Next: -1, Prev: -1, Travel: r.state(name + ".held.travel"), Count: r.state(name + ".held.count"), Before: r.state(name + ".held.before"),
 			})
-			g := GripperPlan{Name: name, Tip: *tip, Position: -1, Open: -1, Hold: -1, Segment: len(r.plan.Segments) - 1, Holding: r.state(name + ".holding"), Reach: r.num(d.Reach), Cup: r.num(d.Cup)}
+			g := GripperPlan{Name: name, Tip: *tip, Position: -1, Open: -1, Hold: -1, Segment: len(r.plan.Segments) - 1, Holding: r.state(name + ".holding"), Reach: r.num(d.Reach), Cup: r.num(d.Cup), BuildUp: r.num(d.BuildUp), Carrier: carrierOf(in)}
 			switch {
 			case d.Cylinder != "" && d.State == "":
 				g.Position, g.Open = r.local(d.Cylinder+".position"), r.local(d.Cylinder+".commanded")
@@ -2107,6 +2148,8 @@ func (r *resolver) devicesOf(in *instance) {
 				r.fail("gripper %s needs a cup of 0 mm or more, not %g", d.ID, g.Cup)
 			case g.Cup > 0 && g.Hold < 0:
 				r.fail("gripper %s has jaws, so it cannot have a suction cup", d.ID)
+			case g.BuildUp < 0 || g.BuildUp > 0 && g.Hold < 0:
+				r.fail("gripper %s needs a build-up time of 0 s or more, and no jaws for one, not %g", d.ID, g.BuildUp)
 			}
 			r.plan.Grippers = append(r.plan.Grippers, g)
 		case "solid":
@@ -2121,7 +2164,7 @@ func (r *resolver) devicesOf(in *instance) {
 				outline = append(outline, Point{X: r.num(q[0]), Y: r.num(q[1])})
 			}
 			r.plan.Solids = append(r.plan.Solids, SolidPlan{
-				Name: name, Root: rootOf(in), Label: d.Label, Shoves: d.Shoves, Chain: *chain, Outline: outline, Reflectivity: r.num(d.Reflectivity), Metal: d.Metal,
+				Name: name, Root: rootOf(in), Carrier: carrierOf(in), Label: d.Label, Shoves: d.Shoves, Chain: *chain, Outline: outline, Reflectivity: r.num(d.Reflectivity), Metal: d.Metal,
 				Min: Point{math.Min(from.X, to.X), math.Min(from.Y, to.Y), math.Min(from.Z, to.Z)},
 				Max: Point{math.Max(from.X, to.X), math.Max(from.Y, to.Y), math.Max(from.Z, to.Z)},
 			})
@@ -2186,8 +2229,12 @@ func (r *resolver) devicesOf(in *instance) {
 			r.plan.Sources = append(r.plan.Sources, sp)
 		case "vehicle":
 			speed := r.num(d.Speed)
-			if in.track == nil || in.route == nil || speed <= 0 || r.num(d.Ramp) < 0 {
-				r.fail("vehicle %s needs its module placed on a track, a speed above 0 and a ramp of 0 s or more", d.ID)
+			if speed <= 0 || r.num(d.Ramp) < 0 {
+				r.fail("vehicle %s needs a speed above 0 and a ramp of 0 s or more", d.ID)
+				continue
+			}
+			if in.track == nil || in.route == nil {
+				// Not placed on a track, as a module shown on its own, it stands still.
 				continue
 			}
 			r.plan.Vehicles = append(r.plan.Vehicles, VehiclePlan{
@@ -2441,6 +2488,15 @@ func rootOf(in *instance) string {
 	return root
 }
 
+// carrierOf is the top-level module a module moves with: that of the module whose moving site
+// it is screwed onto, through all that carry that one in turn, or its own.
+func carrierOf(in *instance) string {
+	for in.carrier != nil {
+		in = in.carrier
+	}
+	return rootOf(in)
+}
+
 // obstaclesOf adds a box around each fixed part of a module. Whatever moves has its solid
 // instead, and what cannot be touched, such as a beam of light, is not picked either.
 func (r *resolver) obstaclesOf(in *instance) {
@@ -2625,19 +2681,25 @@ func (r *resolver) transports(in *instance) {
 		case (t.Path.Line == nil) == (t.Path.Arc == nil):
 			r.fail("transport %s needs a line or an arc path", t.ID)
 			return
-		case (t.Node != "" || rides != nil) && t.Path.Line == nil:
-			r.fail("transport %s rides on a node, so its path is a line", t.ID)
-			return
 		case t.Node != "" || rides != nil:
 			chain, ok := r.chainTo(in, t.Node)
 			if !ok {
 				r.fail("transport %s rides on node %q, which the module does not have", t.ID, t.Node)
 				return
 			}
-			rest := make([]float64, len(r.plan.States))
-			s.Rides, s.Local = chain, [2]Point{r.vec(t.Path.Line.From), r.vec(t.Path.Line.To)}
-			s.From, s.To = chain.Apply(s.Local[0], rest), chain.Apply(s.Local[1], rest)
-			s.Length = dist(s.From, s.To)
+			s.Rides = chain
+			if a := t.Path.Arc; a != nil {
+				c, start := Point{r.num(a.Center[0]), r.num(a.Center[1]), r.num(a.Z)}, r.num(a.Start)*math.Pi/180
+				s.Arc, s.Radius, s.Sweep = true, r.num(a.Radius), r.num(a.Sweep)*math.Pi/180
+				s.Local = [2]Point{c, {c.X + s.Radius*math.Cos(start), c.Y + s.Radius*math.Sin(start), c.Z}}
+				s.Length = s.Radius * math.Abs(s.Sweep)
+			} else {
+				s.Local = [2]Point{r.vec(t.Path.Line.From), r.vec(t.Path.Line.To)}
+			}
+			s.Follow(make([]float64, len(r.plan.States)))
+			if !s.Arc {
+				s.Length = dist(s.From, s.To)
+			}
 		case t.Path.Line != nil:
 			s.From, s.To = in.world(r.vec(t.Path.Line.From)), in.world(r.vec(t.Path.Line.To))
 			s.Length = dist(s.From, s.To)
@@ -3336,7 +3398,7 @@ func (r *resolver) routeOf(in *instance) *Route {
 			}
 			length += q.Length
 		}
-		route.Tracks = append(route.Tracks, Track{Name: s.ID, Path: path, Length: length, Next: -1, Branch: -1})
+		route.Tracks = append(route.Tracks, Track{Name: s.ID, Path: path, Length: length, Next: -1, Branch: -1, Prev: -1, PrevBranch: -1})
 	}
 	if route != nil {
 		find := func(from, name string) int {
@@ -3353,6 +3415,19 @@ func (r *resolver) routeOf(in *instance) *Route {
 			s := &in.mod.Sites[i]
 			if k := slices.IndexFunc(route.Tracks, func(t Track) bool { return t.Name == s.ID }); k >= 0 && s.Path != nil {
 				route.Tracks[k].Next, route.Tracks[k].Branch = find(s.ID, s.Next), find(s.ID, s.Branch)
+			}
+		}
+	}
+	// Going back, a track leads onto the first one that leads onto it by its next, and with
+	// the branch on onto another that leads onto it.
+	for j, from := range route.tracks() {
+		for _, to := range []int{from.Next, from.Branch} {
+			switch t := &route.Tracks[max(to, 0)]; {
+			case to < 0:
+			case t.Prev < 0 && to == from.Next:
+				t.Prev = j
+			case t.PrevBranch < 0 && t.Prev != j:
+				t.PrevBranch = j
 			}
 		}
 	}

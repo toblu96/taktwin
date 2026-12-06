@@ -659,11 +659,19 @@ export interface SitePlan {
      * Gaps are where its rail is cut, for a module that needs the gap.
      */
     "gaps": SiteGap[] | null;
+
+    /**
+     * Path is where a track runs, in points along it no more than trackStep apart, from Min to
+     * Max: a module on it stands where it is that far along, facing the way it runs.
+     */
+    "path"?: Point[] | null;
 }
 
 /**
  * Track is one track of a route: its path, how long it is, and the tracks it leads on to at
- * its end, by their index, or -1.
+ * its end, by their index, or -1. Prev is the track that leads onto it, which a vehicle
+ * going back goes onto at its start, and PrevBranch another one, which it goes onto instead
+ * while its input branch is on.
  */
 export interface Track {
     "name": string;
@@ -671,6 +679,8 @@ export interface Track {
     "length": number;
     "next": number;
     "branch": number;
+    "prev": number;
+    "prevBranch": number;
 }
 
 /**

@@ -117,7 +117,7 @@ const sealGap = 1.0 // mm
 
 // updateGrippers picks up what the jaws close on and sets it down as they open. Jaws that
 // close on a workpiece they cannot hold have hit it.
-func (p *Plant) updateGrippers() {
+func (p *Plant) updateGrippers(dt float64) {
 	p.refreshTips()
 	for g := range p.plan.Grippers {
 		grip := &p.plan.Grippers[g]
@@ -126,7 +126,7 @@ func (p *Plant) updateGrippers() {
 			holding = holding || (p.parts[i].seg == grip.Segment && p.parts[i].fall == nil)
 		}
 		if grip.Hold >= 0 {
-			p.v[grip.Holding] = b2f(p.suck(g, holding))
+			p.v[grip.Holding] = b2f(p.suck(g, holding, dt))
 			continue
 		}
 		// Jaws whose cylinder has no force, without air or let go free, open as what they hold
@@ -154,8 +154,9 @@ func (p *Plant) updateGrippers() {
 
 // suck runs a gripper that holds while its state is on, such as a suction cup, and reports
 // whether it holds a workpiece: it takes one its tip touches from above as the state comes
-// on, or while it is on, and lets go when the state drops.
-func (p *Plant) suck(g int, holding bool) bool {
+// on, or while it is on, once it has touched it for its build-up time, and lets go when the
+// state drops (K14).
+func (p *Plant) suck(g int, holding bool, dt float64) bool {
 	grip := &p.plan.Grippers[g]
 	on := p.v[grip.Hold] >= 0.5
 	switch {
@@ -163,8 +164,25 @@ func (p *Plant) suck(g int, holding bool) bool {
 		p.release(g)
 		return false
 	case holding || !on:
+		p.vacuum[g] = 0
 		return holding
 	}
+	i, k, ok := p.touched(g)
+	if !ok {
+		p.vacuum[g] = 0
+		return false
+	}
+	if p.vacuum[g] += dt; p.vacuum[g] < grip.BuildUp-1e-9 {
+		return false
+	}
+	p.take(g, i, k)
+	return true
+}
+
+// touched finds what a gripper that holds by a state would hold now: a workpiece, and which
+// of its bodies, -1 for itself, that its cup seals on, or that its tip touches from above.
+func (p *Plant) touched(g int) (int, int, bool) {
+	grip := &p.plan.Grippers[g]
 	tip := p.tips[g]
 	for i := range p.parts {
 		w := &p.parts[i]
@@ -173,18 +191,16 @@ func (p *Plant) suck(g int, holding bool) bool {
 		}
 		if grip.Cup > 0 {
 			if k, ok := p.seals(g, w); ok {
-				p.take(g, i, k)
-				return true
+				return i, k, true
 			}
 			continue
 		}
 		if top := p.world(w).Z + p.heightOf(w); p.reaches(w, tip, grip.Reach) && tip.Z >= top-1 && tip.Z <= top+grip.Reach {
 			_, k, _ := p.surfaceAt(w, tip.X, tip.Y)
-			p.take(g, i, k)
-			return true
+			return i, k, true
 		}
 	}
-	return false
+	return 0, 0, false
 }
 
 // reaches tells whether a gripper's tip is over a workpiece: within reach of the axis of a
@@ -220,21 +236,50 @@ func (p *Plant) release(g int) {
 			continue
 		}
 		c := p.world(w)
-		if p.nest(i, c, c.Z-grip.Reach-2, c.Z+2) || p.joinOnto(i, c, grip.Reach+2) {
+		heading := p.headingOf(w)
+		laid, lying := p.laid(i)
+		w = &p.parts[i]
+		if lying {
+			// It lies on its side from now on: under its middle is where it is.
+			c, heading = laid, w.dir
+		} else if p.nest(i, c, c.Z-grip.Reach-2, c.Z+2) || p.joinOnto(i, c, grip.Reach+2) {
 			return
 		}
-		heading := p.headingOf(w)
 		best, bestS, ok := p.surfaceBelow(c, grip.Reach, -1)
 		if !ok {
 			w.fall, w.dir = &fall{at: c, dir: model.Point{X: 1}}, heading
-			if d, edge := p.edgeUnder(w, c); edge {
-				w.fall.dir, w.fall.velocity = d, model.Point{X: d.X * tipSpeed / 4, Y: d.Y * tipSpeed / 4}
+			if d, edge := p.edgeUnder(w, c); edge && !lying {
+				w.fall.dir, w.fall.velocity, w.fall.over = d, model.Point{X: d.X * tipSpeed / 4, Y: d.Y * tipSpeed / 4}, true
 			}
 			return
 		}
 		w.seg, w.s, w.off, w.dir = best, bestS, model.Point{}, heading
 		return
 	}
+}
+
+// laid lays workpiece i, which a gripper sets down, on its side, where it is a round one that
+// can lie so, with nothing on it, turned between 45° and 135°: it spills what is in it, and lies with its axis
+// level the way it pointed, from its base to its top. It gives the point under its middle
+// (K12).
+func (p *Plant) laid(i int) (model.Point, bool) {
+	w := &p.parts[i]
+	if !p.liesOnItsSide(w.kind) || len(w.loads) > 0 {
+		return model.Point{}, false
+	}
+	base, up, h := p.world(w), p.upOf(w), p.kindHeight(w.kind)
+	if math.Abs(up.Z) > math.Cos(math.Pi/4) {
+		return model.Point{}, false
+	}
+	mid := model.Point{X: base.X + up.X*h/2, Y: base.Y + up.Y*h/2, Z: base.Z + up.Z*h/2 - p.radiusOf(w.kind)}
+	if w.upsideDown {
+		up = model.Point{X: -up.X, Y: -up.Y, Z: -up.Z}
+	}
+	axis := level(up)
+	p.spill(i, axis, model.Point{})
+	w = &p.parts[i]
+	w.side, w.upsideDown, w.dir, w.up = true, false, axis, model.Point{}
+	return mid, true
 }
 
 // edgeUnder tells whether a workpiece set down with its base at c, its middle over nothing,

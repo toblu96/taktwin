@@ -1,0 +1,294 @@
+{
+  "format": 2,
+  "id": "shuttle-cart",
+  "version": 1,
+  "name": "Shuttle cart",
+  "description": "A cart that drives along floor tracks with a carton on its deck. Switched on, it drives on as long as its distance sensor sees nothing near ahead, and waits a while wherever its sensor underneath sees a stop marker. With Park on it takes the branch at the end of a track, and with Reverse on it drives back.",
+  "parameters": [
+    {
+      "id": "dwell",
+      "default": 4,
+      "label": "Wait at a stop",
+      "unit": "s",
+      "kind": "physics",
+      "description": "How long it waits at a stop marker before it drives on.",
+      "min": 1,
+      "max": 30,
+      "step": 0.5
+    },
+    {
+      "id": "keep",
+      "default": 700,
+      "label": "Distance kept",
+      "unit": "mm",
+      "kind": "physics",
+      "description": "How near another cart may come ahead of it before it stops.",
+      "min": 300,
+      "max": 1500,
+      "step": 50
+    }
+  ],
+  "mounts": [
+    {
+      "id": "track",
+      "type": "track",
+      "at": [0, 0, 0]
+    }
+  ],
+  "model": [
+    {
+      "name": "chassis",
+      "position": [0, 0, 210],
+      "geometry": {
+        "type": "BoxGeometry",
+        "width": 900,
+        "height": 700,
+        "depth": 300
+      },
+      "material": "moveYellow"
+    },
+    {
+      "name": "deckFrame",
+      "position": [0, 0, 400],
+      "geometry": {
+        "type": "BoxGeometry",
+        "width": 860,
+        "height": 660,
+        "depth": 80
+      },
+      "material": "frameGrey"
+    },
+    {
+      "name": "deckTop",
+      "position": [0, 0, 445],
+      "geometry": {
+        "type": "BoxGeometry",
+        "width": 820,
+        "height": 620,
+        "depth": 10
+      },
+      "material": "plasticBlack"
+    },
+    {
+      "name": "wheelRight",
+      "geometry": {
+        "type": "CylinderGeometry",
+        "from": [330, -360, 60],
+        "to": [330, -320, 60],
+        "radius": 60,
+        "radialSegments": 24
+      },
+      "material": "plasticBlack",
+      "repeat": {
+        "count": 2,
+        "step": [-660, 0, 0]
+      }
+    },
+    {
+      "name": "wheelLeft",
+      "geometry": {
+        "type": "CylinderGeometry",
+        "from": [330, 320, 60],
+        "to": [330, 360, 60],
+        "radius": 60,
+        "radialSegments": 24
+      },
+      "material": "plasticBlack",
+      "repeat": {
+        "count": 2,
+        "step": [-660, 0, 0]
+      }
+    },
+    {
+      "name": "eyeBox",
+      "position": [460, 0, 250],
+      "geometry": {
+        "type": "BoxGeometry",
+        "width": 20,
+        "height": 80,
+        "depth": 60
+      },
+      "material": "sensorBody"
+    },
+    {
+      "name": "panel",
+      "position": [-200, -355, 250],
+      "geometry": {
+        "type": "BoxGeometry",
+        "width": 300,
+        "height": 10,
+        "depth": 120
+      },
+      "material": "plasticGrey"
+    },
+    {
+      "name": "runKey",
+      "position": [-300, -364, 250],
+      "geometry": {
+        "type": "BoxGeometry",
+        "width": 12,
+        "height": 8,
+        "depth": 26
+      },
+      "material": "plasticBlack"
+    },
+    {
+      "name": "parkKey",
+      "position": [-200, -364, 250],
+      "geometry": {
+        "type": "BoxGeometry",
+        "width": 12,
+        "height": 8,
+        "depth": 26
+      },
+      "material": "plasticBlack"
+    },
+    {
+      "name": "reverseKey",
+      "position": [-100, -364, 250],
+      "geometry": {
+        "type": "BoxGeometry",
+        "width": 12,
+        "height": 8,
+        "depth": 26
+      },
+      "material": "plasticBlack"
+    },
+    {
+      "name": "movingLed",
+      "geometry": {
+        "type": "CylinderGeometry",
+        "from": [-450, 0, 300],
+        "to": [-456, 0, 300],
+        "radius": 14,
+        "radialSegments": 16
+      },
+      "material": "labelWhite"
+    }
+  ],
+  "devices": [
+    {
+      "type": "vehicle",
+      "id": "drive",
+      "speed": 600,
+      "ramp": 0.6
+    },
+    {
+      "type": "key",
+      "id": "run",
+      "node": "runKey"
+    },
+    {
+      "type": "key",
+      "id": "park",
+      "node": "parkKey"
+    },
+    {
+      "type": "key",
+      "id": "reverse",
+      "node": "reverseKey"
+    },
+    {
+      "type": "logic",
+      "id": "waited",
+      "expr": "mark.detected",
+      "onDelay": "dwell"
+    },
+    {
+      "type": "logic",
+      "id": "pilot",
+      "expr": "run.active && !reverse.active && !eye.detected && (!mark.detected || waited.on)",
+      "drives": "drive.forward"
+    },
+    {
+      "type": "logic",
+      "id": "back",
+      "expr": "run.active && reverse.active",
+      "drives": "drive.backward"
+    },
+    {
+      "type": "logic",
+      "id": "siding",
+      "expr": "park.active",
+      "drives": "drive.branch"
+    },
+    {
+      "type": "lamp",
+      "id": "movingLamp",
+      "node": "movingLed",
+      "on": "#ffb020",
+      "off": "#6b4a12",
+      "state": "drive.moving",
+      "glow": 18
+    },
+    {
+      "type": "solid",
+      "id": "body",
+      "label": "Shuttle cart",
+      "box": {
+        "from": [-450, -350, 10],
+        "to": [450, 350, 440]
+      }
+    },
+    {
+      "type": "distanceSensor",
+      "id": "eye",
+      "origin": [471, 0, 250],
+      "direction": [1, 0, 0],
+      "min": 0,
+      "reach": 1500,
+      "surface": 1500,
+      "threshold": "keep"
+    },
+    {
+      "type": "sensor",
+      "id": "mark",
+      "detect": "reflection",
+      "origin": [0, 0, 9],
+      "direction": [0, 0, -1],
+      "reach": 20,
+      "threshold": 50
+    }
+  ],
+  "transport": [
+    {
+      "id": "deck",
+      "static": true,
+      "width": 640,
+      "path": {
+        "line": {
+          "from": [-410, 0, 450],
+          "to": [410, 0, 450]
+        }
+      }
+    }
+  ],
+  "actions": [
+    {
+      "id": "load",
+      "type": "placeWorkpiece",
+      "transport": "deck",
+      "at": 410
+    }
+  ],
+  "controls": [
+    {
+      "type": "switch",
+      "device": "run",
+      "label": "Run",
+      "labels": ["Off", "On"]
+    },
+    {
+      "type": "switch",
+      "device": "park",
+      "label": "Park",
+      "labels": ["Off", "On"]
+    },
+    {
+      "type": "switch",
+      "device": "reverse",
+      "label": "Reverse",
+      "labels": ["Off", "On"]
+    }
+  ]
+}

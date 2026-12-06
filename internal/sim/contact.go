@@ -280,7 +280,7 @@ func (p *Plant) pairs(m *moved, visit func(float64, contact) bool) {
 			}
 		}
 		for t := range p.plan.Solids {
-			if other := &p.plan.Solids[t]; other.Root != solid.Root {
+			if other := &p.plan.Solids[t]; other.Carrier != solid.Carrier {
 				c := met()
 				c.solid, c.other = s, t
 				if visit(boxGap(b, solidBox(other, p.v)), c) {

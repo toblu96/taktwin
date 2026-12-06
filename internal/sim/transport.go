@@ -73,7 +73,7 @@ func (p *Plant) refreshRides() {
 	}
 	for _, i := range p.rides {
 		s := &p.segments[i]
-		s.From, s.To = s.Rides.Apply(s.Local[0], p.v), s.Rides.Apply(s.Local[1], p.v)
+		s.Follow(p.v)
 		s.up = upOf(s.SegmentPlan)
 	}
 }
@@ -317,8 +317,17 @@ func (p *Plant) move(i int, dt float64) {
 func (p *Plant) land(i int, was model.Point) {
 	w := &p.parts[i]
 	at := w.fall.at
-	if w.gone || p.nest(i, at, at.Z, was.Z+0.5) || p.joinOnto(i, at, 0.5) {
+	if w.gone {
 		return
+	}
+	pose := p.poseOf(w)
+	if pose == 0 && (p.nest(i, at, at.Z, was.Z+0.5) || p.joinOnto(i, at, 0.5)) {
+		return
+	}
+	if pose == 1 {
+		// On its side, it lies with its middle half its height further over the edge.
+		h := p.kindHeight(w.kind)
+		at = model.Point{X: at.X + w.fall.dir.X*h/2, Y: at.Y + w.fall.dir.Y*h/2, Z: at.Z}
 	}
 	for j := range p.segments {
 		s := p.segments[j].SegmentPlan
@@ -346,12 +355,51 @@ func (p *Plant) land(i int, was model.Point) {
 		}
 		next := *w
 		next.fall, next.seg, next.s, next.across, next.off = nil, j, along, across, model.Point{}
+		switch pose {
+		case 1:
+			next.side, next.dir = true, w.fall.dir
+		case 2:
+			next.upsideDown = !next.upsideDown
+		}
 		if p.occupied(i, &next) {
 			continue
+		}
+		if pose == 1 {
+			// Its opening is to the side now: what is in it comes out.
+			p.spill(i, w.fall.dir, w.fall.velocity)
+			next.marks, next.loads = p.parts[i].marks, p.parts[i].loads
 		}
 		p.parts[i] = next
 		return
 	}
+}
+
+// poseOf is the pose a falling workpiece lands in: 0 as it is, 1 on its side and 2 upside
+// down, by how far it turned as it tipped over an edge it was set down on. Only a round one
+// with nothing on it lands other than upright, and only one that can lie on its side does so;
+// a flat one lands on its base or its top (K12).
+func (p *Plant) poseOf(w *part) int {
+	f := w.fall
+	if !f.over || len(w.loads) > 0 || len(p.kinds[w.kind].Size) == 2 {
+		return 0
+	}
+	switch {
+	case !p.liesOnItsSide(w.kind):
+		if f.tumbled >= math.Pi/2 {
+			return 2
+		}
+	case f.tumbled >= 3*math.Pi/4:
+		return 2
+	case f.tumbled >= math.Pi/4:
+		return 1
+	}
+	return 0
+}
+
+// liesOnItsSide tells whether a round kind can lie on its side: one at least as long as its
+// radius. A flatter one, as a coin, falls onto its base or its top.
+func (p *Plant) liesOnItsSide(kind string) bool {
+	return len(p.kinds[kind].Size) != 2 && p.kindHeight(kind) >= p.radiusOf(kind)
 }
 
 // sweep removes the workpieces that were joined onto others.
@@ -450,7 +498,7 @@ func (p *Plant) intoSolid(a, b *part) bool {
 // blocked reports whether moving from a to b would push into another workpiece.
 func (p *Plant) blocked(i int, a, b *part) bool {
 	from, to := p.world(a), p.world(b)
-	for j := range p.around(to, math.Max(p.reachOf(b)+p.reach, p.tall)) {
+	for j := range p.around(to, math.Max(p.reachOf(b)+math.Max(p.reach, p.lying), p.tall)) {
 		if j == i || p.parts[j].fall != nil {
 			continue
 		}
@@ -485,7 +533,7 @@ func (p *Plant) blocked(i int, a, b *part) bool {
 // occupied reports whether another workpiece is where w would be.
 func (p *Plant) occupied(i int, w *part) bool {
 	c, h := p.world(w), p.heightOf(w)
-	for j := range p.around(c, math.Max(p.reachOf(w)+p.reach, p.tall)) {
+	for j := range p.around(c, math.Max(p.reachOf(w)+math.Max(p.reach, p.lying), p.tall)) {
 		if j == i || p.parts[j].fall != nil {
 			continue
 		}

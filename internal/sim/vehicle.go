@@ -4,8 +4,8 @@ import "math"
 
 // updateVehicles drives each vehicle along its tracks, getting up to speed and stopping as its
 // ramp says, and onto the next track at the end of one: its branch while its input branch is
-// on. At the end of a track that leads nowhere, or at the start of one going back, it stops
-// (K42).
+// on. Going back, it goes onto the track that leads onto its own at its start, or the other
+// one that does while its branch is on. Where no track leads on, it stops (K42).
 func (p *Plant) updateVehicles(dt float64) {
 	for k := range p.plan.Vehicles {
 		vp := &p.plan.Vehicles[k]
@@ -33,8 +33,17 @@ func (p *Plant) updateVehicles(dt float64) {
 			s -= tracks[t].Length
 			t = next
 		}
-		if s < 0 {
-			s, run = 0, 0
+		for s < 0 {
+			prev := tracks[t].Prev
+			if tracks[t].PrevBranch >= 0 && (prev < 0 || p.v[vp.Branch] >= 0.5) {
+				prev = tracks[t].PrevBranch
+			}
+			if prev < 0 {
+				s, run = 0, 0
+				break
+			}
+			t = prev
+			s += tracks[t].Length
 		}
 		p.drives[k] = run
 		p.v[vp.Track], p.v[vp.Value], p.v[vp.Moving] = float64(t+1), s, b2f(run != 0)

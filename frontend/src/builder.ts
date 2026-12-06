@@ -12,7 +12,7 @@ import {
 import type { Entry, SitePlan } from '../bindings/github.com/toblu96/taktwin/internal/model'
 import type { Snapshot } from '../bindings/github.com/toblu96/taktwin/internal/engine'
 import { createSim } from './sim'
-import { GRID, type GhostPose, type Handle, type Overlay, type SiteLine } from './viewer/build'
+import { GRID, siteAt, type GhostPose, type Handle, type Overlay, type SiteLine } from './viewer/build'
 
 // The station being built, with the same shape as the simulation so the same components
 // work on it. It runs without a PLC.
@@ -76,6 +76,7 @@ const toLine = (s: SitePlan, current = false): SiteLine => ({
   max: s.max,
   turn: s.turn,
   gaps: s.gaps ?? [],
+  path: s.path ?? undefined,
   current,
 })
 
@@ -114,17 +115,13 @@ function poseOn(key: string, along: number, extra: number): { at: { x: number; y
   const line = lineOf(key)
   const mount = ghost.value?.mounts?.find((m) => m.type === line?.type) ?? ghost.value?.mounts?.[0]
   if (!line || !mount) return null
-  const rotZ = (Math.atan2(line.dir.y, line.dir.x) * 180) / Math.PI + line.turn + mount.turn + extra
+  const { at: p, dir } = siteAt(line, along)
+  const rotZ = (Math.atan2(dir.y, dir.x) * 180) / Math.PI + line.turn + mount.turn + extra
   const r = (rotZ * Math.PI) / 180
   const m = {
     x: mount.at.x * Math.cos(r) - mount.at.y * Math.sin(r),
     y: mount.at.x * Math.sin(r) + mount.at.y * Math.cos(r),
     z: mount.at.z,
-  }
-  const p = {
-    x: line.from.x + line.dir.x * along,
-    y: line.from.y + line.dir.y * along,
-    z: line.from.z + line.dir.z * along,
   }
   return { at: { x: p.x - m.x, y: p.y - m.y, z: p.z - m.z }, rotZ }
 }

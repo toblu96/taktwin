@@ -114,6 +114,11 @@ export interface WorkpieceView {
     "upsideDown"?: boolean;
 
     /**
+     * lying on its side, its axis Up
+     */
+    "side"?: boolean;
+
+    /**
      * Data are the words written to its RFID tag.
      */
     "data"?: number[] | null;

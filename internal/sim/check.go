@@ -175,7 +175,7 @@ func handovers(plan *model.Plan) []model.SceneCheck {
 		end := model.PointOn(to, to.Length)
 		over := p.over(end, stackReach, push.To)
 		// One that rides on a lift pushes out wherever the lift stops, at either end.
-		if to.Rides != nil {
+		if to.Rides != nil && !to.Arc {
 			for _, at := range ends(to.Rides, to.Local[1], len(plan.States)) {
 				over = over || p.over(at, stackReach, push.To)
 			}

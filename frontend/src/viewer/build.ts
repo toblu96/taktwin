@@ -24,7 +24,15 @@ export interface SiteLine {
   max: number
   turn: number
   gaps: { from: number; to: number }[]
+  // Where a track runs, in points along it: a module on it faces the way it runs there.
+  path?: XYZ[]
   current: boolean
+}
+
+// Where a distance along a site is, and the way it runs there: along its path, for a track.
+export function siteAt(line: SiteLine, distance: number): { at: THREE.Vector3; dir: THREE.Vector3 } {
+  if (line.path && line.path.length > 1) return along(line.path.map(vec), Math.max(0, distance))
+  return { at: vec(line.from).addScaledVector(vec(line.dir), distance), dir: vec(line.dir).normalize() }
 }
 
 // Which way a handle moves a module: along its line, across to the next, or both at once.
@@ -309,6 +317,12 @@ export class BuildLayer {
     this.host.invalidate()
   }
 
+  // Puts the handles back on the selected module where it has moved, as a vehicle does once
+  // the states of a new scene arrive; not while they are dragged.
+  follow() {
+    if (this.handle && !this.dragging) this.setHandle(this.handle)
+  }
+
   setHandle(handle: Handle | null) {
     this.handle = handle
     clear(this.handles)
@@ -326,7 +340,7 @@ export class BuildLayer {
     const top = box.getCenter(new THREE.Vector3())
     top.y = box.max.y
     this.handles.position.copy(this.host.root.worldToLocal(top))
-    const along = vec(handle.line.dir).normalize()
+    const along = siteAt(handle.line, handle.at).dir
     this.addArrow(along, 'along', 1)
     this.addArrow(along.clone().negate(), 'along', -1)
     const next = this.neighbour(handle, 1) ?? this.neighbour(handle, -1)
@@ -452,9 +466,7 @@ export class BuildLayer {
       drag.along = along
       drag.key = line.key
       drag.moved = true
-      const shift = vec(line.from)
-        .addScaledVector(vec(line.dir), along)
-        .sub(vec(handle.line.from).addScaledVector(vec(handle.line.dir), handle.at))
+      const shift = siteAt(line, along).at.sub(siteAt(handle.line, handle.at).at)
       for (const [group, origin] of drag.origins) group.position.copy(origin).add(shift)
       this.host.invalidate()
       this.events.handle?.(line.key, along, false)
@@ -532,6 +544,13 @@ export class BuildLayer {
       const dir = vec(line.dir)
       // A rail cut for a slide has no line where the gap is.
       const points: THREE.Vector3[] = []
+      // A track is drawn along its path, piece by piece.
+      const path = line.path ?? []
+      for (let i = 1; i < path.length; i++) points.push(vec(path[i - 1]).add(LIFT), vec(path[i]).add(LIFT))
+      if (path.length) {
+        this.addLine(points, line.current)
+        continue
+      }
       let start = line.min
       for (const gap of [...line.gaps].sort((a, b) => a.from - b.from)) {
         if (gap.from > start) points.push(at(from, dir, start), at(from, dir, gap.from))
@@ -545,18 +564,23 @@ export class BuildLayer {
           points.push(spot.clone().sub(axis), spot.clone().add(axis))
         }
       }
-      const geometry = new THREE.BufferGeometry().setFromPoints(points)
-      const drawn = new THREE.LineSegments(
-        geometry,
-        new THREE.LineBasicMaterial({
-          color: line.current ? ALONG_COLOR : SITE_COLOR,
-          depthTest: false,
-        }),
-      )
-      drawn.renderOrder = 9
-      this.siteLines.add(drawn)
+      this.addLine(points, line.current)
     }
     this.host.invalidate()
+  }
+
+  // Draws pairs of points as the pieces of a site's line.
+  private addLine(points: THREE.Vector3[], current: boolean) {
+    const geometry = new THREE.BufferGeometry().setFromPoints(points)
+    const drawn = new THREE.LineSegments(
+      geometry,
+      new THREE.LineBasicMaterial({
+        color: current ? ALONG_COLOR : SITE_COLOR,
+        depthTest: false,
+      }),
+    )
+    drawn.renderOrder = 9
+    this.siteLines.add(drawn)
   }
 
   private hover(id: string | null) {
@@ -596,19 +620,23 @@ export class BuildLayer {
     return hit ? (hit.object.userData.handle as { axis: Axis; sign: number }) : null
   }
 
-  // Where the pointer's ray passes closest to a line: mm along it, and how far apart.
+  // Where the pointer's ray passes closest to a line: mm along it, and how far apart. Along a
+  // track, the closest of its pieces.
   private nearLine(event: { clientX: number; clientY: number }, line: SiteLine) {
     const { origin, dir: ray } = this.ray(event)
-    const from = vec(line.from)
-    const dir = vec(line.dir)
-    const w = from.clone().sub(origin)
-    const b = dir.dot(ray)
-    const denom = 1 - b * b
-    if (denom < 1e-6) return null
-    const t = Math.min(line.max, Math.max(line.min, (b * ray.dot(w) - dir.dot(w)) / denom))
-    const point = from.addScaledVector(dir, t)
-    const onRay = origin.clone().addScaledVector(ray, Math.max(0, ray.dot(point.clone().sub(origin))))
-    return { along: t, distance: point.distanceTo(onRay) }
+    const path = line.path ?? []
+    if (path.length < 2) return closest(origin, ray, vec(line.from), vec(line.dir), line.min, line.max)
+    let best: { along: number; distance: number } | null = null
+    let start = 0
+    for (let i = 1; i < path.length; i++) {
+      const from = vec(path[i - 1])
+      const step = vec(path[i]).sub(from)
+      const length = step.length()
+      const near = closest(origin, ray, from, step.normalize(), 0, length)
+      if (near && (!best || near.distance < best.distance)) best = { along: start + near.along, distance: near.distance }
+      start += length
+    }
+    return best
   }
 
   // Which of the lines the pointer is nearest.
@@ -686,6 +714,22 @@ function along(points: THREE.Vector3[], distance: number) {
   }
   return { at: points[0].clone(), dir: new THREE.Vector3(1, 0, 0) }
 }
+
+// Where a ray passes closest to a line from `from` along `dir`, between min and max mm along
+// it: how far along, and how far apart.
+function closest(origin: THREE.Vector3, ray: THREE.Vector3, from: THREE.Vector3, dir: THREE.Vector3, min: number, max: number) {
+  const w = from.clone().sub(origin)
+  const b = dir.dot(ray)
+  const denom = 1 - b * b
+  if (denom < 1e-6) return null
+  const t = Math.min(max, Math.max(min, (b * ray.dot(w) - dir.dot(w)) / denom))
+  const point = from.clone().addScaledVector(dir, t)
+  const onRay = origin.clone().addScaledVector(ray, Math.max(0, ray.dot(point.clone().sub(origin))))
+  return { along: t, distance: point.distanceTo(onRay) }
+}
+
+// How far above a site its line is drawn, so that it shows over the surface it is on.
+const LIFT = new THREE.Vector3(0, 0, 0.6)
 
 // The point a distance along a site line, just above it.
 function at(from: THREE.Vector3, dir: THREE.Vector3, along: number) {

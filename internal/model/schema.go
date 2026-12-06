@@ -306,10 +306,12 @@ type DeviceDef struct {
 	// what its tip touches from above, within Reach mm, and with Detect "metal" only metal.
 	// Cup makes it a suction cup with a lip of that diameter in mm at its tip: coming down, it
 	// stops on what it touches, and it holds whatever its whole lip lies flat on, of any kind,
-	// if it lifts all that the lip lies on.
-	Tip   string `json:"tip,omitempty"`
-	Cup   Num    `json:"cup"`
-	Fault string `json:"fault,omitempty"` // label of a fault that keeps it low
+	// if it lifts all that the lip lies on. BuildUp is how many seconds its vacuum, or its
+	// magnet, takes to hold once it is on and touches: only then does it hold, and say so.
+	Tip     string `json:"tip,omitempty"`
+	Cup     Num    `json:"cup"`
+	BuildUp Num    `json:"buildUp"`
+	Fault   string `json:"fault,omitempty"` // label of a fault that keeps it low
 
 	// button, key and lamp: the node that is pressed or lit. solid: the node it moves with.
 	Node string `json:"node,omitempty"`
@@ -471,9 +473,10 @@ type TransportDef struct {
 	// exit onto a slide. Without one there, the station checks say so.
 	HandsOver bool `json:"handsOver,omitempty"`
 	// Node makes it ride on a node that moves, such as a lift's platform or a nest of a
-	// turntable. Its path, a line, is then in the frame of that node. Where its ends meet
-	// another transport's is worked out as it moves, so it takes workpieces on and hands them
-	// over wherever it lines up.
+	// turntable. Its path is then in the frame of that node. An arc with a width stays level
+	// and turns with it about the upright, as the ring or round top of a turntable does. Where
+	// a line's ends meet another transport's is worked out as it moves, so it takes
+	// workpieces on and hands them over wherever it lines up.
 	Node string `json:"node,omitempty"`
 	// Branch makes it start on a transport of another module, wherever it is mounted, and
 	// take workpieces off that one while When holds, or always without it. A shared

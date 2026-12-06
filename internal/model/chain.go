@@ -28,13 +28,25 @@ type Route struct {
 }
 
 // Track is one track of a route: its path, how long it is, and the tracks it leads on to at
-// its end, by their index, or -1.
+// its end, by their index, or -1. Prev is the track that leads onto it, which a vehicle
+// going back goes onto at its start, and PrevBranch another one, which it goes onto instead
+// while its input branch is on.
 type Track struct {
-	Name   string      `json:"name"`
-	Path   []PathPiece `json:"path"`
-	Length float64     `json:"length"`
-	Next   int         `json:"next"`
-	Branch int         `json:"branch"`
+	Name       string      `json:"name"`
+	Path       []PathPiece `json:"path"`
+	Length     float64     `json:"length"`
+	Next       int         `json:"next"`
+	Branch     int         `json:"branch"`
+	Prev       int         `json:"prev"`
+	PrevBranch int         `json:"prevBranch"`
+}
+
+// tracks are the tracks of a route, none for nil.
+func (r *Route) tracks() []Track {
+	if r == nil {
+		return nil
+	}
+	return r.Tracks
 }
 
 // moveOn moves a point that stands with a vehicle at rest, at a distance along a track, to

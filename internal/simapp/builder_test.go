@@ -10,6 +10,7 @@ import (
 	"testing"
 
 	"github.com/toblu96/taktwin/internal/engine"
+	"github.com/toblu96/taktwin/internal/model"
 )
 
 // The builder on the app's own collection and on modules of people's own. Tests of the
@@ -235,5 +236,91 @@ func TestANewStationStandsOnItsBase(t *testing.T) {
 	}
 	if _, err := s.Add("pallet-conveyor"); err != nil {
 		t.Fatal(err)
+	}
+}
+
+// The tracks of a floor are sites like any other: the builder lists them with the path they
+// A new station of a collection stands on what the station that collection opens first
+// stands on, whichever of its stands is listed first.
+func TestANewStationStandsWhereTheCollectionsOwnDoes(t *testing.T) {
+	s := newBuilder(t)
+	dev := t.TempDir()
+	t.Setenv("TAKTWIN_COLLECTIONS", dev)
+	stand := func(id string) string {
+		return `{"format": 2, "id": "` + id + `", "version": 1, "name": "` + id + `", "role": "station", "floor": {"width": 2000, "depth": 1000}}`
+	}
+	files := map[string]string{
+		"collection.json":             `{"id": "yard", "name": "Yard", "version": "1.0.0", "station": "pen", "workpieces": "pallet-loads"}`,
+		"modules/a-floor/module.json": stand("a-floor"),
+		"modules/b-plate/module.json": stand("b-plate"),
+		"stations/pen/station.json":   `{"format": 5, "id": "pen", "name": "Pen", "workpieces": "pallet-loads", "modules": [{"id": "base", "module": "b-plate"}]}`,
+	}
+	for name, data := range files {
+		p := filepath.Join(dev, name)
+		if err := os.MkdirAll(filepath.Dir(p), 0o755); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.WriteFile(p, []byte(data), 0o644); err != nil {
+			t.Fatal(err)
+		}
+	}
+	st, err := s.Start("empty:yard")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if module(st, "b-plate") == nil {
+		t.Errorf("the station stands on the plate the pen stands on: %+v", st.Modules)
+	}
+}
+
+// run along, and puts a cart onto one wherever along it, facing the way it runs there.
+func TestTheBuilderPutsModulesOnTracks(t *testing.T) {
+	s := newBuilder(t)
+	writeModule(t, "hall-floor", `{
+	  "format": 2, "id": "hall-floor", "version": 1, "name": "Hall floor", "role": "station",
+	  "floor": { "width": 3000, "depth": 2000 },
+	  "sites": [
+	    { "id": "straight", "type": "track", "path": [{ "line": { "from": [0, 0, 0], "to": [1000, 0, 0] } }], "next": "bend" },
+	    { "id": "bend", "type": "track", "path": [{ "arc": { "center": [1000, 500], "radius": 500, "start": -90, "sweep": 180 } }] }
+	  ]
+	}`)
+	writeModule(t, "hall-cart", `{
+	  "format": 2, "id": "hall-cart", "version": 1, "name": "Cart",
+	  "mounts": [{ "id": "track", "type": "track", "at": [0, 0, 0] }],
+	  "devices": [{ "type": "vehicle", "id": "drive", "speed": 500 }]
+	}`)
+	station := filepath.Join(UserFolder(), "stations", "hall")
+	if err := os.MkdirAll(station, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(station, "station.json"), []byte(`{
+	  "format": 5, "id": "hall", "name": "Hall", "workpieces": "pallet-loads",
+	  "modules": [{ "id": "hall", "module": "hall-floor" }]
+	}`), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	st, err := s.Start("hall")
+	if err != nil {
+		t.Fatal(err)
+	}
+	i := slices.IndexFunc(st.Sites, func(p model.SitePlan) bool { return p.Owner == "hall" && p.ID == "bend" })
+	if i < 0 {
+		t.Fatalf("the bend is a site: %+v", st.Sites)
+	}
+	bend := st.Sites[i]
+	// The point half way along its points is within one step of the middle.
+	if mid := bend.Path[len(bend.Path)/2]; bend.Type != "track" || math.Abs(bend.Max-500*math.Pi) > 1e-6 || math.Hypot(mid.X-1500, mid.Y-500) > 13 || bend.Dir.X < 0.999 {
+		t.Errorf("it runs half round from (1000, 0), along x there, through (1500, 500): %+v", bend)
+	}
+	if st, err = s.AddAt("hall-cart", BuilderPlace{On: "hall.bend", At: 250 * math.Pi}); err != nil {
+		t.Fatal(err)
+	}
+	cart := module(st, "hall-cart")
+	if cart == nil || cart.Place == nil || cart.Place.On != "hall.bend" || math.Abs(cart.Place.At-250*math.Pi) > 0.1 {
+		t.Fatalf("the cart is on the bend, a quarter round: %+v", cart)
+	}
+	k := slices.IndexFunc(st.Scene.Instances, func(in model.SceneInstance) bool { return in.ID == "hall-cart" })
+	if at := st.Scene.Instances[k]; math.Hypot(at.At.X-1500, at.At.Y-500) > 1 || math.Abs(at.RotateZ-90) > 0.1 {
+		t.Errorf("it stands at (1500, 500), turned to face along y: %+v %v", at.At, at.RotateZ)
 	}
 }
