@@ -715,6 +715,7 @@ func (r *resolver) scenePLC(st *StationDef, def StationPLCDef, k int) ScenePLC {
 	if k > 0 {
 		list = "plcs " + def.Module
 	}
+	names := map[string]bool{}
 	for i := range def.Signals {
 		s := &def.Signals[i]
 		r.where = fmt.Sprintf("station %s, %s.signals[%d]", st.ID, list, i)
@@ -729,6 +730,14 @@ func (r *resolver) scenePLC(st *StationDef, def StationPLCDef, k int) ScenePLC {
 			continue
 		}
 		seen[address] = true
+		// Exercises and programs find a bit or an analogue value by its name, so it names only
+		// one of each, as a sensor's switching output and its analogue one share the sensor's.
+		key := fmt.Sprintf("%t %s", at.IsBit(), s.Name)
+		if s.Name != "" && names[key] {
+			r.fail("the name %s is given to two signals", s.Name)
+			continue
+		}
+		names[key] = true
 		if !at.IsBit() {
 			x, ok := r.plan.AnalogAt(k, at)
 			if !ok {

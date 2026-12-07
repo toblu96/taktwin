@@ -1,0 +1,837 @@
+{
+  "format": 6,
+  "id": "filling-line",
+  "name": "Filling line",
+  "description": "Fills juice into cups by weight, puts a lid on each and sorts out the bad ones. A separator lets the cups that wait in a row onto the line one at a time. On a weighing belt, a cup stops under the filling head, the nozzle goes down into it, and a large valve pours until the cup is nearly full, a small one the last grams, while the load cell weighs it. A capacitive sensor checks the level through the wall of the cup, a rotary lift unit puts a lid from the magazine onto it, a colour sensor checks the colour of the lid, and a press snaps it on. A cup that is too light, not full or has the wrong lid is steered off the belt by the reject gate onto the reject lane; the good ones are taken off at the end.",
+  "workpieces": "filling-parts",
+  "modules": [
+    {
+      "id": "base",
+      "module": "base-plate",
+      "params": {
+        "width": 3600,
+        "depth": 2800,
+        "feet": 4
+      }
+    },
+    {
+      "id": "cabinet",
+      "module": "control-cabinet",
+      "name": "Control cabinet",
+      "place": {
+        "on": "base.rails",
+        "slot": 11,
+        "at": 900
+      }
+    },
+    {
+      "id": "console",
+      "module": "operator-console",
+      "name": "Operator console",
+      "place": {
+        "on": "base.rails",
+        "slot": 2,
+        "at": 1300
+      }
+    },
+    {
+      "id": "table",
+      "module": "machine-table",
+      "name": "Machine table",
+      "place": {
+        "on": "base.rails",
+        "slot": 6,
+        "at": 0
+      },
+      "params": {
+        "width": 2000,
+        "depth": 1000
+      }
+    },
+    {
+      "id": "infeed",
+      "module": "cup-conveyor",
+      "name": "Infeed belt",
+      "place": {
+        "on": "table.top",
+        "slot": 3,
+        "at": 40
+      },
+      "params": {
+        "length": 450
+      }
+    },
+    {
+      "id": "separator",
+      "module": "cup-separator",
+      "name": "Cup separator",
+      "place": {
+        "on": "infeed.front",
+        "at": 400
+      }
+    },
+    {
+      "id": "filler",
+      "module": "cup-filler",
+      "name": "Cup filler",
+      "place": {
+        "on": "table.top",
+        "slot": 3,
+        "at": 490
+      }
+    },
+    {
+      "id": "main",
+      "module": "cup-conveyor",
+      "name": "Main belt",
+      "place": {
+        "on": "table.top",
+        "slot": 3,
+        "at": 790
+      },
+      "params": {
+        "length": 1160,
+        "takeAway": true
+      }
+    },
+    {
+      "id": "level",
+      "module": "level-sensor",
+      "name": "Level sensor",
+      "place": {
+        "on": "main.front",
+        "at": 110
+      }
+    },
+    {
+      "id": "lidStop",
+      "module": "cup-stop",
+      "name": "Stop at the lid placer",
+      "place": {
+        "on": "main.front",
+        "at": 380
+      }
+    },
+    {
+      "id": "placer",
+      "module": "lid-placer",
+      "name": "Lid placer",
+      "place": {
+        "on": "table.top",
+        "slot": 4,
+        "at": 1138
+      }
+    },
+    {
+      "id": "colour",
+      "module": "colour-sensor",
+      "name": "Colour sensor",
+      "place": {
+        "on": "main.front",
+        "at": 500
+      }
+    },
+    {
+      "id": "pressStop",
+      "module": "cup-stop",
+      "name": "Stop at the press",
+      "place": {
+        "on": "main.front",
+        "at": 690
+      }
+    },
+    {
+      "id": "press",
+      "module": "lid-press",
+      "name": "Lid press",
+      "place": {
+        "on": "table.top",
+        "slot": 4,
+        "at": 1448
+      }
+    },
+    {
+      "id": "gate",
+      "module": "reject-gate",
+      "name": "Reject gate",
+      "place": {
+        "on": "main.front",
+        "at": 900
+      }
+    },
+    {
+      "id": "rejects",
+      "module": "reject-lane",
+      "name": "Reject lane",
+      "place": {
+        "on": "main.rear",
+        "at": 1050
+      }
+    },
+    {
+      "id": "io1",
+      "module": "io-block",
+      "name": "I/O block filling",
+      "place": {
+        "on": "table.front",
+        "at": -550
+      }
+    },
+    {
+      "id": "io2",
+      "module": "io-block",
+      "name": "I/O block lids",
+      "place": {
+        "on": "table.rear",
+        "at": 200
+      }
+    },
+    {
+      "id": "io3",
+      "module": "io-block",
+      "name": "I/O block checks and press",
+      "place": {
+        "on": "table.front",
+        "at": 250
+      }
+    },
+    {
+      "id": "io4",
+      "module": "io-block",
+      "name": "I/O block reject gate",
+      "place": {
+        "on": "table.front",
+        "at": 650
+      }
+    }
+  ],
+  "cables": [
+    {
+      "from": "io1.X1",
+      "to": "cabinet.X1"
+    },
+    {
+      "from": "io2.X1",
+      "to": "cabinet.X2"
+    },
+    {
+      "from": "io3.X1",
+      "to": "cabinet.X3"
+    },
+    {
+      "from": "io4.X1",
+      "to": "cabinet.X4"
+    },
+    {
+      "from": "console.X1",
+      "to": "cabinet.X6"
+    }
+  ],
+  "wires": [
+    {
+      "from": "io1.T.Q0",
+      "to": "infeed.W.run"
+    },
+    {
+      "from": "io1.T.Q1",
+      "to": "separator.W.separate"
+    },
+    {
+      "from": "io1.T.Q2",
+      "to": "filler.W.run"
+    },
+    {
+      "from": "io1.T.Q3",
+      "to": "filler.W.release"
+    },
+    {
+      "from": "io1.T.Q4",
+      "to": "filler.W.lower"
+    },
+    {
+      "from": "io1.T.Q5",
+      "to": "filler.W.coarse"
+    },
+    {
+      "from": "io1.T.Q6",
+      "to": "filler.W.fine"
+    },
+    {
+      "from": "io1.T.I0",
+      "to": "separator.W.cup"
+    },
+    {
+      "from": "io1.T.I1",
+      "to": "filler.W.cup"
+    },
+    {
+      "from": "io1.T.I2",
+      "to": "filler.W.stopOpen"
+    },
+    {
+      "from": "io1.T.I3",
+      "to": "filler.W.up"
+    },
+    {
+      "from": "io1.T.I4",
+      "to": "filler.W.down"
+    },
+    {
+      "from": "io2.T.Q0",
+      "to": "placer.W.toBelt"
+    },
+    {
+      "from": "io2.T.Q1",
+      "to": "placer.W.toMagazine"
+    },
+    {
+      "from": "io2.T.Q2",
+      "to": "placer.W.down"
+    },
+    {
+      "from": "io2.T.Q3",
+      "to": "placer.W.vacuum"
+    },
+    {
+      "from": "io2.T.Q4",
+      "to": "placer.W.push"
+    },
+    {
+      "from": "io2.T.Q5",
+      "to": "lidStop.W.release"
+    },
+    {
+      "from": "io2.T.I0",
+      "to": "placer.W.atBelt"
+    },
+    {
+      "from": "io2.T.I1",
+      "to": "placer.W.atMagazine"
+    },
+    {
+      "from": "io2.T.I2",
+      "to": "placer.W.up"
+    },
+    {
+      "from": "io2.T.I3",
+      "to": "placer.W.holding"
+    },
+    {
+      "from": "io2.T.I4",
+      "to": "placer.W.ready"
+    },
+    {
+      "from": "io2.T.I5",
+      "to": "placer.W.empty"
+    },
+    {
+      "from": "io2.T.I6",
+      "to": "placer.W.back"
+    },
+    {
+      "from": "io2.T.I7",
+      "to": "lidStop.W.cup"
+    },
+    {
+      "from": "io3.T.Q0",
+      "to": "main.W.run"
+    },
+    {
+      "from": "io3.T.Q1",
+      "to": "press.W.down"
+    },
+    {
+      "from": "io3.T.Q2",
+      "to": "pressStop.W.release"
+    },
+    {
+      "from": "io3.T.Q3",
+      "to": "gate.W.swingIn"
+    },
+    {
+      "from": "io3.T.I0",
+      "to": "level.W.cup"
+    },
+    {
+      "from": "io3.T.I1",
+      "to": "level.W.full"
+    },
+    {
+      "from": "io3.T.I2",
+      "to": "colour.W.cup"
+    },
+    {
+      "from": "io3.T.I3",
+      "to": "colour.W.white"
+    },
+    {
+      "from": "io3.T.I4",
+      "to": "colour.W.red"
+    },
+    {
+      "from": "io3.T.I5",
+      "to": "colour.W.blue"
+    },
+    {
+      "from": "io3.T.I6",
+      "to": "pressStop.W.cup"
+    },
+    {
+      "from": "io3.T.I7",
+      "to": "press.W.top"
+    },
+    {
+      "from": "io4.T.I0",
+      "to": "press.W.force"
+    },
+    {
+      "from": "io4.T.I1",
+      "to": "press.W.bottom"
+    },
+    {
+      "from": "io4.T.I2",
+      "to": "gate.W.cup"
+    },
+    {
+      "from": "io4.T.I3",
+      "to": "gate.W.in"
+    },
+    {
+      "from": "io4.T.I4",
+      "to": "gate.W.out"
+    },
+    {
+      "from": "io4.T.I5",
+      "to": "placer.W.out"
+    },
+    {
+      "from": "filler.W.weight",
+      "to": "cabinet.X9.UE1"
+    }
+  ],
+  "docks": [
+    {
+      "place": "bottom",
+      "widgets": [
+        {
+          "type": "group",
+          "label": "Cups",
+          "widgets": [
+            {
+              "type": "button",
+              "label": "Cup",
+              "action": "infeed.put",
+              "args": {
+                "kind": "cup"
+              },
+              "swatch": "#f3f1ea"
+            },
+            {
+              "type": "button",
+              "label": "Clear",
+              "action": "infeed.clear"
+            }
+          ]
+        },
+        {
+          "type": "group",
+          "label": "Lid magazine",
+          "widgets": [
+            {
+              "type": "button",
+              "label": "White",
+              "action": "placer.fill",
+              "args": {
+                "kind": "lid-white"
+              },
+              "swatch": "#eeeee8"
+            },
+            {
+              "type": "button",
+              "label": "Red",
+              "action": "placer.fill",
+              "args": {
+                "kind": "lid-red"
+              },
+              "swatch": "#c62f2a"
+            },
+            {
+              "type": "button",
+              "label": "Blue",
+              "action": "placer.fill",
+              "args": {
+                "kind": "lid-blue"
+              },
+              "swatch": "#2f62b0"
+            },
+            {
+              "type": "fill",
+              "transport": "placer.stack",
+              "capacity": 20
+            },
+            {
+              "type": "button",
+              "label": "Empty",
+              "action": "placer.empty"
+            }
+          ]
+        },
+        {
+          "type": "group",
+          "label": "Line",
+          "widgets": [
+            {
+              "type": "value",
+              "label": "Weight in g",
+              "state": "filler.scale.mass"
+            },
+            {
+              "type": "value",
+              "label": "Good",
+              "state": "main.out.count"
+            },
+            {
+              "type": "value",
+              "label": "Rejects",
+              "state": "rejects.taken.count"
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "plc": {
+    "module": "cabinet",
+    "signals": [
+      {
+        "address": "%IX0.0",
+        "name": "B1",
+        "variable": "cupWaiting",
+        "description": "A cup waits at the separator"
+      },
+      {
+        "address": "%IX0.1",
+        "name": "B2",
+        "variable": "cupAtFiller",
+        "description": "A cup at the stop of the filler"
+      },
+      {
+        "address": "%IX0.2",
+        "name": "S10",
+        "variable": "fillStopOpen",
+        "description": "Filler: stop back"
+      },
+      {
+        "address": "%IX0.3",
+        "name": "S11",
+        "variable": "nozzleUp",
+        "description": "Filler: nozzle up"
+      },
+      {
+        "address": "%IX0.4",
+        "name": "S12",
+        "variable": "nozzleIn",
+        "description": "Filler: nozzle down"
+      },
+      {
+        "address": "%IX1.0",
+        "name": "S13",
+        "variable": "armAtBelt",
+        "description": "Lid placer over the belt"
+      },
+      {
+        "address": "%IX1.1",
+        "name": "S14",
+        "variable": "armAtMag",
+        "description": "Lid placer over the magazine"
+      },
+      {
+        "address": "%IX1.2",
+        "name": "S15",
+        "variable": "lidUp",
+        "description": "Lid placer: cup up"
+      },
+      {
+        "address": "%IX1.3",
+        "name": "B3",
+        "variable": "lidHolding",
+        "description": "Lid placer holds a lid"
+      },
+      {
+        "address": "%IX1.4",
+        "name": "B4",
+        "variable": "lidReady",
+        "description": "A lid waits on the pick plate"
+      },
+      {
+        "address": "%IX1.5",
+        "name": "B5",
+        "variable": "lidsEmpty",
+        "description": "Lid magazine empty"
+      },
+      {
+        "address": "%IX1.6",
+        "name": "S16",
+        "variable": "lidPushBack",
+        "description": "Lid magazine: slider back"
+      },
+      {
+        "address": "%IX1.7",
+        "name": "B6",
+        "variable": "cupAtLid",
+        "description": "A cup at the stop of the lid placer"
+      },
+      {
+        "address": "%IX2.0",
+        "name": "B7",
+        "variable": "cupAtLevel",
+        "description": "A cup passes the level sensor"
+      },
+      {
+        "address": "%IX2.1",
+        "name": "B8",
+        "variable": "levelOk",
+        "description": "Level sensor: filled high enough"
+      },
+      {
+        "address": "%IX2.2",
+        "name": "B9",
+        "variable": "cupAtColour",
+        "description": "A cup passes the colour sensor"
+      },
+      {
+        "address": "%IX2.3",
+        "name": "B10",
+        "variable": "lidWhite",
+        "description": "Colour sensor: white"
+      },
+      {
+        "address": "%IX2.4",
+        "name": "B11",
+        "variable": "lidRed",
+        "description": "Colour sensor: red"
+      },
+      {
+        "address": "%IX2.5",
+        "name": "B12",
+        "variable": "lidBlue",
+        "description": "Colour sensor: blue"
+      },
+      {
+        "address": "%IX2.6",
+        "name": "B13",
+        "variable": "cupAtPress",
+        "description": "A cup at the stop of the press"
+      },
+      {
+        "address": "%IX2.7",
+        "name": "S17",
+        "variable": "pressTop",
+        "description": "Lid press: pad up"
+      },
+      {
+        "address": "%IX3.0",
+        "name": "B14",
+        "variable": "pressForce",
+        "description": "Lid press: pressure switch"
+      },
+      {
+        "address": "%IX3.1",
+        "name": "S18",
+        "variable": "pressBottom",
+        "description": "Lid press: pad at the end of its stroke"
+      },
+      {
+        "address": "%IX3.2",
+        "name": "B15",
+        "variable": "cupAtGate",
+        "description": "A cup comes to the reject gate"
+      },
+      {
+        "address": "%IX3.3",
+        "name": "S19",
+        "variable": "gateIsIn",
+        "description": "Reject gate in"
+      },
+      {
+        "address": "%IX3.4",
+        "name": "S20",
+        "variable": "gateIsOut",
+        "description": "Reject gate back"
+      },
+      {
+        "address": "%IX3.5",
+        "name": "S21",
+        "variable": "lidPushOut",
+        "description": "Lid magazine: slider out"
+      },
+      {
+        "address": "%IX5.0",
+        "name": "S1",
+        "variable": "start",
+        "description": "Start button"
+      },
+      {
+        "address": "%IX5.1",
+        "name": "S2",
+        "variable": "stop",
+        "description": "Stop button (normally closed)"
+      },
+      {
+        "address": "%IX5.2",
+        "name": "S3",
+        "variable": "man",
+        "description": "Key switch, 1 = manual"
+      },
+      {
+        "address": "%IX5.3",
+        "name": "S4",
+        "variable": "reset",
+        "description": "Reset button"
+      },
+      {
+        "address": "%IX5.4",
+        "name": "S0",
+        "variable": "eStopOk",
+        "description": "Emergency stop released (normally closed)"
+      },
+      {
+        "address": "%IX5.5",
+        "name": "K0",
+        "variable": "powerOk",
+        "description": "Actuator power on: the safety relay is closed"
+      },
+      {
+        "address": "%IW8",
+        "name": "B16",
+        "description": "Load cell of the filler: 0 to 27648 up to 500 g"
+      },
+      {
+        "address": "%QX0.0",
+        "name": "M1",
+        "variable": "infeedRun",
+        "description": "Run the infeed belt"
+      },
+      {
+        "address": "%QX0.1",
+        "name": "Y1",
+        "variable": "separate",
+        "description": "Separator: let the first cup go"
+      },
+      {
+        "address": "%QX0.2",
+        "name": "M2",
+        "variable": "weighRun",
+        "description": "Run the weighing belt"
+      },
+      {
+        "address": "%QX0.3",
+        "name": "Y2",
+        "variable": "fillRelease",
+        "description": "Filler: pull the stop back"
+      },
+      {
+        "address": "%QX0.4",
+        "name": "Y3",
+        "variable": "nozzleDown",
+        "description": "Filler: nozzle down"
+      },
+      {
+        "address": "%QX0.5",
+        "name": "Y4",
+        "variable": "coarse",
+        "description": "Filler: large valve open"
+      },
+      {
+        "address": "%QX0.6",
+        "name": "Y5",
+        "variable": "fine",
+        "description": "Filler: small valve open"
+      },
+      {
+        "address": "%QX1.0",
+        "name": "Y6",
+        "variable": "armToBelt",
+        "description": "Lid placer: swing over the belt"
+      },
+      {
+        "address": "%QX1.1",
+        "name": "Y7",
+        "variable": "armToMag",
+        "description": "Lid placer: swing over the magazine"
+      },
+      {
+        "address": "%QX1.2",
+        "name": "Y8",
+        "variable": "lidDown",
+        "description": "Lid placer: cup down"
+      },
+      {
+        "address": "%QX1.3",
+        "name": "Y9",
+        "variable": "lidVacuum",
+        "description": "Lid placer: vacuum on"
+      },
+      {
+        "address": "%QX1.4",
+        "name": "Y10",
+        "variable": "lidPush",
+        "description": "Lid magazine: push a lid out"
+      },
+      {
+        "address": "%QX1.5",
+        "name": "Y11",
+        "variable": "lidRelease",
+        "description": "Stop at the lid placer: let the cup go"
+      },
+      {
+        "address": "%QX2.0",
+        "name": "M3",
+        "variable": "mainRun",
+        "description": "Run the main belt"
+      },
+      {
+        "address": "%QX2.1",
+        "name": "Y12",
+        "variable": "pressDown",
+        "description": "Lid press: pad down"
+      },
+      {
+        "address": "%QX2.2",
+        "name": "Y13",
+        "variable": "pressRelease",
+        "description": "Stop at the press: let the cup go"
+      },
+      {
+        "address": "%QX2.3",
+        "name": "Y14",
+        "variable": "gateIn",
+        "description": "Reject gate: swing in"
+      },
+      {
+        "address": "%QX5.0",
+        "name": "P1",
+        "variable": "lStart",
+        "description": "Start lamp"
+      },
+      {
+        "address": "%QX5.1",
+        "name": "P2",
+        "variable": "lReset",
+        "description": "Reset lamp"
+      },
+      {
+        "address": "%QX5.2",
+        "name": "P3",
+        "variable": "lGreen",
+        "description": "Stack light green"
+      },
+      {
+        "address": "%QX5.3",
+        "name": "P4",
+        "variable": "lAmber",
+        "description": "Stack light amber"
+      }
+    ]
+  }
+}

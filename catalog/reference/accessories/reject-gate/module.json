@@ -1,0 +1,253 @@
+{
+  "format": 3,
+  "id": "reject-gate",
+  "version": 1,
+  "group": "Actuators",
+  "name": "Reject gate",
+  "description": "A flat blade beside a cup belt that a rotary drive swings 35° into it. Swung in, it steers the cups that run against it across the belt and off its far side, onto a reject lane there; swung back, it lies along the profile and lets them pass. Swinging it in while a cup is in its way hits that cup. A diffuse sensor a little before it sees a cup coming.",
+  "workpieces": "filling-parts",
+  "parameters": [
+    {
+      "id": "speed",
+      "default": 200,
+      "label": "Speed",
+      "unit": "mm/s",
+      "kind": "physics",
+      "description": "How fast the rotary drive turns, as its throttles are set: its 40 mm of stroke are the 35°.",
+      "min": 50,
+      "max": 800,
+      "step": 10
+    }
+  ],
+  "mounts": [
+    {
+      "id": "side",
+      "type": "cup-belt-side",
+      "at": [0, 0, 0],
+      "screws": [[0, 0, 0]]
+    }
+  ],
+  "model": [
+    {
+      "position": [0, -20, -10],
+      "geometry": {
+        "type": "BoxGeometry",
+        "width": 60,
+        "height": 14,
+        "depth": 40
+      },
+      "material": "frameDark"
+    },
+    {
+      "position": [0, -40, 45],
+      "geometry": {
+        "type": "BoxGeometry",
+        "width": 40,
+        "height": 20,
+        "depth": 130
+      },
+      "material": "frameGrey"
+    },
+    {
+      "position": [0, -16, 100],
+      "geometry": {
+        "type": "BoxGeometry",
+        "width": 40,
+        "height": 48,
+        "depth": 16
+      },
+      "material": "frameGrey"
+    },
+    {
+      "geometry": {
+        "type": "CylinderGeometry",
+        "radius": 24,
+        "from": [0, 8, 85],
+        "to": [0, 8, 125],
+        "radialSegments": 24
+      },
+      "material": "aluminium"
+    },
+    {
+      "position": [0, -14, 118],
+      "geometry": {
+        "type": "BoxGeometry",
+        "width": 20,
+        "height": 8,
+        "depth": 12
+      },
+      "material": "plasticBlack"
+    },
+    {
+      "name": "blade",
+      "position": [0, 0, 0],
+      "children": [
+        {
+          "geometry": {
+            "type": "CylinderGeometry",
+            "radius": 6,
+            "from": [0, 8, 2],
+            "to": [0, 8, 85],
+            "radialSegments": 12
+          },
+          "material": "steelBright"
+        },
+        {
+          "position": [87.5, 7, 34],
+          "geometry": {
+            "type": "BoxGeometry",
+            "width": 175,
+            "height": 6,
+            "depth": 56
+          },
+          "material": "stainless"
+        },
+        {
+          "position": [4, 7, 34],
+          "geometry": {
+            "type": "BoxGeometry",
+            "width": 16,
+            "height": 12,
+            "depth": 60
+          },
+          "material": "frameDark"
+        }
+      ]
+    },
+    {
+      "position": [-150, -20, -10],
+      "geometry": {
+        "type": "BoxGeometry",
+        "width": 40,
+        "height": 14,
+        "depth": 40
+      },
+      "material": "frameDark"
+    },
+    {
+      "position": [-150, -12, 20],
+      "geometry": {
+        "type": "BoxGeometry",
+        "width": 26,
+        "height": 20,
+        "depth": 24
+      },
+      "material": "sensorBody"
+    },
+    {
+      "name": "cupLed",
+      "position": [-144, -22.5, 26],
+      "geometry": {
+        "type": "BoxGeometry",
+        "width": 6,
+        "height": 1.5,
+        "depth": 4
+      },
+      "material": "plasticGrey"
+    }
+  ],
+  "joints": [
+    {
+      "node": "blade",
+      "type": "revolute",
+      "axis": [0, 0, 1],
+      "origin": [0, 8, 0],
+      "range": [0, 35],
+      "driver": "gate.position"
+    }
+  ],
+  "devices": [
+    {
+      "type": "cylinder",
+      "id": "gate",
+      "valve": "monostable",
+      "rest": "retracted",
+      "stroke": 40,
+      "speed": "speed"
+    },
+    {
+      "type": "reedSwitch",
+      "id": "out",
+      "cylinder": "gate",
+      "at": "retracted"
+    },
+    {
+      "type": "reedSwitch",
+      "id": "in",
+      "cylinder": "gate",
+      "at": "extended"
+    },
+    {
+      "type": "solid",
+      "id": "face",
+      "node": "blade",
+      "label": "The reject gate",
+      "box": {
+        "from": [0, 4, 6],
+        "to": [175, 10, 62]
+      }
+    },
+    {
+      "type": "sensor",
+      "id": "cup",
+      "detect": "reflection",
+      "threshold": 20,
+      "origin": [-150, -2, 20],
+      "direction": [0, 1, 0],
+      "reach": 45
+    },
+    {
+      "type": "lamp",
+      "id": "cupLamp",
+      "node": "cupLed",
+      "on": "#ffc04d",
+      "off": "#4d3a2a",
+      "state": "cup.detected",
+      "glow": 10
+    },
+    {
+      "type": "point",
+      "id": "off",
+      "kind": "handOn",
+      "label": "Where it steers a cup off the belt",
+      "origin": [150, 145, 0]
+    }
+  ],
+  "terminal": {
+    "connectors": [
+      {
+        "id": "W",
+        "type": "wires",
+        "pins": [
+          {
+            "pin": "swingIn",
+            "function": "Swing the blade in: cups go off onto the reject lane",
+            "drives": "gate.extend"
+          },
+          {
+            "pin": "in",
+            "function": "Blade in",
+            "reads": "in.on"
+          },
+          {
+            "pin": "out",
+            "function": "Blade back",
+            "reads": "out.on"
+          },
+          {
+            "pin": "cup",
+            "function": "A cup comes",
+            "reads": "cup.detected"
+          }
+        ]
+      }
+    ]
+  },
+  "controls": [
+    {
+      "type": "lamp",
+      "label": "Blade in",
+      "state": "in.on"
+    }
+  ]
+}

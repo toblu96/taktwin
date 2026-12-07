@@ -1,0 +1,231 @@
+{
+  "format": 3,
+  "id": "cup-stop",
+  "version": 1,
+  "group": "Actuators",
+  "name": "Cup stop",
+  "description": "A finger that a spring pushes across a cup belt, beside the profile, so that each cup stops against it while the belt slides on under it. Air pulls the finger back and lets the cup go. A diffuse sensor sees whether a cup stands at the stop.",
+  "workpieces": "filling-parts",
+  "parameters": [
+    {
+      "id": "speed",
+      "default": 300,
+      "label": "Speed",
+      "unit": "mm/s",
+      "kind": "physics",
+      "description": "How fast the finger moves.",
+      "min": 50,
+      "max": 800,
+      "step": 10
+    }
+  ],
+  "mounts": [
+    {
+      "id": "side",
+      "type": "cup-belt-side",
+      "at": [0, 0, 0],
+      "screws": [[0, 0, 0]]
+    }
+  ],
+  "model": [
+    {
+      "position": [5, -30, -14],
+      "geometry": {
+        "type": "BoxGeometry",
+        "width": 40,
+        "height": 20,
+        "depth": 28
+      },
+      "material": "frameDark"
+    },
+    {
+      "geometry": {
+        "type": "CylinderGeometry",
+        "radius": 14,
+        "from": [5, -230, 25],
+        "to": [5, -150, 25],
+        "radialSegments": 20
+      },
+      "material": "aluminium"
+    },
+    {
+      "geometry": {
+        "type": "CylinderGeometry",
+        "radius": 15,
+        "from": [5, -234, 25],
+        "to": [5, -230, 25],
+        "radialSegments": 20
+      },
+      "material": "frameGrey"
+    },
+    {
+      "position": [5, -190, 5],
+      "geometry": {
+        "type": "BoxGeometry",
+        "width": 50,
+        "height": 90,
+        "depth": 6
+      },
+      "material": "frameDark"
+    },
+    {
+      "position": [5, -190, -18],
+      "geometry": {
+        "type": "BoxGeometry",
+        "width": 50,
+        "height": 20,
+        "depth": 30
+      },
+      "material": "frameDark"
+    },
+    {
+      "name": "finger",
+      "position": [0, 0, 0],
+      "children": [
+        {
+          "position": [5, -17.5, 25],
+          "geometry": {
+            "type": "BoxGeometry",
+            "width": 10,
+            "height": 225,
+            "depth": 26
+          },
+          "material": "moveYellow"
+        },
+        {
+          "geometry": {
+            "type": "CylinderGeometry",
+            "radius": 4,
+            "from": [5, -130, 25],
+            "to": [5, -150, 25],
+            "radialSegments": 10
+          },
+          "material": "steelBright"
+        }
+      ]
+    },
+    {
+      "position": [-32, -12, 50],
+      "geometry": {
+        "type": "BoxGeometry",
+        "width": 26,
+        "height": 20,
+        "depth": 30
+      },
+      "material": "sensorBody"
+    },
+    {
+      "position": [-32, -20, 22],
+      "geometry": {
+        "type": "BoxGeometry",
+        "width": 40,
+        "height": 12,
+        "depth": 30
+      },
+      "material": "frameDark"
+    },
+    {
+      "name": "led",
+      "position": [-26, -22.5, 58],
+      "geometry": {
+        "type": "BoxGeometry",
+        "width": 6,
+        "height": 1.5,
+        "depth": 4
+      },
+      "material": "plasticGrey"
+    }
+  ],
+  "joints": [
+    {
+      "node": "finger",
+      "type": "prismatic",
+      "axis": [0, 1, 0],
+      "range": [-75, 0],
+      "driver": "stop.position"
+    }
+  ],
+  "devices": [
+    {
+      "type": "cylinder",
+      "id": "stop",
+      "valve": "monostable",
+      "rest": "extended",
+      "stroke": 75,
+      "speed": "speed"
+    },
+    {
+      "type": "reedSwitch",
+      "id": "open",
+      "cylinder": "stop",
+      "at": "retracted"
+    },
+    {
+      "type": "solid",
+      "id": "face",
+      "node": "finger",
+      "label": "The cup stop",
+      "box": {
+        "from": [0, -20, 12],
+        "to": [10, 95, 38]
+      }
+    },
+    {
+      "type": "sensor",
+      "id": "cup",
+      "detect": "reflection",
+      "threshold": 20,
+      "origin": [-32, -2, 50],
+      "direction": [0, 1, 0],
+      "reach": 45
+    },
+    {
+      "type": "lamp",
+      "id": "lamp",
+      "node": "led",
+      "on": "#ffc04d",
+      "off": "#4d3a2a",
+      "state": "cup.detected",
+      "glow": 10
+    },
+    {
+      "type": "point",
+      "id": "stopped",
+      "kind": "stop",
+      "label": "Where a cup waits at the stop",
+      "origin": [-32, 60, 0]
+    }
+  ],
+  "terminal": {
+    "connectors": [
+      {
+        "id": "W",
+        "type": "wires",
+        "pins": [
+          {
+            "pin": "release",
+            "function": "Pull the finger back and let the cup go",
+            "drives": "stop.retract"
+          },
+          {
+            "pin": "cup",
+            "function": "A cup at the stop",
+            "reads": "cup.detected"
+          },
+          {
+            "pin": "open",
+            "function": "Finger back",
+            "reads": "open.on"
+          }
+        ]
+      }
+    ]
+  },
+  "controls": [
+    {
+      "type": "lamp",
+      "label": "Cup at the stop",
+      "state": "cup.detected"
+    }
+  ]
+}

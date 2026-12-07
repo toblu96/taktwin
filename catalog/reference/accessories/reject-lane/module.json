@@ -1,0 +1,211 @@
+{
+  "format": 3,
+  "id": "reject-lane",
+  "version": 1,
+  "group": "Mechanical",
+  "name": "Reject lane",
+  "description": "A short lane of free-running rollers beside a cup belt, a little lower than the belt and falling gently away from it. The cups a reject gate steers off the belt run onto it, and roll down it upright, by their weight, to its end, where someone takes them off and counts them.",
+  "workpieces": "filling-parts",
+  "mounts": [
+    {
+      "id": "side",
+      "type": "cup-belt-side",
+      "at": [0, 0, 0],
+      "screws": [[0, 0, 0]]
+    }
+  ],
+  "model": [
+    {
+      "position": [0, -12, -18],
+      "geometry": {
+        "type": "BoxGeometry",
+        "width": 230,
+        "height": 14,
+        "depth": 24
+      },
+      "material": "frameDark"
+    },
+    {
+      "position": [113, -150, -14],
+      "rotation": [3.05, 0, 0],
+      "geometry": {
+        "type": "BoxGeometry",
+        "width": 6,
+        "height": 310,
+        "depth": 20
+      },
+      "material": "frameGrey"
+    },
+    {
+      "position": [-113, -150, -14],
+      "rotation": [3.05, 0, 0],
+      "geometry": {
+        "type": "BoxGeometry",
+        "width": 6,
+        "height": 310,
+        "depth": 20
+      },
+      "material": "frameGrey"
+    },
+    {
+      "position": [0, -308, 10],
+      "geometry": {
+        "type": "BoxGeometry",
+        "width": 232,
+        "height": 8,
+        "depth": 50
+      },
+      "material": "pressRed"
+    },
+    {
+      "position": [100, -280, -70],
+      "geometry": {
+        "type": "BoxGeometry",
+        "width": 20,
+        "height": 20,
+        "depth": 80
+      },
+      "material": "frameDark"
+    },
+    {
+      "position": [-100, -280, -70],
+      "geometry": {
+        "type": "BoxGeometry",
+        "width": 20,
+        "height": 20,
+        "depth": 80
+      },
+      "material": "frameDark"
+    },
+    {
+      "position": [0, -280, -106],
+      "geometry": {
+        "type": "BoxGeometry",
+        "width": 240,
+        "height": 40,
+        "depth": 8
+      },
+      "material": "frameDark"
+    },
+    {
+      "geometry": {
+        "type": "CylinderGeometry",
+        "radius": 4.5,
+        "from": [-108, -10, -6.53],
+        "to": [108, -10, -6.53],
+        "radialSegments": 10
+      },
+      "material": "steelZinc"
+    },
+    {
+      "geometry": {
+        "type": "CylinderGeometry",
+        "radius": 4.5,
+        "from": [-108, -50, -8.67],
+        "to": [108, -50, -8.67],
+        "radialSegments": 10
+      },
+      "material": "steelZinc"
+    },
+    {
+      "geometry": {
+        "type": "CylinderGeometry",
+        "radius": 4.5,
+        "from": [-108, -90, -10.8],
+        "to": [108, -90, -10.8],
+        "radialSegments": 10
+      },
+      "material": "steelZinc"
+    },
+    {
+      "geometry": {
+        "type": "CylinderGeometry",
+        "radius": 4.5,
+        "from": [-108, -130, -12.93],
+        "to": [108, -130, -12.93],
+        "radialSegments": 10
+      },
+      "material": "steelZinc"
+    },
+    {
+      "geometry": {
+        "type": "CylinderGeometry",
+        "radius": 4.5,
+        "from": [-108, -170, -15.07],
+        "to": [108, -170, -15.07],
+        "radialSegments": 10
+      },
+      "material": "steelZinc"
+    },
+    {
+      "geometry": {
+        "type": "CylinderGeometry",
+        "radius": 4.5,
+        "from": [-108, -210, -17.2],
+        "to": [108, -210, -17.2],
+        "radialSegments": 10
+      },
+      "material": "steelZinc"
+    },
+    {
+      "geometry": {
+        "type": "CylinderGeometry",
+        "radius": 4.5,
+        "from": [-108, -250, -19.33],
+        "to": [108, -250, -19.33],
+        "radialSegments": 10
+      },
+      "material": "steelZinc"
+    },
+    {
+      "geometry": {
+        "type": "CylinderGeometry",
+        "radius": 4.5,
+        "from": [-108, -290, -21.47],
+        "to": [108, -290, -21.47],
+        "radialSegments": 10
+      },
+      "material": "steelZinc"
+    }
+  ],
+  "devices": [
+    {
+      "type": "solid",
+      "id": "end",
+      "label": "The end of the reject lane",
+      "box": {
+        "from": [-116, -312, -16],
+        "to": [116, -304, 40]
+      }
+    },
+    {
+      "type": "sink",
+      "id": "taken",
+      "box": {
+        "from": [-110, -304, -20],
+        "to": [110, -230, 100]
+      }
+    }
+  ],
+  "transport": [
+    {
+      "id": "lane",
+      "label": "the lane",
+      "width": 220,
+      "speed": 150,
+      "path": {
+        "line": {
+          "from": [0, 0, -2],
+          "to": [0, -300, -18]
+        }
+      }
+    }
+  ],
+  "controls": [
+    {
+      "type": "value",
+      "label": "Rejects taken off",
+      "state": "taken.count"
+    }
+  ]
+}

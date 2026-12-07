@@ -16,9 +16,9 @@ import (
 	"github.com/toblu96/taktwin/internal/softplc"
 )
 
-// runCell runs the assembly cell, set up as one of its exercises says, with its example
-// program on the soft PLC through that exercise.
-func runCell(t *testing.T, exerciseID string) []exercise.Check {
+// runWithExample runs the station of an exercise, set up as the exercise says, with the example
+// program in the folder example on the soft PLC through that exercise.
+func runWithExample(t *testing.T, exerciseID, example string) []exercise.Check {
 	t.Helper()
 	lib := model.NewLibrary(catalog.Reference, catalog.Base)
 	bundle, ex, err := lib.LoadExercise(exerciseID)
@@ -34,10 +34,9 @@ func runCell(t *testing.T, exerciseID string) []exercise.Check {
 	if err != nil {
 		t.Fatal(err)
 	}
-	const example = "programs/assembly-cell/cabinet"
 	files, err := fs.ReadDir(catalog.Reference, example)
 	if err != nil || len(files) == 0 {
-		t.Fatalf("the collection has an example program for the cell: %v", err)
+		t.Fatalf("the collection has an example program in %s: %v", example, err)
 	}
 	for _, f := range files {
 		data, err := fs.ReadFile(catalog.Reference, path.Join(example, f.Name()))
@@ -82,6 +81,12 @@ func runCell(t *testing.T, exerciseID string) []exercise.Check {
 		t.Logf("hits: %v; step %+v", e.Snapshot().Hits, soft.Step())
 	}
 	return checks
+}
+
+// runCell runs the assembly cell through one of its exercises with its example program.
+func runCell(t *testing.T, exerciseID string) []exercise.Check {
+	t.Helper()
+	return runWithExample(t, exerciseID, "programs/assembly-cell/cabinet")
 }
 
 // The example program of the assembly cell assembles the housings in its magazine: each is

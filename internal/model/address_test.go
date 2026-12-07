@@ -160,3 +160,23 @@ func TestSignalsWithOlderAddressesFollowSwappedPins(t *testing.T) {
 		t.Errorf("B1 moved with its sensor to %%IX0.3, not %q", b1.Address)
 	}
 }
+
+// Exercises and programs find a signal by its name, so a station that gives one name to two
+// bits of a PLC is refused. A bit and an analogue value may share one, as the switching and
+// the analogue output of one sensor do.
+func TestTwoSignalsCannotHaveOneName(t *testing.T) {
+	if _, err := resolveWith(analogFiles(t, nil)); err != nil {
+		t.Errorf("the analogue output Y1 shares its name with the bit Y1: %v", err)
+	}
+	data := changedReference(t, referenceStation, func(v map[string]any) {
+		signals := v["plc"].(map[string]any)["signals"].([]any)
+		signals[1].(map[string]any)["name"] = signals[0].(map[string]any)["name"]
+	})
+	b, err := NewLibrary(fstest.MapFS{referenceStation: {Data: data}}, catalog.Reference, catalog.Base).Load("pallet-loading")
+	if err == nil {
+		_, err = b.Resolve(nil)
+	}
+	if err == nil || !regexp.MustCompile(`the name \S+ is given to two signals`).MatchString(err.Error()) {
+		t.Errorf("two signals with one name are refused, not: %v", err)
+	}
+}

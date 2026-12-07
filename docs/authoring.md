@@ -68,6 +68,15 @@ A module is something you could unscrew from where it stands: a conveyor, a maga
 | [modules/inspection](../catalog/reference/modules/inspection/module.json) | A laser distance sensor and a code reader, with a `logic` device that compares the code with a setting |
 | [accessories/hub-ejector](../catalog/reference/accessories/hub-ejector/module.json) | A pusher without a stack, which pushes out whatever stands at the start of its path, here a nest of the dial, and a `handOn` point where it hands it on to a chute |
 | [modules/carrier-conveyor](../catalog/reference/modules/carrier-conveyor/module.json) | An `rfid` head behind a controller of its own, a Structured Text `program` device that gives the PLC a parallel interface to read and write a tag |
+| [modules/cup-conveyor](../catalog/reference/modules/cup-conveyor/module.json) | A narrow belt with a `width` and sites along both profiles for stops and sensors, whose end is open or, chosen with `when`, a bumper and a `sink` that counts what is taken off |
+| [accessories/cup-separator](../catalog/reference/accessories/cup-separator/module.json) | Two fingers that are `solid`s on cylinders, one let go by a `logic` only once the other is in, so that cups queued against the first go one at a time |
+| [modules/cup-filler](../catalog/reference/modules/cup-filler/module.json) | A weighing belt with a `scale`, a stop, and two `process`es with a `rate` that pour a mark with a `volume` into a cup for as long as their valves are open |
+| [accessories/level-sensor](../catalog/reference/accessories/level-sensor/module.json) | A `capacitive` sensor that sees the juice through the wall of a cup by its `dielectric`, but not the plastic |
+| [modules/lid-placer](../catalog/reference/modules/lid-placer/module.json) | A suction cup on an arm that a cylinder turns through 180° on a `revolute` joint inside a lifting one, and a lid magazine whose slider is a `pusher`; lids join cups with `onto` |
+| [accessories/colour-sensor](../catalog/reference/accessories/colour-sensor/module.json) | A `colour` sensor taught three colours, one output each |
+| [modules/lid-press](../catalog/reference/modules/lid-press/module.json) | A `limited` cylinder that stops on the lid and a `process` with `fixes` that snaps it on |
+| [accessories/reject-gate](../catalog/reference/accessories/reject-gate/module.json) | A blade on a `revolute` joint, a `solid` that steers cups across a belt with a width, and a declared `handOn` point where they leave it |
+| [accessories/reject-lane](../catalog/reference/accessories/reject-lane/module.json) | A transport with a width that gravity moves, beside a belt, which takes the cups that leave the belt's side |
 
 Build a module in this order, and look at it in the Library after each step. The Library shows it on its own, with its settings, and lets you switch its inputs by hand.
 
