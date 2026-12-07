@@ -919,7 +919,7 @@ func (s *BuilderService) placed(module, id string, place BuilderPlace) (*draft, 
 		on = "." + site
 	}
 	*ref = draftPlace{On: on, Slot: place.Slot, At: round(place.At), Turn: round(place.Turn), Mount: ref.Mount}
-	_, _, err = s.resolve(d)
+	_, plan, err := s.resolve(d)
 	var removed []string
 	for tries := 0; err != nil && place.ClearRail && tries < 8; tries++ {
 		var pe *model.PlaceError
@@ -931,9 +931,24 @@ func (s *BuilderService) placed(module, id string, place BuilderPlace) (*draft, 
 			break
 		}
 		removed = append(removed, name)
-		_, _, err = s.resolve(d)
+		_, plan, err = s.resolve(d)
+	}
+	if err == nil {
+		err = s.standsIn(d, plan, id)
 	}
 	return d, id, removed, err
+}
+
+// standsIn says which module the one with that id would stand in, as two tables put into
+// each other: a module goes only where it has room. What it is screwed onto does not count.
+func (s *BuilderService) standsIn(d *draft, plan *model.Plan, id string) error {
+	root, _, _ := strings.Cut(id, "/")
+	for _, c := range sim.Overlaps(plan) {
+		if i := slices.Index(c.Instances, root); i >= 0 {
+			return fmt.Errorf("%s would stand in %s", s.nameIn(d, root), s.nameIn(d, c.Instances[1-i]))
+		}
+	}
+	return nil
 }
 
 // BuilderCheck says whether a module fits on a place, without putting it there: why not,

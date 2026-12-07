@@ -151,6 +151,8 @@ interface Keep {
 
 export class BuildLayer {
   private readonly overlay = new THREE.Group()
+  // The overlay's arrows and marks, by the module they belong to, so that they move with it.
+  private readonly owned = new Map<string, THREE.Group>()
   private readonly siteLines = new THREE.Group()
   private readonly handles = new THREE.Group()
   private readonly ghost = new THREE.Group()
@@ -187,7 +189,18 @@ export class BuildLayer {
 
   setOverlay(overlay: Overlay) {
     clear(this.overlay)
+    this.owned.clear()
+    const of = (owner: string) => {
+      let group = this.owned.get(owner)
+      if (!group) {
+        group = new THREE.Group()
+        this.owned.set(owner, group)
+        this.overlay.add(group)
+      }
+      return group
+    }
     for (const path of overlay.paths) {
+      const into = of(path.owner)
       if (path.points.length < 2) continue
       const focused = path.owner === overlay.focus
       const color = focused ? FOCUS_PATH_COLOR : PATH_COLOR
@@ -196,7 +209,7 @@ export class BuildLayer {
       const line = new THREE.Line(new THREE.BufferGeometry().setFromPoints(points), new THREE.LineBasicMaterial({ color, transparent: true, opacity, depthTest: false }))
       line.renderOrder = 9
       line.userData.noPick = true
-      this.overlay.add(line)
+      into.add(line)
       // The edges of a surface with a width, where workpieces leave it sideways.
       if (path.width) {
         for (const side of [1, -1]) {
@@ -213,7 +226,7 @@ export class BuildLayer {
           rim.computeLineDistances()
           rim.renderOrder = 9
           rim.userData.noPick = true
-          this.overlay.add(rim)
+          into.add(rim)
         }
       }
       const length = points.slice(1).reduce((sum, p, i) => sum + p.distanceTo(points[i]), 0)
@@ -224,8 +237,8 @@ export class BuildLayer {
         const room = (length / count) * (path.reverses ? 0.4 : 0.6)
         for (let k = 0; k < count; k++) {
           const { at, dir } = along(points, (length * (k + 0.5)) / count)
-          this.arrow(at, dir, color, opacity, room)
-          if (path.reverses) this.arrow(at, dir.clone().negate(), color, opacity * 0.6, room * 0.7, dir.clone().multiplyScalar(-1.2), 0.7)
+          this.arrow(into, at, dir, color, opacity, room)
+          if (path.reverses) this.arrow(into, at, dir.clone().negate(), color, opacity * 0.6, room * 0.7, dir.clone().multiplyScalar(-1.2), 0.7)
         }
       }
       const end = points[points.length - 1]
@@ -236,7 +249,7 @@ export class BuildLayer {
         const from = vec(h.from).add(new THREE.Vector3(0, 0, 1))
         const to = vec(h.to).add(new THREE.Vector3(0, 0, 1))
         if (h.how === 'falls') {
-          this.arrow(from, new THREE.Vector3(0, 0, -1), FALLS_COLOR, focused ? 1 : 0.7, Infinity, new THREE.Vector3(0, 0, -0.2))
+          this.arrow(into, from, new THREE.Vector3(0, 0, -1), FALLS_COLOR, focused ? 1 : 0.7, Infinity, new THREE.Vector3(0, 0, -0.2))
           continue
         }
         const gap = to.clone().sub(from)
@@ -244,12 +257,12 @@ export class BuildLayer {
           const link = new THREE.Line(new THREE.BufferGeometry().setFromPoints([from, to]), new THREE.LineBasicMaterial({ color: HANDOVER_COLOR, depthTest: false }))
           link.renderOrder = 9
           link.userData.noPick = true
-          this.overlay.add(link)
+          into.add(link)
         }
         // Where it hands on: an arrow onto the next transport, the way workpieces go on it.
         const onto = overlay.paths.find((o) => o.owner === h.onto && o.points.length > 1 && vec(o.points[0]).distanceTo(vec(h.to)) < 1)
         const dir = onto ? vec(onto.points[1]).sub(vec(onto.points[0])) : gap.length() > 1 ? gap : end
-        this.arrow(to, dir.normalize(), HANDOVER_COLOR, 1, Infinity)
+        this.arrow(into, to, dir.normalize(), HANDOVER_COLOR, 1, Infinity)
       }
     }
     for (const mark of overlay.marks) {
@@ -264,22 +277,22 @@ export class BuildLayer {
       dot.position.copy(vec(mark.at)).add(new THREE.Vector3(0, 0, 2))
       dot.renderOrder = 10
       dot.userData.keep = { at: dot.position.clone(), shift: new THREE.Vector3(), max: Infinity, factor: MARK_SIZE }
-      this.overlay.add(dot)
+      of(mark.owner).add(dot)
     }
     this.host.invalidate()
   }
 
-  // An arrow of the overlay: a cone at a point, pointing one way.
-  // An arrow at a point, the given way, at most max mm long. Shift moves it from the point by
-  // so many of its own lengths, and scale makes it smaller than the others.
-  private arrow(at: THREE.Vector3, dir: THREE.Vector3, color: number, opacity: number, max: number, shift = new THREE.Vector3(), scale = 1) {
+  // An arrow of the overlay, into a group of it: a cone at a point, the given way, at most max
+  // mm long. Shift moves it from the point by so many of its own lengths, and scale makes it
+  // smaller than the others.
+  private arrow(into: THREE.Group, at: THREE.Vector3, dir: THREE.Vector3, color: number, opacity: number, max: number, shift = new THREE.Vector3(), scale = 1) {
     const cone = new THREE.Mesh(new THREE.ConeGeometry(0.35, 1, 12), new THREE.MeshBasicMaterial({ color, transparent: opacity < 1, opacity, depthTest: false }))
     cone.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), dir.clone().normalize())
     cone.position.copy(at)
     cone.renderOrder = 10
     cone.userData.noPick = true
     cone.userData.keep = { at: at.clone(), shift, max, factor: ARROW_SIZE * scale }
-    this.overlay.add(cone)
+    into.add(cone)
   }
 
   // The places a module being added could go, or null when nothing is being added.
@@ -402,12 +415,14 @@ export class BuildLayer {
   // however near the camera is.
   beforeRender() {
     const camera = this.host.camera.position
-    for (const o of this.overlay.children) {
-      const keep = o.userData.keep as Keep | undefined
-      if (!keep) continue
-      const size = Math.min(keep.max, camera.distanceTo(o.parent!.localToWorld(keep.at.clone())) * keep.factor)
-      o.scale.setScalar(size)
-      o.position.copy(keep.at).addScaledVector(keep.shift, size)
+    for (const group of this.owned.values()) {
+      for (const o of group.children) {
+        const keep = o.userData.keep as Keep | undefined
+        if (!keep) continue
+        const size = Math.min(keep.max, camera.distanceTo(group.localToWorld(keep.at.clone())) * keep.factor)
+        o.scale.setScalar(size)
+        o.position.copy(keep.at).addScaledVector(keep.shift, size)
+      }
     }
     if (!this.handles.children.length) return
     const at = this.handles.getWorldPosition(new THREE.Vector3())
@@ -424,6 +439,10 @@ export class BuildLayer {
     const origins = new Map<THREE.Object3D, THREE.Vector3>()
     for (const [name, group] of this.host.instances) {
       if (moving.some((id) => name === id || name.startsWith(`${id}/`))) origins.set(group, group.position.clone())
+    }
+    // Its paths and marks, and those of what it carries, go along while it is dragged.
+    for (const [owner, group] of this.owned) {
+      if (moving.some((id) => owner === id || owner.startsWith(`${id}/`))) origins.set(group, group.position.clone())
     }
     origins.set(this.handles, this.handles.position.clone())
     const near = this.nearLine(event, handle.line)?.along ?? handle.at
