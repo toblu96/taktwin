@@ -86,8 +86,9 @@ The easiest way is the app itself:
 
 1. Switch on **Settings › General › Experimental › Expert mode**. **Projects › New project › Empty** then opens an empty station of a collection, edited. Or start a project on a station that is close to what you want, and switch the top bar to editing, which makes a copy that the project keeps.
 2. Pick modules on the left and put them down on the lines that light up. Move them with the arrows, and set their settings on the right. **Problems**, in the panel below, lists what does not fit together.
-3. **Wiring** shows the cables from the PLC to the I/O terminals, and the name the PLC knows each signal by.
-4. Switching editing off runs it. **I/O test** in the top bar switches outputs by hand.
+3. **Workpieces** on the left says which workpieces each place offers while the station runs, the right way up or upside down, under which name, and whether a button empties it. A module put in offers all it takes, the right way up.
+4. **Wiring** shows the cables from the PLC to the I/O terminals, and the name the PLC knows each signal by.
+5. Switching editing off runs it. **I/O test** in the top bar switches outputs by hand.
 
 The project keeps the station as `station.json` in its file, a zip (**Show in folder** in the project's card menu). To make it part of a collection, copy that file out of it to the collection's `stations/<id>/station.json` and give it that `id`. A station can come with:
 
@@ -103,7 +104,7 @@ An exercise is a task on a station and the check of a run of it, line by line, a
 - `station`, the station it is for;
 - `rules`, saying where each kind of workpiece belongs at the end;
 - `steps`, which place workpieces, press buttons, wait, and check expressions over the PLC's signals and the station's states, each check a line of the result;
-- `changes`, when the exercise sets the station up its own way, such as signals on other pins of a terminal;
+- `changes`, when the exercise sets the station up its own way, such as signals on other pins of a terminal, or `placing` with only the workpieces the task needs, as housings with their opening up and no caps;
 - an `instructions.md` beside it: the task in Markdown, which the app shows under the exercise.
 
 Try it from the app: **New project › Exercise**, connect a PLC that solves it, such as the soft PLC with a program you trust, and press **Check**. A check runs on the wall clock and at 1×, so a check of a long cycle takes as long as the cycle. Make sure it passes with a good program and fails with a wrong one before you hand it out.

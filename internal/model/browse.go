@@ -307,7 +307,7 @@ type SceneTest struct {
 // each sensor, and one placed on each transport of its own.
 func (r *resolver) addPreviewTests() {
 	r.tests = map[string][]SceneTest{}
-	if !r.bundle.Preview || len(r.bundle.Station.Docks) > 0 {
+	if !r.bundle.Preview || len(r.bundle.Station.Docks) > 0 || len(r.bundle.Station.Placing) > 0 {
 		return
 	}
 	radius := r.bundle.Workpieces.Diameter / 2

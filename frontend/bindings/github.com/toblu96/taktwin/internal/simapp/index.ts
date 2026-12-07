@@ -26,6 +26,7 @@ export type {
     BuilderParam,
     BuilderPart,
     BuilderPlace,
+    BuilderPlaceable,
     BuilderState,
     BuilderStation,
     CheckState,

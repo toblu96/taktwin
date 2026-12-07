@@ -122,81 +122,29 @@
       "to": "cabinet.X6"
     }
   ],
-  "docks": [
+  "placing": [
     {
-      "place": "bottom",
-      "widgets": [
+      "action": "magazine.fill",
+      "label": "Pallet magazine",
+      "offer": [
         {
-          "type": "group",
-          "label": "Pallet magazine",
-          "widgets": [
-            {
-              "type": "button",
-              "label": "Pallet",
-              "action": "magazine.fill",
-              "args": {
-                "kind": "pallet"
-              },
-              "swatch": "#dcbf8f"
-            },
-            {
-              "type": "fill",
-              "transport": "magazine.stack",
-              "capacity": 8
-            },
-            {
-              "type": "button",
-              "label": "Empty",
-              "action": "magazine.empty"
-            }
-          ]
-        },
-        {
-          "type": "group",
-          "label": "Cartons onto the belt",
-          "widgets": [
-            {
-              "type": "button",
-              "label": "Large carton",
-              "action": "cartons.put",
-              "args": {
-                "kind": "carton-large"
-              },
-              "swatch": "#bf8f58"
-            },
-            {
-              "type": "button",
-              "label": "Small carton",
-              "action": "cartons.put",
-              "args": {
-                "kind": "carton-small"
-              },
-              "swatch": "#c99b63"
-            },
-            {
-              "type": "button",
-              "label": "Clear the belt",
-              "action": "cartons.empty"
-            }
-          ]
-        },
-        {
-          "type": "group",
-          "label": "Take away",
-          "widgets": [
-            {
-              "type": "button",
-              "label": "Pallet at the stop",
-              "action": "conveyor.takeAtStop"
-            },
-            {
-              "type": "button",
-              "label": "Pallet at the end",
-              "action": "conveyor.takeAway"
-            }
-          ]
+          "kind": "pallet"
         }
-      ]
+      ],
+      "empty": "magazine.empty"
+    },
+    {
+      "action": "cartons.put",
+      "label": "Cartons onto the belt",
+      "offer": [
+        {
+          "kind": "carton-large"
+        },
+        {
+          "kind": "carton-small"
+        }
+      ],
+      "empty": "cartons.empty"
     }
   ],
   "plc": {

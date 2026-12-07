@@ -503,6 +503,8 @@ type ActionPlan struct {
 	// Heading is the way a workpiece with a size points as it is placed, in station
 	// coordinates, or zero to follow the transport.
 	Heading Point
+	// Capacity is how many workpieces its transport holds, or 0 where it does not say.
+	Capacity int
 }
 
 // Plan is a station with every reference and expression resolved.
@@ -1121,6 +1123,9 @@ func (b *Bundle) resolveWith(values map[string]float64, cuts map[string][]gap) (
 	r.where = "station " + st.ID
 	r.vars, r.texts, r.inst = stationVars, nil, nil
 	scene.Models = r.workpieceModels()
+	if places := r.places(st.Placing, scene.Instances); len(places) > 0 {
+		scene.Docks = append(scene.Docks, SceneDock{Place: "bottom", Widgets: places})
+	}
 	for i := range st.Docks {
 		d := &st.Docks[i]
 		if d.Place != "bottom" && d.Place != "side" {
@@ -3362,7 +3367,7 @@ func (r *resolver) actions(defs []ActionDef, prefix string, segment func(string)
 			r.fail("action %s has unknown type %q", a.ID, a.Type)
 			continue
 		}
-		p := ActionPlan{Type: a.Type, Label: a.Label, Dock: a.Dock, Segment: -1, At: r.num(a.At), BlockedBy: -1, Family: a.Family}
+		p := ActionPlan{Type: a.Type, Label: a.Label, Dock: a.Dock, Segment: -1, At: r.num(a.At), BlockedBy: -1, Family: a.Family, Capacity: int(r.num(a.Capacity))}
 		if a.Over[0].set || a.Over[1].set || a.Over[2].set {
 			if r.inst == nil || a.Transport != "" {
 				r.fail("action %s needs either a transport or, on a module, a point it is over", a.ID)

@@ -87,6 +87,10 @@ type BuilderState struct {
 	// the special positions of the modules.
 	Paths []sim.Path `json:"paths"`
 	Marks []sim.Mark `json:"marks"`
+	// Placing are the places where people put workpieces in, and Placeable the actions that
+	// a place can offer.
+	Placing   []model.PlacingDef `json:"placing"`
+	Placeable []BuilderPlaceable `json:"placeable"`
 }
 
 // BuilderStation names the station being built.
@@ -185,7 +189,7 @@ func (s *BuilderService) Start(from string) (BuilderState, error) {
 	// A program belongs to the original, and would not fit what is built.
 	d.PLC.Program = ""
 	s.saved = ""
-	return s.commit(d)
+	return s.commitFrom(d, d)
 }
 
 // Edit builds on the station of the simulation's open project, which keeps every change.
@@ -204,7 +208,7 @@ func (s *BuilderService) Edit() (BuilderState, error) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	s.lib, s.project, s.saved = s.sim.library(), name, ""
-	return s.commit(d)
+	return s.commitFrom(d, d)
 }
 
 // State returns the station as it is now.
@@ -810,11 +814,21 @@ func (s *BuilderService) edit(id string) (*draft, *draftModule, error) {
 	return nil, nil, fmt.Errorf("the station has no module %s", id)
 }
 
-// commit makes a changed station the one being built, if it loads, and runs it.
+// commit makes a changed station the one being built, if it loads, and runs it. A module
+// added to it gets its places.
 func (s *BuilderService) commit(d *draft) (BuilderState, error) {
+	return s.commitFrom(d, s.draft)
+}
+
+// commitFrom commits a station that was before, as commit does, or one opened to build on,
+// whose modules get no places of their own, when before is d.
+func (s *BuilderService) commitFrom(d, before *draft) (BuilderState, error) {
 	// A station of an older format is kept in this one, which an older app refuses.
 	d.Format = model.StationFormat
-	bundle, _, err := s.resolve(d)
+	if before == nil {
+		before = &draft{}
+	}
+	bundle, _, err := s.resolveFrom(d, before)
 	if err != nil {
 		return BuilderState{}, err
 	}
@@ -840,11 +854,25 @@ func (s *BuilderService) commit(d *draft) (BuilderState, error) {
 	return s.state(), nil
 }
 
-// resolve loads a station as the builder writes it: with docks for what can be filled or
-// placed, and only the signal names its PLC bits still have.
+// resolve loads a station as the builder writes it: without the actions, places and dock
+// widgets of modules no longer there, and with only the signal names its PLC bits still have.
 func (s *BuilderService) resolve(d *draft) (*model.Bundle, *model.Plan, error) {
+	return s.resolveFrom(d, nil)
+}
+
+// resolveFrom resolves a station that was before, unless that is nil, and gives the modules
+// added since their places.
+func (s *BuilderService) resolveFrom(d, before *draft) (*model.Bundle, *model.Plan, error) {
+	d.Actions = slices.DeleteFunc(d.Actions, func(raw json.RawMessage) bool {
+		var a struct{ Transport, BlockedBy string }
+		_ = json.Unmarshal(raw, &a)
+		gone := func(ref string) bool {
+			return ref != "" && !slices.ContainsFunc(d.Modules, func(m draftModule) bool { return m.ID == owner(ref) })
+		}
+		return gone(a.Transport) || gone(a.BlockedBy)
+	})
 	bare := d.clone()
-	bare.Actions, bare.Docks, bare.PLC.Signals = nil, nil, nil
+	bare.Placing, bare.Docks, bare.PLC.Signals = nil, nil, nil
 	for i := range bare.PLCs {
 		bare.PLCs[i].Signals = nil
 	}
@@ -852,7 +880,7 @@ func (s *BuilderService) resolve(d *draft) (*model.Bundle, *model.Plan, error) {
 	if err != nil {
 		return nil, nil, err
 	}
-	d.Actions, d.Docks = docks(d, bundle, plan)
+	tidyPlacing(d, before, bundle, plan)
 	// Each PLC keeps the names of the bits that still reach something.
 	connected := map[string]bool{}
 	key := func(k int, address string) string { return fmt.Sprint(k, address) }
@@ -1070,6 +1098,15 @@ func (s *BuilderService) state() BuilderState {
 		Saved:   s.saved,
 		Paths:   sim.Paths(s.plan),
 		Marks:   sim.Marks(s.plan),
+		Placing: append([]model.PlacingDef{}, s.draft.Placing...),
+	}
+	if st.Placeable = placeable(s.draft, s.bundle, s.plan); st.Placeable == nil {
+		st.Placeable = []BuilderPlaceable{}
+	}
+	for i := range st.Placing {
+		if st.Placing[i].Offer == nil {
+			st.Placing[i].Offer = []model.OfferDef{}
+		}
 	}
 	if plc, _ := s.thePLC(s.draft); plc == "" {
 		st.Scene.Checks = append([]model.SceneCheck{{Text: "The station has no PLC: put one onto its stand", Instances: []string{}}}, st.Scene.Checks...)
@@ -1494,74 +1531,6 @@ func (s *BuilderService) freeID(d *draft, module string) string {
 // docks lists what can be filled, placed or taken away in the station, as the buttons at the
 // bottom: a group for each module whose actions are meant for that, such as a magazine's fill,
 // with a button for each kind of workpiece a placeWorkpiece takes. The station itself needs
-// no actions of its own for them, as they are the modules'.
-func docks(d *draft, bundle *model.Bundle, plan *model.Plan) ([]json.RawMessage, []json.RawMessage) {
-	type widget = map[string]any
-	var actions, groups []widget
-	kinds := func(family string) []widget {
-		var out []widget
-		for _, k := range bundle.Workpieces.Kinds {
-			if family == "" || k.Family == family {
-				out = append(out, widget{"type": "button", "label": k.Label, "args": map[string]string{"kind": k.ID}, "swatch": k.Material.Color})
-			}
-		}
-		return out
-	}
-	names := map[string]string{}
-	for _, in := range plan.Scene.Instances {
-		names[in.ID] = in.Name
-	}
-	// The actions of a module and of what it contains, in the order the files declare them.
-	var walk func(def *model.ModuleDef, prefix string, seen map[string]bool) []widget
-	walk = func(def *model.ModuleDef, prefix string, seen map[string]bool) []widget {
-		var buttons []widget
-		for _, a := range def.Actions {
-			name := prefix + "." + a.ID
-			plan, ok := plan.Actions[name]
-			if !ok || !plan.Dock || seen[name] {
-				continue
-			}
-			seen[name] = true
-			if plan.Type == "placeWorkpiece" {
-				for _, b := range kinds(plan.Family) {
-					b["action"] = name
-					buttons = append(buttons, b)
-				}
-				continue
-			}
-			buttons = append(buttons, widget{"type": "button", "label": cmp.Or(plan.Label, a.ID), "action": name})
-		}
-		for _, c := range def.Modules {
-			if inner := bundle.Modules[c.Module]; inner != nil {
-				buttons = append(buttons, walk(inner, prefix+"/"+c.ID, seen)...)
-			}
-		}
-		return buttons
-	}
-	for _, m := range d.Modules {
-		def := bundle.Modules[m.Module]
-		if def == nil {
-			continue
-		}
-		if buttons := walk(def, m.ID, map[string]bool{}); len(buttons) > 0 {
-			groups = append(groups, widget{"type": "group", "label": names[m.ID], "widgets": buttons})
-		}
-	}
-	raw := func(list []widget) []json.RawMessage {
-		var out []json.RawMessage
-		for _, w := range list {
-			data, _ := json.Marshal(w)
-			out = append(out, data)
-		}
-		return out
-	}
-	if len(groups) == 0 {
-		return raw(actions), nil
-	}
-	dock, _ := json.Marshal(widget{"place": "bottom", "widgets": groups})
-	return raw(actions), []json.RawMessage{dock}
-}
-
 // owner is the top-level module a site, connector or pin belongs to.
 func owner(ref string) string {
 	ref, _, _ = strings.Cut(ref, ".")
@@ -1581,19 +1550,20 @@ func slug(name string) string {
 // draft is a station.json as the builder writes it. What the builder does not change is
 // kept as it was written.
 type draft struct {
-	Format      int               `json:"format"`
-	ID          string            `json:"id"`
-	Name        string            `json:"name"`
-	Description string            `json:"description,omitempty"`
-	Workpieces  string            `json:"workpieces"`
-	Parameters  []json.RawMessage `json:"parameters,omitempty"`
-	Modules     []draftModule     `json:"modules"`
-	Links       []json.RawMessage `json:"links,omitempty"`
-	Cables      []draftJoin       `json:"cables,omitempty"`
-	Wires       []draftJoin       `json:"wires,omitempty"`
-	Actions     []json.RawMessage `json:"actions,omitempty"`
-	Docks       []json.RawMessage `json:"docks,omitempty"`
-	PLC         draftPLC          `json:"plc"`
+	Format      int                `json:"format"`
+	ID          string             `json:"id"`
+	Name        string             `json:"name"`
+	Description string             `json:"description,omitempty"`
+	Workpieces  string             `json:"workpieces"`
+	Parameters  []json.RawMessage  `json:"parameters,omitempty"`
+	Modules     []draftModule      `json:"modules"`
+	Links       []json.RawMessage  `json:"links,omitempty"`
+	Cables      []draftJoin        `json:"cables,omitempty"`
+	Wires       []draftJoin        `json:"wires,omitempty"`
+	Actions     []json.RawMessage  `json:"actions,omitempty"`
+	Placing     []model.PlacingDef `json:"placing,omitempty"`
+	Docks       []json.RawMessage  `json:"docks,omitempty"`
+	PLC         draftPLC           `json:"plc"`
 	// PLCs are the PLCs besides the first one, on other stands of the station.
 	PLCs []draftPLC `json:"plcs,omitempty"`
 }

@@ -1,4 +1,5 @@
 import * as THREE from 'three'
+import { drawPictures } from './pictures'
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js'
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
 import type { Snapshot } from '../../bindings/github.com/toblu96/taktwin/internal/engine'
@@ -459,6 +460,14 @@ export class StationScene {
       .finally(() => {
         this.ready = true
         this.invalidate()
+        if (this.disposed) return
+        // Pictures of the workpieces, for the buttons that put them in.
+        const pieces = (data.workpieces.kinds ?? []).map((kind) => ({
+          kind: kind.id,
+          look: JSON.stringify([kind, data.workpieces.points, data.models?.[kind.id]?.length ?? 0]),
+          make: () => this.newPiece(kind.id),
+        }))
+        drawPictures(this.renderer, data.workpieces.id, pieces)
       })
 
     // Capture so a press on a control can disable orbiting before it starts.

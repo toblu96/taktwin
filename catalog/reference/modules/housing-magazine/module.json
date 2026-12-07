@@ -444,6 +444,7 @@
       "transport": "stack",
       "at": 0,
       "family": "housing",
+      "capacity": 6,
       "dock": true
     },
     {

@@ -513,38 +513,44 @@
       "to": "cabinet.X9.UE3"
     }
   ],
+  "placing": [
+    {
+      "action": "magazine.fill",
+      "label": "Housing magazine",
+      "offer": [
+        {
+          "kind": "housing"
+        }
+      ],
+      "empty": "magazine.empty"
+    },
+    {
+      "action": "conveyor.put",
+      "label": "Carriers",
+      "offer": [
+        {
+          "kind": "carrier"
+        }
+      ],
+      "empty": "conveyor.clear"
+    },
+    {
+      "action": "dial.put",
+      "label": "Dial, nest 1",
+      "offer": [
+        {
+          "kind": "housing"
+        }
+      ]
+    }
+  ],
   "docks": [
     {
       "place": "bottom",
       "widgets": [
         {
           "type": "group",
-          "label": "Housing magazine",
-          "widgets": [
-            {
-              "type": "button",
-              "label": "Housing",
-              "action": "magazine.fill",
-              "args": {
-                "kind": "housing"
-              },
-              "swatch": "#c3c8cd"
-            },
-            {
-              "type": "fill",
-              "transport": "magazine.stack",
-              "capacity": 6
-            },
-            {
-              "type": "button",
-              "label": "Empty",
-              "action": "magazine.empty"
-            }
-          ]
-        },
-        {
-          "type": "group",
-          "label": "Carriers",
+          "label": "Carrier supply",
           "widgets": [
             {
               "type": "switch",
@@ -553,23 +559,9 @@
               "labels": ["Off", "On"]
             },
             {
-              "type": "button",
-              "label": "Carrier",
-              "action": "conveyor.put",
-              "args": {
-                "kind": "carrier"
-              },
-              "swatch": "#2f6fb5"
-            },
-            {
               "type": "value",
               "label": "Out",
               "state": "conveyor.out.count"
-            },
-            {
-              "type": "button",
-              "label": "Clear",
-              "action": "conveyor.clear"
             }
           ]
         },
@@ -577,20 +569,6 @@
           "type": "group",
           "label": "Dial",
           "widgets": [
-            {
-              "type": "button",
-              "label": "Housing into nest 1",
-              "action": "dial.put",
-              "args": {
-                "kind": "housing"
-              },
-              "swatch": "#c3c8cd"
-            },
-            {
-              "type": "button",
-              "label": "Take out at station 7",
-              "action": "dial.takeOut"
-            },
             {
               "type": "button",
               "label": "Empty the bushing track",

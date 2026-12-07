@@ -6,8 +6,12 @@ import (
 	"sort"
 )
 
-// ExerciseFormat is the format of exercise files this build reads.
-const ExerciseFormat = 1
+// ExerciseFormat is the format of exercise files this build writes, and the newest it reads.
+// Format 2 added changes.placing; this build still reads format 1.
+const ExerciseFormat = 2
+
+// OldestExerciseFormat is the oldest format of exercise files this build reads.
+const OldestExerciseFormat = 1
 
 // ExerciseDef is the content of exercise.json: a task on a station, and how a run of the
 // station is checked against it, as the function check of a grading sheet does. It holds no
@@ -101,8 +105,12 @@ func (l *Library) Exercise(id string) (*ExerciseDef, error) {
 	if err := l.read(path.Join("exercises", id, "exercise.json"), ex); err != nil {
 		return nil, err
 	}
-	if ex.Format != ExerciseFormat {
-		return nil, fmt.Errorf("exercise %s: format %d is not supported, this version reads %d", id, ex.Format, ExerciseFormat)
+	if err := checkFormat("exercise "+id, ex.Format, OldestExerciseFormat, ExerciseFormat); err != nil {
+		return nil, err
+	}
+	if ex.Format < 2 && ex.Changes != nil && ex.Changes.Docks != nil && ex.Changes.Placing == nil {
+		// Before places, an exercise's docks held everything people put in.
+		ex.Changes.Placing = []PlacingDef{}
 	}
 	if !safeID.MatchString(ex.Station) {
 		return nil, fmt.Errorf("exercise %s: invalid station %q", id, ex.Station)

@@ -7,7 +7,7 @@ import (
 )
 
 // StationChanges set a station up for an exercise, as a teacher would on the real one: the
-// settings of its modules, the wiring at the I/O terminals, and the buttons of its dock.
+// settings of its modules, the wiring at the I/O terminals, and the workpieces people put in.
 type StationChanges struct {
 	// Params sets settings, by instance: a module of the station such as "magazine", or a part
 	// of one such as "belt/mid", and by the setting's id.
@@ -16,8 +16,10 @@ type StationChanges struct {
 	// wiring view does, so that a signal reaches the PLC at another address. The names of the
 	// PLC's signals follow their sensors and actuators.
 	Pins []PinSwap `json:"pins,omitempty"`
-	// Docks, where given, replace the station's docks, as the buttons for caps instead of
-	// workpieces.
+	// Placing, where given, replaces the station's places, as one that offers only housings
+	// with their opening up, and no caps.
+	Placing []PlacingDef `json:"placing,omitempty"`
+	// Docks, where given, replace the station's docks.
 	Docks []DockDef `json:"docks,omitempty"`
 }
 
@@ -96,6 +98,9 @@ func (b *Bundle) Change(c StationChanges) error {
 		if err := b.swapPins(p); err != nil {
 			return err
 		}
+	}
+	if c.Placing != nil {
+		st.Placing = c.Placing
 	}
 	if c.Docks != nil {
 		st.Docks = c.Docks

@@ -9,7 +9,7 @@ import {
   type BuilderState,
   type WiringState,
 } from '../bindings/github.com/toblu96/taktwin/internal/simapp'
-import type { Entry, SitePlan } from '../bindings/github.com/toblu96/taktwin/internal/model'
+import type { Entry, PlacingDef, SitePlan } from '../bindings/github.com/toblu96/taktwin/internal/model'
 import type { Snapshot } from '../bindings/github.com/toblu96/taktwin/internal/engine'
 import { createSim } from './sim'
 import { GRID, siteAt, type GhostPose, type Handle, type Overlay, type SiteLine } from './viewer/build'
@@ -375,6 +375,9 @@ export const selectedFlow = computed(() => {
 export const fit = (id: string) => apply(() => BuilderService.Fit(id))
 export const setParam = (id: string, param: string, value: string) => apply(() => BuilderService.SetParam(id, param, value))
 export const setStation = (name: string, description: string) => apply(() => BuilderService.SetStation(name, description))
+
+// Sets the places where workpieces are put in while the station runs, in their order.
+export const setPlaces = (places: PlacingDef[]) => apply(() => BuilderService.SetPlacing(places))
 
 export async function remove(module: BuilderModule) {
   if (module.parent && !module.optional) {

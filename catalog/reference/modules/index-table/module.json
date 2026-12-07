@@ -2113,8 +2113,7 @@
       "id": "takeOut",
       "type": "clearTransport",
       "over": [0, -320, 160],
-      "label": "Take out at station 7",
-      "dock": true
+      "label": "Take out at station 7"
     }
   ],
   "controls": [

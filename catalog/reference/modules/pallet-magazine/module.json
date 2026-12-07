@@ -559,14 +559,14 @@
       "at": 0,
       "family": "pallet",
       "heading": [1, 0, 0],
+      "capacity": "capacity",
       "dock": true
     },
     {
       "id": "empty",
       "type": "clearTransport",
       "transport": "stack",
-      "label": "Empty",
-      "dock": true
+      "label": "Empty"
     }
   ],
   "controls": [

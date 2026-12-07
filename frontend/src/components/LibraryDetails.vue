@@ -148,7 +148,7 @@ const startProject = () => current.value && newProject({ station: current.value.
           <p class="m-0 mb-1.5 text-muted">{{ test.label }}</p>
           <div class="flex flex-wrap gap-1.5">
             <button v-for="kind in kindsFor(test)" :key="kind.id" class="t-btn h-6 px-2 text-xs" :title="kind.label" @click="tryWorkpiece(test, kind.id)">
-              <span class="size-3 rounded-full shadow-[inset_0_0_0_1px_#ffffff2e]" :style="{ background: kind.material.color }" />{{ kind.label }}
+              <span class="size-3 rounded-full shadow-[0_0_0_1px_var(--t-piece-edge)]" :style="{ background: kind.material.color }" />{{ kind.label }}
             </button>
             <button class="t-btn t-btn-ghost h-6 px-2 text-xs" @click="runAction(test.clear)">Remove</button>
           </div>

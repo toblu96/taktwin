@@ -640,8 +640,9 @@ type ActionDef struct {
 	// Label is how a button for it reads. A placeWorkpiece gets a button for each kind of
 	// workpiece it takes instead.
 	Label string `json:"label,omitempty"`
-	// Dock offers it at the bottom of every station the builder makes, as a magazine's fill
-	// or putting a workpiece onto a belt by hand.
+	// Dock offers it in every station the builder adds the module to: a placeWorkpiece as a
+	// place to put workpieces in, as a magazine's fill, and a clearTransport as a button at
+	// the bottom, as emptying a feeder's track.
 	Dock      bool   `json:"dock,omitempty"`
 	Transport string `json:"transport"`
 	At        Num    `json:"at"`
@@ -657,6 +658,9 @@ type ActionDef struct {
 	// Heading is the way a placed workpiece with a size points its length, in the module's
 	// coordinates, as a pallet put into a magazine. Without it, it points along the transport.
 	Heading Vec3 `json:"heading"`
+	// Capacity is how many workpieces a placeWorkpiece's transport holds, as a magazine's
+	// stack. A place for it then shows how full it is.
+	Capacity Num `json:"capacity"`
 }
 
 // WidgetDef is a control shown when a module is clicked, or in a station dock.
@@ -970,6 +974,23 @@ type DockDef struct {
 	Widgets []WidgetDef `json:"widgets"`
 }
 
+// PlacingDef is a place where people put workpieces by hand while the station runs: a
+// placeWorkpiece action, with a button for each workpiece it offers. Label names the place,
+// and Empty is a clearTransport action for a button that empties it, as a magazine's.
+type PlacingDef struct {
+	Action string     `json:"action"`
+	Label  string     `json:"label,omitempty"`
+	Offer  []OfferDef `json:"offer"`
+	Empty  string     `json:"empty,omitempty"`
+}
+
+// OfferDef is a workpiece a place offers: a kind, and whether it goes in upside down, as a
+// housing with its opening down.
+type OfferDef struct {
+	Kind       string `json:"kind"`
+	UpsideDown bool   `json:"upsideDown,omitempty"`
+}
+
 // PLCSignalDef names a bit of the PLC image for display.
 type PLCSignalDef struct {
 	Address     string `json:"address"`
@@ -991,8 +1012,11 @@ type StationDef struct {
 	Cables      []CableDef            `json:"cables,omitempty"`
 	Wires       []WireDef             `json:"wires,omitempty"`
 	Actions     []ActionDef           `json:"actions,omitempty"`
-	Docks       []DockDef             `json:"docks,omitempty"`
-	PLC         StationPLCDef         `json:"plc"`
+	// Placing are the places where people put workpieces by hand, in the order they are
+	// shown. They come before the docks' widgets, at the bottom.
+	Placing []PlacingDef  `json:"placing,omitempty"`
+	Docks   []DockDef     `json:"docks,omitempty"`
+	PLC     StationPLCDef `json:"plc"`
 	// PLCs are the PLCs besides the first one, of a line of stations on stands side by
 	// side, each running its own: the modules its connectors reach, and its I/O table.
 	PLCs []StationPLCDef `json:"plcs,omitempty"`

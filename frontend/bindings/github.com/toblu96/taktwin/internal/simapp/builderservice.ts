@@ -14,6 +14,10 @@ import { Call as $Call, CancellablePromise as $CancellablePromise } from "@wails
 
 // eslint-disable-next-line @typescript-eslint/ban-ts-comment
 // @ts-ignore: Unused imports
+import * as model$0 from "../model/models.js";
+
+// eslint-disable-next-line @typescript-eslint/ban-ts-comment
+// @ts-ignore: Unused imports
 import * as $models from "./models.js";
 
 /**
@@ -185,6 +189,14 @@ export function SetParameter(id: string, value: number): $CancellablePromise<voi
  */
 export function SetPin(state: number, on: boolean): $CancellablePromise<void> {
     return $Call.ByID(1656998572, state, on);
+}
+
+/**
+ * SetPlacing sets the places where people put workpieces in, in the order they are shown.
+ * A place that offers nothing is kept, and not shown.
+ */
+export function SetPlacing(placing: model$0.PlacingDef[] | null): $CancellablePromise<$models.BuilderState> {
+    return $Call.ByID(563524631, placing);
 }
 
 /**

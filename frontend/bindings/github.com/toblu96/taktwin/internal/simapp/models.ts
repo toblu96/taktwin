@@ -149,6 +149,18 @@ export interface BuilderPlace {
 }
 
 /**
+ * BuilderPlaceable is an action that puts workpieces in, which a place of the station can
+ * offer: Name says where, Kinds are the workpieces it takes, and Empty is an action that
+ * empties the same transport, for a button that does, or empty.
+ */
+export interface BuilderPlaceable {
+    "action": string;
+    "name": string;
+    "kinds": string[] | null;
+    "empty": string;
+}
+
+/**
  * BuilderState is what the Builder page shows: the station, its modules with where they
  * are screwed on, and every place a module could be screwed to.
  */
@@ -169,6 +181,13 @@ export interface BuilderState {
      */
     "paths": sim$0.Path[] | null;
     "marks": sim$0.Mark[] | null;
+
+    /**
+     * Placing are the places where people put workpieces in, and Placeable the actions that
+     * a place can offer.
+     */
+    "placing": model$0.PlacingDef[] | null;
+    "placeable": BuilderPlaceable[] | null;
 }
 
 /**
