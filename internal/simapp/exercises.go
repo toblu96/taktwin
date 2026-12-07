@@ -159,6 +159,8 @@ func (s *Service) StartCheck(id string) error {
 	run, stop := context.WithCancel(ctx)
 	s.check.state, s.check.stop = CheckState{Exercise: id, Running: true, Note: note}, stop
 	s.check.mu.Unlock()
+	// A check times the station on the wall clock, so it runs at 1×.
+	e.SetSpeed(1)
 	e.Reset()
 	s.emitCheck()
 	go func() {
