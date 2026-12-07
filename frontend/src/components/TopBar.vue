@@ -91,8 +91,8 @@ const time = computed(() => {
 })
 
 // The speed, kept here so that a click shows at once: the simulation's snapshot only reports it
-// a frame later, and changes it here only when it really changes. A PLC over OPC UA runs in real
-// time, so only 1× is offered then.
+// a frame later, and changes it here only when it really changes. It makes the station move
+// faster, not the PLC, which keeps its cycle and timers, also one over OPC UA.
 const speed = ref(String(snapshot.value?.speed ?? 1))
 watch(
   () => snapshot.value?.speed,
@@ -101,14 +101,11 @@ watch(
 watch(speed, (v) => {
   if (Number(v) !== snapshot.value?.speed) void service.SetSpeed(Number(v))
 })
-const speeds = computed(() =>
-  [1, 2, 5].map((s) => ({
-    value: String(s),
-    label: `${s}×`,
-    disabled: !!snapshot.value?.link && s !== 1,
-    title: snapshot.value?.link && s !== 1 ? 'A PLC over OPC UA runs in real time' : undefined,
-  })),
-)
+const speeds = [1, 2, 5].map((s) => ({
+  value: String(s),
+  label: `${s}×`,
+  title: s === 1 ? 'The station moves in real time' : `The station moves ${s} times as fast; the PLC keeps its cycle and timers`,
+}))
 </script>
 
 <template>

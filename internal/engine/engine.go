@@ -45,8 +45,7 @@ type Snapshot struct {
 	// Analog are the values of the PLC's analogue inputs and outputs on the wire, such as in
 	// volts, by address.
 	Analog map[string]float64 `json:"analog"`
-	// Link is set while the PLC is reached over a connection. Such a PLC runs on the
-	// wall clock, so the speed cannot be changed.
+	// Link is set while the PLC is reached over a connection.
 	Link *plcio.LinkInfo `json:"link"`
 	// IOTest is set while the outputs of every PLC are switched by hand instead of by their
 	// programs.
@@ -94,7 +93,11 @@ type Engine struct {
 	plant  *sim.Plant
 	plcs   []*plcRun
 	params map[string]float64
+	// now is the station's time, which the speed makes run faster than the wall clock, and
+	// plcNow that of the PLCs, which scan on the wall clock's time whatever the speed, so
+	// that their cycles and timers stay as they are and a PLC over a connection keeps up.
 	now    time.Duration
+	plcNow time.Duration
 	paused bool
 	speed  float64
 	// ioTest is set while the outputs of every PLC are switched by hand.
@@ -187,26 +190,30 @@ func (e *Engine) Plan() *model.Plan {
 	return e.plan
 }
 
-// Advance runs the simulation for d of simulated time, ignoring pause and speed.
+// Advance runs the simulation for d of simulated time, ignoring pause and speed: the PLCs
+// run for as long.
 func (e *Engine) Advance(d time.Duration) {
 	e.mu.Lock()
 	defer e.mu.Unlock()
-	e.advance(d)
+	e.advance(d, 1)
 }
 
-func (e *Engine) advance(d time.Duration) {
+// advance runs the station for d of its time, and the PLCs for rate times as long.
+func (e *Engine) advance(d time.Duration, rate float64) {
 	outs := make([]plcio.Image, len(e.plcs))
+	tick := time.Duration(float64(TickStep) * rate)
 	for end := e.now + d; e.now+TickStep <= end; e.now += TickStep {
 		for k, run := range e.plcs {
 			if e.ioTest {
 				run.out = run.testOut
-			} else if e.now >= run.nextScan {
+			} else if e.plcNow >= run.nextScan {
 				run.out = run.ctl.Scan(e.plant.InputsOf(k))
 				run.nextScan += run.ctl.Cycle()
 			}
 			outs[k] = run.out
 		}
 		e.plant.StepAll(TickStep.Seconds(), outs)
+		e.plcNow += tick
 	}
 }
 
@@ -219,7 +226,7 @@ func (e *Engine) AdvanceUntil(cond func(Snapshot) bool, timeout time.Duration) b
 		if cond(e.snapshot()) {
 			return true
 		}
-		e.advance(10 * TickStep)
+		e.advance(10*TickStep, 1)
 	}
 	return cond(e.snapshot())
 }
@@ -268,16 +275,6 @@ func (e *Engine) snapshot() Snapshot {
 	return s
 }
 
-// linked reports whether a PLC is reached over a connection, on the wall clock.
-func (e *Engine) linked() bool {
-	for _, run := range e.plcs {
-		if _, ok := run.ctl.(plcio.LinkReporter); ok {
-			return true
-		}
-	}
-	return false
-}
-
 // Run advances in real time and calls emit once per frame until ctx ends.
 func (e *Engine) Run(ctx context.Context, frame time.Duration, emit func(Snapshot)) {
 	ticker := time.NewTicker(frame)
@@ -293,9 +290,10 @@ func (e *Engine) Run(ctx context.Context, frame time.Duration, emit func(Snapsho
 			last = now
 			e.mu.Lock()
 			if !e.paused {
+				// The station runs faster at a higher speed, and its PLCs on the wall clock.
 				debt += time.Duration(float64(elapsed) * e.speed)
 				whole := debt - debt%TickStep
-				e.advance(whole)
+				e.advance(whole, 1/e.speed)
 				debt -= whole
 			}
 			snap := e.snapshot()
@@ -312,14 +310,15 @@ func (e *Engine) SetPaused(paused bool) {
 	e.paused = paused
 }
 
-// SetSpeed sets the simulated seconds per real second used by Run.
+// SetSpeed sets how many seconds of the station's time Run simulates in a real second: the
+// belts, cylinders and everything else that moves run that much faster. The PLCs do not: they
+// scan, and their timers run, on the wall clock, also one over a connection.
 func (e *Engine) SetSpeed(speed float64) {
 	e.mu.Lock()
 	defer e.mu.Unlock()
-	if e.linked() {
-		return
+	if speed > 0 {
+		e.speed = speed
 	}
-	e.speed = speed
 }
 
 // SetController swaps the PLC and restarts the station with it, as nothing the old PLC
@@ -338,11 +337,8 @@ func (e *Engine) SetControllerFor(plc string, ctl plcio.Controller) error {
 	old := run.ctl
 	run.ctl = ctl
 	e.ioTest = false
-	if _, linked := ctl.(plcio.LinkReporter); linked {
-		e.speed = 1
-	}
 	e.plant.Reset()
-	e.now = 0
+	e.now, e.plcNow = 0, 0
 	for _, r := range e.plcs {
 		r.nextScan, r.out, r.testOut = 0, plcio.Image{}, plcio.Image{}
 		if r != run {
@@ -374,7 +370,7 @@ func (e *Engine) SetIOTest(on bool) {
 		run.testOut, run.out = plcio.Image{}, plcio.Image{}
 		if !on {
 			run.ctl.Reset()
-			run.nextScan = e.now
+			run.nextScan = e.plcNow
 		}
 	}
 }
@@ -476,7 +472,7 @@ func (e *Engine) Reset() {
 	e.mu.Lock()
 	defer e.mu.Unlock()
 	e.plant.Reset()
-	e.now = 0
+	e.now, e.plcNow = 0, 0
 	for _, run := range e.plcs {
 		run.ctl.Reset()
 		run.nextScan, run.out, run.testOut = 0, plcio.Image{}, plcio.Image{}

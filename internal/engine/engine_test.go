@@ -127,6 +127,42 @@ func TestRunAdvancesScaledRealTimeUntilCancelled(t *testing.T) {
 	}
 }
 
+// counter is a PLC that counts its scans, every 10 ms.
+type counter struct{ scans int }
+
+func (*counter) Name() string                   { return "Counter" }
+func (*counter) Cycle() time.Duration           { return 10 * time.Millisecond }
+func (c *counter) Scan(plcio.Image) plcio.Image { c.scans++; return plcio.Image{} }
+func (*counter) Reset()                         {}
+
+// A higher speed makes the station run faster, but not its PLC: it scans on the wall clock,
+// so that its cycle and timers stay as they are, and a PLC over a connection keeps up.
+func TestTheSpeedLeavesThePLCOnTheWallClock(t *testing.T) {
+	plc := &counter{}
+	e, err := New(mustLoad(t), plc)
+	if err != nil {
+		t.Fatal(err)
+	}
+	e.SetSpeed(5)
+	ctx, cancel := context.WithTimeout(context.Background(), 400*time.Millisecond)
+	defer cancel()
+	e.Run(ctx, 10*time.Millisecond, func(Snapshot) {})
+	station := e.Snapshot().Time
+	if station < 1.2 || station > 2.5 {
+		t.Errorf("the station ran %.2f s in 0.4 s at 5x", station)
+	}
+	// About 40 scans in 0.4 s; at the station's speed it would be about 200.
+	if plc.scans < 20 || plc.scans > 60 {
+		t.Errorf("the PLC scanned %d times in 0.4 s, every 10 ms", plc.scans)
+	}
+	// Advance runs both for as long, whatever the speed, as a check of an exercise does.
+	before := plc.scans
+	e.Advance(time.Second)
+	if got := plc.scans - before; got < 99 || got > 101 {
+		t.Errorf("a second advanced scans the PLC %d times, want 100", got)
+	}
+}
+
 func TestPausedRunDoesNotAdvance(t *testing.T) {
 	e := newEngine(t)
 	e.SetPaused(true)

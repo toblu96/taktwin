@@ -57,8 +57,7 @@ export interface Snapshot {
     "analog": { [_ in string]?: number } | null;
 
     /**
-     * Link is set while the PLC is reached over a connection. Such a PLC runs on the
-     * wall clock, so the speed cannot be changed.
+     * Link is set while the PLC is reached over a connection.
      */
     "link": plcio$0.LinkInfo | null;
 

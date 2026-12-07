@@ -106,7 +106,7 @@ An exercise is a task on a station and the check of a run of it, line by line, a
 - `changes`, when the exercise sets the station up its own way, such as signals on other pins of a terminal;
 - an `instructions.md` beside it: the task in Markdown, which the app shows under the exercise.
 
-Try it from the app: **New project › Exercise**, connect a PLC that solves it, such as the soft PLC with a program you trust, and press **Check**. A check runs on the wall clock, so a check of a long cycle takes as long as the cycle. Make sure it passes with a good program and fails with a wrong one before you hand it out.
+Try it from the app: **New project › Exercise**, connect a PLC that solves it, such as the soft PLC with a program you trust, and press **Check**. A check runs on the wall clock and at 1×, so a check of a long cycle takes as long as the cycle. Make sure it passes with a good program and fails with a wrong one before you hand it out.
 
 To hand it out:
 
