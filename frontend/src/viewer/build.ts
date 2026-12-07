@@ -114,6 +114,8 @@ export interface BuildHost {
     instance: string | null
   }
   buildInto(instance: SceneInstance, parent: THREE.Object3D): void
+  // Fits the selection's box around the selected module again, as it is dragged.
+  fitSelection(): void
 }
 
 // Moving snaps to this many mm, and to whole mm with Shift held.
@@ -176,6 +178,7 @@ export class BuildLayer {
     key: string
     along: number
     moved: boolean
+    // What moves along, and where each stood, in station coordinates.
     origins: Map<THREE.Object3D, THREE.Vector3>
   } | null = null
 
@@ -436,15 +439,21 @@ export class BuildLayer {
     if (!hit || !this.handle) return false
     const handle = this.handle
     const moving = [handle.id, ...handle.carry]
-    const origins = new Map<THREE.Object3D, THREE.Vector3>()
-    for (const [name, group] of this.host.instances) {
-      if (moving.some((id) => name === id || name.startsWith(`${id}/`))) origins.set(group, group.position.clone())
-    }
+    const carried = (id: string) => moving.some((m) => id === m || id.startsWith(`${m}/`))
+    const groups = new Set<THREE.Object3D>()
+    for (const [name, group] of this.host.instances) if (carried(name)) groups.add(group)
     // Its paths and marks, and those of what it carries, go along while it is dragged.
-    for (const [owner, group] of this.owned) {
-      if (moving.some((id) => owner === id || owner.startsWith(`${id}/`))) origins.set(group, group.position.clone())
+    for (const [owner, group] of this.owned) if (carried(owner)) groups.add(group)
+    groups.add(this.handles)
+    // Only the outermost of them move: a part screwed onto a moving node of another, such as
+    // a sensor on a slide, sits in it and goes along with it.
+    const origins = new Map<THREE.Object3D, THREE.Vector3>()
+    this.host.root.updateMatrixWorld(true)
+    for (const group of groups) {
+      let outer = group.parent
+      while (outer && !groups.has(outer)) outer = outer.parent
+      if (!outer) origins.set(group, this.inStation(group))
     }
-    origins.set(this.handles, this.handles.position.clone())
     const near = this.nearLine(event, handle.line)?.along ?? handle.at
     const grabbed = hit.axis === 'along' ? near : this.nearest(event, handle.lines)
     const offset = handle.at - (hit.axis === 'across' ? grabbed : near)
@@ -486,7 +495,8 @@ export class BuildLayer {
       drag.key = line.key
       drag.moved = true
       const shift = siteAt(line, along).at.sub(siteAt(handle.line, handle.at).at)
-      for (const [group, origin] of drag.origins) group.position.copy(origin).add(shift)
+      for (const [group, origin] of drag.origins) this.placeInStation(group, origin.clone().add(shift))
+      this.host.fitSelection()
       this.host.invalidate()
       this.events.handle?.(line.key, along, false)
       return true
@@ -499,6 +509,20 @@ export class BuildLayer {
     }
     if (!event.buttons) this.hover(this.host.pick(event).instance)
     return false
+  }
+
+  // Where a group stands, in station coordinates, whatever it sits in.
+  private inStation(group: THREE.Object3D) {
+    return this.host.root.worldToLocal(group.getWorldPosition(new THREE.Vector3()))
+  }
+
+  // Puts a group at a point in station coordinates, in the frame of what it sits in, which may
+  // be turned, such as the slide of a module turned round.
+  private placeInStation(group: THREE.Object3D, at: THREE.Vector3) {
+    const parent = group.parent
+    if (!parent) return
+    parent.updateMatrixWorld(true)
+    group.position.copy(parent.worldToLocal(this.host.root.localToWorld(at.clone())))
   }
 
   pointerUp(event: PointerEvent, clicked: boolean): boolean {
