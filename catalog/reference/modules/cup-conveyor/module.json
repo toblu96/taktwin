@@ -3,7 +3,7 @@
   "id": "cup-conveyor",
   "version": 1,
   "name": "Cup conveyor",
-  "description": "A narrow flat belt between two aluminium profiles that carries cups standing upright, wherever they are across it, as long as its motor runs. Stops, sensors and the like are screwed to the profiles on either side. Its end is open, where a cup runs onto the belt that follows, or someone takes the cups off there and counts them.",
+  "description": "A narrow flat belt between two aluminium profiles, 25 × 50 with a T-slot along their outer faces, that carries cups standing upright, wherever they are across it, as long as its motor runs. Stops, sensors and the like are screwed into the slots of the profiles on either side, and two stands carry it on the table. A gear motor drives it at its start. Its end is open, where a cup runs onto the belt that follows, or someone takes the cups off there and counts them.",
   "workpieces": "filling-parts",
   "parameters": [
     {
@@ -52,77 +52,165 @@
     {
       "id": "front",
       "type": "cup-belt-side",
-      "from": [0, -60, 110],
+      "from": [0, -77, 110],
       "range": [0, "length"]
     },
     {
       "id": "rear",
       "type": "cup-belt-side",
-      "from": [0, 60, 110],
+      "from": [0, 77, 110],
       "range": [0, "length"],
       "turn": 180
     }
   ],
   "model": [
     {
-      "position": ["80", 0, 35],
-      "geometry": {
-        "type": "BoxGeometry",
-        "width": 40,
-        "height": 90,
-        "depth": 70
-      },
-      "material": "frameDark"
-    },
-    {
-      "position": ["80", 0, 4],
+      "position": [80, 0, 4],
       "geometry": {
         "type": "BoxGeometry",
         "width": 60,
-        "height": 130,
+        "height": 164,
         "depth": 8
       },
       "material": "frameDark"
     },
     {
-      "position": ["length - 80", 0, 35],
+      "position": [80, 0, 8],
+      "geometry": {
+        "type": "ExtrudeGeometry",
+        "points": [[-19.4, -20], [-4, -20], [-4, -17.6], [-8.5, -17.6], [-8.5, -16], [-1.5, -9], [1.5, -9], [8.5, -16], [8.5, -17.6], [4, -17.6], [4, -20], [19.4, -20], [20, -19.4], [20, -4], [17.6, -4], [17.6, -8.5], [16, -8.5], [9, -1.5], [9, 1.5], [16, 8.5], [17.6, 8.5], [17.6, 4], [20, 4], [20, 19.4], [19.4, 20], [4, 20], [4, 17.6], [8.5, 17.6], [8.5, 16], [1.5, 9], [-1.5, 9], [-8.5, 16], [-8.5, 17.6], [-4, 17.6], [-4, 20], [-19.4, 20], [-20, 19.4], [-20, 4], [-17.6, 4], [-17.6, 8.5], [-16, 8.5], [-9, 1.5], [-9, -1.5], [-16, -8.5], [-17.6, -8.5], [-17.6, -4], [-20, -4], [-20, -19.4]],
+        "depth": 32
+      },
+      "material": "aluminium"
+    },
+    {
+      "position": [80, 0, 50],
       "geometry": {
         "type": "BoxGeometry",
         "width": 40,
-        "height": 90,
-        "depth": 70
+        "height": 154,
+        "depth": 20
       },
-      "material": "frameDark"
+      "material": "aluminium"
     },
     {
       "position": ["length - 80", 0, 4],
       "geometry": {
         "type": "BoxGeometry",
         "width": 60,
-        "height": 130,
+        "height": 164,
         "depth": 8
       },
       "material": "frameDark"
     },
     {
-      "position": ["length / 2", 55, 90],
+      "position": ["length - 80", 0, 8],
+      "geometry": {
+        "type": "ExtrudeGeometry",
+        "points": [[-19.4, -20], [-4, -20], [-4, -17.6], [-8.5, -17.6], [-8.5, -16], [-1.5, -9], [1.5, -9], [8.5, -16], [8.5, -17.6], [4, -17.6], [4, -20], [19.4, -20], [20, -19.4], [20, -4], [17.6, -4], [17.6, -8.5], [16, -8.5], [9, -1.5], [9, 1.5], [16, 8.5], [17.6, 8.5], [17.6, 4], [20, 4], [20, 19.4], [19.4, 20], [4, 20], [4, 17.6], [8.5, 17.6], [8.5, 16], [1.5, 9], [-1.5, 9], [-8.5, 16], [-8.5, 17.6], [-4, 17.6], [-4, 20], [-19.4, 20], [-20, 19.4], [-20, 4], [-17.6, 4], [-17.6, 8.5], [-16, 8.5], [-9, 1.5], [-9, -1.5], [-16, -8.5], [-17.6, -8.5], [-17.6, -4], [-20, -4], [-20, -19.4]],
+        "depth": 32
+      },
+      "material": "aluminium"
+    },
+    {
+      "position": ["length - 80", 0, 50],
       "geometry": {
         "type": "BoxGeometry",
-        "width": "length",
-        "height": 10,
-        "depth": 40
+        "width": 40,
+        "height": 154,
+        "depth": 20
+      },
+      "material": "aluminium"
+    },
+    {
+      "position": [0, 0, 0],
+      "rotation": [0, 90, 90],
+      "geometry": {
+        "type": "ExtrudeGeometry",
+        "points": [[-76.4, 60], [-52.6, 60], [-52, 60.6], [-52, 109.4], [-52.6, 110], [-76.4, 110], [-77, 109.4], [-77, 89], [-74.6, 89], [-74.6, 93.5], [-73, 93.5], [-66, 86.5], [-66, 83.5], [-73, 76.5], [-74.6, 76.5], [-74.6, 81], [-77, 81], [-77, 60.6]],
+        "depth": "length"
+      },
+      "material": "aluminium"
+    },
+    {
+      "position": [0, 0, 0],
+      "rotation": [0, 90, 90],
+      "geometry": {
+        "type": "ExtrudeGeometry",
+        "points": [[52.6, 60], [76.4, 60], [77, 60.6], [77, 81], [74.6, 81], [74.6, 76.5], [73, 76.5], [66, 83.5], [66, 86.5], [73, 93.5], [74.6, 93.5], [74.6, 89], [77, 89], [77, 109.4], [76.4, 110], [52.6, 110], [52, 109.4], [52, 60.6]],
+        "depth": "length"
+      },
+      "material": "aluminium"
+    },
+    {
+      "position": ["length / 2", 0, 104],
+      "geometry": {
+        "type": "BoxGeometry",
+        "width": "length - 40",
+        "height": 104,
+        "depth": 8
       },
       "material": "frameGrey"
     },
     {
-      "position": ["length / 2", -55, 90],
+      "geometry": {
+        "type": "CylinderGeometry",
+        "radius": 19,
+        "from": [19, -52, 89],
+        "to": [19, 52, 89],
+        "radialSegments": 24
+      },
+      "material": "steelZinc"
+    },
+    {
+      "geometry": {
+        "type": "CylinderGeometry",
+        "radius": 19,
+        "from": ["length - 19", -52, 89],
+        "to": ["length - 19", 52, 89],
+        "radialSegments": 24
+      },
+      "material": "steelZinc"
+    },
+    {
+      "position": ["length / 2", 0, 71],
       "geometry": {
         "type": "BoxGeometry",
-        "width": "length",
-        "height": 10,
-        "depth": 40
+        "width": "length - 38",
+        "height": 100,
+        "depth": 2
       },
-      "material": "frameGrey"
+      "material": "beltBlack"
+    },
+    {
+      "position": [30, -99, 89],
+      "geometry": {
+        "type": "BoxGeometry",
+        "width": 56,
+        "height": 44,
+        "depth": 44
+      },
+      "material": "motorGrey"
+    },
+    {
+      "geometry": {
+        "type": "CylinderGeometry",
+        "radius": 21,
+        "from": [30, -121, 89],
+        "to": [30, -187, 89],
+        "radialSegments": 24
+      },
+      "material": "motorGrey"
+    },
+    {
+      "geometry": {
+        "type": "CylinderGeometry",
+        "radius": 18,
+        "from": [30, -187, 89],
+        "to": [30, -193, 89],
+        "radialSegments": 24
+      },
+      "material": "plasticBlack"
     },
     {
       "name": "belt",
@@ -137,53 +225,13 @@
       "material": "beltBlack"
     },
     {
-      "geometry": {
-        "type": "CylinderGeometry",
-        "radius": 6,
-        "from": [7, -50, 102],
-        "to": [7, 50, 102],
-        "radialSegments": 16
-      },
-      "material": "steelZinc"
-    },
-    {
-      "geometry": {
-        "type": "CylinderGeometry",
-        "radius": 6,
-        "from": ["length - 7", -50, 102],
-        "to": ["length - 7", 50, 102],
-        "radialSegments": 16
-      },
-      "material": "steelZinc"
-    },
-    {
-      "position": ["length - 60", -82, 80],
-      "geometry": {
-        "type": "BoxGeometry",
-        "width": 60,
-        "height": 44,
-        "depth": 44
-      },
-      "material": "motorGrey"
-    },
-    {
-      "geometry": {
-        "type": "CylinderGeometry",
-        "radius": 20,
-        "from": ["length - 60", -104, 80],
-        "to": ["length - 60", -170, 80],
-        "radialSegments": 20
-      },
-      "material": "motorGrey"
-    },
-    {
-      "position": ["length + 8", 0, 140],
+      "position": ["length + 6", 0, 115],
       "when": "takeAway",
       "geometry": {
         "type": "BoxGeometry",
         "width": 12,
-        "height": 110,
-        "depth": 60
+        "height": 154,
+        "depth": 110
       },
       "material": "plasticBlack"
     },
@@ -210,8 +258,8 @@
       "label": "The end of the belt",
       "when": "takeAway",
       "box": {
-        "from": ["length + 2", -55, 110],
-        "to": ["length + 14", 55, 170]
+        "from": ["length", -77, 110],
+        "to": ["length + 12", 77, 170]
       }
     },
     {

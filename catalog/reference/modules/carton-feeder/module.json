@@ -124,7 +124,7 @@
     },
     {
       "name": "runLed",
-      "position": [0, "-(width / 2 + 142)", "height + 335"],
+      "position": [0, "-(width / 2 + 140)", "height + 335"],
       "geometry": {
         "type": "CylinderGeometry",
         "radius": 10,

@@ -446,7 +446,7 @@
       "material": "plasticBlack"
     },
     {
-      "position": ["spanX / 2", "0 - 101", "height + 100"],
+      "position": ["spanX / 2", "0 - 81.5", "height + 100"],
       "geometry": {
         "type": "BoxGeometry",
         "width": "spanX + 240",
@@ -456,7 +456,7 @@
       "material": "plasticBlack"
     },
     {
-      "position": ["spanX / 2", "spanY + 101", "height + 100"],
+      "position": ["spanX / 2", "spanY + 81.5", "height + 100"],
       "geometry": {
         "type": "BoxGeometry",
         "width": "spanX + 240",

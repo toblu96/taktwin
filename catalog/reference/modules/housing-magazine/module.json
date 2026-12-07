@@ -174,7 +174,7 @@
       "material": "sensorBody"
     },
     {
-      "position": [-45, 90, 180],
+      "position": [-45, 90, 175],
       "geometry": {
         "type": "BoxGeometry",
         "width": 10,
@@ -184,7 +184,7 @@
       "material": "sensorBody"
     },
     {
-      "position": [45, 90, 180],
+      "position": [45, 90, 175],
       "geometry": {
         "type": "BoxGeometry",
         "width": 10,

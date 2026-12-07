@@ -4,7 +4,7 @@
   "version": 1,
   "group": "Sensors",
   "name": "Level sensor",
-  "description": "A capacitive sensor on a post beside a cup belt, at the height a full cup is filled to at least. It sees the juice through the wall of the cup, but not the empty plastic, so it switches only while a cup that is filled high enough passes it. A diffuse sensor lower down sees that a cup passes at all.",
+  "description": "A capacitive sensor, M18, in a clamp on a bracket in the slot of a cup belt's side profile, at the height a full cup is filled to at least. It sees the juice through the wall of the cup, but not the empty plastic, so it switches only while a cup that is filled high enough passes it. A diffuse sensor lower down sees that a cup passes at all.",
   "workpieces": "filling-parts",
   "parameters": [
     {
@@ -14,8 +14,8 @@
       "unit": "mm",
       "kind": "build",
       "description": "How high above the belt the capacitive sensor looks.",
-      "min": 20,
-      "max": 78,
+      "min": 45,
+      "max": 66,
       "step": 1
     }
   ],
@@ -29,32 +29,52 @@
   ],
   "model": [
     {
-      "position": [0, -20, -10],
+      "position": [0, -3, "(level + 14 - 45) / 2"],
       "geometry": {
         "type": "BoxGeometry",
         "width": 40,
-        "height": 14,
-        "depth": 40
+        "height": 6,
+        "depth": "level + 14 + 45"
       },
-      "material": "frameDark"
+      "material": "steelZinc"
     },
     {
-      "position": [0, -40, 35],
+      "geometry": {
+        "type": "CylinderGeometry",
+        "radius": 5,
+        "from": [-10, -6, -25],
+        "to": [-10, -10, -25],
+        "radialSegments": 12
+      },
+      "material": "blackOxide"
+    },
+    {
+      "geometry": {
+        "type": "CylinderGeometry",
+        "radius": 5,
+        "from": [10, -6, -25],
+        "to": [10, -10, -25],
+        "radialSegments": 12
+      },
+      "material": "blackOxide"
+    },
+    {
+      "position": [0, 7, "level"],
       "geometry": {
         "type": "BoxGeometry",
-        "width": 20,
-        "height": 20,
-        "depth": 130
+        "width": 30,
+        "height": 14,
+        "depth": 26
       },
-      "material": "frameGrey"
+      "material": "aluminium"
     },
     {
       "geometry": {
         "type": "CylinderGeometry",
         "radius": 9,
-        "from": [0, -32, "level"],
-        "to": [0, 6, "level"],
-        "radialSegments": 16
+        "from": [0, -2, "level"],
+        "to": [0, 36, "level"],
+        "radialSegments": 20
       },
       "material": "sensorBody"
     },
@@ -62,41 +82,61 @@
       "geometry": {
         "type": "CylinderGeometry",
         "radius": 8,
-        "from": [0, 6, "level"],
-        "to": [0, 8, "level"],
+        "from": [0, 36, "level"],
+        "to": [0, 38, "level"],
+        "radialSegments": 20
+      },
+      "material": "plasticBlack"
+    },
+    {
+      "geometry": {
+        "type": "CylinderGeometry",
+        "radius": 7,
+        "from": [0, -2, "level"],
+        "to": [0, -14, "level"],
         "radialSegments": 16
       },
       "material": "plasticBlack"
     },
     {
       "name": "levelLed",
-      "position": [0, -26, "level + 12"],
+      "position": [0, 7, "level + 13.75"],
       "geometry": {
         "type": "BoxGeometry",
         "width": 6,
-        "height": 1.5,
-        "depth": 4
+        "height": 4,
+        "depth": 1.5
       },
       "material": "plasticGrey"
     },
     {
-      "position": [0, -12, 20],
+      "position": [0, 7, 20],
       "geometry": {
         "type": "BoxGeometry",
         "width": 26,
-        "height": 20,
+        "height": 14,
         "depth": 24
       },
       "material": "sensorBody"
     },
     {
+      "geometry": {
+        "type": "CylinderGeometry",
+        "radius": 5,
+        "from": [0, 14, 20],
+        "to": [0, 14.5, 20],
+        "radialSegments": 16
+      },
+      "material": "glassDark"
+    },
+    {
       "name": "cupLed",
-      "position": [6, -22.5, 26],
+      "position": [7, 4, 32.75],
       "geometry": {
         "type": "BoxGeometry",
         "width": 6,
-        "height": 1.5,
-        "depth": 4
+        "height": 4,
+        "depth": 1.5
       },
       "material": "plasticGrey"
     }
@@ -107,7 +147,7 @@
       "id": "level",
       "detect": "capacitive",
       "threshold": 20,
-      "origin": [0, 8, "level"],
+      "origin": [0, 38, "level"],
       "direction": [0, 1, 0],
       "reach": 30
     },
@@ -116,7 +156,7 @@
       "id": "cup",
       "detect": "reflection",
       "threshold": 20,
-      "origin": [0, -2, 20],
+      "origin": [0, 14.5, 20],
       "direction": [0, 1, 0],
       "reach": 45
     },
@@ -143,7 +183,7 @@
       "id": "sense",
       "kind": "sense",
       "label": "Where it checks the level",
-      "origin": [0, 60, 0]
+      "origin": [0, 77, 0]
     }
   ],
   "terminal": {

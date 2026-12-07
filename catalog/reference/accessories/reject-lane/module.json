@@ -4,7 +4,7 @@
   "version": 1,
   "group": "Mechanical",
   "name": "Reject lane",
-  "description": "A short lane of free-running rollers beside a cup belt, a little lower than the belt and falling gently away from it. The cups a reject gate steers off the belt run onto it, and roll down it upright, by their weight, to its end, where someone takes them off and counts them.",
+  "description": "A short lane of free-running rollers beside a cup belt, a little lower than the belt and falling gently away from it, hung on a bracket in the slot of the belt's side profile and standing on two legs at its end. The cups a reject gate steers off the belt run onto it, and roll down it upright, by their weight, to its end, where someone takes them off and counts them.",
   "workpieces": "filling-parts",
   "mounts": [
     {
@@ -16,14 +16,34 @@
   ],
   "model": [
     {
-      "position": [0, -12, -18],
+      "position": [0, -3, -24],
       "geometry": {
         "type": "BoxGeometry",
-        "width": 230,
-        "height": 14,
-        "depth": 24
+        "width": 236,
+        "height": 6,
+        "depth": 40
       },
-      "material": "frameDark"
+      "material": "steelZinc"
+    },
+    {
+      "geometry": {
+        "type": "CylinderGeometry",
+        "radius": 5,
+        "from": [-80, -6, -25],
+        "to": [-80, -10, -25],
+        "radialSegments": 12
+      },
+      "material": "blackOxide"
+    },
+    {
+      "geometry": {
+        "type": "CylinderGeometry",
+        "radius": 5,
+        "from": [80, -6, -25],
+        "to": [80, -10, -25],
+        "radialSegments": 12
+      },
+      "material": "blackOxide"
     },
     {
       "position": [113, -150, -14],
@@ -91,8 +111,8 @@
       "geometry": {
         "type": "CylinderGeometry",
         "radius": 4.5,
-        "from": [-108, -10, -6.53],
-        "to": [108, -10, -6.53],
+        "from": [-110, -10, -6.53],
+        "to": [110, -10, -6.53],
         "radialSegments": 10
       },
       "material": "steelZinc"
@@ -101,8 +121,8 @@
       "geometry": {
         "type": "CylinderGeometry",
         "radius": 4.5,
-        "from": [-108, -50, -8.67],
-        "to": [108, -50, -8.67],
+        "from": [-110, -50, -8.67],
+        "to": [110, -50, -8.67],
         "radialSegments": 10
       },
       "material": "steelZinc"
@@ -111,8 +131,8 @@
       "geometry": {
         "type": "CylinderGeometry",
         "radius": 4.5,
-        "from": [-108, -90, -10.8],
-        "to": [108, -90, -10.8],
+        "from": [-110, -90, -10.8],
+        "to": [110, -90, -10.8],
         "radialSegments": 10
       },
       "material": "steelZinc"
@@ -121,8 +141,8 @@
       "geometry": {
         "type": "CylinderGeometry",
         "radius": 4.5,
-        "from": [-108, -130, -12.93],
-        "to": [108, -130, -12.93],
+        "from": [-110, -130, -12.93],
+        "to": [110, -130, -12.93],
         "radialSegments": 10
       },
       "material": "steelZinc"
@@ -131,8 +151,8 @@
       "geometry": {
         "type": "CylinderGeometry",
         "radius": 4.5,
-        "from": [-108, -170, -15.07],
-        "to": [108, -170, -15.07],
+        "from": [-110, -170, -15.07],
+        "to": [110, -170, -15.07],
         "radialSegments": 10
       },
       "material": "steelZinc"
@@ -141,8 +161,8 @@
       "geometry": {
         "type": "CylinderGeometry",
         "radius": 4.5,
-        "from": [-108, -210, -17.2],
-        "to": [108, -210, -17.2],
+        "from": [-110, -210, -17.2],
+        "to": [110, -210, -17.2],
         "radialSegments": 10
       },
       "material": "steelZinc"
@@ -151,8 +171,8 @@
       "geometry": {
         "type": "CylinderGeometry",
         "radius": 4.5,
-        "from": [-108, -250, -19.33],
-        "to": [108, -250, -19.33],
+        "from": [-110, -250, -19.33],
+        "to": [110, -250, -19.33],
         "radialSegments": 10
       },
       "material": "steelZinc"
@@ -161,8 +181,8 @@
       "geometry": {
         "type": "CylinderGeometry",
         "radius": 4.5,
-        "from": [-108, -290, -21.47],
-        "to": [108, -290, -21.47],
+        "from": [-110, -290, -21.47],
+        "to": [110, -290, -21.47],
         "radialSegments": 10
       },
       "material": "steelZinc"

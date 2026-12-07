@@ -113,7 +113,9 @@
       ],
       "rotateZ": 60,
       "params": {
-        "length": 2280
+        "length": 2280,
+        "holdA": -650,
+        "holdB": 810
       }
     },
     {

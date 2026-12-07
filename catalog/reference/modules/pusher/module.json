@@ -3,7 +3,7 @@
   "id": "pusher",
   "version": 1,
   "name": "Pusher",
-  "description": "A cylinder with a wide blade beside a belt. When its light barrier sees a carton in front of it, the blade shoves the carton across the belt and off its far side, and comes back.",
+  "description": "A cylinder with a wide blade beside a belt. When a diffuse sensor behind a window in the blade sees a carton in front of it, the blade shoves the carton across the belt and off its far side, and comes back.",
   "parameters": [
     {
       "id": "height",
@@ -128,22 +128,22 @@
             "depth": 180
           },
           "material": "guardYellow"
+        },
+        {
+          "position": [
+            -21,
+            "beamAt",
+            "height + 100"
+          ],
+          "geometry": {
+            "type": "BoxGeometry",
+            "width": 22,
+            "height": 54,
+            "depth": 54
+          },
+          "material": "sensorBody"
         }
       ]
-    },
-    {
-      "position": [
-        40,
-        "beamAt",
-        "height + 100"
-      ],
-      "geometry": {
-        "type": "BoxGeometry",
-        "width": 22,
-        "height": 54,
-        "depth": 54
-      },
-      "material": "sensorBody"
     }
   ],
   "mounts": [
@@ -219,7 +219,7 @@
       "detect": "reflection",
       "threshold": 30,
       "origin": [
-        52,
+        10,
         "beamAt",
         "height + 100"
       ],
@@ -228,7 +228,7 @@
         0,
         0
       ],
-      "reach": "stroke"
+      "reach": "stroke + 42"
     },
     {
       "type": "logic",

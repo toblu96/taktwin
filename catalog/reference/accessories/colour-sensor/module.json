@@ -4,7 +4,7 @@
   "version": 1,
   "group": "Sensors",
   "name": "Colour sensor",
-  "description": "A colour sensor on an arm over a cup belt that looks down onto the lids. It is taught three colours, white, red and blue, and switches the output of the one it sees. On a cup without a lid it sees the juice, and none of them. A diffuse sensor lower down sees that a cup passes.",
+  "description": "A colour sensor on a holder over a cup belt, that looks down onto the lids: an upright rod in a block in the slot of the side profile, and a rod across the belt from a cross clamp. It is taught three colours, white, red and blue, and switches the output of the one it sees. On a cup without a lid it sees the juice, and none of them. A diffuse sensor on the bracket sees that a cup passes.",
   "workpieces": "filling-parts",
   "parameters": [
     {
@@ -29,37 +29,67 @@
   ],
   "model": [
     {
-      "position": [0, -20, -10],
+      "position": [0, -3, -17.5],
       "geometry": {
         "type": "BoxGeometry",
         "width": 40,
-        "height": 14,
-        "depth": 40
+        "height": 6,
+        "depth": 55
       },
-      "material": "frameDark"
+      "material": "steelZinc"
     },
     {
-      "position": [0, -40, 61.5],
+      "geometry": {
+        "type": "CylinderGeometry",
+        "radius": 5,
+        "from": [0, -6, -25],
+        "to": [0, -10, -25],
+        "radialSegments": 12
+      },
+      "material": "blackOxide"
+    },
+    {
+      "position": [0, -16, 0],
       "geometry": {
         "type": "BoxGeometry",
-        "width": 20,
+        "width": 30,
         "height": 20,
-        "depth": 183
+        "depth": 20
       },
-      "material": "frameGrey"
+      "material": "aluminium"
     },
     {
-      "position": [0, 5, 161],
+      "geometry": {
+        "type": "CylinderGeometry",
+        "radius": 6,
+        "from": [0, -16, 10],
+        "to": [0, -16, 175],
+        "radialSegments": 16
+      },
+      "material": "steelBright"
+    },
+    {
+      "position": [0, -16, 163],
       "geometry": {
         "type": "BoxGeometry",
-        "width": 20,
-        "height": 110,
-        "depth": 16
+        "width": 24,
+        "height": 24,
+        "depth": 24
       },
-      "material": "frameGrey"
+      "material": "aluminium"
     },
     {
-      "position": [0, 60, 145],
+      "geometry": {
+        "type": "CylinderGeometry",
+        "radius": 6,
+        "from": [0, -4, 163],
+        "to": [0, 89, 163],
+        "radialSegments": 16
+      },
+      "material": "steelBright"
+    },
+    {
+      "position": [0, 77, 140],
       "geometry": {
         "type": "BoxGeometry",
         "width": 34,
@@ -72,41 +102,71 @@
       "geometry": {
         "type": "CylinderGeometry",
         "radius": 7,
-        "from": [0, 60, 126],
-        "to": [0, 60, 128],
+        "from": [0, 77, 121],
+        "to": [0, 77, 123],
         "radialSegments": 16
       },
       "material": "glassDark"
     },
     {
       "name": "seesLed",
-      "position": [0, 44.5, 153],
+      "position": [12, 77, 157.75],
       "geometry": {
         "type": "BoxGeometry",
         "width": 6,
-        "height": 1.5,
-        "depth": 4
+        "height": 4,
+        "depth": 1.5
       },
       "material": "plasticGrey"
     },
     {
-      "position": [0, -12, 20],
+      "position": [-40, -3, -4.5],
+      "geometry": {
+        "type": "BoxGeometry",
+        "width": 40,
+        "height": 6,
+        "depth": 81
+      },
+      "material": "steelZinc"
+    },
+    {
+      "geometry": {
+        "type": "CylinderGeometry",
+        "radius": 5,
+        "from": [-50, -6, -25],
+        "to": [-50, -10, -25],
+        "radialSegments": 12
+      },
+      "material": "blackOxide"
+    },
+    {
+      "position": [-40, 7, 20],
       "geometry": {
         "type": "BoxGeometry",
         "width": 26,
-        "height": 20,
+        "height": 14,
         "depth": 24
       },
       "material": "sensorBody"
     },
     {
+      "geometry": {
+        "type": "CylinderGeometry",
+        "radius": 5,
+        "from": [-40, 14, 20],
+        "to": [-40, 14.5, 20],
+        "radialSegments": 16
+      },
+      "material": "glassDark"
+    },
+    {
       "name": "cupLed",
-      "position": [6, -22.5, 26],
+      "position": [-33, 4, 32.75],
       "geometry": {
         "type": "BoxGeometry",
         "width": 6,
-        "height": 1.5,
-        "depth": 4
+        "height": 4,
+        "depth": 1.5
       },
       "material": "plasticGrey"
     }
@@ -118,7 +178,7 @@
       "detect": "colour",
       "colours": ["#eeeee8", "#c62f2a", "#2f62b0"],
       "tolerance": "tolerance",
-      "origin": [0, 60, 126],
+      "origin": [0, 77, 121],
       "direction": [0, 0, -1],
       "reach": 80
     },
@@ -127,7 +187,7 @@
       "id": "cup",
       "detect": "reflection",
       "threshold": 20,
-      "origin": [0, -2, 20],
+      "origin": [-40, 14.5, 20],
       "direction": [0, 1, 0],
       "reach": 45
     },
@@ -154,7 +214,7 @@
       "id": "sense",
       "kind": "sense",
       "label": "Where it sees the lid",
-      "origin": [0, 60, 0]
+      "origin": [0, 77, 0]
     }
   ],
   "terminal": {

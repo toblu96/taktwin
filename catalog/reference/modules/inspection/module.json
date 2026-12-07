@@ -78,6 +78,16 @@
       "material": "frameGrey"
     },
     {
+      "position": [-18, 0, 360],
+      "geometry": {
+        "type": "BoxGeometry",
+        "width": 20,
+        "height": 40,
+        "depth": 40
+      },
+      "material": "frameDark"
+    },
+    {
       "position": [-18, 0, 300],
       "geometry": {
         "type": "BoxGeometry",
@@ -107,6 +117,16 @@
         "depth": 4
       },
       "material": "plasticGrey"
+    },
+    {
+      "position": [34, 0, 377.5],
+      "geometry": {
+        "type": "BoxGeometry",
+        "width": 30,
+        "height": 40,
+        "depth": 5
+      },
+      "material": "frameDark"
     },
     {
       "position": [34, 0, 330],

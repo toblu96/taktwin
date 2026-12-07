@@ -119,12 +119,12 @@
         "radius": 38,
         "from": [
           40,
-          "-width / 2",
+          "-width / 2 - 5",
           "height - 40"
         ],
         "to": [
           40,
-          "width / 2",
+          "width / 2 + 5",
           "height - 40"
         ],
         "radialSegments": 20
@@ -137,12 +137,12 @@
         "radius": 38,
         "from": [
           "length - 40",
-          "-width / 2",
+          "-width / 2 - 5",
           "height - 40"
         ],
         "to": [
           "length - 40",
-          "width / 2",
+          "width / 2 + 5",
           "height - 40"
         ],
         "radialSegments": 20
@@ -228,16 +228,30 @@
       "position": [
         "length + 12",
         0,
-        "height + 50"
+        "height + 2.5"
       ],
       "geometry": {
         "type": "BoxGeometry",
         "width": 24,
         "height": "width + 40",
-        "depth": 100
+        "depth": 195
       },
       "material": "guardYellow",
       "when": "1 - open"
+    },
+    {
+      "position": [
+        "length - 260",
+        0,
+        "height - 77"
+      ],
+      "geometry": {
+        "type": "BoxGeometry",
+        "width": 200,
+        "height": "width + 10",
+        "depth": 6
+      },
+      "material": "frameDark"
     },
     {
       "position": [

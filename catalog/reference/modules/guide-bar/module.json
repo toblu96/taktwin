@@ -3,7 +3,7 @@
   "id": "guide-bar",
   "version": 1,
   "name": "Guide bar",
-  "description": "A bar that hangs over a belt at an angle, turned as it is placed. Cartons that run against it are steered across the belt along it, off its side where it leads them there. Turned more than 60° to the way the belt runs, it stops them instead.",
+  "description": "A bar that hangs over a belt at an angle, turned as it is placed, held by two brackets on the frames of the belt under it. Cartons that run against it are steered across the belt along it, off its side where it leads them there. Turned more than 60° to the way the belt runs, it stops them instead.",
   "parameters": [
     {
       "id": "length",
@@ -25,6 +25,28 @@
       "description": "How high the belt is that it hangs over.",
       "min": 400,
       "max": 1100,
+      "step": 10
+    },
+    {
+      "id": "holdA",
+      "default": -650,
+      "label": "Bracket A",
+      "unit": "mm",
+      "kind": "build",
+      "description": "Where along the bar, from its middle, one of its brackets holds it on the frame of a belt below.",
+      "min": -2000,
+      "max": 2000,
+      "step": 10
+    },
+    {
+      "id": "holdB",
+      "default": 650,
+      "label": "Bracket B",
+      "unit": "mm",
+      "kind": "build",
+      "description": "Where along the bar, from its middle, the other bracket holds it on the frame of a belt below.",
+      "min": -2000,
+      "max": 2000,
       "step": 10
     }
   ],
@@ -59,29 +81,29 @@
     },
     {
       "position": [
-        "-length / 2",
+        "holdA",
         0,
-        "height + 160"
+        "height + 0.25"
       ],
       "geometry": {
         "type": "BoxGeometry",
-        "width": 30,
-        "height": 30,
-        "depth": 60
+        "width": 20,
+        "height": 20,
+        "depth": 9.5
       },
       "material": "steelZinc"
     },
     {
       "position": [
-        "length / 2",
+        "holdB",
         0,
-        "height + 160"
+        "height + 0.25"
       ],
       "geometry": {
         "type": "BoxGeometry",
-        "width": 30,
-        "height": 30,
-        "depth": 60
+        "width": 20,
+        "height": 20,
+        "depth": 9.5
       },
       "material": "steelZinc"
     }

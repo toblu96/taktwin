@@ -153,7 +153,7 @@
       "material": "steelZinc"
     },
     {
-      "position": ["length / 2", 57, 159],
+      "position": ["length / 2", 57, 155],
       "geometry": {
         "type": "BoxGeometry",
         "width": "length - 20",
@@ -163,7 +163,7 @@
       "material": "plasticBlack"
     },
     {
-      "position": ["length / 2", -57, 159],
+      "position": ["length / 2", -57, 155],
       "geometry": {
         "type": "BoxGeometry",
         "width": "length - 20",
@@ -193,7 +193,17 @@
       "material": "motorGrey"
     },
     {
-      "position": ["stopAt", 0, 118],
+      "position": ["stopAt + 35", 0, 112],
+      "geometry": {
+        "type": "BoxGeometry",
+        "width": 150,
+        "height": 108,
+        "depth": 8
+      },
+      "material": "frameDark"
+    },
+    {
+      "position": ["stopAt", 0, 128],
       "geometry": {
         "type": "BoxGeometry",
         "width": 54,
@@ -204,7 +214,7 @@
     },
     {
       "name": "tagLed",
-      "position": ["stopAt + 20", -27.5, 124],
+      "position": ["stopAt + 20", -27.75, 134],
       "geometry": {
         "type": "BoxGeometry",
         "width": 6,
@@ -218,7 +228,7 @@
         "type": "CylinderGeometry",
         "radius": 20,
         "from": ["stopAt + 70", 0, 40],
-        "to": ["stopAt + 70", 0, 118],
+        "to": ["stopAt + 70", 0, 108],
         "radialSegments": 20
       },
       "material": "aluminium"
@@ -240,7 +250,17 @@
       ]
     },
     {
-      "position": ["stopAt", -80, 158],
+      "position": ["stopAt", -73, 146],
+      "geometry": {
+        "type": "BoxGeometry",
+        "width": 44,
+        "height": 6,
+        "depth": 56
+      },
+      "material": "steelZinc"
+    },
+    {
+      "position": ["stopAt", -86, 158],
       "geometry": {
         "type": "BoxGeometry",
         "width": 26,
@@ -250,18 +270,8 @@
       "material": "sensorBody"
     },
     {
-      "position": ["stopAt", -90, 140],
-      "geometry": {
-        "type": "BoxGeometry",
-        "width": 40,
-        "height": 20,
-        "depth": 8
-      },
-      "material": "frameDark"
-    },
-    {
       "name": "stopLed",
-      "position": ["stopAt + 6", -90.5, 166],
+      "position": ["stopAt + 6", -96.75, 166],
       "geometry": {
         "type": "BoxGeometry",
         "width": 6,
@@ -271,7 +281,7 @@
       "material": "plasticGrey"
     },
     {
-      "position": [40, -100, 158],
+      "position": [40, -85, 158],
       "geometry": {
         "type": "BoxGeometry",
         "width": 60,
@@ -282,7 +292,7 @@
     },
     {
       "name": "supplyKey",
-      "position": [40, -116, 168],
+      "position": [40, -101.5, 168],
       "geometry": {
         "type": "BoxGeometry",
         "width": 20,
@@ -293,7 +303,7 @@
     },
     {
       "name": "supplyLed",
-      "position": [40, -116, 138],
+      "position": [40, -100.75, 138],
       "geometry": {
         "type": "BoxGeometry",
         "width": 8,
@@ -353,7 +363,7 @@
     {
       "type": "rfid",
       "id": "rfid",
-      "origin": ["stopAt", 0, 130],
+      "origin": ["stopAt", 0, 140],
       "direction": [0, 0, 1],
       "reach": 30
     },

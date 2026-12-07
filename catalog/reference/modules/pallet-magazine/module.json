@@ -383,6 +383,26 @@
       "material": "sensorBody"
     },
     {
+      "position": [-670, 0, "height + 22.5"],
+      "geometry": {
+        "type": "BoxGeometry",
+        "width": 60,
+        "height": 30,
+        "depth": 45
+      },
+      "material": "frameDark"
+    },
+    {
+      "position": [670, 0, "height + 22.5"],
+      "geometry": {
+        "type": "BoxGeometry",
+        "width": 60,
+        "height": 30,
+        "depth": 45
+      },
+      "material": "frameDark"
+    },
+    {
       "name": "emptyLed",
       "position": [-688, 0, "height + 92"],
       "geometry": {

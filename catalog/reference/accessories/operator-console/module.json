@@ -246,8 +246,8 @@
       "geometry": {
         "type": "CylinderGeometry",
         "radius": 30,
-        "from": [120, 60, 1382],
-        "to": [120, 60, 1452],
+        "from": [120, 60, 1380],
+        "to": [120, 60, 1450],
         "radialSegments": 20
       },
       "material": "labelWhite"
@@ -256,8 +256,8 @@
       "geometry": {
         "type": "CylinderGeometry",
         "radius": 30,
-        "from": [120, 60, 1454],
-        "to": [120, 60, 1470],
+        "from": [120, 60, 1450],
+        "to": [120, 60, 1466],
         "radialSegments": 20
       },
       "material": "plasticBlack"

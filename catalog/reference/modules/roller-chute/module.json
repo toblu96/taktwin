@@ -122,12 +122,12 @@
                 "radius": 20,
                 "from": [
                   0,
-                  "-width / 2",
+                  "-width / 2 - 10",
                   0
                 ],
                 "to": [
                   0,
-                  "width / 2",
+                  "width / 2 + 10",
                   0
                 ],
                 "radialSegments": 12
@@ -222,15 +222,15 @@
     },
     {
       "position": [
-        "length + 12",
+        "length + 10",
         0,
-        "height - drop + 50"
+        "height - drop + 12.5"
       ],
       "geometry": {
         "type": "BoxGeometry",
         "width": 24,
         "height": "width + 40",
-        "depth": 100
+        "depth": 175
       },
       "material": "guardYellow"
     }

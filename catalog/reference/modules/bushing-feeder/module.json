@@ -49,21 +49,21 @@
       "material": "frameDark"
     },
     {
-      "position": [0, 165, 110],
+      "position": [0, 165, 114],
       "geometry": {
         "type": "BoxGeometry",
         "width": 70,
         "height": 300,
-        "depth": 60
+        "depth": 68
       },
       "material": "motorGrey"
     },
     {
-      "position": [0, 165, 154],
+      "position": [0, 158, 154],
       "geometry": {
         "type": "BoxGeometry",
         "width": 60,
-        "height": 350,
+        "height": 364,
         "depth": 12
       },
       "material": "aluminium"
@@ -92,11 +92,51 @@
       "position": [0, 190, 196],
       "geometry": {
         "type": "BoxGeometry",
-        "width": 30,
+        "width": 44,
         "height": 280,
         "depth": 3
       },
       "material": "polycarbonate"
+    },
+    {
+      "geometry": {
+        "type": "CylinderGeometry",
+        "radius": 2.5,
+        "from": [19.5, 70, 176],
+        "to": [19.5, 70, 194.5],
+        "radialSegments": 8
+      },
+      "material": "steelBright"
+    },
+    {
+      "geometry": {
+        "type": "CylinderGeometry",
+        "radius": 2.5,
+        "from": [-19.5, 70, 176],
+        "to": [-19.5, 70, 194.5],
+        "radialSegments": 8
+      },
+      "material": "steelBright"
+    },
+    {
+      "geometry": {
+        "type": "CylinderGeometry",
+        "radius": 2.5,
+        "from": [19.5, 310, 176],
+        "to": [19.5, 310, 194.5],
+        "radialSegments": 8
+      },
+      "material": "steelBright"
+    },
+    {
+      "geometry": {
+        "type": "CylinderGeometry",
+        "radius": 2.5,
+        "from": [-19.5, 310, 176],
+        "to": [-19.5, 310, 194.5],
+        "radialSegments": 8
+      },
+      "material": "steelBright"
     },
     {
       "position": [0, -27, 175],
@@ -238,7 +278,7 @@
       "material": "brass"
     },
     {
-      "position": [-60, 0, 172],
+      "position": [-60, 0, 169],
       "geometry": {
         "type": "BoxGeometry",
         "width": 20,
@@ -248,10 +288,10 @@
       "material": "sensorBody"
     },
     {
-      "position": [-70, 0, 159],
+      "position": [-50, 0, 151],
       "geometry": {
         "type": "BoxGeometry",
-        "width": 30,
+        "width": 40,
         "height": 40,
         "depth": 6
       },

@@ -85,6 +85,26 @@
   ],
   "model": [
     {
+      "position": [0, 0, 6],
+      "geometry": {
+        "type": "BoxGeometry",
+        "width": 260,
+        "height": 260,
+        "depth": 12
+      },
+      "material": "frameDark"
+    },
+    {
+      "position": [0, 0, "(height - 308) / 2"],
+      "geometry": {
+        "type": "BoxGeometry",
+        "width": 120,
+        "height": 120,
+        "depth": "height - 332"
+      },
+      "material": "frameGrey"
+    },
+    {
       "position": [
         0,
         0,

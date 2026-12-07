@@ -8,13 +8,13 @@
   "parameters": [
     {
       "id": "reach",
-      "default": 100,
+      "default": 150,
       "label": "Arm",
       "unit": "mm",
       "kind": "build",
       "description": "How far the suction cup is from the axis it swings about: half the way from the pick plate to the cup.",
-      "min": 80,
-      "max": 200,
+      "min": 130,
+      "max": 220,
       "step": 5
     },
     {
@@ -240,21 +240,31 @@
       "material": "frameDark"
     },
     {
-      "position": [0, "reach", 185],
+      "position": [0, "reach + 330", 90],
+      "geometry": {
+        "type": "BoxGeometry",
+        "width": 60,
+        "height": 60,
+        "depth": 180
+      },
+      "material": "frameDark"
+    },
+    {
+      "position": [0, "reach + 2.5", 185],
       "geometry": {
         "type": "BoxGeometry",
         "width": 90,
-        "height": 90,
+        "height": 95,
         "depth": 10
       },
       "material": "stainless"
     },
     {
-      "position": [0, "reach + 150", 185],
+      "position": [0, "reach + 220", 185],
       "geometry": {
         "type": "BoxGeometry",
         "width": 110,
-        "height": 200,
+        "height": 340,
         "depth": 10
       },
       "material": "stainless"
@@ -284,8 +294,8 @@
       "geometry": {
         "type": "CylinderGeometry",
         "radius": 4,
-        "from": [-32, "reach + 95 + -32", 200],
-        "to": [-32, "reach + 95 + -32", 390],
+        "from": [-32, "reach + 95 + -32", 206],
+        "to": [-32, "reach + 95 + -32", 393],
         "radialSegments": 12
       },
       "material": "steelBright"
@@ -294,8 +304,8 @@
       "geometry": {
         "type": "CylinderGeometry",
         "radius": 4,
-        "from": [-32, "reach + 95 + 32", 200],
-        "to": [-32, "reach + 95 + 32", 390],
+        "from": [-32, "reach + 95 + 32", 206],
+        "to": [-32, "reach + 95 + 32", 393],
         "radialSegments": 12
       },
       "material": "steelBright"
@@ -304,8 +314,8 @@
       "geometry": {
         "type": "CylinderGeometry",
         "radius": 4,
-        "from": [32, "reach + 95 + -32", 200],
-        "to": [32, "reach + 95 + -32", 390],
+        "from": [32, "reach + 95 + -32", 206],
+        "to": [32, "reach + 95 + -32", 393],
         "radialSegments": 12
       },
       "material": "steelBright"
@@ -314,9 +324,42 @@
       "geometry": {
         "type": "CylinderGeometry",
         "radius": 4,
-        "from": [32, "reach + 95 + 32", 200],
-        "to": [32, "reach + 95 + 32", 390],
+        "from": [32, "reach + 95 + 32", 206],
+        "to": [32, "reach + 95 + 32", 393],
         "radialSegments": 12
+      },
+      "material": "steelBright"
+    },
+    {
+      "position": [0, "reach + 95", 200],
+      "geometry": {
+        "type": "SectorGeometry",
+        "center": [0, 0],
+        "inner": 44,
+        "outer": 50,
+        "start": 0,
+        "end": 360,
+        "height": 6
+      },
+      "material": "stainless"
+    },
+    {
+      "geometry": {
+        "type": "CylinderGeometry",
+        "radius": 3,
+        "from": [-47, "reach + 95", 190],
+        "to": [-47, "reach + 95", 200],
+        "radialSegments": 10
+      },
+      "material": "steelBright"
+    },
+    {
+      "geometry": {
+        "type": "CylinderGeometry",
+        "radius": 3,
+        "from": [47, "reach + 95", 190],
+        "to": [47, "reach + 95", 200],
+        "radialSegments": 10
       },
       "material": "steelBright"
     },
@@ -367,10 +410,30 @@
     {
       "geometry": {
         "type": "CylinderGeometry",
-        "radius": 14,
-        "from": [0, "reach + 280", 194],
-        "to": [0, "reach + 380", 194],
+        "radius": 12,
+        "from": [0, "reach + 280", 208],
+        "to": [0, "reach + 380", 208],
         "radialSegments": 16
+      },
+      "material": "aluminium"
+    },
+    {
+      "position": [0, "reach + 370", 193],
+      "geometry": {
+        "type": "BoxGeometry",
+        "width": 30,
+        "height": 20,
+        "depth": 6
+      },
+      "material": "aluminium"
+    },
+    {
+      "position": [0, "reach + 284", 193],
+      "geometry": {
+        "type": "BoxGeometry",
+        "width": 30,
+        "height": 8,
+        "depth": 6
       },
       "material": "aluminium"
     },
@@ -389,11 +452,21 @@
           "material": "moveYellow"
         },
         {
+          "position": [0, "reach + 250", 205],
+          "geometry": {
+            "type": "BoxGeometry",
+            "width": 24,
+            "height": 10,
+            "depth": 22
+          },
+          "material": "moveYellow"
+        },
+        {
           "geometry": {
             "type": "CylinderGeometry",
             "radius": 5,
-            "from": [0, "reach + 255", 194],
-            "to": [0, "reach + 280", 194],
+            "from": [0, "reach + 255", 208],
+            "to": [0, "reach + 280", 208],
             "radialSegments": 10
           },
           "material": "steelBright"

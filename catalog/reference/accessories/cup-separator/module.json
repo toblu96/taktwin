@@ -4,7 +4,7 @@
   "version": 1,
   "group": "Actuators",
   "name": "Cup separator",
-  "description": "Two fingers beside a cup belt, low down, that let the cups waiting in a row go on one at a time. At rest the front finger holds the row. Switched, the rear finger first goes in between the feet of the first and the second cup, and only once it is in does the front finger let the first one go; switched back, the front finger closes again and the rear one lets the row move up. A diffuse sensor sees whether a cup waits at the front finger.",
+  "description": "Two compact cylinders on one bracket in the slot of a cup belt's side profile, one cup apart, whose fingers reach 30 mm in across the belt low down, and let the cups waiting in a row go on one at a time. At rest the front finger holds the row. Switched, the rear finger first goes in between the feet of the first and the second cup, and only once it is in does the front finger let the first one go; switched back, the front finger closes again and the rear one lets the row move up. A diffuse sensor sees whether a cup waits at the front finger.",
   "workpieces": "filling-parts",
   "parameters": [
     {
@@ -29,185 +29,205 @@
   ],
   "model": [
     {
-      "position": [5, -30, -14],
+      "position": [-35, -3, 9.5],
       "geometry": {
         "type": "BoxGeometry",
-        "width": 40,
-        "height": 20,
-        "depth": 28
+        "width": 130,
+        "height": 6,
+        "depth": 109
       },
-      "material": "frameDark"
+      "material": "steelZinc"
     },
     {
       "geometry": {
         "type": "CylinderGeometry",
-        "radius": 14,
-        "from": [5, -230, 12],
-        "to": [5, -150, 12],
-        "radialSegments": 20
+        "radius": 5,
+        "from": [-90, -6, -25],
+        "to": [-90, -10, -25],
+        "radialSegments": 12
+      },
+      "material": "blackOxide"
+    },
+    {
+      "geometry": {
+        "type": "CylinderGeometry",
+        "radius": 5,
+        "from": [-50, -6, -25],
+        "to": [-50, -10, -25],
+        "radialSegments": 12
+      },
+      "material": "blackOxide"
+    },
+    {
+      "geometry": {
+        "type": "CylinderGeometry",
+        "radius": 5,
+        "from": [20, -6, -25],
+        "to": [20, -10, -25],
+        "radialSegments": 12
+      },
+      "material": "blackOxide"
+    },
+    {
+      "position": [4, -40, 12],
+      "geometry": {
+        "type": "BoxGeometry",
+        "width": 29,
+        "height": 68,
+        "depth": 29
       },
       "material": "aluminium"
     },
     {
+      "position": [4, -76, 12],
       "geometry": {
-        "type": "CylinderGeometry",
-        "radius": 15,
-        "from": [5, -234, 12],
-        "to": [5, -230, 12],
-        "radialSegments": 20
+        "type": "BoxGeometry",
+        "width": 29,
+        "height": 4,
+        "depth": 29
       },
       "material": "frameGrey"
     },
     {
-      "position": [5, -190, -8],
-      "geometry": {
-        "type": "BoxGeometry",
-        "width": 50,
-        "height": 90,
-        "depth": 6
-      },
-      "material": "frameDark"
-    },
-    {
-      "position": [5, -190, -18],
-      "geometry": {
-        "type": "BoxGeometry",
-        "width": 50,
-        "height": 20,
-        "depth": 30
-      },
-      "material": "frameDark"
-    },
-    {
-      "position": [-68, -30, -14],
-      "geometry": {
-        "type": "BoxGeometry",
-        "width": 40,
-        "height": 20,
-        "depth": 28
-      },
-      "material": "frameDark"
-    },
-    {
       "geometry": {
         "type": "CylinderGeometry",
-        "radius": 14,
-        "from": [-68, -230, 12],
-        "to": [-68, -150, 12],
-        "radialSegments": 20
+        "radius": 3.5,
+        "from": [14, -78, 22],
+        "to": [14, -88, 22],
+        "radialSegments": 10
       },
-      "material": "aluminium"
-    },
-    {
-      "geometry": {
-        "type": "CylinderGeometry",
-        "radius": 15,
-        "from": [-68, -234, 12],
-        "to": [-68, -230, 12],
-        "radialSegments": 20
-      },
-      "material": "frameGrey"
-    },
-    {
-      "position": [-68, -190, -8],
-      "geometry": {
-        "type": "BoxGeometry",
-        "width": 50,
-        "height": 90,
-        "depth": 6
-      },
-      "material": "frameDark"
-    },
-    {
-      "position": [-68, -190, -18],
-      "geometry": {
-        "type": "BoxGeometry",
-        "width": 50,
-        "height": 20,
-        "depth": 30
-      },
-      "material": "frameDark"
+      "material": "steelBright"
     },
     {
       "name": "front",
       "position": [0, 0, 0],
       "children": [
         {
-          "position": [4, -17.5, 12],
+          "geometry": {
+            "type": "CylinderGeometry",
+            "radius": 4,
+            "from": [4, -10, 12],
+            "to": [4, 34, 12],
+            "radialSegments": 12
+          },
+          "material": "steelBright"
+        },
+        {
+          "position": [5, 52, 12],
           "geometry": {
             "type": "BoxGeometry",
-            "width": 8,
-            "height": 225,
+            "width": 6,
+            "height": 36,
             "depth": 16
           },
           "material": "moveYellow"
         },
         {
+          "position": [1, 52, 12],
           "geometry": {
-            "type": "CylinderGeometry",
-            "radius": 4,
-            "from": [4, -130, 12],
-            "to": [4, -150, 12],
-            "radialSegments": 10
+            "type": "BoxGeometry",
+            "width": 2,
+            "height": 36,
+            "depth": 16
           },
-          "material": "steelBright"
+          "material": "plasticBlack"
         }
       ]
+    },
+    {
+      "position": [-69, -40, 12],
+      "geometry": {
+        "type": "BoxGeometry",
+        "width": 29,
+        "height": 68,
+        "depth": 29
+      },
+      "material": "aluminium"
+    },
+    {
+      "position": [-69, -76, 12],
+      "geometry": {
+        "type": "BoxGeometry",
+        "width": 29,
+        "height": 4,
+        "depth": 29
+      },
+      "material": "frameGrey"
+    },
+    {
+      "geometry": {
+        "type": "CylinderGeometry",
+        "radius": 3.5,
+        "from": [-59, -78, 22],
+        "to": [-59, -88, 22],
+        "radialSegments": 10
+      },
+      "material": "steelBright"
     },
     {
       "name": "rear",
       "position": [0, 0, 0],
       "children": [
         {
-          "position": [-69, -17.5, 12],
+          "geometry": {
+            "type": "CylinderGeometry",
+            "radius": 4,
+            "from": [-69, -10, 12],
+            "to": [-69, 34, 12],
+            "radialSegments": 12
+          },
+          "material": "steelBright"
+        },
+        {
+          "position": [-68, 52, 12],
           "geometry": {
             "type": "BoxGeometry",
-            "width": 8,
-            "height": 225,
+            "width": 6,
+            "height": 36,
             "depth": 16
           },
           "material": "moveYellow"
         },
         {
+          "position": [-72, 52, 12],
           "geometry": {
-            "type": "CylinderGeometry",
-            "radius": 4,
-            "from": [-69, -130, 12],
-            "to": [-69, -150, 12],
-            "radialSegments": 10
+            "type": "BoxGeometry",
+            "width": 2,
+            "height": 36,
+            "depth": 16
           },
-          "material": "steelBright"
+          "material": "plasticBlack"
         }
       ]
     },
     {
-      "position": [-30, -12, 50],
+      "position": [-30, 7, 50],
       "geometry": {
         "type": "BoxGeometry",
         "width": 26,
-        "height": 20,
-        "depth": 30
+        "height": 14,
+        "depth": 24
       },
       "material": "sensorBody"
     },
     {
-      "position": [-30, -20, 22],
       "geometry": {
-        "type": "BoxGeometry",
-        "width": 40,
-        "height": 12,
-        "depth": 30
+        "type": "CylinderGeometry",
+        "radius": 5,
+        "from": [-30, 14, 50],
+        "to": [-30, 14.5, 50],
+        "radialSegments": 16
       },
-      "material": "frameDark"
+      "material": "glassDark"
     },
     {
       "name": "led",
-      "position": [-24, -22.5, 58],
+      "position": [-23, 4, 62.75],
       "geometry": {
         "type": "BoxGeometry",
         "width": 6,
-        "height": 1.5,
-        "depth": 4
+        "height": 4,
+        "depth": 1.5
       },
       "material": "plasticGrey"
     }
@@ -217,14 +237,14 @@
       "node": "front",
       "type": "prismatic",
       "axis": [0, 1, 0],
-      "range": [-75, 0],
+      "range": [-30, 0],
       "driver": "front.position"
     },
     {
       "node": "rear",
       "type": "prismatic",
       "axis": [0, 1, 0],
-      "range": [-75, 0],
+      "range": [-30, 0],
       "driver": "rear.position"
     }
   ],
@@ -234,7 +254,7 @@
       "id": "front",
       "valve": "monostable",
       "rest": "extended",
-      "stroke": 75,
+      "stroke": 30,
       "speed": "speed"
     },
     {
@@ -242,7 +262,7 @@
       "id": "rear",
       "valve": "monostable",
       "rest": "retracted",
-      "stroke": 75,
+      "stroke": 30,
       "speed": "speed"
     },
     {
@@ -257,8 +277,8 @@
       "node": "front",
       "label": "The front finger of the separator",
       "box": {
-        "from": [0, -20, 4],
-        "to": [8, 95, 20]
+        "from": [0, 34, 4],
+        "to": [8, 70, 20]
       }
     },
     {
@@ -267,8 +287,8 @@
       "node": "rear",
       "label": "The rear finger of the separator",
       "box": {
-        "from": [-73, -20, 4],
-        "to": [-65, 95, 20]
+        "from": [-73, 34, 4],
+        "to": [-65, 70, 20]
       }
     },
     {
@@ -276,7 +296,7 @@
       "id": "cup",
       "detect": "reflection",
       "threshold": 20,
-      "origin": [-30, -2, 50],
+      "origin": [-30, 14.5, 50],
       "direction": [0, 1, 0],
       "reach": 45
     },
@@ -294,7 +314,7 @@
       "id": "waits",
       "kind": "stop",
       "label": "Where the first cup waits",
-      "origin": [-30, 60, 0]
+      "origin": [-30, 77, 0]
     }
   ],
   "terminal": {

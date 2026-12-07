@@ -184,7 +184,7 @@
       "material": "aluminium"
     },
     {
-      "position": ["stroke / 2", 52, 520],
+      "position": ["stroke / 2", 47, 520],
       "geometry": {
         "type": "BoxGeometry",
         "width": "stroke + 40",
