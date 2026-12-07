@@ -1,0 +1,31 @@
+{
+  "format": 1,
+  "id": "reject-parts",
+  "name": "Reject parts",
+  "description": "The code reader of the inspection was taught another code, so every part fails its check. The cell assembles the three housings in its magazine as in Assemble parts, but pushes each out at the reject station, down the chute into the bin, and sets none onto a carrier. The example program does this.",
+  "station": "assembly-cell",
+  "changes": { "params": { "inspect": { "code": 7 } } },
+  "conditions": {
+    "base": "!out.M1 && !out.Y1 && !out.Y6 && !out.Y11 && !out.Y13 && in.B1 && in.S11 && in.S14 && in.S13 && in.S19 && in.S18 && in.S26 && in.S25 && in.S20 && in.S21 && in.S15",
+    "rejects": "rejects.bin.count"
+  },
+  "steps": [
+    { "set": "conveyor.supply", "on": true },
+    { "place": "magazine.fill", "kind": "housing" },
+    { "wait": 0.5 },
+    { "place": "magazine.fill", "kind": "housing" },
+    { "wait": 0.5 },
+    { "place": "magazine.fill", "kind": "housing" },
+    { "wait": 1 },
+    { "line": "The start lamp asks for Start", "until": "out.P1", "within": 3 },
+    { "line": "The cell is in its base position", "until": "base", "within": 3 },
+    { "press": "console.start" },
+    { "line": "The laser sees the first part with its bushing in place, but the code reader does not know its code", "until": "in.B12 && !in.B13 && out.Y1", "within": 40 },
+    { "line": "The ejector pushes it out at station 6", "until": "in.S22", "within": 20 },
+    { "line": "It slides down the chute into the bin", "until": "rejects == 1", "within": 5 },
+    { "line": "All three end in the bin", "until": "rejects == 3", "within": 40 },
+    { "line": "None leaves on a carrier", "until": "conveyor.out.count == 0", "within": 1 },
+    { "line": "With the magazine empty and every part out, the cell asks for Start again", "until": "out.P1", "within": 40 },
+    { "line": "Nothing is lost or hit", "until": "lost == 0 && hits == 0", "within": 1 }
+  ]
+}

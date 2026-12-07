@@ -1,0 +1,2253 @@
+{
+  "format": 3,
+  "id": "index-table",
+  "version": 1,
+  "name": "Index table",
+  "description": "A round steel dial, 800 mm across, with eight nests that carry the parts from station to station, 45° apart. A gear motor under it turns it on, at creep speed as its controller says, and an encoder on the motor counts how far. Under each nest a steel flag tells an inductive sensor that the dial is in position, its leading edge a few millimetres ahead, so that a dial stopped at creep speed as the sensor switches comes to rest with the nest at the station, and nest 1 has a second flag for a home sensor. A notch beside the flag takes the locking bolt. The stations stand on the table around it, and on the fixed column in its middle.",
+  "workpieces": "assembly-parts",
+  "parameters": [
+    {
+      "id": "speed",
+      "default": 60,
+      "label": "Speed",
+      "unit": "°/s",
+      "kind": "physics",
+      "description": "How fast the dial turns, in degrees a second. At creep speed it turns half as fast.",
+      "min": 10,
+      "max": 180,
+      "step": 5
+    },
+    {
+      "id": "pulse",
+      "default": 3,
+      "label": "Encoder step",
+      "unit": "°",
+      "kind": "build",
+      "description": "How far the dial turns for each count of the encoder.",
+      "options": [1, 2, 3, 5]
+    },
+    {
+      "id": "lead",
+      "default": 5,
+      "label": "Flag lead",
+      "unit": "mm",
+      "kind": "build",
+      "description": "How far ahead of the position the flags switch the index sensor, so that a dial stopped at creep speed as it switches comes to rest in position.",
+      "min": 0,
+      "max": 10,
+      "step": 0.5
+    }
+  ],
+  "mounts": [
+    {
+      "id": "table",
+      "type": "table-top",
+      "at": [0, 0, 0],
+      "screws": [[0, 0, 0]]
+    }
+  ],
+  "model": [
+    {
+      "geometry": {
+        "type": "CylinderGeometry",
+        "radius": 200,
+        "from": [0, 0, 0],
+        "to": [0, 0, 12],
+        "radialSegments": 48
+      },
+      "material": "frameDark"
+    },
+    {
+      "geometry": {
+        "type": "CylinderGeometry",
+        "radius": 180,
+        "from": [0, 0, 12],
+        "to": [0, 0, 110],
+        "radialSegments": 48
+      },
+      "material": "motorGrey"
+    },
+    {
+      "geometry": {
+        "type": "CylinderGeometry",
+        "radius": 150,
+        "from": [0, 0, 110],
+        "to": [0, 0, 122],
+        "radialSegments": 48
+      },
+      "material": "steelZinc"
+    },
+    {
+      "geometry": {
+        "type": "CylinderGeometry",
+        "radius": 70,
+        "from": [0, 0, 122],
+        "to": [0, 0, 410],
+        "radialSegments": 32
+      },
+      "material": "frameGrey"
+    },
+    {
+      "geometry": {
+        "type": "CylinderGeometry",
+        "radius": 130,
+        "from": [0, 0, 410],
+        "to": [0, 0, 420],
+        "radialSegments": 40
+      },
+      "material": "aluminium"
+    },
+    {
+      "geometry": {
+        "type": "CylinderGeometry",
+        "radius": 18,
+        "from": [0, 0, 420],
+        "to": [0, 0, 440],
+        "radialSegments": 16
+      },
+      "material": "plasticBlack"
+    },
+    {
+      "position": [-189.4, 78.45, 60],
+      "rotation": [0, 0, 157.5],
+      "geometry": {
+        "type": "BoxGeometry",
+        "width": 50,
+        "height": 120,
+        "depth": 90
+      },
+      "material": "motorGrey"
+    },
+    {
+      "geometry": {
+        "type": "CylinderGeometry",
+        "radius": 45,
+        "from": [-212.49, 88.02, 60],
+        "to": [-318.74, 132.03, 60],
+        "radialSegments": 24
+      },
+      "material": "motorGrey"
+    },
+    {
+      "geometry": {
+        "type": "CylinderGeometry",
+        "radius": 32,
+        "from": [-318.74, 132.03, 60],
+        "to": [-341.84, 141.59, 60],
+        "radialSegments": 20
+      },
+      "material": "plasticBlack"
+    },
+    {
+      "position": [-267.93, 110.98, 112],
+      "rotation": [0, 0, 157.5],
+      "geometry": {
+        "type": "BoxGeometry",
+        "width": 60,
+        "height": 50,
+        "depth": 14
+      },
+      "material": "plasticBlack"
+    },
+    {
+      "position": [-225, 0, 40],
+      "geometry": {
+        "type": "BoxGeometry",
+        "width": 60,
+        "height": 30,
+        "depth": 80
+      },
+      "material": "frameDark"
+    },
+    {
+      "geometry": {
+        "type": "CylinderGeometry",
+        "radius": 9,
+        "from": [-240, 0, 70],
+        "to": [-240, 0, 106],
+        "radialSegments": 16
+      },
+      "material": "sensorBody"
+    },
+    {
+      "name": "indexLed",
+      "position": [-240, 9.5, 96],
+      "geometry": {
+        "type": "BoxGeometry",
+        "width": 6,
+        "height": 1.5,
+        "depth": 4
+      },
+      "material": "plasticGrey"
+    },
+    {
+      "geometry": {
+        "type": "CylinderGeometry",
+        "radius": 9,
+        "from": [-207.5, 0, 70],
+        "to": [-207.5, 0, 106],
+        "radialSegments": 16
+      },
+      "material": "sensorBody"
+    },
+    {
+      "name": "homeLed",
+      "position": [-207.5, 9.5, 96],
+      "geometry": {
+        "type": "BoxGeometry",
+        "width": 6,
+        "height": 1.5,
+        "depth": 4
+      },
+      "material": "plasticGrey"
+    },
+    {
+      "name": "dial",
+      "position": [0, 0, 0],
+      "children": [
+        {
+          "position": [0, 0, 125],
+          "geometry": {
+            "type": "SectorGeometry",
+            "center": [0, 0],
+            "inner": 80,
+            "outer": 400,
+            "start": 0,
+            "end": 360,
+            "height": 20
+          },
+          "material": "dialSteel"
+        },
+        {
+          "position": [0, 0, 144.6],
+          "geometry": {
+            "type": "SectorGeometry",
+            "center": [0, 0],
+            "inner": 396,
+            "outer": 400,
+            "start": 0,
+            "end": 360,
+            "height": 0.4
+          },
+          "material": "steelBright"
+        },
+        {
+          "position": [0, 0, 144.6],
+          "geometry": {
+            "type": "SectorGeometry",
+            "center": [0, 0],
+            "inner": 80,
+            "outer": 86,
+            "start": 0,
+            "end": 360,
+            "height": 0.4
+          },
+          "material": "steelBright"
+        },
+        {
+          "name": "nest1",
+          "position": [-320, 0, 0],
+          "rotation": [0, 0, 180],
+          "children": [
+            {
+              "position": [0, 0, 152.5],
+              "geometry": {
+                "type": "BoxGeometry",
+                "width": 90,
+                "height": 100,
+                "depth": 15
+              },
+              "material": "blackOxide"
+            },
+            {
+              "position": [0, 39, 172.5],
+              "geometry": {
+                "type": "BoxGeometry",
+                "width": 70,
+                "height": 16,
+                "depth": 25
+              },
+              "material": "blackOxide"
+            },
+            {
+              "position": [0, -39, 172.5],
+              "geometry": {
+                "type": "BoxGeometry",
+                "width": 70,
+                "height": 16,
+                "depth": 25
+              },
+              "material": "blackOxide"
+            },
+            {
+              "position": [0, 39, 185.2],
+              "geometry": {
+                "type": "BoxGeometry",
+                "width": 66,
+                "height": 12,
+                "depth": 0.4
+              },
+              "material": "steelBright"
+            },
+            {
+              "position": [0, -39, 185.2],
+              "geometry": {
+                "type": "BoxGeometry",
+                "width": 66,
+                "height": 12,
+                "depth": 0.4
+              },
+              "material": "steelBright"
+            },
+            {
+              "geometry": {
+                "type": "CylinderGeometry",
+                "radius": 4,
+                "from": [-25, 39, 185],
+                "to": [-25, 39, 186],
+                "radialSegments": 12
+              },
+              "material": "steelBright"
+            },
+            {
+              "geometry": {
+                "type": "CylinderGeometry",
+                "radius": 4,
+                "from": [25, 39, 185],
+                "to": [25, 39, 186],
+                "radialSegments": 12
+              },
+              "material": "steelBright"
+            },
+            {
+              "geometry": {
+                "type": "CylinderGeometry",
+                "radius": 4,
+                "from": [-25, -39, 185],
+                "to": [-25, -39, 186],
+                "radialSegments": 12
+              },
+              "material": "steelBright"
+            },
+            {
+              "geometry": {
+                "type": "CylinderGeometry",
+                "radius": 4,
+                "from": [25, -39, 185],
+                "to": [25, -39, 186],
+                "radialSegments": 12
+              },
+              "material": "steelBright"
+            },
+            {
+              "position": [-75, 0, 145.4],
+              "rotation": [0, 0, 90],
+              "label": {
+                "text": "1",
+                "size": 26,
+                "color": "#f1f2ee",
+                "background": "#2c3034"
+              }
+            },
+            {
+              "position": [-80, "10 - lead", 119],
+              "geometry": {
+                "type": "BoxGeometry",
+                "width": 20,
+                "height": 20,
+                "depth": 12
+              },
+              "material": "steelBright"
+            },
+            {
+              "position": [57.5, 27, 117.5],
+              "geometry": {
+                "type": "BoxGeometry",
+                "width": 35,
+                "height": 26,
+                "depth": 15
+              },
+              "material": "steelZinc"
+            },
+            {
+              "position": [57.5, -27, 117.5],
+              "geometry": {
+                "type": "BoxGeometry",
+                "width": 35,
+                "height": 26,
+                "depth": 15
+              },
+              "material": "steelZinc"
+            },
+            {
+              "position": [-112.5, "10 - lead", 119],
+              "geometry": {
+                "type": "BoxGeometry",
+                "width": 15,
+                "height": 20,
+                "depth": 12
+              },
+              "material": "moveYellow"
+            }
+          ]
+        },
+        {
+          "name": "nest2",
+          "position": [-226.27, 226.27, 0],
+          "rotation": [0, 0, 135],
+          "children": [
+            {
+              "position": [0, 0, 152.5],
+              "geometry": {
+                "type": "BoxGeometry",
+                "width": 90,
+                "height": 100,
+                "depth": 15
+              },
+              "material": "blackOxide"
+            },
+            {
+              "position": [0, 39, 172.5],
+              "geometry": {
+                "type": "BoxGeometry",
+                "width": 70,
+                "height": 16,
+                "depth": 25
+              },
+              "material": "blackOxide"
+            },
+            {
+              "position": [0, -39, 172.5],
+              "geometry": {
+                "type": "BoxGeometry",
+                "width": 70,
+                "height": 16,
+                "depth": 25
+              },
+              "material": "blackOxide"
+            },
+            {
+              "position": [0, 39, 185.2],
+              "geometry": {
+                "type": "BoxGeometry",
+                "width": 66,
+                "height": 12,
+                "depth": 0.4
+              },
+              "material": "steelBright"
+            },
+            {
+              "position": [0, -39, 185.2],
+              "geometry": {
+                "type": "BoxGeometry",
+                "width": 66,
+                "height": 12,
+                "depth": 0.4
+              },
+              "material": "steelBright"
+            },
+            {
+              "geometry": {
+                "type": "CylinderGeometry",
+                "radius": 4,
+                "from": [-25, 39, 185],
+                "to": [-25, 39, 186],
+                "radialSegments": 12
+              },
+              "material": "steelBright"
+            },
+            {
+              "geometry": {
+                "type": "CylinderGeometry",
+                "radius": 4,
+                "from": [25, 39, 185],
+                "to": [25, 39, 186],
+                "radialSegments": 12
+              },
+              "material": "steelBright"
+            },
+            {
+              "geometry": {
+                "type": "CylinderGeometry",
+                "radius": 4,
+                "from": [-25, -39, 185],
+                "to": [-25, -39, 186],
+                "radialSegments": 12
+              },
+              "material": "steelBright"
+            },
+            {
+              "geometry": {
+                "type": "CylinderGeometry",
+                "radius": 4,
+                "from": [25, -39, 185],
+                "to": [25, -39, 186],
+                "radialSegments": 12
+              },
+              "material": "steelBright"
+            },
+            {
+              "position": [-75, 0, 145.4],
+              "rotation": [0, 0, 90],
+              "label": {
+                "text": "2",
+                "size": 26,
+                "color": "#f1f2ee",
+                "background": "#2c3034"
+              }
+            },
+            {
+              "position": [-80, "10 - lead", 119],
+              "geometry": {
+                "type": "BoxGeometry",
+                "width": 20,
+                "height": 20,
+                "depth": 12
+              },
+              "material": "steelBright"
+            },
+            {
+              "position": [57.5, 27, 117.5],
+              "geometry": {
+                "type": "BoxGeometry",
+                "width": 35,
+                "height": 26,
+                "depth": 15
+              },
+              "material": "steelZinc"
+            },
+            {
+              "position": [57.5, -27, 117.5],
+              "geometry": {
+                "type": "BoxGeometry",
+                "width": 35,
+                "height": 26,
+                "depth": 15
+              },
+              "material": "steelZinc"
+            }
+          ]
+        },
+        {
+          "name": "nest3",
+          "position": [0, 320, 0],
+          "rotation": [0, 0, 90],
+          "children": [
+            {
+              "position": [0, 0, 152.5],
+              "geometry": {
+                "type": "BoxGeometry",
+                "width": 90,
+                "height": 100,
+                "depth": 15
+              },
+              "material": "blackOxide"
+            },
+            {
+              "position": [0, 39, 172.5],
+              "geometry": {
+                "type": "BoxGeometry",
+                "width": 70,
+                "height": 16,
+                "depth": 25
+              },
+              "material": "blackOxide"
+            },
+            {
+              "position": [0, -39, 172.5],
+              "geometry": {
+                "type": "BoxGeometry",
+                "width": 70,
+                "height": 16,
+                "depth": 25
+              },
+              "material": "blackOxide"
+            },
+            {
+              "position": [0, 39, 185.2],
+              "geometry": {
+                "type": "BoxGeometry",
+                "width": 66,
+                "height": 12,
+                "depth": 0.4
+              },
+              "material": "steelBright"
+            },
+            {
+              "position": [0, -39, 185.2],
+              "geometry": {
+                "type": "BoxGeometry",
+                "width": 66,
+                "height": 12,
+                "depth": 0.4
+              },
+              "material": "steelBright"
+            },
+            {
+              "geometry": {
+                "type": "CylinderGeometry",
+                "radius": 4,
+                "from": [-25, 39, 185],
+                "to": [-25, 39, 186],
+                "radialSegments": 12
+              },
+              "material": "steelBright"
+            },
+            {
+              "geometry": {
+                "type": "CylinderGeometry",
+                "radius": 4,
+                "from": [25, 39, 185],
+                "to": [25, 39, 186],
+                "radialSegments": 12
+              },
+              "material": "steelBright"
+            },
+            {
+              "geometry": {
+                "type": "CylinderGeometry",
+                "radius": 4,
+                "from": [-25, -39, 185],
+                "to": [-25, -39, 186],
+                "radialSegments": 12
+              },
+              "material": "steelBright"
+            },
+            {
+              "geometry": {
+                "type": "CylinderGeometry",
+                "radius": 4,
+                "from": [25, -39, 185],
+                "to": [25, -39, 186],
+                "radialSegments": 12
+              },
+              "material": "steelBright"
+            },
+            {
+              "position": [-75, 0, 145.4],
+              "rotation": [0, 0, 90],
+              "label": {
+                "text": "3",
+                "size": 26,
+                "color": "#f1f2ee",
+                "background": "#2c3034"
+              }
+            },
+            {
+              "position": [-80, "10 - lead", 119],
+              "geometry": {
+                "type": "BoxGeometry",
+                "width": 20,
+                "height": 20,
+                "depth": 12
+              },
+              "material": "steelBright"
+            },
+            {
+              "position": [57.5, 27, 117.5],
+              "geometry": {
+                "type": "BoxGeometry",
+                "width": 35,
+                "height": 26,
+                "depth": 15
+              },
+              "material": "steelZinc"
+            },
+            {
+              "position": [57.5, -27, 117.5],
+              "geometry": {
+                "type": "BoxGeometry",
+                "width": 35,
+                "height": 26,
+                "depth": 15
+              },
+              "material": "steelZinc"
+            }
+          ]
+        },
+        {
+          "name": "nest4",
+          "position": [226.27, 226.27, 0],
+          "rotation": [0, 0, 45],
+          "children": [
+            {
+              "position": [0, 0, 152.5],
+              "geometry": {
+                "type": "BoxGeometry",
+                "width": 90,
+                "height": 100,
+                "depth": 15
+              },
+              "material": "blackOxide"
+            },
+            {
+              "position": [0, 39, 172.5],
+              "geometry": {
+                "type": "BoxGeometry",
+                "width": 70,
+                "height": 16,
+                "depth": 25
+              },
+              "material": "blackOxide"
+            },
+            {
+              "position": [0, -39, 172.5],
+              "geometry": {
+                "type": "BoxGeometry",
+                "width": 70,
+                "height": 16,
+                "depth": 25
+              },
+              "material": "blackOxide"
+            },
+            {
+              "position": [0, 39, 185.2],
+              "geometry": {
+                "type": "BoxGeometry",
+                "width": 66,
+                "height": 12,
+                "depth": 0.4
+              },
+              "material": "steelBright"
+            },
+            {
+              "position": [0, -39, 185.2],
+              "geometry": {
+                "type": "BoxGeometry",
+                "width": 66,
+                "height": 12,
+                "depth": 0.4
+              },
+              "material": "steelBright"
+            },
+            {
+              "geometry": {
+                "type": "CylinderGeometry",
+                "radius": 4,
+                "from": [-25, 39, 185],
+                "to": [-25, 39, 186],
+                "radialSegments": 12
+              },
+              "material": "steelBright"
+            },
+            {
+              "geometry": {
+                "type": "CylinderGeometry",
+                "radius": 4,
+                "from": [25, 39, 185],
+                "to": [25, 39, 186],
+                "radialSegments": 12
+              },
+              "material": "steelBright"
+            },
+            {
+              "geometry": {
+                "type": "CylinderGeometry",
+                "radius": 4,
+                "from": [-25, -39, 185],
+                "to": [-25, -39, 186],
+                "radialSegments": 12
+              },
+              "material": "steelBright"
+            },
+            {
+              "geometry": {
+                "type": "CylinderGeometry",
+                "radius": 4,
+                "from": [25, -39, 185],
+                "to": [25, -39, 186],
+                "radialSegments": 12
+              },
+              "material": "steelBright"
+            },
+            {
+              "position": [-75, 0, 145.4],
+              "rotation": [0, 0, 90],
+              "label": {
+                "text": "4",
+                "size": 26,
+                "color": "#f1f2ee",
+                "background": "#2c3034"
+              }
+            },
+            {
+              "position": [-80, "10 - lead", 119],
+              "geometry": {
+                "type": "BoxGeometry",
+                "width": 20,
+                "height": 20,
+                "depth": 12
+              },
+              "material": "steelBright"
+            },
+            {
+              "position": [57.5, 27, 117.5],
+              "geometry": {
+                "type": "BoxGeometry",
+                "width": 35,
+                "height": 26,
+                "depth": 15
+              },
+              "material": "steelZinc"
+            },
+            {
+              "position": [57.5, -27, 117.5],
+              "geometry": {
+                "type": "BoxGeometry",
+                "width": 35,
+                "height": 26,
+                "depth": 15
+              },
+              "material": "steelZinc"
+            }
+          ]
+        },
+        {
+          "name": "nest5",
+          "position": [320, 0, 0],
+          "rotation": [0, 0, 0],
+          "children": [
+            {
+              "position": [0, 0, 152.5],
+              "geometry": {
+                "type": "BoxGeometry",
+                "width": 90,
+                "height": 100,
+                "depth": 15
+              },
+              "material": "blackOxide"
+            },
+            {
+              "position": [0, 39, 172.5],
+              "geometry": {
+                "type": "BoxGeometry",
+                "width": 70,
+                "height": 16,
+                "depth": 25
+              },
+              "material": "blackOxide"
+            },
+            {
+              "position": [0, -39, 172.5],
+              "geometry": {
+                "type": "BoxGeometry",
+                "width": 70,
+                "height": 16,
+                "depth": 25
+              },
+              "material": "blackOxide"
+            },
+            {
+              "position": [0, 39, 185.2],
+              "geometry": {
+                "type": "BoxGeometry",
+                "width": 66,
+                "height": 12,
+                "depth": 0.4
+              },
+              "material": "steelBright"
+            },
+            {
+              "position": [0, -39, 185.2],
+              "geometry": {
+                "type": "BoxGeometry",
+                "width": 66,
+                "height": 12,
+                "depth": 0.4
+              },
+              "material": "steelBright"
+            },
+            {
+              "geometry": {
+                "type": "CylinderGeometry",
+                "radius": 4,
+                "from": [-25, 39, 185],
+                "to": [-25, 39, 186],
+                "radialSegments": 12
+              },
+              "material": "steelBright"
+            },
+            {
+              "geometry": {
+                "type": "CylinderGeometry",
+                "radius": 4,
+                "from": [25, 39, 185],
+                "to": [25, 39, 186],
+                "radialSegments": 12
+              },
+              "material": "steelBright"
+            },
+            {
+              "geometry": {
+                "type": "CylinderGeometry",
+                "radius": 4,
+                "from": [-25, -39, 185],
+                "to": [-25, -39, 186],
+                "radialSegments": 12
+              },
+              "material": "steelBright"
+            },
+            {
+              "geometry": {
+                "type": "CylinderGeometry",
+                "radius": 4,
+                "from": [25, -39, 185],
+                "to": [25, -39, 186],
+                "radialSegments": 12
+              },
+              "material": "steelBright"
+            },
+            {
+              "position": [-75, 0, 145.4],
+              "rotation": [0, 0, 90],
+              "label": {
+                "text": "5",
+                "size": 26,
+                "color": "#f1f2ee",
+                "background": "#2c3034"
+              }
+            },
+            {
+              "position": [-80, "10 - lead", 119],
+              "geometry": {
+                "type": "BoxGeometry",
+                "width": 20,
+                "height": 20,
+                "depth": 12
+              },
+              "material": "steelBright"
+            },
+            {
+              "position": [57.5, 27, 117.5],
+              "geometry": {
+                "type": "BoxGeometry",
+                "width": 35,
+                "height": 26,
+                "depth": 15
+              },
+              "material": "steelZinc"
+            },
+            {
+              "position": [57.5, -27, 117.5],
+              "geometry": {
+                "type": "BoxGeometry",
+                "width": 35,
+                "height": 26,
+                "depth": 15
+              },
+              "material": "steelZinc"
+            }
+          ]
+        },
+        {
+          "name": "nest6",
+          "position": [226.27, -226.27, 0],
+          "rotation": [0, 0, -45],
+          "children": [
+            {
+              "position": [0, 0, 152.5],
+              "geometry": {
+                "type": "BoxGeometry",
+                "width": 90,
+                "height": 100,
+                "depth": 15
+              },
+              "material": "blackOxide"
+            },
+            {
+              "position": [0, 39, 172.5],
+              "geometry": {
+                "type": "BoxGeometry",
+                "width": 70,
+                "height": 16,
+                "depth": 25
+              },
+              "material": "blackOxide"
+            },
+            {
+              "position": [0, -39, 172.5],
+              "geometry": {
+                "type": "BoxGeometry",
+                "width": 70,
+                "height": 16,
+                "depth": 25
+              },
+              "material": "blackOxide"
+            },
+            {
+              "position": [0, 39, 185.2],
+              "geometry": {
+                "type": "BoxGeometry",
+                "width": 66,
+                "height": 12,
+                "depth": 0.4
+              },
+              "material": "steelBright"
+            },
+            {
+              "position": [0, -39, 185.2],
+              "geometry": {
+                "type": "BoxGeometry",
+                "width": 66,
+                "height": 12,
+                "depth": 0.4
+              },
+              "material": "steelBright"
+            },
+            {
+              "geometry": {
+                "type": "CylinderGeometry",
+                "radius": 4,
+                "from": [-25, 39, 185],
+                "to": [-25, 39, 186],
+                "radialSegments": 12
+              },
+              "material": "steelBright"
+            },
+            {
+              "geometry": {
+                "type": "CylinderGeometry",
+                "radius": 4,
+                "from": [25, 39, 185],
+                "to": [25, 39, 186],
+                "radialSegments": 12
+              },
+              "material": "steelBright"
+            },
+            {
+              "geometry": {
+                "type": "CylinderGeometry",
+                "radius": 4,
+                "from": [-25, -39, 185],
+                "to": [-25, -39, 186],
+                "radialSegments": 12
+              },
+              "material": "steelBright"
+            },
+            {
+              "geometry": {
+                "type": "CylinderGeometry",
+                "radius": 4,
+                "from": [25, -39, 185],
+                "to": [25, -39, 186],
+                "radialSegments": 12
+              },
+              "material": "steelBright"
+            },
+            {
+              "position": [-75, 0, 145.4],
+              "rotation": [0, 0, 90],
+              "label": {
+                "text": "6",
+                "size": 26,
+                "color": "#f1f2ee",
+                "background": "#2c3034"
+              }
+            },
+            {
+              "position": [-80, "10 - lead", 119],
+              "geometry": {
+                "type": "BoxGeometry",
+                "width": 20,
+                "height": 20,
+                "depth": 12
+              },
+              "material": "steelBright"
+            },
+            {
+              "position": [57.5, 27, 117.5],
+              "geometry": {
+                "type": "BoxGeometry",
+                "width": 35,
+                "height": 26,
+                "depth": 15
+              },
+              "material": "steelZinc"
+            },
+            {
+              "position": [57.5, -27, 117.5],
+              "geometry": {
+                "type": "BoxGeometry",
+                "width": 35,
+                "height": 26,
+                "depth": 15
+              },
+              "material": "steelZinc"
+            }
+          ]
+        },
+        {
+          "name": "nest7",
+          "position": [0, -320, 0],
+          "rotation": [0, 0, -90],
+          "children": [
+            {
+              "position": [0, 0, 152.5],
+              "geometry": {
+                "type": "BoxGeometry",
+                "width": 90,
+                "height": 100,
+                "depth": 15
+              },
+              "material": "blackOxide"
+            },
+            {
+              "position": [0, 39, 172.5],
+              "geometry": {
+                "type": "BoxGeometry",
+                "width": 70,
+                "height": 16,
+                "depth": 25
+              },
+              "material": "blackOxide"
+            },
+            {
+              "position": [0, -39, 172.5],
+              "geometry": {
+                "type": "BoxGeometry",
+                "width": 70,
+                "height": 16,
+                "depth": 25
+              },
+              "material": "blackOxide"
+            },
+            {
+              "position": [0, 39, 185.2],
+              "geometry": {
+                "type": "BoxGeometry",
+                "width": 66,
+                "height": 12,
+                "depth": 0.4
+              },
+              "material": "steelBright"
+            },
+            {
+              "position": [0, -39, 185.2],
+              "geometry": {
+                "type": "BoxGeometry",
+                "width": 66,
+                "height": 12,
+                "depth": 0.4
+              },
+              "material": "steelBright"
+            },
+            {
+              "geometry": {
+                "type": "CylinderGeometry",
+                "radius": 4,
+                "from": [-25, 39, 185],
+                "to": [-25, 39, 186],
+                "radialSegments": 12
+              },
+              "material": "steelBright"
+            },
+            {
+              "geometry": {
+                "type": "CylinderGeometry",
+                "radius": 4,
+                "from": [25, 39, 185],
+                "to": [25, 39, 186],
+                "radialSegments": 12
+              },
+              "material": "steelBright"
+            },
+            {
+              "geometry": {
+                "type": "CylinderGeometry",
+                "radius": 4,
+                "from": [-25, -39, 185],
+                "to": [-25, -39, 186],
+                "radialSegments": 12
+              },
+              "material": "steelBright"
+            },
+            {
+              "geometry": {
+                "type": "CylinderGeometry",
+                "radius": 4,
+                "from": [25, -39, 185],
+                "to": [25, -39, 186],
+                "radialSegments": 12
+              },
+              "material": "steelBright"
+            },
+            {
+              "position": [-75, 0, 145.4],
+              "rotation": [0, 0, 90],
+              "label": {
+                "text": "7",
+                "size": 26,
+                "color": "#f1f2ee",
+                "background": "#2c3034"
+              }
+            },
+            {
+              "position": [-80, "10 - lead", 119],
+              "geometry": {
+                "type": "BoxGeometry",
+                "width": 20,
+                "height": 20,
+                "depth": 12
+              },
+              "material": "steelBright"
+            },
+            {
+              "position": [57.5, 27, 117.5],
+              "geometry": {
+                "type": "BoxGeometry",
+                "width": 35,
+                "height": 26,
+                "depth": 15
+              },
+              "material": "steelZinc"
+            },
+            {
+              "position": [57.5, -27, 117.5],
+              "geometry": {
+                "type": "BoxGeometry",
+                "width": 35,
+                "height": 26,
+                "depth": 15
+              },
+              "material": "steelZinc"
+            }
+          ]
+        },
+        {
+          "name": "nest8",
+          "position": [-226.27, -226.27, 0],
+          "rotation": [0, 0, -135],
+          "children": [
+            {
+              "position": [0, 0, 152.5],
+              "geometry": {
+                "type": "BoxGeometry",
+                "width": 90,
+                "height": 100,
+                "depth": 15
+              },
+              "material": "blackOxide"
+            },
+            {
+              "position": [0, 39, 172.5],
+              "geometry": {
+                "type": "BoxGeometry",
+                "width": 70,
+                "height": 16,
+                "depth": 25
+              },
+              "material": "blackOxide"
+            },
+            {
+              "position": [0, -39, 172.5],
+              "geometry": {
+                "type": "BoxGeometry",
+                "width": 70,
+                "height": 16,
+                "depth": 25
+              },
+              "material": "blackOxide"
+            },
+            {
+              "position": [0, 39, 185.2],
+              "geometry": {
+                "type": "BoxGeometry",
+                "width": 66,
+                "height": 12,
+                "depth": 0.4
+              },
+              "material": "steelBright"
+            },
+            {
+              "position": [0, -39, 185.2],
+              "geometry": {
+                "type": "BoxGeometry",
+                "width": 66,
+                "height": 12,
+                "depth": 0.4
+              },
+              "material": "steelBright"
+            },
+            {
+              "geometry": {
+                "type": "CylinderGeometry",
+                "radius": 4,
+                "from": [-25, 39, 185],
+                "to": [-25, 39, 186],
+                "radialSegments": 12
+              },
+              "material": "steelBright"
+            },
+            {
+              "geometry": {
+                "type": "CylinderGeometry",
+                "radius": 4,
+                "from": [25, 39, 185],
+                "to": [25, 39, 186],
+                "radialSegments": 12
+              },
+              "material": "steelBright"
+            },
+            {
+              "geometry": {
+                "type": "CylinderGeometry",
+                "radius": 4,
+                "from": [-25, -39, 185],
+                "to": [-25, -39, 186],
+                "radialSegments": 12
+              },
+              "material": "steelBright"
+            },
+            {
+              "geometry": {
+                "type": "CylinderGeometry",
+                "radius": 4,
+                "from": [25, -39, 185],
+                "to": [25, -39, 186],
+                "radialSegments": 12
+              },
+              "material": "steelBright"
+            },
+            {
+              "position": [-75, 0, 145.4],
+              "rotation": [0, 0, 90],
+              "label": {
+                "text": "8",
+                "size": 26,
+                "color": "#f1f2ee",
+                "background": "#2c3034"
+              }
+            },
+            {
+              "position": [-80, "10 - lead", 119],
+              "geometry": {
+                "type": "BoxGeometry",
+                "width": 20,
+                "height": 20,
+                "depth": 12
+              },
+              "material": "steelBright"
+            },
+            {
+              "position": [57.5, 27, 117.5],
+              "geometry": {
+                "type": "BoxGeometry",
+                "width": 35,
+                "height": 26,
+                "depth": 15
+              },
+              "material": "steelZinc"
+            },
+            {
+              "position": [57.5, -27, 117.5],
+              "geometry": {
+                "type": "BoxGeometry",
+                "width": 35,
+                "height": 26,
+                "depth": 15
+              },
+              "material": "steelZinc"
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "joints": [
+    {
+      "node": "dial",
+      "type": "revolute",
+      "axis": [0, 0, 1],
+      "origin": [0, 0, 0],
+      "range": [0, -360],
+      "driver": "dial.position"
+    }
+  ],
+  "devices": [
+    {
+      "type": "motorController",
+      "id": "drive"
+    },
+    {
+      "type": "axis",
+      "id": "dial",
+      "stroke": 360,
+      "speed": "speed",
+      "wrap": true,
+      "forward": "drive.forward",
+      "backward": "drive.backward",
+      "factor": "drive.factor"
+    },
+    {
+      "type": "encoder",
+      "id": "encoder",
+      "axis": "dial",
+      "resolution": "pulse"
+    },
+    {
+      "type": "sensor",
+      "id": "index",
+      "detect": "metal",
+      "origin": [-240, 0, 106],
+      "direction": [0, 0, 1],
+      "reach": 8
+    },
+    {
+      "type": "sensor",
+      "id": "home",
+      "detect": "metal",
+      "origin": [-207.5, 0, 106],
+      "direction": [0, 0, 1],
+      "reach": 8
+    },
+    {
+      "type": "lamp",
+      "id": "indexLamp",
+      "node": "indexLed",
+      "on": "#ffc04d",
+      "off": "#4d3a2a",
+      "state": "index.detected",
+      "glow": 10
+    },
+    {
+      "type": "lamp",
+      "id": "homeLamp",
+      "node": "homeLed",
+      "on": "#ffc04d",
+      "off": "#4d3a2a",
+      "state": "home.detected",
+      "glow": 10
+    },
+    {
+      "type": "solid",
+      "id": "seat1",
+      "node": "nest1",
+      "label": "Nest 1",
+      "box": {
+        "from": [-45, -50, 145],
+        "to": [45, 50, 160]
+      }
+    },
+    {
+      "type": "solid",
+      "id": "jawL1",
+      "node": "nest1",
+      "label": "Nest 1",
+      "box": {
+        "from": [-35, 31, 160],
+        "to": [35, 47, 185]
+      }
+    },
+    {
+      "type": "solid",
+      "id": "jawR1",
+      "node": "nest1",
+      "label": "Nest 1",
+      "box": {
+        "from": [-35, -47, 160],
+        "to": [35, -31, 185]
+      }
+    },
+    {
+      "type": "solid",
+      "id": "flag1",
+      "node": "nest1",
+      "label": "Nest 1",
+      "metal": true,
+      "box": {
+        "from": [-90, "-lead", 113],
+        "to": [-70, "20 - lead", 125]
+      }
+    },
+    {
+      "type": "solid",
+      "id": "notchL1",
+      "node": "nest1",
+      "label": "The dial",
+      "metal": true,
+      "box": {
+        "from": [40, 14, 110],
+        "to": [75, 40, 125]
+      }
+    },
+    {
+      "type": "solid",
+      "id": "notchR1",
+      "node": "nest1",
+      "label": "The dial",
+      "metal": true,
+      "box": {
+        "from": [40, -40, 110],
+        "to": [75, -14, 125]
+      }
+    },
+    {
+      "type": "solid",
+      "id": "seat2",
+      "node": "nest2",
+      "label": "Nest 2",
+      "box": {
+        "from": [-45, -50, 145],
+        "to": [45, 50, 160]
+      }
+    },
+    {
+      "type": "solid",
+      "id": "jawL2",
+      "node": "nest2",
+      "label": "Nest 2",
+      "box": {
+        "from": [-35, 31, 160],
+        "to": [35, 47, 185]
+      }
+    },
+    {
+      "type": "solid",
+      "id": "jawR2",
+      "node": "nest2",
+      "label": "Nest 2",
+      "box": {
+        "from": [-35, -47, 160],
+        "to": [35, -31, 185]
+      }
+    },
+    {
+      "type": "solid",
+      "id": "flag2",
+      "node": "nest2",
+      "label": "Nest 2",
+      "metal": true,
+      "box": {
+        "from": [-90, "-lead", 113],
+        "to": [-70, "20 - lead", 125]
+      }
+    },
+    {
+      "type": "solid",
+      "id": "notchL2",
+      "node": "nest2",
+      "label": "The dial",
+      "metal": true,
+      "box": {
+        "from": [40, 14, 110],
+        "to": [75, 40, 125]
+      }
+    },
+    {
+      "type": "solid",
+      "id": "notchR2",
+      "node": "nest2",
+      "label": "The dial",
+      "metal": true,
+      "box": {
+        "from": [40, -40, 110],
+        "to": [75, -14, 125]
+      }
+    },
+    {
+      "type": "solid",
+      "id": "seat3",
+      "node": "nest3",
+      "label": "Nest 3",
+      "box": {
+        "from": [-45, -50, 145],
+        "to": [45, 50, 160]
+      }
+    },
+    {
+      "type": "solid",
+      "id": "jawL3",
+      "node": "nest3",
+      "label": "Nest 3",
+      "box": {
+        "from": [-35, 31, 160],
+        "to": [35, 47, 185]
+      }
+    },
+    {
+      "type": "solid",
+      "id": "jawR3",
+      "node": "nest3",
+      "label": "Nest 3",
+      "box": {
+        "from": [-35, -47, 160],
+        "to": [35, -31, 185]
+      }
+    },
+    {
+      "type": "solid",
+      "id": "flag3",
+      "node": "nest3",
+      "label": "Nest 3",
+      "metal": true,
+      "box": {
+        "from": [-90, "-lead", 113],
+        "to": [-70, "20 - lead", 125]
+      }
+    },
+    {
+      "type": "solid",
+      "id": "notchL3",
+      "node": "nest3",
+      "label": "The dial",
+      "metal": true,
+      "box": {
+        "from": [40, 14, 110],
+        "to": [75, 40, 125]
+      }
+    },
+    {
+      "type": "solid",
+      "id": "notchR3",
+      "node": "nest3",
+      "label": "The dial",
+      "metal": true,
+      "box": {
+        "from": [40, -40, 110],
+        "to": [75, -14, 125]
+      }
+    },
+    {
+      "type": "solid",
+      "id": "seat4",
+      "node": "nest4",
+      "label": "Nest 4",
+      "box": {
+        "from": [-45, -50, 145],
+        "to": [45, 50, 160]
+      }
+    },
+    {
+      "type": "solid",
+      "id": "jawL4",
+      "node": "nest4",
+      "label": "Nest 4",
+      "box": {
+        "from": [-35, 31, 160],
+        "to": [35, 47, 185]
+      }
+    },
+    {
+      "type": "solid",
+      "id": "jawR4",
+      "node": "nest4",
+      "label": "Nest 4",
+      "box": {
+        "from": [-35, -47, 160],
+        "to": [35, -31, 185]
+      }
+    },
+    {
+      "type": "solid",
+      "id": "flag4",
+      "node": "nest4",
+      "label": "Nest 4",
+      "metal": true,
+      "box": {
+        "from": [-90, "-lead", 113],
+        "to": [-70, "20 - lead", 125]
+      }
+    },
+    {
+      "type": "solid",
+      "id": "notchL4",
+      "node": "nest4",
+      "label": "The dial",
+      "metal": true,
+      "box": {
+        "from": [40, 14, 110],
+        "to": [75, 40, 125]
+      }
+    },
+    {
+      "type": "solid",
+      "id": "notchR4",
+      "node": "nest4",
+      "label": "The dial",
+      "metal": true,
+      "box": {
+        "from": [40, -40, 110],
+        "to": [75, -14, 125]
+      }
+    },
+    {
+      "type": "solid",
+      "id": "seat5",
+      "node": "nest5",
+      "label": "Nest 5",
+      "box": {
+        "from": [-45, -50, 145],
+        "to": [45, 50, 160]
+      }
+    },
+    {
+      "type": "solid",
+      "id": "jawL5",
+      "node": "nest5",
+      "label": "Nest 5",
+      "box": {
+        "from": [-35, 31, 160],
+        "to": [35, 47, 185]
+      }
+    },
+    {
+      "type": "solid",
+      "id": "jawR5",
+      "node": "nest5",
+      "label": "Nest 5",
+      "box": {
+        "from": [-35, -47, 160],
+        "to": [35, -31, 185]
+      }
+    },
+    {
+      "type": "solid",
+      "id": "flag5",
+      "node": "nest5",
+      "label": "Nest 5",
+      "metal": true,
+      "box": {
+        "from": [-90, "-lead", 113],
+        "to": [-70, "20 - lead", 125]
+      }
+    },
+    {
+      "type": "solid",
+      "id": "notchL5",
+      "node": "nest5",
+      "label": "The dial",
+      "metal": true,
+      "box": {
+        "from": [40, 14, 110],
+        "to": [75, 40, 125]
+      }
+    },
+    {
+      "type": "solid",
+      "id": "notchR5",
+      "node": "nest5",
+      "label": "The dial",
+      "metal": true,
+      "box": {
+        "from": [40, -40, 110],
+        "to": [75, -14, 125]
+      }
+    },
+    {
+      "type": "solid",
+      "id": "seat6",
+      "node": "nest6",
+      "label": "Nest 6",
+      "box": {
+        "from": [-45, -50, 145],
+        "to": [45, 50, 160]
+      }
+    },
+    {
+      "type": "solid",
+      "id": "jawL6",
+      "node": "nest6",
+      "label": "Nest 6",
+      "box": {
+        "from": [-35, 31, 160],
+        "to": [35, 47, 185]
+      }
+    },
+    {
+      "type": "solid",
+      "id": "jawR6",
+      "node": "nest6",
+      "label": "Nest 6",
+      "box": {
+        "from": [-35, -47, 160],
+        "to": [35, -31, 185]
+      }
+    },
+    {
+      "type": "solid",
+      "id": "flag6",
+      "node": "nest6",
+      "label": "Nest 6",
+      "metal": true,
+      "box": {
+        "from": [-90, "-lead", 113],
+        "to": [-70, "20 - lead", 125]
+      }
+    },
+    {
+      "type": "solid",
+      "id": "notchL6",
+      "node": "nest6",
+      "label": "The dial",
+      "metal": true,
+      "box": {
+        "from": [40, 14, 110],
+        "to": [75, 40, 125]
+      }
+    },
+    {
+      "type": "solid",
+      "id": "notchR6",
+      "node": "nest6",
+      "label": "The dial",
+      "metal": true,
+      "box": {
+        "from": [40, -40, 110],
+        "to": [75, -14, 125]
+      }
+    },
+    {
+      "type": "solid",
+      "id": "seat7",
+      "node": "nest7",
+      "label": "Nest 7",
+      "box": {
+        "from": [-45, -50, 145],
+        "to": [45, 50, 160]
+      }
+    },
+    {
+      "type": "solid",
+      "id": "jawL7",
+      "node": "nest7",
+      "label": "Nest 7",
+      "box": {
+        "from": [-35, 31, 160],
+        "to": [35, 47, 185]
+      }
+    },
+    {
+      "type": "solid",
+      "id": "jawR7",
+      "node": "nest7",
+      "label": "Nest 7",
+      "box": {
+        "from": [-35, -47, 160],
+        "to": [35, -31, 185]
+      }
+    },
+    {
+      "type": "solid",
+      "id": "flag7",
+      "node": "nest7",
+      "label": "Nest 7",
+      "metal": true,
+      "box": {
+        "from": [-90, "-lead", 113],
+        "to": [-70, "20 - lead", 125]
+      }
+    },
+    {
+      "type": "solid",
+      "id": "notchL7",
+      "node": "nest7",
+      "label": "The dial",
+      "metal": true,
+      "box": {
+        "from": [40, 14, 110],
+        "to": [75, 40, 125]
+      }
+    },
+    {
+      "type": "solid",
+      "id": "notchR7",
+      "node": "nest7",
+      "label": "The dial",
+      "metal": true,
+      "box": {
+        "from": [40, -40, 110],
+        "to": [75, -14, 125]
+      }
+    },
+    {
+      "type": "solid",
+      "id": "seat8",
+      "node": "nest8",
+      "label": "Nest 8",
+      "box": {
+        "from": [-45, -50, 145],
+        "to": [45, 50, 160]
+      }
+    },
+    {
+      "type": "solid",
+      "id": "jawL8",
+      "node": "nest8",
+      "label": "Nest 8",
+      "box": {
+        "from": [-35, 31, 160],
+        "to": [35, 47, 185]
+      }
+    },
+    {
+      "type": "solid",
+      "id": "jawR8",
+      "node": "nest8",
+      "label": "Nest 8",
+      "box": {
+        "from": [-35, -47, 160],
+        "to": [35, -31, 185]
+      }
+    },
+    {
+      "type": "solid",
+      "id": "flag8",
+      "node": "nest8",
+      "label": "Nest 8",
+      "metal": true,
+      "box": {
+        "from": [-90, "-lead", 113],
+        "to": [-70, "20 - lead", 125]
+      }
+    },
+    {
+      "type": "solid",
+      "id": "notchL8",
+      "node": "nest8",
+      "label": "The dial",
+      "metal": true,
+      "box": {
+        "from": [40, 14, 110],
+        "to": [75, 40, 125]
+      }
+    },
+    {
+      "type": "solid",
+      "id": "notchR8",
+      "node": "nest8",
+      "label": "The dial",
+      "metal": true,
+      "box": {
+        "from": [40, -40, 110],
+        "to": [75, -14, 125]
+      }
+    },
+    {
+      "type": "solid",
+      "id": "homeFlag",
+      "node": "nest1",
+      "label": "Nest 1",
+      "metal": true,
+      "box": {
+        "from": [-120, "-lead", 113],
+        "to": [-105, "20 - lead", 125]
+      }
+    }
+  ],
+  "transport": [
+    {
+      "id": "top",
+      "label": "the dial",
+      "node": "dial",
+      "static": true,
+      "width": 300,
+      "path": {
+        "arc": {
+          "center": [0, 0],
+          "radius": 245,
+          "z": 145,
+          "start": 0,
+          "sweep": 360
+        }
+      }
+    },
+    {
+      "id": "nest1",
+      "label": "nest 1",
+      "node": "nest1",
+      "static": true,
+      "capture": 5,
+      "path": {
+        "line": {
+          "from": [0, 0, 160],
+          "to": [0, 0, 160]
+        }
+      }
+    },
+    {
+      "id": "nest2",
+      "label": "nest 2",
+      "node": "nest2",
+      "static": true,
+      "capture": 5,
+      "path": {
+        "line": {
+          "from": [0, 0, 160],
+          "to": [0, 0, 160]
+        }
+      }
+    },
+    {
+      "id": "nest3",
+      "label": "nest 3",
+      "node": "nest3",
+      "static": true,
+      "capture": 5,
+      "path": {
+        "line": {
+          "from": [0, 0, 160],
+          "to": [0, 0, 160]
+        }
+      }
+    },
+    {
+      "id": "nest4",
+      "label": "nest 4",
+      "node": "nest4",
+      "static": true,
+      "capture": 5,
+      "path": {
+        "line": {
+          "from": [0, 0, 160],
+          "to": [0, 0, 160]
+        }
+      }
+    },
+    {
+      "id": "nest5",
+      "label": "nest 5",
+      "node": "nest5",
+      "static": true,
+      "capture": 5,
+      "path": {
+        "line": {
+          "from": [0, 0, 160],
+          "to": [0, 0, 160]
+        }
+      }
+    },
+    {
+      "id": "nest6",
+      "label": "nest 6",
+      "node": "nest6",
+      "static": true,
+      "capture": 5,
+      "path": {
+        "line": {
+          "from": [0, 0, 160],
+          "to": [0, 0, 160]
+        }
+      }
+    },
+    {
+      "id": "nest7",
+      "label": "nest 7",
+      "node": "nest7",
+      "static": true,
+      "capture": 5,
+      "path": {
+        "line": {
+          "from": [0, 0, 160],
+          "to": [0, 0, 160]
+        }
+      }
+    },
+    {
+      "id": "nest8",
+      "label": "nest 8",
+      "node": "nest8",
+      "static": true,
+      "capture": 5,
+      "path": {
+        "line": {
+          "from": [0, 0, 160],
+          "to": [0, 0, 160]
+        }
+      }
+    }
+  ],
+  "terminal": {
+    "connectors": [
+      {
+        "id": "W",
+        "type": "wires",
+        "pins": [
+          {
+            "pin": "cw",
+            "function": "Turn the dial on, clockwise",
+            "drives": "drive.clockwise"
+          },
+          {
+            "pin": "ccw",
+            "function": "Turn the dial back",
+            "drives": "drive.counterclockwise"
+          },
+          {
+            "pin": "creep",
+            "function": "Creep speed",
+            "drives": "drive.creep"
+          },
+          {
+            "pin": "inPosition",
+            "function": "Dial in position: a nest stands at each station",
+            "reads": "index.detected"
+          },
+          {
+            "pin": "home",
+            "function": "Nest 1 stands at station 1",
+            "reads": "home.detected"
+          },
+          {
+            "pin": "encA",
+            "function": "Encoder track A",
+            "reads": "encoder.a"
+          },
+          {
+            "pin": "encB",
+            "function": "Encoder track B",
+            "reads": "encoder.b"
+          }
+        ]
+      }
+    ]
+  },
+  "actions": [
+    {
+      "id": "put",
+      "type": "placeWorkpiece",
+      "over": [-320, 0, 161],
+      "family": "housing",
+      "dock": true
+    },
+    {
+      "id": "takeOut",
+      "type": "clearTransport",
+      "over": [0, -320, 160],
+      "label": "Take out at station 7",
+      "dock": true
+    }
+  ],
+  "controls": [
+    {
+      "type": "lamp",
+      "label": "In position",
+      "state": "index.detected"
+    },
+    {
+      "type": "lamp",
+      "label": "Nest 1 at station 1",
+      "state": "home.detected"
+    }
+  ],
+  "sites": [
+    {
+      "id": "p1",
+      "type": "dial-station",
+      "from": [-320, 0, 0],
+      "dir": [-1, 0, 0],
+      "range": [-100, 500]
+    },
+    {
+      "id": "p2",
+      "type": "dial-station",
+      "from": [-226.27, 226.27, 0],
+      "dir": [-0.71, 0.71, 0],
+      "range": [-100, 500]
+    },
+    {
+      "id": "p3",
+      "type": "dial-station",
+      "from": [0, 320, 0],
+      "dir": [0, 1, 0],
+      "range": [-100, 500]
+    },
+    {
+      "id": "p4",
+      "type": "dial-station",
+      "from": [226.27, 226.27, 0],
+      "dir": [0.71, 0.71, 0],
+      "range": [-100, 500]
+    },
+    {
+      "id": "p5",
+      "type": "dial-station",
+      "from": [320, 0, 0],
+      "dir": [1, 0, 0],
+      "range": [-100, 500]
+    },
+    {
+      "id": "p6",
+      "type": "dial-station",
+      "from": [226.27, -226.27, 0],
+      "dir": [0.71, -0.71, 0],
+      "range": [-100, 500]
+    },
+    {
+      "id": "p7",
+      "type": "dial-station",
+      "from": [0, -320, 0],
+      "dir": [0, -1, 0],
+      "range": [-100, 500]
+    },
+    {
+      "id": "p8",
+      "type": "dial-station",
+      "from": [-226.27, -226.27, 0],
+      "dir": [-0.71, -0.71, 0],
+      "range": [-100, 500]
+    },
+    {
+      "id": "h1",
+      "type": "dial-hub",
+      "from": [0, 0, 420],
+      "dir": [-1, 0, 0],
+      "range": [0, 0]
+    },
+    {
+      "id": "h2",
+      "type": "dial-hub",
+      "from": [0, 0, 420],
+      "dir": [-0.71, 0.71, 0],
+      "range": [0, 0]
+    },
+    {
+      "id": "h3",
+      "type": "dial-hub",
+      "from": [0, 0, 420],
+      "dir": [0, 1, 0],
+      "range": [0, 0]
+    },
+    {
+      "id": "h4",
+      "type": "dial-hub",
+      "from": [0, 0, 420],
+      "dir": [0.71, 0.71, 0],
+      "range": [0, 0]
+    },
+    {
+      "id": "h5",
+      "type": "dial-hub",
+      "from": [0, 0, 420],
+      "dir": [1, 0, 0],
+      "range": [0, 0]
+    },
+    {
+      "id": "h6",
+      "type": "dial-hub",
+      "from": [0, 0, 420],
+      "dir": [0.71, -0.71, 0],
+      "range": [0, 0]
+    },
+    {
+      "id": "h7",
+      "type": "dial-hub",
+      "from": [0, 0, 420],
+      "dir": [0, -1, 0],
+      "range": [0, 0]
+    },
+    {
+      "id": "h8",
+      "type": "dial-hub",
+      "from": [0, 0, 420],
+      "dir": [-0.71, -0.71, 0],
+      "range": [0, 0]
+    },
+    {
+      "id": "bolt",
+      "type": "dial-bolt",
+      "from": [-377, 0, 0],
+      "dir": [-1, 0, 0],
+      "range": [0, 0]
+    }
+  ]
+}

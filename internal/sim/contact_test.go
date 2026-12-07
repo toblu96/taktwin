@@ -38,8 +38,8 @@ func shellStation(t *testing.T, limited bool) (*Plant, *model.Plan) {
 	return shellCell(t, `"limited":`+map[bool]string{true: "true", false: "false"}[limited])
 }
 
-// shellCell is a shellStation with its settings, limited and buildUp, the seconds the vacuum
-// of its cup takes to build.
+// shellCell is a shellStation with its settings, limited, buildUp, the seconds the vacuum of
+// its cup takes to build, and cup, the diameter of its lip.
 func shellCell(t *testing.T, params string) (*Plant, *model.Plan) {
 	t.Helper()
 	bundle, err := model.NewLibrary(fstest.MapFS{
@@ -50,7 +50,7 @@ func shellCell(t *testing.T, params string) (*Plant, *model.Plan) {
 			"plc":{"signals":[{"address":"QB0Bit00","name":"down"},{"address":"QB0Bit01","name":"suck"},{"address":"QB0Bit02","name":"across"},
 				{"address":"IB0Bit00","name":"near"},{"address":"IB0Bit01","name":"vacuum"},{"address":"IB0Bit02","name":"downOut"}]}}`)},
 		"modules/cell/module.json": {Data: []byte(`{"format":2,"id":"cell","version":1,"name":"Cell",
-			"parameters":[{"id":"limited","default":true},{"id":"buildUp","default":0}],
+			"parameters":[{"id":"limited","default":true},{"id":"buildUp","default":0},{"id":"cup","default":20}],
 			"model":[{"name":"arm","position":[150,0,60],"children":[{"name":"head"}]}],
 			"joints":[{"node":"arm","type":"prismatic","axis":[1,0,0],"range":[0,20],"driver":"x.position"},
 				{"node":"head","type":"prismatic","axis":[0,0,-1],"range":[0,55],"driver":"z.position"}],
@@ -59,7 +59,7 @@ func shellCell(t *testing.T, params string) (*Plant, *model.Plan) {
 				{"type":"cylinder","id":"x","valve":"monostable","rest":"retracted","stroke":20,"speed":200},
 				{"type":"cylinder","id":"z","valve":"monostable","rest":"retracted","stroke":55,"speed":275,"limited":"limited"},
 				{"type":"reedSwitch","id":"zOut","cylinder":"z","at":"extended"},
-				{"type":"gripper","id":"cup","tip":"head","reach":4,"cup":20,"buildUp":"buildUp"}],
+				{"type":"gripper","id":"cup","tip":"head","reach":4,"cup":"cup","buildUp":"buildUp"}],
 			"transport":[{"id":"table","static":true,"path":{"line":{"from":[0,0,0],"to":[200,0,0]}}}],
 			"actions":[{"id":"place","type":"placeWorkpiece","transport":"table","at":50},
 				{"id":"under","type":"placeWorkpiece","transport":"table","at":150},
@@ -187,6 +187,25 @@ func TestASuctionCupHoldsOnlyWhereItsLipLiesFlat(t *testing.T) {
 	run(p, 0.5, outputs(t, plan, "down", "suck"))
 	if z := p.tips[0].Z; math.Abs(z-5) > 0.05 || input(t, p, plan, "vacuum") || len(p.Hits()) != 0 {
 		t.Fatalf("over the middle, the cup goes into the shell to the end of its stroke, 2 mm above the floor, and holds nothing: %v %v", z, p.Hits())
+	}
+}
+
+// A suction cup wider than the inside of an open shell, over its middle, comes down onto its
+// rim and holds it there, as the shell's floor closes what is under the cup.
+func TestASuctionCupHoldsAShellByItsRim(t *testing.T) {
+	p, plan := shellCell(t, `"cup":38`)
+	put(t, p, "m.under", "shell")
+	run(p, 0.5, outputs(t, plan, "down"))
+	if z := p.tips[0].Z; math.Abs(z-25) > 0.05 {
+		t.Fatalf("the cup stops on the rim, 25 mm up: %v", z)
+	}
+	run(p, 0.1, outputs(t, plan, "down", "suck"))
+	if !input(t, p, plan, "vacuum") {
+		t.Fatal("the cup holds the shell")
+	}
+	run(p, 0.5, outputs(t, plan, "suck"))
+	if z := p.world(&p.parts[0]).Z; math.Abs(z-35) > 0.05 {
+		t.Errorf("the shell goes up with the cup, 35 mm: %v", z)
 	}
 }
 

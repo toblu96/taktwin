@@ -150,26 +150,28 @@ type Plant struct {
 	plcOut   map[int]bool
 	failed   []bool // sensor fault per sensor
 	forced   map[int]float64
-	tips     []model.Point // where each gripper's tip is
-	frames   []frame       // the axes of each gripper's tip, as its joints turn it
-	carrier  []int         // per segment, the gripper whose workpiece it carries, or -1
-	moves    map[int]moved // what each cylinder's position moves
-	limited  map[int]bool  // positions of cylinders and axes that stop on what they press on
-	free     map[int]bool  // positions of cylinders without force, by their valve or without air
-	runs     []float64     // how fast each transport runs, from -1 back to 1 forward, as it ramps
-	speeds   []float64     // the same for each axis
-	counted  []float64     // how far each encoder has moved since its reset
-	last     []float64     // where what each encoder counts was in the last step
-	near     [][]int       // obstacles each solid can reach
-	nearTip  [][]int       // obstacles a workpiece in each gripper can reach
-	stalled  map[int]int   // cylinder position that a workpiece stopped this step, to the workpiece
-	hit      []string      // what moved into a workpiece
-	everHit  []string      // everything that ran into something since the reset
-	cut      bool          // a safety relay is open: the switched outputs are off
-	programs []program     // per program device
-	struck   []struck      // every fixed part something ran into, for the station checks
-	fell     int           // workpieces lost off the station since this was last acknowledged
-	before   []float64     // room for the gaps of a move
+	tips     []model.Point    // where each gripper's tip is
+	frames   []frame          // the axes of each gripper's tip, as its joints turn it
+	carrier  []int            // per segment, the gripper whose workpiece it carries, or -1
+	moves    map[int]moved    // what each cylinder's position moves
+	limited  map[int]bool     // positions of cylinders and axes that stop on what they press on
+	boxes    []box            // where the solids are while the sensors look, or nil while things move
+	bounds   [][2]model.Point // the axis-aligned boxes around those
+	free     map[int]bool     // positions of cylinders without force, by their valve or without air
+	runs     []float64        // how fast each transport runs, from -1 back to 1 forward, as it ramps
+	speeds   []float64        // the same for each axis
+	counted  []float64        // how far each encoder has moved since its reset
+	last     []float64        // where what each encoder counts was in the last step
+	near     [][]int          // obstacles each solid can reach
+	nearTip  [][]int          // obstacles a workpiece in each gripper can reach
+	stalled  map[int]int      // cylinder position that a workpiece stopped this step, to the workpiece
+	hit      []string         // what moved into a workpiece
+	everHit  []string         // everything that ran into something since the reset
+	cut      bool             // a safety relay is open: the switched outputs are off
+	programs []program        // per program device
+	struck   []struck         // every fixed part something ran into, for the station checks
+	fell     int              // workpieces lost off the station since this was last acknowledged
+	before   []float64        // room for the gaps of a move
 	kinds    map[string]model.WorkpieceKind
 	shapes   map[string]profile // the outline of each round kind that has one
 	turnedTo map[string]profile // the same, turned over
@@ -181,6 +183,8 @@ type Plant struct {
 	lying    float64             // how far the largest round kind reaches from its middle on its side
 	wide     bool                // some transport has a width
 	hits     []hit               // room for what a sensor's ray meets
+	nearRay  []int               // room for the workpieces near a ray
+	cone     []model.Point       // room for the rays of an ultrasonic sensor's cone
 	was      map[int]model.Point // where each workpiece was when the sensors last looked, by id
 	grid     grid                // the workpieces by where they are
 	span     float64             // how far apart two workpieces that touch are at most, over the floor
@@ -532,11 +536,19 @@ func (p *Plant) place(a *model.ActionPlan, kind string, upsideDown bool) error {
 	}
 	w := part{kind: kind, seg: a.Segment, s: a.At, upsideDown: upsideDown}
 	if a.Over != nil {
-		seg, s, ok := p.surfaceBelow(*a.Over, p.radius/2, -1)
-		if !ok {
-			return ErrNothingThere
+		// Into a nest there first, as what is set down there goes into it (K16).
+		nested := false
+		p.nests(*a.Over, a.Over.Z-40, a.Over.Z+4, func(seg int, along float64) bool {
+			w.seg, w.s, nested = seg, along, true
+			return true
+		})
+		if !nested {
+			seg, s, ok := p.surfaceBelow(*a.Over, p.radius/2, -1)
+			if !ok {
+				return ErrNothingThere
+			}
+			w.seg, w.s = seg, s
 		}
-		w.seg, w.s = seg, s
 	}
 	w.dir = level(a.Heading)
 	if w.dir == (model.Point{}) {
@@ -655,6 +667,15 @@ func (p *Plant) StepAll(dt float64, outs []plcio.Image) {
 			p.v[s.Travel] += p.runs[i] * s.speed(p) * dt
 		}
 	}
+	// Nothing moves the solids from here on in this step: the workpieces run along their
+	// transports and the sensors look. Both meet the solids where they are now, worked out
+	// once for all of them.
+	p.boxes, p.bounds = p.boxes[:0], p.bounds[:0]
+	for s := range p.plan.Solids {
+		b := solidBox(&p.plan.Solids[s], p.v)
+		lo, hi := b.bounds()
+		p.boxes, p.bounds = append(p.boxes, b), append(p.bounds, [2]model.Point{lo, hi})
+	}
 	for i := range p.parts {
 		p.move(i, dt)
 	}
@@ -672,6 +693,7 @@ func (p *Plant) StepAll(dt float64, outs []plcio.Image) {
 	p.updateFixtures()
 	p.updateEncoders()
 	p.updateSensors(dt)
+	p.boxes, p.bounds = p.boxes[:0], p.bounds[:0]
 	p.updateProcesses(dt)
 	p.updateLogic(dt)
 	p.copyNets()

@@ -6,7 +6,7 @@
   "name": "Control cabinet",
   "role": "plc",
   "addresses": { "inputs": "IB{byte}Bit{bit:2}", "outputs": "QB{byte}Bit{bit:2}", "analog": "AI{channel}", "list": "Bits" },
-  "description": "A floor-standing cabinet with the PLC behind a window in its door, and six M23 sockets on its roof, X1 to X6, one byte of the PLC image each, for the I/O blocks of the machines and the operator console.",
+  "description": "A floor-standing cabinet with the PLC behind a window in its door. On its roof are eight M23 sockets, X1 to X8, one byte of the PLC image each, for the I/O blocks of the machines and the operator console, and four M12 sockets, X9, for analogue inputs of 0 to 10 V.",
   "mounts": [
     {
       "id": "floor",
@@ -164,21 +164,21 @@
       "rotation": [0, 0, 0]
     },
     {
-      "position": [0, 40, 1702],
+      "position": [0, 10, 1702],
       "geometry": {
         "type": "BoxGeometry",
         "width": 720,
-        "height": 260,
+        "height": 360,
         "depth": 4
       },
       "material": "steelZinc"
     },
     {
       "part": "m23-socket",
-      "position": [-270, 40, 1704]
+      "position": [-270, 100, 1704]
     },
     {
-      "position": [-270, -40, 1706],
+      "position": [-270, 40, 1706],
       "label": {
         "text": "X1",
         "size": 24,
@@ -189,10 +189,10 @@
     },
     {
       "part": "m23-socket",
-      "position": [-162, 40, 1704]
+      "position": [-162, 100, 1704]
     },
     {
-      "position": [-162, -40, 1706],
+      "position": [-162, 40, 1706],
       "label": {
         "text": "X2",
         "size": 24,
@@ -203,10 +203,10 @@
     },
     {
       "part": "m23-socket",
-      "position": [-54, 40, 1704]
+      "position": [-54, 100, 1704]
     },
     {
-      "position": [-54, -40, 1706],
+      "position": [-54, 40, 1706],
       "label": {
         "text": "X3",
         "size": 24,
@@ -217,10 +217,10 @@
     },
     {
       "part": "m23-socket",
-      "position": [54, 40, 1704]
+      "position": [54, 100, 1704]
     },
     {
-      "position": [54, -40, 1706],
+      "position": [54, 40, 1706],
       "label": {
         "text": "X4",
         "size": 24,
@@ -231,10 +231,10 @@
     },
     {
       "part": "m23-socket",
-      "position": [162, 40, 1704]
+      "position": [162, 100, 1704]
     },
     {
-      "position": [162, -40, 1706],
+      "position": [162, 40, 1706],
       "label": {
         "text": "X5",
         "size": 24,
@@ -245,12 +245,66 @@
     },
     {
       "part": "m23-socket",
-      "position": [270, 40, 1704]
+      "position": [270, 100, 1704]
     },
     {
-      "position": [270, -40, 1706],
+      "position": [270, 40, 1706],
       "label": {
         "text": "X6",
+        "size": 24,
+        "color": "#2e3236",
+        "background": "#f1f2ee"
+      },
+      "rotation": [-90, 0, 0]
+    },
+    {
+      "part": "m23-socket",
+      "position": [-270, -60, 1704]
+    },
+    {
+      "position": [-270, -120, 1706],
+      "label": {
+        "text": "X7",
+        "size": 24,
+        "color": "#2e3236",
+        "background": "#f1f2ee"
+      },
+      "rotation": [-90, 0, 0]
+    },
+    {
+      "part": "m23-socket",
+      "position": [-162, -60, 1704]
+    },
+    {
+      "position": [-162, -120, 1706],
+      "label": {
+        "text": "X8",
+        "size": 24,
+        "color": "#2e3236",
+        "background": "#f1f2ee"
+      },
+      "rotation": [-90, 0, 0]
+    },
+    {
+      "part": "m12-socket",
+      "position": [60, -60, 1704]
+    },
+    {
+      "part": "m12-socket",
+      "position": [120, -60, 1704]
+    },
+    {
+      "part": "m12-socket",
+      "position": [180, -60, 1704]
+    },
+    {
+      "part": "m12-socket",
+      "position": [240, -60, 1704]
+    },
+    {
+      "position": [150, -120, 1706],
+      "label": {
+        "text": "X9 0-10 V",
         "size": 24,
         "color": "#2e3236",
         "background": "#f1f2ee"
@@ -310,7 +364,10 @@
         "type": "m23-io",
         "byte": 5,
         "internal": true
-      }
+      },
+      { "id": "X7", "type": "m23-io", "byte": 6, "internal": true },
+      { "id": "X8", "type": "m23-io", "byte": 7, "internal": true },
+      { "id": "X9", "type": "m12-analog", "analog": true, "internal": true }
     ]
   }
 }

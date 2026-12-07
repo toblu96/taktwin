@@ -17,6 +17,22 @@ import (
 // it points in the station.
 func (p *Plant) nest(i int, c model.Point, lo, hi float64) bool {
 	heading := p.headingOf(&p.parts[i])
+	found := false
+	p.nests(c, lo, hi, func(j int, along float64) bool {
+		next := p.parts[i]
+		next.fall, next.seg, next.s, next.across, next.off, next.dir = nil, j, along, 0, model.Point{}, heading
+		if p.occupied(i, &next) {
+			return false
+		}
+		p.parts[i], found = next, true
+		return true
+	})
+	return found
+}
+
+// nests offers each nest under c, as nest finds them, by its transport and the point on it,
+// until take takes one.
+func (p *Plant) nests(c model.Point, lo, hi float64, take func(seg int, along float64) bool) {
 	for j := range p.segments {
 		s := p.segments[j].SegmentPlan
 		if _, held := p.holder(j); held || s.Capture <= 0 || s.Arc {
@@ -30,15 +46,10 @@ func (p *Plant) nest(i int, c model.Point, lo, hi float64) bool {
 		if math.Hypot(c.X-at.X, c.Y-at.Y) > s.Capture || at.Z < lo || at.Z > hi {
 			continue
 		}
-		next := p.parts[i]
-		next.fall, next.seg, next.s, next.across, next.off, next.dir = nil, j, along, 0, model.Point{}, heading
-		if p.occupied(i, &next) {
-			continue
+		if take(j, along) {
+			return
 		}
-		p.parts[i] = next
-		return true
 	}
-	return false
 }
 
 // clamped tells whether a fixture that is on holds a workpiece where it is: its middle, half

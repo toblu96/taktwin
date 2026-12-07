@@ -1,0 +1,522 @@
+{
+  "format": 3,
+  "id": "pick-place",
+  "version": 1,
+  "name": "Pick and place",
+  "description": "A pneumatic pick and place unit beside an index table. A slide on a pillar carries a vertical cylinder with a suction cup between a nest of the dial and a place outside it. The cup sits on a spring, so it stops gently on what it comes down on. Its vacuum switch says when it holds a part, a moment after the cup lies flat on one.",
+  "workpieces": "assembly-parts",
+  "parameters": [
+    {
+      "id": "stroke",
+      "default": 200,
+      "label": "Stroke",
+      "unit": "mm",
+      "kind": "build",
+      "description": "How far the slide carries the cup out from over the nest.",
+      "min": 120,
+      "max": 400,
+      "step": 10
+    },
+    {
+      "id": "zStroke",
+      "default": 70,
+      "label": "Lift",
+      "unit": "mm",
+      "kind": "build",
+      "description": "How far the cup can come down. It stops on the part or the surface it meets before that.",
+      "min": 40,
+      "max": 120,
+      "step": 5
+    },
+    {
+      "id": "speed",
+      "default": 300,
+      "label": "Slide speed",
+      "unit": "mm/s",
+      "kind": "physics",
+      "description": "How fast the slide moves, as its throttles are set.",
+      "min": 50,
+      "max": 800,
+      "step": 10
+    },
+    {
+      "id": "zSpeed",
+      "default": 150,
+      "label": "Lift speed",
+      "unit": "mm/s",
+      "kind": "physics",
+      "description": "How fast the cup comes down. It goes up half as fast again.",
+      "min": 50,
+      "max": 500,
+      "step": 10
+    },
+    {
+      "id": "buildUp",
+      "default": 0.15,
+      "label": "Vacuum time",
+      "unit": "s",
+      "kind": "physics",
+      "description": "How long the vacuum takes to hold once the cup lies on a part.",
+      "min": 0,
+      "max": 1,
+      "step": 0.05
+    },
+    {
+      "id": "unload",
+      "default": false,
+      "label": "Unloads",
+      "kind": "build",
+      "description": "Takes parts out of the nest and sets them down outside, instead of the other way round."
+    },
+    {
+      "id": "back",
+      "default": 100,
+      "label": "Pillar",
+      "unit": "mm",
+      "kind": "build",
+      "description": "How far behind the outer place the pillar stands, to clear what stands there.",
+      "min": 80,
+      "max": 250,
+      "step": 5
+    },
+    {
+      "id": "outerZ",
+      "default": 160
+    }
+  ],
+  "mounts": [
+    {
+      "id": "plate",
+      "type": "dial-station",
+      "at": [0, 0, 0],
+      "screws": [["stroke + back", 0, 0]]
+    }
+  ],
+  "model": [
+    {
+      "position": ["stroke + back", 0, 7.5],
+      "geometry": {
+        "type": "BoxGeometry",
+        "width": 110,
+        "height": 140,
+        "depth": 15
+      },
+      "material": "frameDark"
+    },
+    {
+      "position": ["stroke + back", 0, 262.5],
+      "geometry": {
+        "type": "BoxGeometry",
+        "width": 80,
+        "height": 80,
+        "depth": 495
+      },
+      "material": "frameGrey"
+    },
+    {
+      "position": ["stroke + back", 0, 505],
+      "geometry": {
+        "type": "BoxGeometry",
+        "width": 100,
+        "height": 90,
+        "depth": 20
+      },
+      "material": "frameDark"
+    },
+    {
+      "position": ["(stroke + back - 40) / 2", 0, 495],
+      "geometry": {
+        "type": "BoxGeometry",
+        "width": "stroke + back + 100",
+        "height": 70,
+        "depth": 40
+      },
+      "material": "frameGrey"
+    },
+    {
+      "position": [-70, 0, 495],
+      "geometry": {
+        "type": "BoxGeometry",
+        "width": 12,
+        "height": 80,
+        "depth": 60
+      },
+      "material": "frameDark"
+    },
+    {
+      "position": ["stroke + back + 30", 0, 495],
+      "geometry": {
+        "type": "BoxGeometry",
+        "width": 12,
+        "height": 80,
+        "depth": 60
+      },
+      "material": "frameDark"
+    },
+    {
+      "geometry": {
+        "type": "CylinderGeometry",
+        "radius": 7,
+        "from": [-60, 28, 465],
+        "to": ["stroke + back + 20", 28, 465],
+        "radialSegments": 16
+      },
+      "material": "steelBright"
+    },
+    {
+      "geometry": {
+        "type": "CylinderGeometry",
+        "radius": 7,
+        "from": [-60, -28, 465],
+        "to": ["stroke + back + 20", -28, 465],
+        "radialSegments": 16
+      },
+      "material": "steelBright"
+    },
+    {
+      "geometry": {
+        "type": "CylinderGeometry",
+        "radius": 12,
+        "from": [-55, 0, 527],
+        "to": ["stroke + back + 15", 0, 527],
+        "radialSegments": 16
+      },
+      "material": "aluminium"
+    },
+    {
+      "position": ["stroke / 2", 52, 520],
+      "geometry": {
+        "type": "BoxGeometry",
+        "width": "stroke + 40",
+        "height": 24,
+        "depth": 30
+      },
+      "material": "plasticBlack"
+    },
+    {
+      "name": "carriage",
+      "position": ["stroke", 0, 0],
+      "children": [
+        {
+          "position": [0, 0, 447],
+          "geometry": {
+            "type": "BoxGeometry",
+            "width": 110,
+            "height": 90,
+            "depth": 16
+          },
+          "material": "moveYellow"
+        },
+        {
+          "position": [-35, 28, 460],
+          "geometry": {
+            "type": "BoxGeometry",
+            "width": 30,
+            "height": 20,
+            "depth": 10
+          },
+          "material": "frameDark"
+        },
+        {
+          "position": [35, 28, 460],
+          "geometry": {
+            "type": "BoxGeometry",
+            "width": 30,
+            "height": 20,
+            "depth": 10
+          },
+          "material": "frameDark"
+        },
+        {
+          "position": [-35, -28, 460],
+          "geometry": {
+            "type": "BoxGeometry",
+            "width": 30,
+            "height": 20,
+            "depth": 10
+          },
+          "material": "frameDark"
+        },
+        {
+          "position": [35, -28, 460],
+          "geometry": {
+            "type": "BoxGeometry",
+            "width": 30,
+            "height": 20,
+            "depth": 10
+          },
+          "material": "frameDark"
+        },
+        {
+          "position": [0, 0, 372],
+          "geometry": {
+            "type": "BoxGeometry",
+            "width": 60,
+            "height": 70,
+            "depth": 130
+          },
+          "material": "frameGrey"
+        },
+        {
+          "position": [0, 47, 410],
+          "geometry": {
+            "type": "BoxGeometry",
+            "width": 40,
+            "height": 24,
+            "depth": 50
+          },
+          "material": "plasticBlack"
+        },
+        {
+          "name": "vacLed",
+          "position": [0, 59.5, 425],
+          "geometry": {
+            "type": "BoxGeometry",
+            "width": 6,
+            "height": 1.5,
+            "depth": 4
+          },
+          "material": "plasticGrey"
+        },
+        {
+          "geometry": {
+            "type": "CylinderGeometry",
+            "radius": 4,
+            "from": [0, 47, 385],
+            "to": [0, 47, 330],
+            "radialSegments": 8
+          },
+          "material": "cableBlack"
+        },
+        {
+          "name": "head",
+          "position": [0, 0, 0],
+          "children": [
+            {
+              "geometry": {
+                "type": "CylinderGeometry",
+                "radius": 5,
+                "from": [0, 18, 281],
+                "to": [0, 18, 390],
+                "radialSegments": 12
+              },
+              "material": "steelBright"
+            },
+            {
+              "geometry": {
+                "type": "CylinderGeometry",
+                "radius": 5,
+                "from": [0, -18, 281],
+                "to": [0, -18, 390],
+                "radialSegments": 12
+              },
+              "material": "steelBright"
+            },
+            {
+              "position": [0, 0, 275],
+              "geometry": {
+                "type": "BoxGeometry",
+                "width": 70,
+                "height": 60,
+                "depth": 12
+              },
+              "material": "aluminium"
+            },
+            {
+              "geometry": {
+                "type": "CylinderGeometry",
+                "radius": 8,
+                "from": [0, 0, 262],
+                "to": [0, 0, 269],
+                "radialSegments": 16
+              },
+              "material": "steelZinc"
+            },
+            {
+              "geometry": {
+                "type": "CylinderGeometry",
+                "radius": 15,
+                "from": [0, 0, 258],
+                "to": [0, 0, 262],
+                "radialSegments": 20
+              },
+              "material": "suctionRubber"
+            },
+            {
+              "geometry": {
+                "type": "CylinderGeometry",
+                "radius": 20,
+                "from": [0, 0, 255],
+                "to": [0, 0, 258],
+                "radialSegments": 24
+              },
+              "material": "suctionRubber"
+            },
+            {
+              "name": "tip",
+              "position": [0, 0, 255],
+              "children": []
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "joints": [
+    {
+      "node": "carriage",
+      "type": "prismatic",
+      "axis": [-1, 0, 0],
+      "range": [0, "stroke"],
+      "driver": "x.position"
+    },
+    {
+      "node": "head",
+      "type": "prismatic",
+      "axis": [0, 0, -1],
+      "range": [0, "zStroke"],
+      "driver": "z.position"
+    }
+  ],
+  "devices": [
+    {
+      "type": "cylinder",
+      "id": "x",
+      "valve": "bistable",
+      "rest": "retracted",
+      "stroke": "stroke",
+      "speed": "speed",
+      "retractSpeed": "speed"
+    },
+    {
+      "type": "cylinder",
+      "id": "z",
+      "valve": "monostable",
+      "rest": "retracted",
+      "stroke": "zStroke",
+      "speed": "zSpeed",
+      "retractSpeed": "zSpeed * 1.5",
+      "limited": true
+    },
+    {
+      "type": "gripper",
+      "id": "cup",
+      "tip": "tip",
+      "reach": 3,
+      "cup": 40,
+      "buildUp": "buildUp"
+    },
+    {
+      "type": "reedSwitch",
+      "id": "atOuter",
+      "cylinder": "x",
+      "at": "retracted"
+    },
+    {
+      "type": "reedSwitch",
+      "id": "atDial",
+      "cylinder": "x",
+      "at": "extended"
+    },
+    {
+      "type": "reedSwitch",
+      "id": "up",
+      "cylinder": "z",
+      "at": "retracted"
+    },
+    {
+      "type": "lamp",
+      "id": "vacLamp",
+      "node": "vacLed",
+      "on": "#5dff8f",
+      "off": "#1f4a2e",
+      "state": "cup.holding",
+      "glow": 10
+    },
+    {
+      "type": "point",
+      "id": "pickOuter",
+      "kind": "pick",
+      "origin": ["stroke", 0, "outerZ"],
+      "when": "!unload"
+    },
+    {
+      "type": "point",
+      "id": "setNest",
+      "kind": "setDown",
+      "origin": [0, 0, 160],
+      "when": "!unload"
+    },
+    {
+      "type": "point",
+      "id": "pickNest",
+      "kind": "pick",
+      "origin": [0, 0, 160],
+      "when": "unload"
+    },
+    {
+      "type": "point",
+      "id": "setOuter",
+      "kind": "setDown",
+      "origin": ["stroke", 0, "outerZ"],
+      "when": "unload"
+    }
+  ],
+  "terminal": {
+    "connectors": [
+      {
+        "id": "W",
+        "type": "wires",
+        "pins": [
+          {
+            "pin": "toDial",
+            "function": "Slide to the dial",
+            "drives": "x.extend"
+          },
+          {
+            "pin": "toOuter",
+            "function": "Slide out, away from the dial",
+            "drives": "x.retract"
+          },
+          {
+            "pin": "down",
+            "function": "Cup down",
+            "drives": "z.extend"
+          },
+          {
+            "pin": "vacuum",
+            "function": "Vacuum on",
+            "drives": "cup.on"
+          },
+          {
+            "pin": "atDial",
+            "function": "Slide over the nest",
+            "reads": "atDial.on"
+          },
+          {
+            "pin": "atOuter",
+            "function": "Slide out",
+            "reads": "atOuter.on"
+          },
+          {
+            "pin": "up",
+            "function": "Cup up",
+            "reads": "up.on"
+          },
+          {
+            "pin": "holding",
+            "function": "Vacuum switch: the cup holds a part",
+            "reads": "cup.holding"
+          }
+        ]
+      }
+    ]
+  },
+  "controls": [
+    {
+      "type": "lamp",
+      "label": "Holds a part",
+      "state": "cup.holding"
+    }
+  ]
+}

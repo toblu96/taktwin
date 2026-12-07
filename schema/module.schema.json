@@ -319,6 +319,10 @@
           "description": "safetyRelay: the station's safety circuit. It opens while Reset holds, such as an emergency stop being pressed, and only closes again while Set holds and Reset does not, such as a reset button pressed after the emergency stop is released. Its state ok is on while it is closed. While any safety relay is open, the PLC's outputs that pass through a switched connector are off, and positioning axes stop and forget their target. logic: a state worked out from others, as a relay circuit or a module's own small controller would. Expr is an expression over states of the module and its parts, written with dots, and its parameters, such as \"gate.extended && !stop.detected\": true is 1, and a state counts as true from 0.5. With Set and Reset instead, it turns on when Set holds and off when Reset does, Reset winning. OnDelay and OffDelay hold off a change for that many seconds. Its states are on and value, and Drives sets an input of a device of the module, such as a valve's, to it, unless a pin of the PLC drives that.",
           "type": "string"
         },
+        "factor": {
+          "description": "Factor names a state that scales an axis's speed while it follows its inputs, as a motor controller's factor slows it to creep speed.",
+          "type": "string"
+        },
         "fault": {
           "description": "label of a fault that keeps it low",
           "type": "string"
@@ -1032,6 +1036,10 @@
             "$ref": "#/$defs/WireDef"
           },
           "type": "array"
+        },
+        "workpieces": {
+          "description": "Workpieces names the workpiece set the module is tried out with on its own, where it handles kinds its collection's set does not have.",
+          "type": "string"
         }
       },
       "type": "object"

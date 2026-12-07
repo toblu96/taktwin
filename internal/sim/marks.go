@@ -375,7 +375,7 @@ func (p *Plant) handsOn(i int) []Handover {
 	var out []Handover
 	switch joined, at := p.join(i); {
 	case stopped, seg.Next >= 0 && root(p.segments[seg.Next].Name) == root(seg.Name):
-		// Held before its end, or going on within the module, as a gate's curve into its exit.
+		// Held before its end, or going on within the module, as from one leg of a path to the next.
 	case seg.Next >= 0:
 		next := p.segments[seg.Next].SegmentPlan
 		how := "next"

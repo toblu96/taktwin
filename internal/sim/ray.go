@@ -40,12 +40,15 @@ func (p *Plant) rayHitsWith(dst []hit, only int, at model.Point, o, d model.Poin
 	end := model.Point{X: o.X + d.X*reach, Y: o.Y + d.Y*reach, Z: o.Z + d.Z*reach}
 	out, from := dst, len(dst)
 	// Only the workpieces near the ray can meet it.
-	parts := p.within(model.Point{X: math.Min(o.X, end.X) - p.reach - p.tall, Y: math.Min(o.Y, end.Y) - p.reach - p.tall},
-		model.Point{X: math.Max(o.X, end.X) + p.reach + p.tall, Y: math.Max(o.Y, end.Y) + p.reach + p.tall})
+	near := p.nearRay[:0]
 	if only >= 0 {
-		parts = func(yield func(int) bool) { yield(only) }
+		near = append(near, only)
+	} else {
+		near = p.nearby(near, model.Point{X: math.Min(o.X, end.X) - p.reach - p.tall, Y: math.Min(o.Y, end.Y) - p.reach - p.tall},
+			model.Point{X: math.Max(o.X, end.X) + p.reach + p.tall, Y: math.Max(o.Y, end.Y) + p.reach + p.tall})
 	}
-	for i := range parts {
+	p.nearRay = near
+	for _, i := range near {
 		w := &p.parts[i]
 		c := p.world(w)
 		if only >= 0 {
@@ -64,8 +67,19 @@ func (p *Plant) rayHitsWith(dst []hit, only int, at model.Point, o, d model.Poin
 			}
 		}
 	}
+	lo := model.Point{X: min(o.X, end.X), Y: min(o.Y, end.Y), Z: min(o.Z, end.Z)}
+	hi := model.Point{X: max(o.X, end.X), Y: max(o.Y, end.Y), Z: max(o.Z, end.Z)}
 	for s := range p.plan.Solids {
-		b := solidBox(&p.plan.Solids[s], p.v)
+		var b box
+		if len(p.boxes) == len(p.plan.Solids) {
+			// One whose box lies apart from the ray's is out of its way.
+			if bb := p.bounds[s]; bb[0].X > hi.X || bb[1].X < lo.X || bb[0].Y > hi.Y || bb[1].Y < lo.Y || bb[0].Z > hi.Z || bb[1].Z < lo.Z {
+				continue
+			}
+			b = p.boxes[s]
+		} else {
+			b = solidBox(&p.plan.Solids[s], p.v)
+		}
 		if b.has(o) || ends && b.has(end) {
 			continue
 		}

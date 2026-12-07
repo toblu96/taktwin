@@ -1,0 +1,1139 @@
+{
+  "format": 6,
+  "id": "assembly-cell",
+  "name": "Assembly cell",
+  "description": "Presses brass bushings into aluminium housings on an index table with eight nests, and sets the finished parts onto carriers. At each step the dial turns 45°, slowing to creep speed as the encoder says it is nearly there, and stops where the index sensor sees the next flag; a bolt then locks it. Round the dial a pick and place unit takes a housing from the magazine into the nest, a laser marks a code on its rim, a second unit inserts a bushing from the feeder, the press presses it in, and a laser sensor and a code reader check its height and its code. A part that fails is pushed out onto the reject chute; a good one is set onto a carrier on the conveyor, whose tag gets the result. A sensor checks that the last nest is empty before it is loaded again.",
+  "workpieces": "assembly-parts",
+  "modules": [
+    {
+      "id": "base",
+      "module": "base-plate",
+      "params": {
+        "width": 4000,
+        "depth": 3200,
+        "feet": 4
+      }
+    },
+    {
+      "id": "cabinet",
+      "module": "control-cabinet",
+      "name": "Control cabinet",
+      "place": {
+        "on": "base.rails",
+        "slot": 13,
+        "at": 900
+      }
+    },
+    {
+      "id": "console",
+      "module": "operator-console",
+      "name": "Operator console",
+      "place": {
+        "on": "base.rails",
+        "slot": 2,
+        "at": 1100
+      }
+    },
+    {
+      "id": "table",
+      "module": "machine-table",
+      "name": "Machine table",
+      "place": {
+        "on": "base.rails",
+        "slot": 7,
+        "at": 0
+      },
+      "params": {
+        "depth": 1800
+      }
+    },
+    {
+      "id": "dial",
+      "module": "index-table",
+      "name": "Index table",
+      "place": {
+        "on": "table.top",
+        "slot": 8,
+        "at": 800
+      }
+    },
+    {
+      "id": "bolt",
+      "module": "index-bolt",
+      "name": "Index bolt",
+      "place": {
+        "on": "dial.bolt",
+        "at": 0
+      }
+    },
+    {
+      "id": "load",
+      "module": "pick-place",
+      "name": "Load: pick and place",
+      "place": {
+        "on": "dial.p1",
+        "at": 0
+      }
+    },
+    {
+      "id": "magazine",
+      "module": "housing-magazine",
+      "name": "Housing magazine",
+      "place": {
+        "on": "dial.p1",
+        "at": 200
+      }
+    },
+    {
+      "id": "marker",
+      "module": "marking-laser",
+      "name": "Marking laser",
+      "place": {
+        "on": "dial.p2",
+        "at": 0
+      }
+    },
+    {
+      "id": "insert",
+      "module": "pick-place",
+      "name": "Insert: pick and place",
+      "place": {
+        "on": "dial.p3",
+        "at": 0
+      },
+      "params": {
+        "stroke": 250
+      }
+    },
+    {
+      "id": "feeder",
+      "module": "bushing-feeder",
+      "name": "Bushing feeder",
+      "place": {
+        "on": "dial.p3",
+        "at": 250
+      }
+    },
+    {
+      "id": "press",
+      "module": "press",
+      "name": "Press",
+      "place": {
+        "on": "dial.p4",
+        "at": 0
+      }
+    },
+    {
+      "id": "inspect",
+      "module": "inspection",
+      "name": "Inspection",
+      "place": {
+        "on": "dial.p5",
+        "at": 0
+      }
+    },
+    {
+      "id": "ejector",
+      "module": "hub-ejector",
+      "name": "Reject ejector",
+      "place": {
+        "on": "dial.h6",
+        "at": 0
+      }
+    },
+    {
+      "id": "rejects",
+      "module": "reject-chute",
+      "name": "Reject chute",
+      "place": {
+        "on": "dial.p6",
+        "at": 0
+      }
+    },
+    {
+      "id": "unload",
+      "module": "pick-place",
+      "name": "Unload: pick and place",
+      "place": {
+        "on": "dial.p7",
+        "at": 0
+      },
+      "params": {
+        "stroke": 280,
+        "back": 140,
+        "unload": true
+      }
+    },
+    {
+      "id": "conveyor",
+      "module": "carrier-conveyor",
+      "name": "Carrier conveyor",
+      "place": {
+        "on": "table.top",
+        "slot": 2,
+        "at": 50
+      }
+    },
+    {
+      "id": "check",
+      "module": "nest-sensor",
+      "name": "Nest check",
+      "place": {
+        "on": "dial.p8",
+        "at": 0
+      }
+    },
+    {
+      "id": "io1",
+      "module": "io-block",
+      "name": "I/O block dial",
+      "place": {
+        "on": "table.front",
+        "at": -450
+      }
+    },
+    {
+      "id": "io2",
+      "module": "io-block",
+      "name": "I/O block loading",
+      "place": {
+        "on": "table.rear",
+        "at": -450
+      }
+    },
+    {
+      "id": "io3",
+      "module": "io-block",
+      "name": "I/O block marking and inserting",
+      "place": {
+        "on": "table.rear",
+        "at": 0
+      }
+    },
+    {
+      "id": "io4",
+      "module": "io-block",
+      "name": "I/O block press and inspection",
+      "place": {
+        "on": "table.rear",
+        "at": 450
+      }
+    },
+    {
+      "id": "io5",
+      "module": "io-block",
+      "name": "I/O block unloading",
+      "place": {
+        "on": "table.front",
+        "at": 450
+      }
+    }
+  ],
+  "cables": [
+    {
+      "from": "io1.X1",
+      "to": "cabinet.X1"
+    },
+    {
+      "from": "io2.X1",
+      "to": "cabinet.X2"
+    },
+    {
+      "from": "io3.X1",
+      "to": "cabinet.X3"
+    },
+    {
+      "from": "io4.X1",
+      "to": "cabinet.X4"
+    },
+    {
+      "from": "io5.X1",
+      "to": "cabinet.X5"
+    },
+    {
+      "from": "console.X1",
+      "to": "cabinet.X6"
+    },
+    {
+      "from": "conveyor.X1",
+      "to": "cabinet.X7"
+    }
+  ],
+  "wires": [
+    {
+      "from": "io1.T.Q0",
+      "to": "dial.W.cw"
+    },
+    {
+      "from": "io1.T.Q1",
+      "to": "dial.W.ccw"
+    },
+    {
+      "from": "io1.T.Q2",
+      "to": "dial.W.creep"
+    },
+    {
+      "from": "io1.T.Q3",
+      "to": "bolt.W.lock"
+    },
+    {
+      "from": "io1.T.I0",
+      "to": "dial.W.inPosition"
+    },
+    {
+      "from": "io1.T.I1",
+      "to": "dial.W.home"
+    },
+    {
+      "from": "io1.T.I2",
+      "to": "dial.W.encA"
+    },
+    {
+      "from": "io1.T.I3",
+      "to": "dial.W.encB"
+    },
+    {
+      "from": "io1.T.I4",
+      "to": "bolt.W.locked"
+    },
+    {
+      "from": "io1.T.I5",
+      "to": "bolt.W.free"
+    },
+    {
+      "from": "io1.T.I6",
+      "to": "check.W.occupied"
+    },
+    {
+      "from": "io2.T.Q0",
+      "to": "load.W.toDial"
+    },
+    {
+      "from": "io2.T.Q1",
+      "to": "load.W.toOuter"
+    },
+    {
+      "from": "io2.T.Q2",
+      "to": "load.W.down"
+    },
+    {
+      "from": "io2.T.Q3",
+      "to": "load.W.vacuum"
+    },
+    {
+      "from": "io2.T.Q4",
+      "to": "magazine.W.push"
+    },
+    {
+      "from": "io2.T.I0",
+      "to": "load.W.atDial"
+    },
+    {
+      "from": "io2.T.I1",
+      "to": "load.W.atOuter"
+    },
+    {
+      "from": "io2.T.I2",
+      "to": "load.W.up"
+    },
+    {
+      "from": "io2.T.I3",
+      "to": "load.W.holding"
+    },
+    {
+      "from": "io2.T.I4",
+      "to": "magazine.W.back"
+    },
+    {
+      "from": "io2.T.I5",
+      "to": "magazine.W.atPick"
+    },
+    {
+      "from": "io2.T.I6",
+      "to": "magazine.W.empty"
+    },
+    {
+      "from": "io2.T.I7",
+      "to": "magazine.W.out"
+    },
+    {
+      "from": "io3.T.Q0",
+      "to": "marker.W.start"
+    },
+    {
+      "from": "io3.T.Q1",
+      "to": "insert.W.toDial"
+    },
+    {
+      "from": "io3.T.Q2",
+      "to": "insert.W.toOuter"
+    },
+    {
+      "from": "io3.T.Q3",
+      "to": "insert.W.down"
+    },
+    {
+      "from": "io3.T.Q4",
+      "to": "insert.W.vacuum"
+    },
+    {
+      "from": "io3.T.Q5",
+      "to": "feeder.W.run"
+    },
+    {
+      "from": "io3.T.I0",
+      "to": "marker.W.present"
+    },
+    {
+      "from": "io3.T.I1",
+      "to": "marker.W.done"
+    },
+    {
+      "from": "io3.T.I2",
+      "to": "insert.W.atDial"
+    },
+    {
+      "from": "io3.T.I3",
+      "to": "insert.W.atOuter"
+    },
+    {
+      "from": "io3.T.I4",
+      "to": "insert.W.up"
+    },
+    {
+      "from": "io3.T.I5",
+      "to": "insert.W.holding"
+    },
+    {
+      "from": "io3.T.I6",
+      "to": "feeder.W.atPick"
+    },
+    {
+      "from": "io3.T.I7",
+      "to": "marker.W.busy"
+    },
+    {
+      "from": "io4.T.Q0",
+      "to": "press.W.down"
+    },
+    {
+      "from": "io4.T.Q1",
+      "to": "press.W.up"
+    },
+    {
+      "from": "io4.T.Q2",
+      "to": "ejector.W.eject"
+    },
+    {
+      "from": "io4.T.I0",
+      "to": "press.W.top"
+    },
+    {
+      "from": "io4.T.I1",
+      "to": "press.W.force"
+    },
+    {
+      "from": "io4.T.I2",
+      "to": "inspect.W.heightOk"
+    },
+    {
+      "from": "io4.T.I3",
+      "to": "inspect.W.codeOk"
+    },
+    {
+      "from": "io4.T.I4",
+      "to": "ejector.W.back"
+    },
+    {
+      "from": "io4.T.I5",
+      "to": "ejector.W.out"
+    },
+    {
+      "from": "io4.T.I6",
+      "to": "press.W.bottom"
+    },
+    {
+      "from": "io5.T.Q0",
+      "to": "unload.W.toDial"
+    },
+    {
+      "from": "io5.T.Q1",
+      "to": "unload.W.toOuter"
+    },
+    {
+      "from": "io5.T.Q2",
+      "to": "unload.W.down"
+    },
+    {
+      "from": "io5.T.Q3",
+      "to": "unload.W.vacuum"
+    },
+    {
+      "from": "io5.T.Q4",
+      "to": "conveyor.W.run"
+    },
+    {
+      "from": "io5.T.Q5",
+      "to": "conveyor.W.release"
+    },
+    {
+      "from": "io5.T.I0",
+      "to": "unload.W.atDial"
+    },
+    {
+      "from": "io5.T.I1",
+      "to": "unload.W.atOuter"
+    },
+    {
+      "from": "io5.T.I2",
+      "to": "unload.W.up"
+    },
+    {
+      "from": "io5.T.I3",
+      "to": "unload.W.holding"
+    },
+    {
+      "from": "io5.T.I4",
+      "to": "conveyor.W.atStop"
+    },
+    {
+      "from": "io5.T.I5",
+      "to": "conveyor.W.stopDown"
+    },
+    {
+      "from": "magazine.W.level",
+      "to": "cabinet.X9.UE1"
+    },
+    {
+      "from": "press.W.travel",
+      "to": "cabinet.X9.UE2"
+    },
+    {
+      "from": "inspect.W.height",
+      "to": "cabinet.X9.UE3"
+    }
+  ],
+  "docks": [
+    {
+      "place": "bottom",
+      "widgets": [
+        {
+          "type": "group",
+          "label": "Housing magazine",
+          "widgets": [
+            {
+              "type": "button",
+              "label": "Housing",
+              "action": "magazine.fill",
+              "args": {
+                "kind": "housing"
+              },
+              "swatch": "#c3c8cd"
+            },
+            {
+              "type": "fill",
+              "transport": "magazine.stack",
+              "capacity": 6
+            },
+            {
+              "type": "button",
+              "label": "Empty",
+              "action": "magazine.empty"
+            }
+          ]
+        },
+        {
+          "type": "group",
+          "label": "Carriers",
+          "widgets": [
+            {
+              "type": "switch",
+              "device": "conveyor.supply",
+              "label": "Supply",
+              "labels": ["Off", "On"]
+            },
+            {
+              "type": "button",
+              "label": "Carrier",
+              "action": "conveyor.put",
+              "args": {
+                "kind": "carrier"
+              },
+              "swatch": "#2f6fb5"
+            },
+            {
+              "type": "value",
+              "label": "Out",
+              "state": "conveyor.out.count"
+            },
+            {
+              "type": "button",
+              "label": "Clear",
+              "action": "conveyor.clear"
+            }
+          ]
+        },
+        {
+          "type": "group",
+          "label": "Dial",
+          "widgets": [
+            {
+              "type": "button",
+              "label": "Housing into nest 1",
+              "action": "dial.put",
+              "args": {
+                "kind": "housing"
+              },
+              "swatch": "#c3c8cd"
+            },
+            {
+              "type": "button",
+              "label": "Take out at station 7",
+              "action": "dial.takeOut"
+            },
+            {
+              "type": "button",
+              "label": "Empty the bushing track",
+              "action": "feeder.clear"
+            },
+            {
+              "type": "value",
+              "label": "Rejects",
+              "state": "rejects.bin.count"
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "plc": {
+    "module": "cabinet",
+    "signals": [
+      {
+        "address": "%IX0.0",
+        "name": "B1",
+        "variable": "dialInPos",
+        "description": "Dial in position"
+      },
+      {
+        "address": "%IX0.1",
+        "name": "B2",
+        "variable": "dialHome",
+        "description": "Nest 1 at station 1"
+      },
+      {
+        "address": "%IX0.2",
+        "name": "B3_A",
+        "variable": "encA",
+        "description": "Encoder track A"
+      },
+      {
+        "address": "%IX0.3",
+        "name": "B3_B",
+        "variable": "encB",
+        "description": "Encoder track B"
+      },
+      {
+        "address": "%IX0.4",
+        "name": "S10",
+        "variable": "boltLocked",
+        "description": "Index bolt up"
+      },
+      {
+        "address": "%IX0.5",
+        "name": "S11",
+        "variable": "boltFree",
+        "description": "Index bolt down"
+      },
+      {
+        "address": "%IX0.6",
+        "name": "B4",
+        "variable": "nestOccupied",
+        "description": "A part in the nest at station 8"
+      },
+      {
+        "address": "%IX1.0",
+        "name": "S12",
+        "variable": "loadAtDial",
+        "description": "Loading unit over the nest"
+      },
+      {
+        "address": "%IX1.1",
+        "name": "S13",
+        "variable": "loadAtOuter",
+        "description": "Loading unit out"
+      },
+      {
+        "address": "%IX1.2",
+        "name": "S14",
+        "variable": "loadUp",
+        "description": "Loading unit: cup up"
+      },
+      {
+        "address": "%IX1.3",
+        "name": "B5",
+        "variable": "loadHolding",
+        "description": "Loading unit holds a part"
+      },
+      {
+        "address": "%IX1.4",
+        "name": "S15",
+        "variable": "magBack",
+        "description": "Magazine slider back"
+      },
+      {
+        "address": "%IX1.5",
+        "name": "B6",
+        "variable": "magAtPick",
+        "description": "A housing waits at the magazine"
+      },
+      {
+        "address": "%IX1.6",
+        "name": "B7",
+        "variable": "magEmpty",
+        "description": "Housing magazine empty"
+      },
+      {
+        "address": "%IX1.7",
+        "name": "S16",
+        "variable": "magOut",
+        "description": "Magazine slider out"
+      },
+      {
+        "address": "%IX2.0",
+        "name": "B8",
+        "variable": "markPresent",
+        "description": "A housing under the laser"
+      },
+      {
+        "address": "%IX2.1",
+        "name": "K1_DONE",
+        "variable": "markDone",
+        "description": "Marking done"
+      },
+      {
+        "address": "%IX2.2",
+        "name": "S17",
+        "variable": "insAtDial",
+        "description": "Inserting unit over the nest"
+      },
+      {
+        "address": "%IX2.3",
+        "name": "S18",
+        "variable": "insAtOuter",
+        "description": "Inserting unit out"
+      },
+      {
+        "address": "%IX2.4",
+        "name": "S19",
+        "variable": "insUp",
+        "description": "Inserting unit: cup up"
+      },
+      {
+        "address": "%IX2.5",
+        "name": "B9",
+        "variable": "insHolding",
+        "description": "Inserting unit holds a part"
+      },
+      {
+        "address": "%IX2.6",
+        "name": "B10",
+        "variable": "bushingReady",
+        "description": "A bushing at the end of the track"
+      },
+      {
+        "address": "%IX2.7",
+        "name": "K1_BUSY",
+        "variable": "markBusy",
+        "description": "Laser marking"
+      },
+      {
+        "address": "%IX3.0",
+        "name": "S20",
+        "variable": "pressTop",
+        "description": "Press ram up"
+      },
+      {
+        "address": "%IX3.1",
+        "name": "B11",
+        "variable": "pressForce",
+        "description": "Pressure switch: the ram presses"
+      },
+      {
+        "address": "%IX3.2",
+        "name": "B12",
+        "variable": "heightOk",
+        "description": "Laser: bushing seated"
+      },
+      {
+        "address": "%IX3.3",
+        "name": "B13",
+        "variable": "codeOk",
+        "description": "Code reader: the code is right"
+      },
+      {
+        "address": "%IX3.4",
+        "name": "S21",
+        "variable": "ejectBack",
+        "description": "Ejector back"
+      },
+      {
+        "address": "%IX3.5",
+        "name": "S22",
+        "variable": "ejectOut",
+        "description": "Ejector out"
+      },
+      {
+        "address": "%IX3.6",
+        "name": "S23",
+        "variable": "pressBottom",
+        "description": "Press ram at the end of its stroke"
+      },
+      {
+        "address": "%IX4.0",
+        "name": "S24",
+        "variable": "unlAtDial",
+        "description": "Unloading unit over the nest"
+      },
+      {
+        "address": "%IX4.1",
+        "name": "S25",
+        "variable": "unlAtOuter",
+        "description": "Unloading unit out"
+      },
+      {
+        "address": "%IX4.2",
+        "name": "S26",
+        "variable": "unlUp",
+        "description": "Unloading unit: cup up"
+      },
+      {
+        "address": "%IX4.3",
+        "name": "B14",
+        "variable": "unlHolding",
+        "description": "Unloading unit holds a part"
+      },
+      {
+        "address": "%IX4.4",
+        "name": "B15",
+        "variable": "carrierAtStop",
+        "description": "A carrier at the stop"
+      },
+      {
+        "address": "%IX4.5",
+        "name": "S27",
+        "variable": "stopDown",
+        "description": "Carrier stop lowered"
+      },
+      {
+        "address": "%IX5.0",
+        "name": "S1",
+        "variable": "start",
+        "description": "Start button"
+      },
+      {
+        "address": "%IX5.1",
+        "name": "S2",
+        "variable": "stop",
+        "description": "Stop button (normally closed)"
+      },
+      {
+        "address": "%IX5.2",
+        "name": "S3",
+        "variable": "man",
+        "description": "Key switch, 1 = manual"
+      },
+      {
+        "address": "%IX5.3",
+        "name": "S4",
+        "variable": "reset",
+        "description": "Reset button"
+      },
+      {
+        "address": "%IX5.4",
+        "name": "S0",
+        "variable": "eStopOk",
+        "description": "Emergency stop released (normally closed)"
+      },
+      {
+        "address": "%IX5.5",
+        "name": "K0",
+        "variable": "powerOk",
+        "description": "Actuator power on: the safety relay is closed"
+      },
+      {
+        "address": "%IX6.0",
+        "name": "A1_TAG",
+        "variable": "rfidTag",
+        "description": "RFID: a tag in front of the head"
+      },
+      {
+        "address": "%IX6.1",
+        "name": "A1_DONE",
+        "variable": "rfidDone",
+        "description": "RFID: command done"
+      },
+      {
+        "address": "%IX6.2",
+        "name": "A1_FAULT",
+        "variable": "rfidFault",
+        "description": "RFID: no tag for the command"
+      },
+      {
+        "address": "%IX6.4",
+        "name": "A1_Q0",
+        "variable": "rfidQ0",
+        "description": "RFID: data bit 0 read"
+      },
+      {
+        "address": "%IX6.5",
+        "name": "A1_Q1",
+        "variable": "rfidQ1",
+        "description": "RFID: data bit 1 read"
+      },
+      {
+        "address": "%IX6.6",
+        "name": "A1_Q2",
+        "variable": "rfidQ2",
+        "description": "RFID: data bit 2 read"
+      },
+      {
+        "address": "%IX6.7",
+        "name": "A1_Q3",
+        "variable": "rfidQ3",
+        "description": "RFID: data bit 3 read"
+      },
+      {
+        "address": "%IW8",
+        "name": "B16",
+        "description": "Housing magazine: height of the stack, 0 to 27648 from full to empty"
+      },
+      {
+        "address": "%IW10",
+        "name": "B17",
+        "description": "Press: how far the ram has come down, 0 to 27648 over 60 mm"
+      },
+      {
+        "address": "%IW12",
+        "name": "B18",
+        "description": "Inspection laser: distance, 0 to 27648 over 20 to 120 mm"
+      },
+      {
+        "address": "%QX0.0",
+        "name": "M1",
+        "variable": "dialCw",
+        "description": "Turn the dial clockwise"
+      },
+      {
+        "address": "%QX0.1",
+        "name": "M1_CCW",
+        "variable": "dialCcw",
+        "description": "Turn the dial back"
+      },
+      {
+        "address": "%QX0.2",
+        "name": "M1_CREEP",
+        "variable": "dialCreep",
+        "description": "Dial at creep speed"
+      },
+      {
+        "address": "%QX0.3",
+        "name": "Y1",
+        "variable": "boltLock",
+        "description": "Push the index bolt up"
+      },
+      {
+        "address": "%QX1.0",
+        "name": "Y2",
+        "variable": "loadToDial",
+        "description": "Loading unit: slide to the dial"
+      },
+      {
+        "address": "%QX1.1",
+        "name": "Y3",
+        "variable": "loadToOuter",
+        "description": "Loading unit: slide out"
+      },
+      {
+        "address": "%QX1.2",
+        "name": "Y4",
+        "variable": "loadDown",
+        "description": "Loading unit: cup down"
+      },
+      {
+        "address": "%QX1.3",
+        "name": "Y5",
+        "variable": "loadVacuum",
+        "description": "Loading unit: vacuum on"
+      },
+      {
+        "address": "%QX1.4",
+        "name": "Y6",
+        "variable": "magPush",
+        "description": "Push a housing out of the magazine"
+      },
+      {
+        "address": "%QX2.0",
+        "name": "K1",
+        "variable": "markStart",
+        "description": "Start marking"
+      },
+      {
+        "address": "%QX2.1",
+        "name": "Y7",
+        "variable": "insToDial",
+        "description": "Inserting unit: slide to the dial"
+      },
+      {
+        "address": "%QX2.2",
+        "name": "Y8",
+        "variable": "insToOuter",
+        "description": "Inserting unit: slide out"
+      },
+      {
+        "address": "%QX2.3",
+        "name": "Y9",
+        "variable": "insDown",
+        "description": "Inserting unit: cup down"
+      },
+      {
+        "address": "%QX2.4",
+        "name": "Y10",
+        "variable": "insVacuum",
+        "description": "Inserting unit: vacuum on"
+      },
+      {
+        "address": "%QX2.5",
+        "name": "M2",
+        "variable": "feederRun",
+        "description": "Run the bushing feeder"
+      },
+      {
+        "address": "%QX3.0",
+        "name": "Y11",
+        "variable": "pressDown",
+        "description": "Press ram down"
+      },
+      {
+        "address": "%QX3.1",
+        "name": "Y12",
+        "variable": "pressUp",
+        "description": "Press ram up"
+      },
+      {
+        "address": "%QX3.2",
+        "name": "Y13",
+        "variable": "eject",
+        "description": "Push the part out of the nest at station 6"
+      },
+      {
+        "address": "%QX4.0",
+        "name": "Y14",
+        "variable": "unlToDial",
+        "description": "Unloading unit: slide to the dial"
+      },
+      {
+        "address": "%QX4.1",
+        "name": "Y15",
+        "variable": "unlToOuter",
+        "description": "Unloading unit: slide out"
+      },
+      {
+        "address": "%QX4.2",
+        "name": "Y16",
+        "variable": "unlDown",
+        "description": "Unloading unit: cup down"
+      },
+      {
+        "address": "%QX4.3",
+        "name": "Y17",
+        "variable": "unlVacuum",
+        "description": "Unloading unit: vacuum on"
+      },
+      {
+        "address": "%QX4.4",
+        "name": "M3",
+        "variable": "convRun",
+        "description": "Run the carrier conveyor"
+      },
+      {
+        "address": "%QX4.5",
+        "name": "Y18",
+        "variable": "stopRelease",
+        "description": "Lower the carrier stop"
+      },
+      {
+        "address": "%QX5.0",
+        "name": "P1",
+        "variable": "lStart",
+        "description": "Start lamp"
+      },
+      {
+        "address": "%QX5.1",
+        "name": "P2",
+        "variable": "lReset",
+        "description": "Reset lamp"
+      },
+      {
+        "address": "%QX5.2",
+        "name": "P3",
+        "variable": "lGreen",
+        "description": "Stack light green"
+      },
+      {
+        "address": "%QX5.3",
+        "name": "P4",
+        "variable": "lAmber",
+        "description": "Stack light amber"
+      },
+      {
+        "address": "%QX6.0",
+        "name": "A1_READ",
+        "variable": "rfidRead",
+        "description": "RFID: read the word at the address"
+      },
+      {
+        "address": "%QX6.1",
+        "name": "A1_WRITE",
+        "variable": "rfidWrite",
+        "description": "RFID: write the word to the address"
+      },
+      {
+        "address": "%QX6.2",
+        "name": "A1_A0",
+        "variable": "rfidA0",
+        "description": "RFID: address bit 0"
+      },
+      {
+        "address": "%QX6.3",
+        "name": "A1_A1",
+        "variable": "rfidA1",
+        "description": "RFID: address bit 1"
+      },
+      {
+        "address": "%QX6.4",
+        "name": "A1_D0",
+        "variable": "rfidD0",
+        "description": "RFID: data bit 0 to write"
+      },
+      {
+        "address": "%QX6.5",
+        "name": "A1_D1",
+        "variable": "rfidD1",
+        "description": "RFID: data bit 1 to write"
+      },
+      {
+        "address": "%QX6.6",
+        "name": "A1_D2",
+        "variable": "rfidD2",
+        "description": "RFID: data bit 2 to write"
+      },
+      {
+        "address": "%QX6.7",
+        "name": "A1_D3",
+        "variable": "rfidD3",
+        "description": "RFID: data bit 3 to write"
+      }
+    ]
+  }
+}

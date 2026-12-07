@@ -108,3 +108,27 @@ func (p *Plant) within(lo, hi model.Point) iter.Seq[int] {
 func (p *Plant) around(c model.Point, r float64) iter.Seq[int] {
 	return p.within(model.Point{X: c.X - r, Y: c.Y - r}, model.Point{X: c.X + r, Y: c.Y + r})
 }
+
+// nearby appends to dst the workpieces within, as within gives them, without a closure, for
+// the rays the sensors cast in every step.
+func (p *Plant) nearby(dst []int, lo, hi model.Point) []int {
+	g := &p.grid
+	if g.stale || g.n > len(p.parts) {
+		p.file()
+	}
+	if g.cols > 0 {
+		c0, r0 := g.cell(lo.X-gridMargin, lo.Y-gridMargin)
+		c1, r1 := g.cell(hi.X+gridMargin, hi.Y+gridMargin)
+		for row := r0; row <= r1; row++ {
+			for col := c0; col <= c1; col++ {
+				for j := g.head[row*g.cols+col]; j >= 0; j = g.next[j] {
+					dst = append(dst, int(j))
+				}
+			}
+		}
+	}
+	for j := g.n; j < len(p.parts); j++ {
+		dst = append(dst, j)
+	}
+	return dst
+}

@@ -1,0 +1,231 @@
+{
+  "format": 3,
+  "id": "hub-ejector",
+  "version": 1,
+  "group": "Actuators",
+  "name": "Reject ejector",
+  "description": "A cylinder on the fixed column in the middle of an index table, with a finger that hangs down behind a nest. Pushed out, the finger pushes the part out of the nest, through its open end, onto a chute beyond the rim. Turning the dial while the finger is out runs the nests into it.",
+  "workpieces": "assembly-parts",
+  "parameters": [
+    {
+      "id": "speed",
+      "default": 300,
+      "label": "Speed",
+      "unit": "mm/s",
+      "kind": "physics",
+      "description": "How fast the finger moves, as its throttles are set.",
+      "min": 50,
+      "max": 800,
+      "step": 10
+    }
+  ],
+  "mounts": [
+    {
+      "id": "hub",
+      "type": "dial-hub",
+      "at": [0, 0, 0],
+      "screws": [[0, 0, 0]]
+    }
+  ],
+  "model": [
+    {
+      "position": [70, 0, 12],
+      "geometry": {
+        "type": "BoxGeometry",
+        "width": 100,
+        "height": 60,
+        "depth": 24
+      },
+      "material": "frameDark"
+    },
+    {
+      "geometry": {
+        "type": "CylinderGeometry",
+        "radius": 20,
+        "from": [40, 0, 44],
+        "to": [190, 0, 44],
+        "radialSegments": 20
+      },
+      "material": "aluminium"
+    },
+    {
+      "geometry": {
+        "type": "CylinderGeometry",
+        "radius": 22,
+        "from": [36, 0, 44],
+        "to": [40, 0, 44],
+        "radialSegments": 20
+      },
+      "material": "frameGrey"
+    },
+    {
+      "geometry": {
+        "type": "CylinderGeometry",
+        "radius": 22,
+        "from": [190, 0, 44],
+        "to": [194, 0, 44],
+        "radialSegments": 20
+      },
+      "material": "frameGrey"
+    },
+    {
+      "position": [80, 0, 65],
+      "geometry": {
+        "type": "BoxGeometry",
+        "width": 10,
+        "height": 6,
+        "depth": 4
+      },
+      "material": "plasticBlack"
+    },
+    {
+      "position": [170, 0, 65],
+      "geometry": {
+        "type": "BoxGeometry",
+        "width": 10,
+        "height": 6,
+        "depth": 4
+      },
+      "material": "plasticBlack"
+    },
+    {
+      "name": "finger",
+      "position": [0, 0, 0],
+      "children": [
+        {
+          "geometry": {
+            "type": "CylinderGeometry",
+            "radius": 7,
+            "from": [194, 0, 44],
+            "to": [215, 0, 44],
+            "radialSegments": 12
+          },
+          "material": "steelBright"
+        },
+        {
+          "position": [222, 0, 44],
+          "geometry": {
+            "type": "BoxGeometry",
+            "width": 16,
+            "height": 50,
+            "depth": 40
+          },
+          "material": "moveYellow"
+        },
+        {
+          "position": [250, 0, 52],
+          "geometry": {
+            "type": "BoxGeometry",
+            "width": 56,
+            "height": 24,
+            "depth": 16
+          },
+          "material": "moveYellow"
+        },
+        {
+          "position": [272.5, 0, -97.5],
+          "geometry": {
+            "type": "BoxGeometry",
+            "width": 15,
+            "height": 24,
+            "depth": 315
+          },
+          "material": "moveYellow"
+        }
+      ]
+    }
+  ],
+  "joints": [
+    {
+      "node": "finger",
+      "type": "prismatic",
+      "axis": [1, 0, 0],
+      "range": [0, 130],
+      "driver": "eject.position"
+    }
+  ],
+  "devices": [
+    {
+      "type": "cylinder",
+      "id": "eject",
+      "valve": "monostable",
+      "rest": "retracted",
+      "stroke": 130,
+      "speed": "speed"
+    },
+    {
+      "type": "reedSwitch",
+      "id": "back",
+      "cylinder": "eject",
+      "at": "retracted"
+    },
+    {
+      "type": "reedSwitch",
+      "id": "out",
+      "cylinder": "eject",
+      "at": "extended"
+    },
+    {
+      "type": "pusher",
+      "id": "pusher",
+      "cylinder": "eject",
+      "to": "out"
+    },
+    {
+      "type": "solid",
+      "id": "finger",
+      "node": "finger",
+      "label": "The reject ejector",
+      "box": {
+        "from": [265, -12, -255],
+        "to": [280, 12, 60]
+      }
+    },
+    {
+      "type": "point",
+      "id": "drop",
+      "kind": "handOn",
+      "label": "Where it pushes a part onto the chute",
+      "origin": [450, 0, -260]
+    }
+  ],
+  "transport": [
+    {
+      "id": "out",
+      "label": "the ejector's path",
+      "static": true,
+      "handsOver": true,
+      "path": {
+        "line": {
+          "from": [320, 0, -260],
+          "to": [450, 0, -260]
+        }
+      }
+    }
+  ],
+  "terminal": {
+    "connectors": [
+      {
+        "id": "W",
+        "type": "wires",
+        "pins": [
+          {
+            "pin": "eject",
+            "function": "Push the part out of the nest",
+            "drives": "eject.extend"
+          },
+          {
+            "pin": "back",
+            "function": "Finger back",
+            "reads": "back.on"
+          },
+          {
+            "pin": "out",
+            "function": "Finger out",
+            "reads": "out.on"
+          }
+        ]
+      }
+    ]
+  }
+}

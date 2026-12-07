@@ -140,6 +140,9 @@ func (p *Plant) updateAxes(dt float64) {
 		case back && !fwd:
 			want = -1
 		}
+		if a.Factor >= 0 && !driving {
+			want *= p.v[a.Factor]
+		}
 		// With a ramp, it brakes in time to stop at its goal, and keeps at least the speed
 		// one step of the ramp gives, so that it gets there.
 		if driving && a.Ramp > 0 && dt > 0 {

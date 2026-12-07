@@ -1,0 +1,112 @@
+{
+  "format": 3,
+  "id": "nest-sensor",
+  "version": 1,
+  "group": "Sensors",
+  "name": "Nest sensor",
+  "description": "A diffuse sensor on a post that looks down into a nest of an index table and sees whether a part is in it, as a check that a nest is empty before it is loaded.",
+  "workpieces": "assembly-parts",
+  "mounts": [
+    {
+      "id": "plate",
+      "type": "dial-station",
+      "at": [0, 0, 0],
+      "screws": [[130, 0, 0]]
+    }
+  ],
+  "model": [
+    {
+      "position": [130, 0, 5],
+      "geometry": {
+        "type": "BoxGeometry",
+        "width": 90,
+        "height": 90,
+        "depth": 10
+      },
+      "material": "frameDark"
+    },
+    {
+      "position": [130, 0, 155],
+      "geometry": {
+        "type": "BoxGeometry",
+        "width": 40,
+        "height": 40,
+        "depth": 300
+      },
+      "material": "frameGrey"
+    },
+    {
+      "position": [65, 0, 300],
+      "geometry": {
+        "type": "BoxGeometry",
+        "width": 170,
+        "height": 30,
+        "depth": 20
+      },
+      "material": "frameGrey"
+    },
+    {
+      "geometry": {
+        "type": "CylinderGeometry",
+        "radius": 9,
+        "from": [10, 0, 250],
+        "to": [10, 0, 290],
+        "radialSegments": 16
+      },
+      "material": "sensorBody"
+    },
+    {
+      "name": "led",
+      "position": [10, -9.5, 280],
+      "geometry": {
+        "type": "BoxGeometry",
+        "width": 6,
+        "height": 1.5,
+        "depth": 4
+      },
+      "material": "plasticGrey"
+    }
+  ],
+  "devices": [
+    {
+      "type": "sensor",
+      "id": "nest",
+      "detect": "reflection",
+      "threshold": 30,
+      "origin": [10, 0, 250],
+      "direction": [0, 0, -1],
+      "reach": 80
+    },
+    {
+      "type": "lamp",
+      "id": "lamp",
+      "node": "led",
+      "on": "#ffc04d",
+      "off": "#4d3a2a",
+      "state": "nest.detected",
+      "glow": 10
+    },
+    {
+      "type": "point",
+      "id": "sense",
+      "kind": "sense",
+      "label": "Where it looks into the nest",
+      "origin": [0, 0, 160]
+    }
+  ],
+  "terminal": {
+    "connectors": [
+      {
+        "id": "W",
+        "type": "wires",
+        "pins": [
+          {
+            "pin": "occupied",
+            "function": "A part is in the nest",
+            "reads": "nest.detected"
+          }
+        ]
+      }
+    ]
+  }
+}

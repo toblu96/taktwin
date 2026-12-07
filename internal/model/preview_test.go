@@ -50,3 +50,27 @@ func TestAModuleIsTriedOutWithWhatItWasMadeFor(t *testing.T) {
 		}
 	}
 }
+
+// TestAModuleNamesTheWorkpiecesItIsTriedOutWith shows that a module whose kinds are not in its
+// collection's workpiece set names the set it is tried out with, which wins over the
+// collection's, while a set the library does not have falls back to the collection's.
+func TestAModuleNamesTheWorkpiecesItIsTriedOutWith(t *testing.T) {
+	own := fstest.MapFS{
+		"modules/cap-chute/module.json": {Data: []byte(`{"format": 3, "id": "cap-chute", "version": 1, "name": "Cap chute", "workpieces": "caps",
+			"terminal": {"connectors": []}}`)},
+		"accessories/cap-stop/module.json": {Data: []byte(`{"format": 3, "id": "cap-stop", "version": 1, "name": "Cap stop", "workpieces": "lids",
+			"terminal": {"connectors": []}}`)},
+		"workpieces/caps.json": {Data: []byte(`{"format": 2, "id": "caps", "diameter": 40, "height": 30, "points": [],
+			"kinds": [{"id": "cap", "label": "Cap", "material": {"type": "MeshLambertMaterial", "color": "#ffffff"}}]}`)},
+	}
+	lib := NewLibrary(own, catalog.Reference, catalog.Base)
+	for _, c := range []struct{ level, id, want string }{{LevelModule, "cap-chute", "caps"}, {LevelAccessory, "cap-stop", lib.DefaultWorkpieces()}} {
+		b, err := lib.Preview(c.level, c.id)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if b.Station.Workpieces != c.want {
+			t.Errorf("%s is tried out with %q, not %q", c.id, b.Station.Workpieces, c.want)
+		}
+	}
+}

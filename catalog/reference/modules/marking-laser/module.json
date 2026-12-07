@@ -1,0 +1,292 @@
+{
+  "format": 3,
+  "id": "marking-laser",
+  "version": 1,
+  "name": "Marking laser",
+  "description": "A fibre laser with a scanner head over a nest of an index table. Started, it writes a code round the rim of the housing under it, which takes a moment, and says when it is busy and when it is done; a code reader can read the code later. A tube round the beam keeps the light in, with a hose that takes the fumes away. A diffuse sensor on the column sees whether a housing stands in the nest.",
+  "workpieces": "assembly-parts",
+  "parameters": [
+    {
+      "id": "markTime",
+      "default": 1.2,
+      "label": "Marking time",
+      "unit": "s",
+      "kind": "physics",
+      "description": "How long the laser takes to write the code.",
+      "min": 0.2,
+      "max": 5,
+      "step": 0.1
+    }
+  ],
+  "mounts": [
+    {
+      "id": "plate",
+      "type": "dial-station",
+      "at": [0, 0, 0],
+      "screws": [[150, 0, 0]]
+    }
+  ],
+  "model": [
+    {
+      "position": [150, 0, 7.5],
+      "geometry": {
+        "type": "BoxGeometry",
+        "width": 140,
+        "height": 140,
+        "depth": 15
+      },
+      "material": "frameDark"
+    },
+    {
+      "position": [150, 0, 260],
+      "geometry": {
+        "type": "BoxGeometry",
+        "width": 80,
+        "height": 80,
+        "depth": 520
+      },
+      "material": "frameGrey"
+    },
+    {
+      "position": [150, 0, 526],
+      "geometry": {
+        "type": "BoxGeometry",
+        "width": 90,
+        "height": 90,
+        "depth": 12
+      },
+      "material": "frameDark"
+    },
+    {
+      "position": [75, 0, 490],
+      "geometry": {
+        "type": "BoxGeometry",
+        "width": 230,
+        "height": 70,
+        "depth": 40
+      },
+      "material": "frameGrey"
+    },
+    {
+      "position": [0, 0, 410],
+      "geometry": {
+        "type": "BoxGeometry",
+        "width": 110,
+        "height": 90,
+        "depth": 120
+      },
+      "material": "motorGrey"
+    },
+    {
+      "position": [0, -46, 430],
+      "geometry": {
+        "type": "BoxGeometry",
+        "width": 70,
+        "height": 2,
+        "depth": 40
+      },
+      "material": "plasticBlack"
+    },
+    {
+      "name": "busyLed",
+      "position": [20, -47.5, 440],
+      "geometry": {
+        "type": "BoxGeometry",
+        "width": 6,
+        "height": 1.5,
+        "depth": 4
+      },
+      "material": "plasticGrey"
+    },
+    {
+      "geometry": {
+        "type": "CylinderGeometry",
+        "radius": 30,
+        "from": [0, 0, 335],
+        "to": [0, 0, 350],
+        "radialSegments": 24
+      },
+      "material": "frameDark"
+    },
+    {
+      "name": "lens",
+      "geometry": {
+        "type": "CylinderGeometry",
+        "radius": 20,
+        "from": [0, 0, 332],
+        "to": [0, 0, 335],
+        "radialSegments": 24
+      },
+      "material": "glassDark"
+    },
+    {
+      "position": [0, 0, 232],
+      "geometry": {
+        "type": "SectorGeometry",
+        "center": [0, 0],
+        "inner": 42,
+        "outer": 46,
+        "start": 0,
+        "end": 360,
+        "height": 98
+      },
+      "material": "aluminium"
+    },
+    {
+      "geometry": {
+        "type": "CylinderGeometry",
+        "radius": 9,
+        "from": [44, 0, 300],
+        "to": [44, 0, 316],
+        "radialSegments": 12
+      },
+      "material": "plasticBlack"
+    },
+    {
+      "geometry": {
+        "type": "CylinderGeometry",
+        "radius": 12,
+        "from": [50, 0, 316],
+        "to": [120, 0, 420],
+        "radialSegments": 12
+      },
+      "material": "plasticBlack"
+    },
+    {
+      "geometry": {
+        "type": "CylinderGeometry",
+        "radius": 8,
+        "from": [150, 45, 470],
+        "to": [40, 45, 440],
+        "radialSegments": 10
+      },
+      "material": "cableBlack"
+    },
+    {
+      "position": [125, 0, 180],
+      "geometry": {
+        "type": "BoxGeometry",
+        "width": 70,
+        "height": 30,
+        "depth": 14
+      },
+      "material": "frameDark"
+    },
+    {
+      "position": [95, 0, 180],
+      "geometry": {
+        "type": "BoxGeometry",
+        "width": 20,
+        "height": 26,
+        "depth": 30
+      },
+      "material": "sensorBody"
+    },
+    {
+      "name": "presentLed",
+      "position": [95, -13.5, 190],
+      "geometry": {
+        "type": "BoxGeometry",
+        "width": 6,
+        "height": 1.5,
+        "depth": 4
+      },
+      "material": "plasticGrey"
+    }
+  ],
+  "devices": [
+    {
+      "type": "process",
+      "id": "mark",
+      "origin": [0, 0, 200.5],
+      "reach": 3,
+      "becomes": "housing-marked",
+      "time": "markTime"
+    },
+    {
+      "type": "sensor",
+      "id": "present",
+      "detect": "reflection",
+      "threshold": 30,
+      "origin": [85, 0, 180],
+      "direction": [-1, 0, 0],
+      "reach": 80
+    },
+    {
+      "type": "lamp",
+      "id": "beam",
+      "node": "lens",
+      "on": "#ff4a35",
+      "off": "#24323a",
+      "state": "mark.busy",
+      "glow": 50
+    },
+    {
+      "type": "lamp",
+      "id": "busyLamp",
+      "node": "busyLed",
+      "on": "#ffc04d",
+      "off": "#4d3a2a",
+      "state": "mark.busy",
+      "glow": 10
+    },
+    {
+      "type": "lamp",
+      "id": "presentLamp",
+      "node": "presentLed",
+      "on": "#ffc04d",
+      "off": "#4d3a2a",
+      "state": "present.detected",
+      "glow": 10
+    },
+    {
+      "type": "point",
+      "id": "work",
+      "kind": "work",
+      "label": "Where the laser marks a housing",
+      "origin": [0, 0, 160]
+    }
+  ],
+  "terminal": {
+    "connectors": [
+      {
+        "id": "W",
+        "type": "wires",
+        "pins": [
+          {
+            "pin": "start",
+            "function": "Mark the housing under the head",
+            "drives": "mark.on"
+          },
+          {
+            "pin": "present",
+            "function": "A housing stands in the nest",
+            "reads": "present.detected"
+          },
+          {
+            "pin": "busy",
+            "function": "Marking",
+            "reads": "mark.busy"
+          },
+          {
+            "pin": "done",
+            "function": "Marked: on until the start goes off",
+            "reads": "mark.done"
+          }
+        ]
+      }
+    ]
+  },
+  "controls": [
+    {
+      "type": "lamp",
+      "label": "Housing in the nest",
+      "state": "present.detected"
+    },
+    {
+      "type": "lamp",
+      "label": "Marking",
+      "state": "mark.busy"
+    }
+  ]
+}

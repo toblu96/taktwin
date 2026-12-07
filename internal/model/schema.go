@@ -219,6 +219,9 @@ type DeviceDef struct {
 	Forward  string `json:"forward,omitempty"`
 	Backward string `json:"backward,omitempty"`
 	Wrap     bool   `json:"wrap,omitempty"`
+	// Factor names a state that scales an axis's speed while it follows its inputs, as a
+	// motor controller's factor slows it to creep speed.
+	Factor string `json:"factor,omitempty"`
 	// Ramp is how many seconds an axis or a transport takes to get up to its speed, and to
 	// stop from it: an axis driving to a target brakes in time to stop there.
 	Ramp Num `json:"ramp"`
@@ -715,19 +718,22 @@ type ModuleDef struct {
 	// Floor is the size of a module of the station role on the floor.
 	Floor *FloorDef `json:"floor,omitempty"`
 
-	Format      int            `json:"format"`
-	ID          string         `json:"id"`
-	Version     int            `json:"version"`
-	Name        string         `json:"name"`
-	Description string         `json:"description,omitempty"`
-	Parameters  []ParameterDef `json:"parameters,omitempty"`
-	Model       []NodeDef      `json:"model,omitempty"`
-	Joints      []JointDef     `json:"joints,omitempty"`
-	Devices     []DeviceDef    `json:"devices,omitempty"`
-	Transport   []TransportDef `json:"transport,omitempty"`
-	Terminal    TerminalDef    `json:"terminal"`
-	Actions     []ActionDef    `json:"actions,omitempty"`
-	Controls    []WidgetDef    `json:"controls,omitempty"`
+	Format      int    `json:"format"`
+	ID          string `json:"id"`
+	Version     int    `json:"version"`
+	Name        string `json:"name"`
+	Description string `json:"description,omitempty"`
+	// Workpieces names the workpiece set the module is tried out with on its own, where it
+	// handles kinds its collection's set does not have.
+	Workpieces string         `json:"workpieces,omitempty"`
+	Parameters []ParameterDef `json:"parameters,omitempty"`
+	Model      []NodeDef      `json:"model,omitempty"`
+	Joints     []JointDef     `json:"joints,omitempty"`
+	Devices    []DeviceDef    `json:"devices,omitempty"`
+	Transport  []TransportDef `json:"transport,omitempty"`
+	Terminal   TerminalDef    `json:"terminal"`
+	Actions    []ActionDef    `json:"actions,omitempty"`
+	Controls   []WidgetDef    `json:"controls,omitempty"`
 
 	// A module can contain other modules, which stay separately clickable. Its
 	// wires and cables join them; references name a contained module or the
