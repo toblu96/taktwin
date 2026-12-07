@@ -184,10 +184,17 @@ func handovers(plan *model.Plan) []model.SceneCheck {
 			}
 		}
 	}
+	// Where a gripper comes down, it takes what a pusher has pushed out there.
+	var picked []model.Point
+	for _, g := range plan.Grippers {
+		picked = append(picked, lowered(&g.Tip, len(plan.States))...)
+	}
 	for _, push := range plan.Pushers {
 		to := &plan.Segments[push.To]
 		end := model.PointOn(to, to.Length)
-		over := p.over(end, stackReach, push.To)
+		over := p.over(end, stackReach, push.To) || slices.ContainsFunc(picked, func(at model.Point) bool {
+			return math.Hypot(at.X-end.X, at.Y-end.Y) <= stackReach && at.Z > end.Z
+		})
 		// One that rides on a lift pushes out wherever the lift stops, at either end.
 		if to.Rides != nil && !to.Arc {
 			for _, at := range ends(to.Rides, to.Local[1], len(plan.States)) {
@@ -275,10 +282,22 @@ func root(name string) string {
 // gripReach is how far in mm a gripper may come down beside the transport it serves.
 const gripReach = 3.0
 
-// over reports whether a transport lies right below a point.
+// over reports whether a transport lies right below a point, or a nest that takes what is
+// set down within its capture of its place.
 func (p *Plant) over(c model.Point, reach float64, except int) bool {
-	_, _, ok := p.surfaceBelow(c, reach, except)
-	return ok
+	if _, _, ok := p.surfaceBelow(c, reach, except); ok {
+		return true
+	}
+	for j := range p.segments {
+		s := p.segments[j].SegmentPlan
+		if j == except || s.Capture <= 0 || s.Arc || s.From != s.To {
+			continue
+		}
+		if gap := c.Z - s.From.Z; math.Hypot(c.X-s.From.X, c.Y-s.From.Y) <= reach+s.Capture && gap > -4 && gap < 40 {
+			return true
+		}
+	}
+	return false
 }
 
 // Alignment is how far, in mm and summed, the points where modules hand workpieces on are

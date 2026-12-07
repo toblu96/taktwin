@@ -1,0 +1,253 @@
+{
+  "format": 3,
+  "id": "inspection",
+  "version": 1,
+  "name": "Inspection",
+  "description": "Two sensors on an arm over a nest of an index table. A laser distance sensor measures how high the part is beside its middle: on the flange of a bushing that sits right, on the rim of a housing without one, or on the nest. It gives the distance as 0 to 10 V and switches below its switching distance. A code reader reads the code round the rim of the housing and says whether it is the one it was taught.",
+  "workpieces": "assembly-parts",
+  "parameters": [
+    {
+      "id": "code",
+      "default": 25,
+      "label": "Taught code",
+      "kind": "build",
+      "description": "The code the reader expects on a marked housing.",
+      "min": 1,
+      "max": 99,
+      "step": 1
+    },
+    {
+      "id": "threshold",
+      "default": 57.5,
+      "label": "Switching distance",
+      "unit": "mm",
+      "kind": "build",
+      "description": "The laser switches while it measures less than this, as on the flange of a bushing that sits right.",
+      "min": 30,
+      "max": 110,
+      "step": 0.5
+    }
+  ],
+  "mounts": [
+    {
+      "id": "plate",
+      "type": "dial-station",
+      "at": [0, 0, 0],
+      "screws": [[150, 0, 0]]
+    }
+  ],
+  "model": [
+    {
+      "position": [150, 0, 7.5],
+      "geometry": {
+        "type": "BoxGeometry",
+        "width": 140,
+        "height": 140,
+        "depth": 15
+      },
+      "material": "frameDark"
+    },
+    {
+      "position": [150, 0, 210],
+      "geometry": {
+        "type": "BoxGeometry",
+        "width": 80,
+        "height": 80,
+        "depth": 420
+      },
+      "material": "frameGrey"
+    },
+    {
+      "position": [150, 0, 426],
+      "geometry": {
+        "type": "BoxGeometry",
+        "width": 90,
+        "height": 90,
+        "depth": 12
+      },
+      "material": "frameDark"
+    },
+    {
+      "position": [65, 0, 395],
+      "geometry": {
+        "type": "BoxGeometry",
+        "width": 250,
+        "height": 70,
+        "depth": 30
+      },
+      "material": "frameGrey"
+    },
+    {
+      "position": [-18, 0, 300],
+      "geometry": {
+        "type": "BoxGeometry",
+        "width": 34,
+        "height": 50,
+        "depth": 80
+      },
+      "material": "sensorBody"
+    },
+    {
+      "position": [-18, 0, 262],
+      "geometry": {
+        "type": "BoxGeometry",
+        "width": 14,
+        "height": 14,
+        "depth": 4
+      },
+      "material": "glassDark"
+    },
+    {
+      "name": "heightLed",
+      "position": [-18, -25.5, 320],
+      "geometry": {
+        "type": "BoxGeometry",
+        "width": 6,
+        "height": 1.5,
+        "depth": 4
+      },
+      "material": "plasticGrey"
+    },
+    {
+      "position": [34, 0, 330],
+      "geometry": {
+        "type": "BoxGeometry",
+        "width": 46,
+        "height": 60,
+        "depth": 90
+      },
+      "material": "sensorBody"
+    },
+    {
+      "name": "ringLight",
+      "position": [26, 0, 282],
+      "geometry": {
+        "type": "SectorGeometry",
+        "center": [0, 0],
+        "inner": 10,
+        "outer": 20,
+        "start": 0,
+        "end": 360,
+        "height": 4
+      },
+      "material": "labelWhite"
+    },
+    {
+      "geometry": {
+        "type": "CylinderGeometry",
+        "radius": 9,
+        "from": [26, 0, 286],
+        "to": [26, 0, 300],
+        "radialSegments": 16
+      },
+      "material": "glassDark"
+    },
+    {
+      "name": "codeLed",
+      "position": [34, -30.5, 350],
+      "geometry": {
+        "type": "BoxGeometry",
+        "width": 6,
+        "height": 1.5,
+        "depth": 4
+      },
+      "material": "plasticGrey"
+    }
+  ],
+  "devices": [
+    {
+      "type": "distanceSensor",
+      "id": "height",
+      "origin": [-18, 0, 260],
+      "direction": [0, 0, -1],
+      "min": 20,
+      "reach": 120,
+      "surface": 115,
+      "threshold": "threshold"
+    },
+    {
+      "type": "codeReader",
+      "id": "reader",
+      "origin": [26, 0, 280],
+      "direction": [0, 0, -1],
+      "reach": 150
+    },
+    {
+      "type": "logic",
+      "id": "codeOk",
+      "expr": "reader.detected && abs(reader.value - code) < 0.5"
+    },
+    {
+      "type": "lamp",
+      "id": "heightLamp",
+      "node": "heightLed",
+      "on": "#ffc04d",
+      "off": "#4d3a2a",
+      "state": "height.detected",
+      "glow": 10
+    },
+    {
+      "type": "lamp",
+      "id": "codeLamp",
+      "node": "codeLed",
+      "on": "#5dff8f",
+      "off": "#1f4a2e",
+      "state": "codeOk.on",
+      "glow": 10
+    },
+    {
+      "type": "lamp",
+      "id": "light",
+      "node": "ringLight",
+      "on": "#f4fbff",
+      "off": "#8a9096",
+      "state": "reader.detected",
+      "glow": 30
+    },
+    {
+      "type": "point",
+      "id": "sense",
+      "kind": "sense",
+      "label": "Where the part is measured and its code read",
+      "origin": [0, 0, 160]
+    }
+  ],
+  "terminal": {
+    "connectors": [
+      {
+        "id": "W",
+        "type": "wires",
+        "pins": [
+          {
+            "pin": "heightOk",
+            "function": "Laser: closer than the switching distance",
+            "reads": "height.detected"
+          },
+          {
+            "pin": "height",
+            "function": "Laser: distance, 0 to 10 V over 20 to 120 mm",
+            "reads": "height.value",
+            "analog": true
+          },
+          {
+            "pin": "codeOk",
+            "function": "Code reader: the taught code",
+            "reads": "codeOk.on"
+          }
+        ]
+      }
+    ]
+  },
+  "controls": [
+    {
+      "type": "lamp",
+      "label": "Height",
+      "state": "height.detected"
+    },
+    {
+      "type": "lamp",
+      "label": "Code",
+      "state": "codeOk.on"
+    }
+  ]
+}

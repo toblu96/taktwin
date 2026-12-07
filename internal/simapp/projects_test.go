@@ -51,7 +51,7 @@ func TestTheAppStartsWithNoProject(t *testing.T) {
 		t.Errorf("the reference station is the example: %+v", examples)
 	}
 	all := s.AllExercises()
-	if len(all) != 2 || all[0].ID != "load-a-pallet" || all[1].ID != "unload-a-pallet" || all[0].Station != "pallet-loading" || all[0].Collection != "taktwin" {
+	if len(all) != 4 || all[0].ID != "assemble-parts" || all[1].ID != "load-a-pallet" || all[3].ID != "unload-a-pallet" || all[1].Station != "pallet-loading" || all[1].Collection != "taktwin" {
 		t.Errorf("every exercise is offered: %+v", all)
 	}
 }
@@ -694,7 +694,7 @@ func TestAProjectCarriesWhatItIsBuiltFrom(t *testing.T) {
 	if _, ok := zipFiles(t, file)[StationFile]; !ok {
 		t.Error("the station is not copied")
 	}
-	if got := carriedIn(t, file); len(got) != 2 || got["taktwin"] != "0.1.0" || !hasKey(got, "base") {
+	if got := carriedIn(t, file); len(got) != 2 || got["taktwin"] != "0.2.0" || !hasKey(got, "base") {
 		t.Errorf("carried: %v", got)
 	}
 

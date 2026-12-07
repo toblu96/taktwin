@@ -1,0 +1,153 @@
+{
+  "format": 3,
+  "id": "reject-chute",
+  "group": "Mechanical",
+  "version": 1,
+  "name": "Reject chute",
+  "description": "A chute beyond the rim of an index table that takes the parts a reject ejector pushes out of a nest, and lets them slide into a red bin. The bin counts what falls into it.",
+  "workpieces": "assembly-parts",
+  "mounts": [
+    {
+      "id": "plate",
+      "type": "dial-station",
+      "at": [0, 0, 0],
+      "screws": [[200, 0, 0]]
+    }
+  ],
+  "model": [
+    {
+      "position": [185, 0, 123],
+      "geometry": {
+        "type": "BoxGeometry",
+        "width": 30,
+        "height": 40,
+        "depth": 4
+      },
+      "material": "frameDark"
+    },
+    {
+      "position": [170, 0, 60],
+      "geometry": {
+        "type": "BoxGeometry",
+        "width": 20,
+        "height": 30,
+        "depth": 120
+      },
+      "material": "frameDark"
+    },
+    {
+      "position": [190, 0, 127],
+      "rotation": [0, 26.57, 0],
+      "geometry": {
+        "type": "BoxGeometry",
+        "width": 144.2,
+        "height": 64,
+        "depth": 4
+      },
+      "material": "aluminium"
+    },
+    {
+      "position": [190, 34, 141],
+      "rotation": [0, 26.57, 0],
+      "geometry": {
+        "type": "BoxGeometry",
+        "width": 144.2,
+        "height": 4,
+        "depth": 30
+      },
+      "material": "aluminium"
+    },
+    {
+      "position": [190, -34, 141],
+      "rotation": [0, 26.57, 0],
+      "geometry": {
+        "type": "BoxGeometry",
+        "width": 144.2,
+        "height": 4,
+        "depth": 30
+      },
+      "material": "aluminium"
+    },
+    {
+      "position": [290, 0, 5],
+      "geometry": {
+        "type": "BoxGeometry",
+        "width": 100,
+        "height": 110,
+        "depth": 10
+      },
+      "material": "pressRed"
+    },
+    {
+      "position": [290, 53, 60],
+      "geometry": {
+        "type": "BoxGeometry",
+        "width": 100,
+        "height": 4,
+        "depth": 120
+      },
+      "material": "pressRed"
+    },
+    {
+      "position": [290, -53, 60],
+      "geometry": {
+        "type": "BoxGeometry",
+        "width": 100,
+        "height": 4,
+        "depth": 120
+      },
+      "material": "pressRed"
+    },
+    {
+      "position": [338, 0, 60],
+      "geometry": {
+        "type": "BoxGeometry",
+        "width": 4,
+        "height": 110,
+        "depth": 120
+      },
+      "material": "pressRed"
+    },
+    {
+      "position": [242, 0, 50],
+      "geometry": {
+        "type": "BoxGeometry",
+        "width": 4,
+        "height": 110,
+        "depth": 100
+      },
+      "material": "pressRed"
+    }
+  ],
+  "devices": [
+    {
+      "type": "sink",
+      "id": "bin",
+      "box": {
+        "from": [244, -51, 10],
+        "to": [336, 51, 120]
+      }
+    }
+  ],
+  "transport": [
+    {
+      "id": "chute",
+      "label": "the chute",
+      "open": true,
+      "speed": 300,
+      "path": {
+        "line": {
+          "from": [130, 0, 159],
+          "to": [250, 0, 99]
+        }
+      }
+    }
+  ],
+  "controls": [
+    {
+      "type": "value",
+      "label": "Rejects in the bin",
+      "state": "bin.count"
+    }
+  ]
+}

@@ -233,14 +233,25 @@ func (l *Library) Preview(level, id string) (*Bundle, error) {
 	return b, nil
 }
 
-// previewWorkpieces is the workpiece set a module or part is tried out with: the one its own
-// collection names, so that a module meets what it was made for, else the library's default.
+// previewWorkpieces is the workpiece set a module or part is tried out with: the one the
+// module names, else the one its own collection names, so that a module meets what it was
+// made for, else the library's default.
 func (l *Library) previewWorkpieces(level, id string) string {
+	sets := l.names("workpieces", jsonFiles)
 	from := l.ModuleCollection(id)
 	if level == LevelPart {
 		from = l.FileCollection(path.Join("parts", id+".json"))
+	} else {
+		folder := "modules"
+		if level == LevelAccessory {
+			folder = "accessories"
+		}
+		m := &ModuleDef{}
+		if l.read(path.Join(folder, id, "module.json"), m) == nil && m.Workpieces != "" && slices.Contains(sets, m.Workpieces) {
+			return m.Workpieces
+		}
 	}
-	if c, ok := l.Collection(from); ok && c.Workpieces != "" && slices.Contains(l.names("workpieces", jsonFiles), c.Workpieces) {
+	if c, ok := l.Collection(from); ok && c.Workpieces != "" && slices.Contains(sets, c.Workpieces) {
 		return c.Workpieces
 	}
 	return l.DefaultWorkpieces()

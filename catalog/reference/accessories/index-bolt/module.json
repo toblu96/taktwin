@@ -1,0 +1,216 @@
+{
+  "format": 3,
+  "id": "index-bolt",
+  "version": 1,
+  "group": "Actuators",
+  "name": "Index bolt",
+  "description": "A pneumatic bolt under the rim of an index table. Pushed up into the notch under a nest, it locks the dial where it stands while the stations work; a spring takes it down again. Turning the dial while it is up runs the dial into it.",
+  "workpieces": "assembly-parts",
+  "parameters": [
+    {
+      "id": "speed",
+      "default": 150,
+      "label": "Speed",
+      "unit": "mm/s",
+      "kind": "physics",
+      "description": "How fast the bolt goes up and down, as its throttles are set.",
+      "min": 50,
+      "max": 500,
+      "step": 10
+    }
+  ],
+  "mounts": [
+    {
+      "id": "bolt",
+      "type": "dial-bolt",
+      "at": [0, 0, 0],
+      "screws": [[0, 0, 0]]
+    }
+  ],
+  "model": [
+    {
+      "position": [0, 0, 5],
+      "geometry": {
+        "type": "BoxGeometry",
+        "width": 80,
+        "height": 60,
+        "depth": 10
+      },
+      "material": "frameDark"
+    },
+    {
+      "position": [20, 0, 45],
+      "geometry": {
+        "type": "BoxGeometry",
+        "width": 10,
+        "height": 60,
+        "depth": 70
+      },
+      "material": "frameDark"
+    },
+    {
+      "geometry": {
+        "type": "CylinderGeometry",
+        "radius": 22,
+        "from": [0, 0, 10],
+        "to": [0, 0, 78],
+        "radialSegments": 24
+      },
+      "material": "aluminium"
+    },
+    {
+      "geometry": {
+        "type": "CylinderGeometry",
+        "radius": 25,
+        "from": [0, 0, 76],
+        "to": [0, 0, 82],
+        "radialSegments": 24
+      },
+      "material": "frameGrey"
+    },
+    {
+      "position": [-23, 0, 30],
+      "geometry": {
+        "type": "BoxGeometry",
+        "width": 4,
+        "height": 8,
+        "depth": 10
+      },
+      "material": "plasticBlack"
+    },
+    {
+      "position": [-23, 0, 64],
+      "geometry": {
+        "type": "BoxGeometry",
+        "width": 4,
+        "height": 8,
+        "depth": 10
+      },
+      "material": "plasticBlack"
+    },
+    {
+      "name": "pin",
+      "position": [0, 0, 0],
+      "children": [
+        {
+          "geometry": {
+            "type": "CylinderGeometry",
+            "radius": 6,
+            "from": [0, 0, 82],
+            "to": [0, 0, 90],
+            "radialSegments": 12
+          },
+          "material": "steelBright"
+        },
+        {
+          "geometry": {
+            "type": "CylinderGeometry",
+            "radius": 8,
+            "from": [0, 0, 90],
+            "to": [0, 0, 100],
+            "radialSegments": 16
+          },
+          "material": "steelBright"
+        },
+        {
+          "geometry": {
+            "type": "CylinderGeometry",
+            "radius": 6.5,
+            "from": [0, 0, 100],
+            "to": [0, 0, 102],
+            "radialSegments": 16
+          },
+          "material": "steelBright"
+        },
+        {
+          "geometry": {
+            "type": "CylinderGeometry",
+            "radius": 5,
+            "from": [0, 0, 102],
+            "to": [0, 0, 104],
+            "radialSegments": 16
+          },
+          "material": "steelBright"
+        }
+      ]
+    }
+  ],
+  "joints": [
+    {
+      "node": "pin",
+      "type": "prismatic",
+      "axis": [0, 0, 1],
+      "range": [0, 20],
+      "driver": "bolt.position"
+    }
+  ],
+  "devices": [
+    {
+      "type": "cylinder",
+      "id": "bolt",
+      "valve": "monostable",
+      "rest": "retracted",
+      "stroke": 20,
+      "speed": "speed"
+    },
+    {
+      "type": "reedSwitch",
+      "id": "locked",
+      "cylinder": "bolt",
+      "at": "extended"
+    },
+    {
+      "type": "reedSwitch",
+      "id": "free",
+      "cylinder": "bolt",
+      "at": "retracted"
+    },
+    {
+      "type": "solid",
+      "id": "pin",
+      "node": "pin",
+      "label": "The index bolt",
+      "box": {
+        "from": [-8, -8, 86],
+        "to": [8, 8, 104]
+      }
+    }
+  ],
+  "terminal": {
+    "connectors": [
+      {
+        "id": "W",
+        "type": "wires",
+        "pins": [
+          {
+            "pin": "lock",
+            "function": "Push the bolt up",
+            "drives": "bolt.extend"
+          },
+          {
+            "pin": "locked",
+            "function": "Bolt up: the dial is locked",
+            "reads": "locked.on"
+          },
+          {
+            "pin": "free",
+            "function": "Bolt down: the dial is free",
+            "reads": "free.on"
+          }
+        ]
+      }
+    ]
+  },
+  "controls": [
+    {
+      "type": "lamp",
+      "label": "Locked",
+      "state": "locked.on"
+    },
+    {
+      "type": "lamp",
+      "label": "Free",
+      "state": "free.on"
+    }
+  ]
+}

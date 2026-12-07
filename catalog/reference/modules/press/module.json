@@ -1,0 +1,412 @@
+{
+  "format": 3,
+  "id": "press",
+  "version": 1,
+  "name": "Press",
+  "description": "A pneumatic press in a C-frame over a nest of an index table, with a support under the dial that takes the force. Its cylinder runs on a 5/3-way valve with a closed centre, so it stops and holds wherever it is when neither coil is on, as for an emergency stop. A pressure regulator limits its force, so the ram stops on what it presses on. A bushing that only rests in its housing is pressed in for good once the ram has pressed on it for the dwell time. A pressure switch says when the ram presses, and a linear transducer how far it has come down, 0 to 10 V over its stroke.",
+  "workpieces": "assembly-parts",
+  "parameters": [
+    {
+      "id": "speed",
+      "default": 80,
+      "label": "Speed down",
+      "unit": "mm/s",
+      "kind": "physics",
+      "description": "How fast the ram comes down, as the throttle sets it.",
+      "min": 20,
+      "max": 300,
+      "step": 5
+    },
+    {
+      "id": "returnSpeed",
+      "default": 160,
+      "label": "Speed up",
+      "unit": "mm/s",
+      "kind": "physics",
+      "description": "How fast the ram goes up again.",
+      "min": 20,
+      "max": 400,
+      "step": 5
+    },
+    {
+      "id": "dwell",
+      "default": 0.3,
+      "label": "Dwell time",
+      "unit": "s",
+      "kind": "physics",
+      "description": "How long the ram has to press on a bushing before it sits for good.",
+      "min": 0.1,
+      "max": 2,
+      "step": 0.05
+    }
+  ],
+  "mounts": [
+    {
+      "id": "plate",
+      "type": "dial-station",
+      "at": [0, 0, 0],
+      "screws": [[190, 0, 0]]
+    }
+  ],
+  "model": [
+    {
+      "position": [190, 0, 10],
+      "geometry": {
+        "type": "BoxGeometry",
+        "width": 260,
+        "height": 220,
+        "depth": 20
+      },
+      "material": "frameDark"
+    },
+    {
+      "position": [200, 0, 290],
+      "geometry": {
+        "type": "BoxGeometry",
+        "width": 120,
+        "height": 160,
+        "depth": 540
+      },
+      "material": "pressRed"
+    },
+    {
+      "position": [90, 0, 490],
+      "geometry": {
+        "type": "BoxGeometry",
+        "width": 340,
+        "height": 160,
+        "depth": 100
+      },
+      "material": "pressRed"
+    },
+    {
+      "position": [0, 0, 60],
+      "geometry": {
+        "type": "BoxGeometry",
+        "width": 60,
+        "height": 60,
+        "depth": 120
+      },
+      "material": "frameDark"
+    },
+    {
+      "position": [0, 0, 121.5],
+      "geometry": {
+        "type": "BoxGeometry",
+        "width": 70,
+        "height": 70,
+        "depth": 3
+      },
+      "material": "steelZinc"
+    },
+    {
+      "geometry": {
+        "type": "CylinderGeometry",
+        "radius": 50,
+        "from": [0, 0, 540],
+        "to": [0, 0, 700],
+        "radialSegments": 32
+      },
+      "material": "aluminium"
+    },
+    {
+      "geometry": {
+        "type": "CylinderGeometry",
+        "radius": 55,
+        "from": [0, 0, 700],
+        "to": [0, 0, 715],
+        "radialSegments": 32
+      },
+      "material": "frameDark"
+    },
+    {
+      "geometry": {
+        "type": "CylinderGeometry",
+        "radius": 55,
+        "from": [0, 0, 530],
+        "to": [0, 0, 545],
+        "radialSegments": 32
+      },
+      "material": "frameDark"
+    },
+    {
+      "position": [0, -62, 620],
+      "geometry": {
+        "type": "BoxGeometry",
+        "width": 40,
+        "height": 24,
+        "depth": 90
+      },
+      "material": "plasticBlack"
+    },
+    {
+      "position": [0, -76, 650],
+      "geometry": {
+        "type": "BoxGeometry",
+        "width": 30,
+        "height": 6,
+        "depth": 20
+      },
+      "material": "plasticGrey"
+    },
+    {
+      "position": [0, -76, 590],
+      "geometry": {
+        "type": "BoxGeometry",
+        "width": 30,
+        "height": 6,
+        "depth": 20
+      },
+      "material": "plasticGrey"
+    },
+    {
+      "geometry": {
+        "type": "CylinderGeometry",
+        "radius": 20,
+        "from": [45, -60, 600],
+        "to": [45, -82, 600],
+        "radialSegments": 24
+      },
+      "material": "steelBright"
+    },
+    {
+      "geometry": {
+        "type": "CylinderGeometry",
+        "radius": 17,
+        "from": [45, -82, 600],
+        "to": [45, -83, 600],
+        "radialSegments": 24
+      },
+      "material": "labelWhite"
+    },
+    {
+      "geometry": {
+        "type": "CylinderGeometry",
+        "radius": 12,
+        "from": [0, 35, 440],
+        "to": [0, 35, 480],
+        "radialSegments": 16
+      },
+      "material": "steelZinc"
+    },
+    {
+      "geometry": {
+        "type": "CylinderGeometry",
+        "radius": 12,
+        "from": [0, -35, 440],
+        "to": [0, -35, 480],
+        "radialSegments": 16
+      },
+      "material": "steelZinc"
+    },
+    {
+      "geometry": {
+        "type": "CylinderGeometry",
+        "radius": 7,
+        "from": [60, 0, 350],
+        "to": [60, 0, 440],
+        "radialSegments": 12
+      },
+      "material": "steelZinc"
+    },
+    {
+      "name": "ram",
+      "position": [0, 0, 0],
+      "children": [
+        {
+          "geometry": {
+            "type": "CylinderGeometry",
+            "radius": 16,
+            "from": [0, 0, 305],
+            "to": [0, 0, 440],
+            "radialSegments": 20
+          },
+          "material": "steelBright"
+        },
+        {
+          "position": [0, 0, 290],
+          "geometry": {
+            "type": "BoxGeometry",
+            "width": 90,
+            "height": 100,
+            "depth": 30
+          },
+          "material": "steelZinc"
+        },
+        {
+          "geometry": {
+            "type": "CylinderGeometry",
+            "radius": 8,
+            "from": [0, 35, 305],
+            "to": [0, 35, 470],
+            "radialSegments": 12
+          },
+          "material": "steelBright"
+        },
+        {
+          "geometry": {
+            "type": "CylinderGeometry",
+            "radius": 8,
+            "from": [0, -35, 305],
+            "to": [0, -35, 470],
+            "radialSegments": 12
+          },
+          "material": "steelBright"
+        },
+        {
+          "geometry": {
+            "type": "CylinderGeometry",
+            "radius": 20,
+            "from": [0, 0, 245],
+            "to": [0, 0, 275],
+            "radialSegments": 24
+          },
+          "material": "steelBright"
+        },
+        {
+          "position": [52, 0, 300],
+          "geometry": {
+            "type": "BoxGeometry",
+            "width": 20,
+            "height": 14,
+            "depth": 10
+          },
+          "material": "steelZinc"
+        },
+        {
+          "geometry": {
+            "type": "CylinderGeometry",
+            "radius": 3,
+            "from": [60, 0, 305],
+            "to": [60, 0, 350],
+            "radialSegments": 8
+          },
+          "material": "steelBright"
+        }
+      ]
+    }
+  ],
+  "joints": [
+    {
+      "node": "ram",
+      "type": "prismatic",
+      "axis": [0, 0, -1],
+      "range": [0, 60],
+      "driver": "ram.position"
+    }
+  ],
+  "devices": [
+    {
+      "type": "cylinder",
+      "id": "ram",
+      "valve": "closedCentre",
+      "rest": "retracted",
+      "stroke": 60,
+      "speed": "speed",
+      "retractSpeed": "returnSpeed",
+      "limited": true
+    },
+    {
+      "type": "reedSwitch",
+      "id": "top",
+      "cylinder": "ram",
+      "at": "retracted"
+    },
+    {
+      "type": "reedSwitch",
+      "id": "bottom",
+      "cylinder": "ram",
+      "at": "extended"
+    },
+    {
+      "type": "solid",
+      "id": "punch",
+      "node": "ram",
+      "label": "The press ram",
+      "box": {
+        "from": [-20, -20, 245],
+        "to": [20, 20, 275]
+      }
+    },
+    {
+      "type": "logic",
+      "id": "travel",
+      "expr": "ram.position * 10"
+    },
+    {
+      "type": "logic",
+      "id": "force",
+      "expr": "ram.commanded && ram.position > 0.6",
+      "onDelay": 0.1,
+      "drives": "fit.on"
+    },
+    {
+      "type": "process",
+      "id": "fit",
+      "origin": [0, 0, 205.5],
+      "reach": 10,
+      "fixes": true,
+      "time": "dwell"
+    },
+    {
+      "type": "point",
+      "id": "work",
+      "kind": "work",
+      "label": "Where the press presses",
+      "origin": [0, 0, 160]
+    }
+  ],
+  "terminal": {
+    "connectors": [
+      {
+        "id": "W",
+        "type": "wires",
+        "pins": [
+          {
+            "pin": "down",
+            "function": "Ram down",
+            "drives": "ram.extend"
+          },
+          {
+            "pin": "up",
+            "function": "Ram up",
+            "drives": "ram.retract"
+          },
+          {
+            "pin": "top",
+            "function": "Ram up at the top",
+            "reads": "top.on"
+          },
+          {
+            "pin": "bottom",
+            "function": "Ram at the end of its stroke",
+            "reads": "bottom.on"
+          },
+          {
+            "pin": "force",
+            "function": "Pressure switch: the ram presses",
+            "reads": "force.on"
+          },
+          {
+            "pin": "travel",
+            "function": "How far the ram has come down, 0 to 10 V over 60 mm",
+            "reads": "travel.value",
+            "analog": true
+          }
+        ]
+      }
+    ]
+  },
+  "controls": [
+    {
+      "type": "lamp",
+      "label": "Ram up",
+      "state": "top.on"
+    },
+    {
+      "type": "lamp",
+      "label": "Presses",
+      "state": "force.on"
+    }
+  ]
+}

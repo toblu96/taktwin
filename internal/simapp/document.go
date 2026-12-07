@@ -429,7 +429,9 @@ func (d *document) write(force bool) {
 		return
 	}
 	d.stamp, _ = stampOf(d.path)
-	d.saved, _ = treeHash(d.dir)
+	// What was written, not the working copy as it is now: a change made while the file was
+	// being written is still to save.
+	d.saved = filesHash(files)
 	d.seen = d.saved
 	d.changed = time.Time{}
 	_ = d.keepMeta()

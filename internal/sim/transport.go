@@ -261,6 +261,11 @@ func (p *Plant) move(i int, dt float64) {
 		return
 	}
 	s := &p.segments[w.seg]
+	// One that does not move, such as a nest or a slide a pusher pushes along, carries
+	// nothing on: what is on it stays until something moves it.
+	if s.Speed == 0 {
+		return
+	}
 	run := p.runs[w.seg]
 	if run < 0 {
 		p.moveBack(i, &w, s, -run*dt)
@@ -486,7 +491,17 @@ func (p *Plant) advance(i int, w, next *part) {
 
 // intoSolid reports whether moving from a to b would push a workpiece further into a solid.
 func (p *Plant) intoSolid(a, b *part) bool {
+	ca, cb := p.world(a), p.world(b)
+	near := p.reach + p.lying + 1
 	for s := range p.plan.Solids {
+		// A solid whose box lies well apart from the workpiece, before and after, is not
+		// in its way. Its stack may be taller than the tallest kind, so only below counts.
+		if len(p.bounds) == len(p.plan.Solids) {
+			lo, hi := p.bounds[s][0], p.bounds[s][1]
+			if min(ca.X, cb.X)-near > hi.X || max(ca.X, cb.X)+near < lo.X || min(ca.Y, cb.Y)-near > hi.Y || max(ca.Y, cb.Y)+near < lo.Y || min(ca.Z, cb.Z)-1 > hi.Z {
+				continue
+			}
+		}
 		solid := &p.plan.Solids[s]
 		if after := p.gapOf(solid, b); after < -touching && after < p.gapOf(solid, a)-deeper {
 			return true

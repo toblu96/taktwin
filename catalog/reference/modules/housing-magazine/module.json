@@ -1,0 +1,475 @@
+{
+  "format": 3,
+  "id": "housing-magazine",
+  "version": 1,
+  "name": "Housing magazine",
+  "description": "A stack of up to six housings between four rods, beside the place where a pick and place unit takes them. A slider under the stack pushes the lowest housing out onto that place and holds up the rest while it is out. A light barrier across the bottom of the stack sees whether a housing is left, a sensor under the place whether one waits there, and an ultrasonic sensor above the stack measures how high it is.",
+  "workpieces": "assembly-parts",
+  "parameters": [
+    {
+      "id": "speed",
+      "default": 200,
+      "label": "Speed",
+      "unit": "mm/s",
+      "kind": "physics",
+      "description": "How fast the slider moves, as its throttles are set.",
+      "min": 50,
+      "max": 600,
+      "step": 10
+    }
+  ],
+  "mounts": [
+    {
+      "id": "plate",
+      "type": "dial-station",
+      "at": [0, 0, 0],
+      "screws": [[0, 0, 0]]
+    }
+  ],
+  "model": [
+    {
+      "position": [0, 110, 75],
+      "geometry": {
+        "type": "BoxGeometry",
+        "width": 80,
+        "height": 300,
+        "depth": 150
+      },
+      "material": "frameDark"
+    },
+    {
+      "position": [0, 110, 155],
+      "geometry": {
+        "type": "BoxGeometry",
+        "width": 100,
+        "height": 300,
+        "depth": 10
+      },
+      "material": "aluminium"
+    },
+    {
+      "position": [34, 105, 165],
+      "geometry": {
+        "type": "BoxGeometry",
+        "width": 8,
+        "height": 290,
+        "depth": 10
+      },
+      "material": "steelZinc"
+    },
+    {
+      "position": [-34, 105, 165],
+      "geometry": {
+        "type": "BoxGeometry",
+        "width": 8,
+        "height": 290,
+        "depth": 10
+      },
+      "material": "steelZinc"
+    },
+    {
+      "position": [0, -38, 172],
+      "geometry": {
+        "type": "BoxGeometry",
+        "width": 60,
+        "height": 6,
+        "depth": 24
+      },
+      "material": "blackOxide"
+    },
+    {
+      "position": [0, 90, 202],
+      "geometry": {
+        "type": "SectorGeometry",
+        "center": [0, 0],
+        "inner": 33,
+        "outer": 40,
+        "start": 0,
+        "end": 360,
+        "height": 8
+      },
+      "material": "aluminium"
+    },
+    {
+      "position": [0, 90, 420],
+      "geometry": {
+        "type": "SectorGeometry",
+        "center": [0, 0],
+        "inner": 33,
+        "outer": 40,
+        "start": 0,
+        "end": 360,
+        "height": 8
+      },
+      "material": "aluminium"
+    },
+    {
+      "geometry": {
+        "type": "CylinderGeometry",
+        "radius": 5,
+        "from": [-28, 62, 202],
+        "to": [-28, 62, 420],
+        "radialSegments": 12
+      },
+      "material": "steelBright"
+    },
+    {
+      "geometry": {
+        "type": "CylinderGeometry",
+        "radius": 5,
+        "from": [-28, 118, 202],
+        "to": [-28, 118, 420],
+        "radialSegments": 12
+      },
+      "material": "steelBright"
+    },
+    {
+      "geometry": {
+        "type": "CylinderGeometry",
+        "radius": 5,
+        "from": [28, 62, 202],
+        "to": [28, 62, 420],
+        "radialSegments": 12
+      },
+      "material": "steelBright"
+    },
+    {
+      "geometry": {
+        "type": "CylinderGeometry",
+        "radius": 5,
+        "from": [28, 118, 202],
+        "to": [28, 118, 420],
+        "radialSegments": 12
+      },
+      "material": "steelBright"
+    },
+    {
+      "position": [0, 90, 438],
+      "geometry": {
+        "type": "BoxGeometry",
+        "width": 20,
+        "height": 110,
+        "depth": 8
+      },
+      "material": "frameDark"
+    },
+    {
+      "position": [0, 140, 299],
+      "geometry": {
+        "type": "BoxGeometry",
+        "width": 20,
+        "height": 10,
+        "depth": 280
+      },
+      "material": "frameDark"
+    },
+    {
+      "geometry": {
+        "type": "CylinderGeometry",
+        "radius": 15,
+        "from": [0, 90, 425],
+        "to": [0, 90, 450],
+        "radialSegments": 20
+      },
+      "material": "sensorBody"
+    },
+    {
+      "position": [-45, 90, 180],
+      "geometry": {
+        "type": "BoxGeometry",
+        "width": 10,
+        "height": 20,
+        "depth": 30
+      },
+      "material": "sensorBody"
+    },
+    {
+      "position": [45, 90, 180],
+      "geometry": {
+        "type": "BoxGeometry",
+        "width": 10,
+        "height": 20,
+        "depth": 30
+      },
+      "material": "reflectorRed"
+    },
+    {
+      "position": [0, 0, 150],
+      "geometry": {
+        "type": "BoxGeometry",
+        "width": 20,
+        "height": 20,
+        "depth": 10
+      },
+      "material": "sensorBody"
+    },
+    {
+      "name": "pickLed",
+      "position": [0, 12, 150],
+      "geometry": {
+        "type": "BoxGeometry",
+        "width": 6,
+        "height": 1.5,
+        "depth": 4
+      },
+      "material": "plasticGrey"
+    },
+    {
+      "name": "emptyLed",
+      "position": [-51, 90, 188],
+      "geometry": {
+        "type": "BoxGeometry",
+        "width": 1.5,
+        "height": 6,
+        "depth": 4
+      },
+      "material": "plasticGrey"
+    },
+    {
+      "geometry": {
+        "type": "CylinderGeometry",
+        "radius": 20,
+        "from": [0, 250, 180],
+        "to": [0, 400, 180],
+        "radialSegments": 20
+      },
+      "material": "aluminium"
+    },
+    {
+      "geometry": {
+        "type": "CylinderGeometry",
+        "radius": 22,
+        "from": [0, 400, 180],
+        "to": [0, 408, 180],
+        "radialSegments": 20
+      },
+      "material": "frameGrey"
+    },
+    {
+      "name": "slider",
+      "position": [0, 0, 0],
+      "children": [
+        {
+          "position": [0, 181, 180],
+          "geometry": {
+            "type": "BoxGeometry",
+            "width": 56,
+            "height": 120,
+            "depth": 39
+          },
+          "material": "moveYellow"
+        },
+        {
+          "geometry": {
+            "type": "CylinderGeometry",
+            "radius": 6,
+            "from": [0, 241, 180],
+            "to": [0, 260, 180],
+            "radialSegments": 12
+          },
+          "material": "steelBright"
+        }
+      ]
+    }
+  ],
+  "joints": [
+    {
+      "node": "slider",
+      "type": "prismatic",
+      "axis": [0, -1, 0],
+      "range": [0, 90],
+      "driver": "push.position"
+    }
+  ],
+  "devices": [
+    {
+      "type": "cylinder",
+      "id": "push",
+      "valve": "monostable",
+      "rest": "retracted",
+      "stroke": 90,
+      "speed": "speed"
+    },
+    {
+      "type": "reedSwitch",
+      "id": "back",
+      "cylinder": "push",
+      "at": "retracted"
+    },
+    {
+      "type": "reedSwitch",
+      "id": "out",
+      "cylinder": "push",
+      "at": "extended"
+    },
+    {
+      "type": "pusher",
+      "id": "pusher",
+      "cylinder": "push",
+      "from": "stack",
+      "to": "chute"
+    },
+    {
+      "type": "solid",
+      "id": "keeper",
+      "node": "slider",
+      "label": "The slider of the housing magazine",
+      "box": {
+        "from": [-28, 121, 160.5],
+        "to": [28, 241, 199.5]
+      }
+    },
+    {
+      "type": "sensor",
+      "id": "stack",
+      "detect": "beam",
+      "threshold": 50,
+      "origin": [-40, 90, 180],
+      "direction": [1, 0, 0],
+      "reach": 80
+    },
+    {
+      "type": "sensor",
+      "id": "pick",
+      "detect": "reflection",
+      "threshold": 20,
+      "origin": [0, 0, 152],
+      "direction": [0, 0, 1],
+      "reach": 25
+    },
+    {
+      "type": "distanceSensor",
+      "id": "level",
+      "origin": [0, 90, 425],
+      "cone": 10,
+      "min": 40,
+      "reach": 290,
+      "surface": 265
+    },
+    {
+      "type": "lamp",
+      "id": "pickLamp",
+      "node": "pickLed",
+      "on": "#ffc04d",
+      "off": "#4d3a2a",
+      "state": "pick.detected",
+      "glow": 10
+    },
+    {
+      "type": "lamp",
+      "id": "stackLamp",
+      "node": "emptyLed",
+      "on": "#ffc04d",
+      "off": "#4d3a2a",
+      "state": "stack.detected",
+      "glow": 10
+    },
+    {
+      "type": "point",
+      "id": "waits",
+      "kind": "stop",
+      "label": "Where a housing waits to be picked",
+      "origin": [0, 0, 160]
+    }
+  ],
+  "transport": [
+    {
+      "id": "stack",
+      "label": "stack",
+      "speed": 2000,
+      "path": {
+        "line": {
+          "from": [0, 90, 420],
+          "to": [0, 90, 160]
+        }
+      }
+    },
+    {
+      "id": "chute",
+      "static": true,
+      "path": {
+        "line": {
+          "from": [0, 90, 160],
+          "to": [0, 0, 160]
+        }
+      }
+    }
+  ],
+  "terminal": {
+    "connectors": [
+      {
+        "id": "W",
+        "type": "wires",
+        "pins": [
+          {
+            "pin": "push",
+            "function": "Push a housing out",
+            "drives": "push.extend"
+          },
+          {
+            "pin": "back",
+            "function": "Slider back",
+            "reads": "back.on"
+          },
+          {
+            "pin": "out",
+            "function": "Slider out",
+            "reads": "out.on"
+          },
+          {
+            "pin": "atPick",
+            "function": "A housing waits to be picked",
+            "reads": "pick.detected"
+          },
+          {
+            "pin": "empty",
+            "function": "Magazine empty",
+            "reads": "stack.detected",
+            "invert": true
+          },
+          {
+            "pin": "level",
+            "function": "Height of the stack, 0 to 10 V from full to empty",
+            "reads": "level.value",
+            "analog": true
+          }
+        ]
+      }
+    ]
+  },
+  "actions": [
+    {
+      "id": "fill",
+      "type": "placeWorkpiece",
+      "transport": "stack",
+      "at": 0,
+      "family": "housing",
+      "dock": true
+    },
+    {
+      "id": "empty",
+      "type": "clearTransport",
+      "transport": "stack",
+      "label": "Empty"
+    },
+    {
+      "id": "clearPick",
+      "type": "clearTransport",
+      "transport": "chute",
+      "label": "Take away at the pick place"
+    }
+  ],
+  "controls": [
+    {
+      "type": "fill",
+      "label": "Housings",
+      "transport": "stack",
+      "capacity": 6
+    },
+    {
+      "type": "button",
+      "label": "Empty",
+      "action": "empty"
+    }
+  ]
+}

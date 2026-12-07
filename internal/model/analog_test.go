@@ -2,6 +2,7 @@ package model
 
 import (
 	"encoding/json"
+	"slices"
 	"strings"
 	"testing"
 	"testing/fstest"
@@ -12,15 +13,16 @@ import (
 
 const cabinetFile = "accessories/control-cabinet/module.json"
 
-// analogFiles gives the reference cabinet a connector with two analogue inputs and an output,
-// with plc set as given, and the station joins UA1 to UE1 and names the channels where they
-// are without plc.
+// analogFiles gives the reference cabinet a connector with two analogue inputs and an output
+// in place of its own analogue inputs, with plc set as given, and the station joins UA1 to UE1
+// and names the channels where they are without plc.
 func analogFiles(t *testing.T, plc map[string]any) fstest.MapFS {
 	t.Helper()
 	return fstest.MapFS{
 		"connectors.json": {Data: []byte(`{"analog-test": {"label": "Analogue", "inputs": 0, "outputs": 0, "analog": ["UE1", "UE2", "UA1"]}}`)},
 		cabinetFile: {Data: changedReference(t, cabinetFile, func(m map[string]any) {
 			term := m["terminal"].(map[string]any)
+			term["connectors"] = slices.DeleteFunc(term["connectors"].([]any), func(c any) bool { return c.(map[string]any)["analog"] == true })
 			term["connectors"] = append(term["connectors"].([]any), map[string]any{"id": "XA", "type": "analog-test", "analog": true, "internal": true})
 			if plc != nil {
 				m["plc"] = plc

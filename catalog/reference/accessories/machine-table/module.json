@@ -1,0 +1,244 @@
+{
+  "format": 3,
+  "id": "machine-table",
+  "version": 1,
+  "group": "Mechanical",
+  "name": "Machine table",
+  "description": "A welded steel frame on levelling feet with a machined aluminium plate on top, 40 mm thick, with T-slots every 100 mm. Machines of a cell are screwed onto the plate, and I/O blocks onto the front and the back of its frame.",
+  "parameters": [
+    {
+      "id": "width",
+      "default": 1600,
+      "label": "Length",
+      "unit": "mm",
+      "kind": "build",
+      "description": "How long the table is, from left to right.",
+      "options": [1200, 1600, 2000]
+    },
+    {
+      "id": "depth",
+      "default": 1400,
+      "label": "Depth",
+      "unit": "mm",
+      "kind": "build",
+      "description": "How deep the table is, from front to back.",
+      "options": [1000, 1400, 1800]
+    },
+    {
+      "id": "height",
+      "default": 900,
+      "label": "Height",
+      "unit": "mm",
+      "kind": "build",
+      "description": "How high the top of the plate is above the floor plate.",
+      "min": 800,
+      "max": 1000,
+      "step": 10
+    }
+  ],
+  "mounts": [
+    {
+      "id": "floor",
+      "type": "floor-rail",
+      "at": [0, 0, 0],
+      "screws": [[0, 0, 0]]
+    }
+  ],
+  "model": [
+    {
+      "part": "leveling-foot",
+      "position": ["-(width / 2 - 60)", "-(depth / 2 - 60)", 0]
+    },
+    {
+      "position": ["-(width / 2 - 60)", "-(depth / 2 - 60)", "(height + 20) / 2"],
+      "geometry": {
+        "type": "BoxGeometry",
+        "width": 80,
+        "height": 80,
+        "depth": "height - 100"
+      },
+      "material": "frameDark"
+    },
+    {
+      "part": "leveling-foot",
+      "position": ["-(width / 2 - 60)", "(depth / 2 - 60)", 0]
+    },
+    {
+      "position": ["-(width / 2 - 60)", "(depth / 2 - 60)", "(height + 20) / 2"],
+      "geometry": {
+        "type": "BoxGeometry",
+        "width": 80,
+        "height": 80,
+        "depth": "height - 100"
+      },
+      "material": "frameDark"
+    },
+    {
+      "part": "leveling-foot",
+      "position": ["(width / 2 - 60)", "-(depth / 2 - 60)", 0]
+    },
+    {
+      "position": ["(width / 2 - 60)", "-(depth / 2 - 60)", "(height + 20) / 2"],
+      "geometry": {
+        "type": "BoxGeometry",
+        "width": 80,
+        "height": 80,
+        "depth": "height - 100"
+      },
+      "material": "frameDark"
+    },
+    {
+      "part": "leveling-foot",
+      "position": ["(width / 2 - 60)", "(depth / 2 - 60)", 0]
+    },
+    {
+      "position": ["(width / 2 - 60)", "(depth / 2 - 60)", "(height + 20) / 2"],
+      "geometry": {
+        "type": "BoxGeometry",
+        "width": 80,
+        "height": 80,
+        "depth": "height - 100"
+      },
+      "material": "frameDark"
+    },
+    {
+      "position": [0, "-(depth / 2 - 40)", "height - 80"],
+      "geometry": {
+        "type": "BoxGeometry",
+        "width": "width",
+        "height": 80,
+        "depth": 80
+      },
+      "material": "frameDark"
+    },
+    {
+      "position": [0, "depth / 2 - 40", "height - 80"],
+      "geometry": {
+        "type": "BoxGeometry",
+        "width": "width",
+        "height": 80,
+        "depth": 80
+      },
+      "material": "frameDark"
+    },
+    {
+      "position": ["-(width / 2 - 40)", 0, "height - 80"],
+      "geometry": {
+        "type": "BoxGeometry",
+        "width": 80,
+        "height": "depth - 160",
+        "depth": 80
+      },
+      "material": "frameDark"
+    },
+    {
+      "position": ["width / 2 - 40", 0, "height - 80"],
+      "geometry": {
+        "type": "BoxGeometry",
+        "width": 80,
+        "height": "depth - 160",
+        "depth": 80
+      },
+      "material": "frameDark"
+    },
+    {
+      "position": [0, "-(depth / 2 - 60)", 220],
+      "geometry": {
+        "type": "BoxGeometry",
+        "width": "width - 200",
+        "height": 60,
+        "depth": 60
+      },
+      "material": "frameDark"
+    },
+    {
+      "position": [0, "depth / 2 - 60", 220],
+      "geometry": {
+        "type": "BoxGeometry",
+        "width": "width - 200",
+        "height": 60,
+        "depth": 60
+      },
+      "material": "frameDark"
+    },
+    {
+      "position": ["-(width / 2 - 60)", 0, 220],
+      "geometry": {
+        "type": "BoxGeometry",
+        "width": 60,
+        "height": "depth - 200",
+        "depth": 60
+      },
+      "material": "frameDark"
+    },
+    {
+      "position": ["width / 2 - 60", 0, 220],
+      "geometry": {
+        "type": "BoxGeometry",
+        "width": 60,
+        "height": "depth - 200",
+        "depth": 60
+      },
+      "material": "frameDark"
+    },
+    {
+      "position": [0, 0, 254],
+      "geometry": {
+        "type": "BoxGeometry",
+        "width": "width - 200",
+        "height": "depth - 200",
+        "depth": 8
+      },
+      "material": "frameGrey"
+    },
+    {
+      "position": [0, 0, "height - 20"],
+      "geometry": {
+        "type": "BoxGeometry",
+        "width": "width",
+        "height": "depth",
+        "depth": 40
+      },
+      "material": "toolPlate"
+    },
+    {
+      "position": [0, "-depth / 2 + 100", "height + 0.2"],
+      "repeat": {
+        "count": "depth / 100 - 1",
+        "step": [0, 100, 0]
+      },
+      "geometry": {
+        "type": "BoxGeometry",
+        "width": "width - 20",
+        "height": 12,
+        "depth": 0.6
+      },
+      "material": "frameDark"
+    }
+  ],
+  "sites": [
+    {
+      "id": "top",
+      "type": "table-top",
+      "from": ["-width / 2", "-depth / 2 + 100", "height"],
+      "range": [0, "width"],
+      "repeat": {
+        "count": "depth / 100 - 1",
+        "step": [0, 100, 0]
+      }
+    },
+    {
+      "id": "front",
+      "type": "frame-side",
+      "from": [0, "-depth / 2", "height - 80"],
+      "range": ["-width / 2 + 150", "width / 2 - 150"]
+    },
+    {
+      "id": "rear",
+      "type": "frame-side",
+      "from": [0, "depth / 2", "height - 80"],
+      "range": ["-width / 2 + 150", "width / 2 - 150"],
+      "turn": 180
+    }
+  ]
+}

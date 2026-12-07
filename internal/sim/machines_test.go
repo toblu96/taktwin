@@ -63,6 +63,8 @@ func rig(t *testing.T) (*Plant, *model.Plan) {
 				{"type":"axis","id":"turn","stroke":360,"speed":360,"wrap":true},
 				{"type":"encoder","id":"turnCount","axis":"turn","resolution":90},
 				{"type":"motorController","id":"motor"},
+				{"type":"motorController","id":"drive"},
+				{"type":"axis","id":"dial","stroke":360,"speed":90,"wrap":true,"forward":"drive.forward","backward":"drive.backward","factor":"drive.factor"},
 				{"type":"encoder","id":"beltCount","transport":"belt","resolution":10}],
 			"transport":[{"id":"table","static":true,"path":{"line":{"from":[0,0,0],"to":[900,0,0]}}},
 				{"id":"lane","static":true,"path":{"line":{"from":[0,200,0],"to":[900,200,0]}}},
@@ -287,6 +289,22 @@ func TestAnEncoderCountsTheTurnsOfATurntable(t *testing.T) {
 	steps(p, 2.01, nil)
 	if c := state(t, p, plan, "m.turnCount.count"); c != 8 {
 		t.Errorf("two turns are eight counts of 90°: %v", c)
+	}
+}
+
+// An axis that follows a motor controller turns at half its speed while the controller creeps,
+// as a dial does that slows down before it stops at a station.
+func TestAnAxisCreepsWithItsMotorController(t *testing.T) {
+	p, plan := rig(t)
+	set(t, p, plan, "m.drive.clockwise", 1)
+	steps(p, 1, nil)
+	if v := state(t, p, plan, "m.dial.value"); math.Abs(v-90) > 0.5 {
+		t.Errorf("90° in a second at full speed: %v", v)
+	}
+	set(t, p, plan, "m.drive.creep", 1)
+	steps(p, 1, nil)
+	if v := state(t, p, plan, "m.dial.value"); math.Abs(v-135) > 0.5 {
+		t.Errorf("45° more in a second creeping: %v", v)
 	}
 }
 

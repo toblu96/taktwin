@@ -3,6 +3,7 @@ package engine
 import (
 	"encoding/json"
 	"io/fs"
+	"slices"
 	"testing"
 	"testing/fstest"
 	"time"
@@ -13,8 +14,9 @@ import (
 	"github.com/toblu96/taktwin/internal/softplc"
 )
 
-// loopStation is the reference station with an analogue connector on its cabinet, whose
-// output UA1 a wire joins to its input UE1.
+// loopStation is the reference station with an analogue connector of its own on its
+// cabinet, in place of the cabinet's analogue inputs, whose output UA1 a wire joins to its
+// input UE1.
 func loopStation(t *testing.T) *model.Bundle {
 	t.Helper()
 	edit := func(path string, change func(map[string]any)) []byte {
@@ -35,6 +37,7 @@ func loopStation(t *testing.T) *model.Bundle {
 		"connectors.json": {Data: []byte(`{"analog-test": {"label": "Analogue", "inputs": 0, "outputs": 0, "analog": ["UE1", "UA1"]}}`)},
 		cabinet: {Data: edit(cabinet, func(m map[string]any) {
 			term := m["terminal"].(map[string]any)
+			term["connectors"] = slices.DeleteFunc(term["connectors"].([]any), func(c any) bool { return c.(map[string]any)["analog"] == true })
 			term["connectors"] = append(term["connectors"].([]any), map[string]any{"id": "XA", "type": "analog-test", "analog": true, "internal": true})
 		})},
 		station: {Data: edit(station, func(st map[string]any) {

@@ -1,0 +1,612 @@
+{
+  "format": 3,
+  "id": "carrier-conveyor",
+  "version": 1,
+  "name": "Carrier conveyor",
+  "description": "A flat belt between guide rails that carries round workpiece carriers through a cell. Carriers come in at its start from the line before, one every few seconds while its key switch is on. A stop that a spring holds up keeps a carrier where a machine loads it; a diffuse sensor sees it there, and an RFID head under the belt reads and writes the tag in it through its own small controller, with four bits of data each way. At the end the carriers leave for the next station.",
+  "workpieces": "assembly-parts",
+  "parameters": [
+    {
+      "id": "length",
+      "default": 1500,
+      "label": "Length",
+      "unit": "mm",
+      "kind": "build",
+      "description": "How long the conveyor is.",
+      "min": 800,
+      "max": 3000,
+      "step": 50
+    },
+    {
+      "id": "stopAt",
+      "default": 750,
+      "label": "Stop",
+      "unit": "mm",
+      "kind": "build",
+      "description": "Where along the belt a carrier is stopped, from its start.",
+      "min": 200,
+      "max": 2800,
+      "step": 10
+    },
+    {
+      "id": "speed",
+      "default": 120,
+      "label": "Speed",
+      "unit": "mm/s",
+      "kind": "physics",
+      "description": "How fast the belt runs.",
+      "min": 40,
+      "max": 400,
+      "step": 10
+    },
+    {
+      "id": "every",
+      "default": 6,
+      "label": "Carrier every",
+      "unit": "s",
+      "kind": "physics",
+      "description": "How often a carrier comes in at the start while the supply is on.",
+      "min": 2,
+      "max": 30,
+      "step": 1
+    }
+  ],
+  "mounts": [
+    {
+      "id": "table",
+      "type": "table-top",
+      "at": [0, 0, 0],
+      "screws": [[0, 0, 0], ["length", 0, 0]]
+    }
+  ],
+  "model": [
+    {
+      "position": ["120", 0, 54],
+      "geometry": {
+        "type": "BoxGeometry",
+        "width": 40,
+        "height": 110,
+        "depth": 108
+      },
+      "material": "frameDark"
+    },
+    {
+      "position": ["120", 0, 4],
+      "geometry": {
+        "type": "BoxGeometry",
+        "width": 60,
+        "height": 150,
+        "depth": 8
+      },
+      "material": "frameDark"
+    },
+    {
+      "position": ["length - 120", 0, 54],
+      "geometry": {
+        "type": "BoxGeometry",
+        "width": 40,
+        "height": 110,
+        "depth": 108
+      },
+      "material": "frameDark"
+    },
+    {
+      "position": ["length - 120", 0, 4],
+      "geometry": {
+        "type": "BoxGeometry",
+        "width": 60,
+        "height": 150,
+        "depth": 8
+      },
+      "material": "frameDark"
+    },
+    {
+      "position": ["length / 2", 62, 128],
+      "geometry": {
+        "type": "BoxGeometry",
+        "width": "length",
+        "height": 16,
+        "depth": 40
+      },
+      "material": "frameGrey"
+    },
+    {
+      "position": ["length / 2", -62, 128],
+      "geometry": {
+        "type": "BoxGeometry",
+        "width": "length",
+        "height": 16,
+        "depth": 40
+      },
+      "material": "frameGrey"
+    },
+    {
+      "name": "belt",
+      "position": ["length / 2", 0, 147],
+      "belt": "belt",
+      "geometry": {
+        "type": "BoxGeometry",
+        "width": "length - 4",
+        "height": 108,
+        "depth": 2
+      },
+      "material": "beltBlack"
+    },
+    {
+      "geometry": {
+        "type": "CylinderGeometry",
+        "radius": 18,
+        "from": [0, -54, 128],
+        "to": [0, 54, 128],
+        "radialSegments": 16
+      },
+      "material": "steelZinc"
+    },
+    {
+      "geometry": {
+        "type": "CylinderGeometry",
+        "radius": 18,
+        "from": ["length", -54, 128],
+        "to": ["length", 54, 128],
+        "radialSegments": 16
+      },
+      "material": "steelZinc"
+    },
+    {
+      "position": ["length / 2", 57, 159],
+      "geometry": {
+        "type": "BoxGeometry",
+        "width": "length - 20",
+        "height": 10,
+        "depth": 14
+      },
+      "material": "plasticBlack"
+    },
+    {
+      "position": ["length / 2", -57, 159],
+      "geometry": {
+        "type": "BoxGeometry",
+        "width": "length - 20",
+        "height": 10,
+        "depth": 14
+      },
+      "material": "plasticBlack"
+    },
+    {
+      "position": ["length + 40", -70, 128],
+      "geometry": {
+        "type": "BoxGeometry",
+        "width": 60,
+        "height": 50,
+        "depth": 60
+      },
+      "material": "motorGrey"
+    },
+    {
+      "geometry": {
+        "type": "CylinderGeometry",
+        "radius": 32,
+        "from": ["length + 40", -95, 128],
+        "to": ["length + 40", -210, 128],
+        "radialSegments": 20
+      },
+      "material": "motorGrey"
+    },
+    {
+      "position": ["stopAt", 0, 118],
+      "geometry": {
+        "type": "BoxGeometry",
+        "width": 54,
+        "height": 54,
+        "depth": 24
+      },
+      "material": "plasticBlack"
+    },
+    {
+      "name": "tagLed",
+      "position": ["stopAt + 20", -27.5, 124],
+      "geometry": {
+        "type": "BoxGeometry",
+        "width": 6,
+        "height": 1.5,
+        "depth": 4
+      },
+      "material": "plasticGrey"
+    },
+    {
+      "geometry": {
+        "type": "CylinderGeometry",
+        "radius": 20,
+        "from": ["stopAt + 70", 0, 40],
+        "to": ["stopAt + 70", 0, 118],
+        "radialSegments": 20
+      },
+      "material": "aluminium"
+    },
+    {
+      "name": "stopPin",
+      "position": [0, 0, 0],
+      "children": [
+        {
+          "position": ["stopAt + 57", 0, 157],
+          "geometry": {
+            "type": "BoxGeometry",
+            "width": 12,
+            "height": 30,
+            "depth": 30
+          },
+          "material": "moveYellow"
+        }
+      ]
+    },
+    {
+      "position": ["stopAt", -80, 158],
+      "geometry": {
+        "type": "BoxGeometry",
+        "width": 26,
+        "height": 20,
+        "depth": 30
+      },
+      "material": "sensorBody"
+    },
+    {
+      "position": ["stopAt", -90, 140],
+      "geometry": {
+        "type": "BoxGeometry",
+        "width": 40,
+        "height": 20,
+        "depth": 8
+      },
+      "material": "frameDark"
+    },
+    {
+      "name": "stopLed",
+      "position": ["stopAt + 6", -90.5, 166],
+      "geometry": {
+        "type": "BoxGeometry",
+        "width": 6,
+        "height": 1.5,
+        "depth": 4
+      },
+      "material": "plasticGrey"
+    },
+    {
+      "position": [40, -100, 158],
+      "geometry": {
+        "type": "BoxGeometry",
+        "width": 60,
+        "height": 30,
+        "depth": 70
+      },
+      "material": "cabinetDark"
+    },
+    {
+      "name": "supplyKey",
+      "position": [40, -116, 168],
+      "geometry": {
+        "type": "BoxGeometry",
+        "width": 20,
+        "height": 3,
+        "depth": 20
+      },
+      "material": "guardYellow"
+    },
+    {
+      "name": "supplyLed",
+      "position": [40, -116, 138],
+      "geometry": {
+        "type": "BoxGeometry",
+        "width": 8,
+        "height": 1.5,
+        "depth": 6
+      },
+      "material": "plasticGrey"
+    }
+  ],
+  "joints": [
+    {
+      "node": "stopPin",
+      "type": "prismatic",
+      "axis": [0, 0, 1],
+      "range": [-26, 0],
+      "driver": "stop.position"
+    }
+  ],
+  "devices": [
+    {
+      "type": "motorController",
+      "id": "motor"
+    },
+    {
+      "type": "cylinder",
+      "id": "stop",
+      "valve": "monostable",
+      "rest": "extended",
+      "stroke": 26,
+      "speed": 200
+    },
+    {
+      "type": "reedSwitch",
+      "id": "stopDown",
+      "cylinder": "stop",
+      "at": "retracted"
+    },
+    {
+      "type": "solid",
+      "id": "stopFace",
+      "node": "stopPin",
+      "label": "The carrier stop",
+      "box": {
+        "from": ["stopAt + 51", -15, 148],
+        "to": ["stopAt + 63", 15, 172]
+      }
+    },
+    {
+      "type": "sensor",
+      "id": "atStop",
+      "detect": "reflection",
+      "threshold": 20,
+      "origin": ["stopAt", -67, 158],
+      "direction": [0, 1, 0],
+      "reach": 40
+    },
+    {
+      "type": "rfid",
+      "id": "rfid",
+      "origin": ["stopAt", 0, 130],
+      "direction": [0, 0, 1],
+      "reach": 30
+    },
+    {
+      "type": "program",
+      "id": "head",
+      "source": "rfid.st",
+      "program": "RfidHead",
+      "cycle": 0.01,
+      "reads": {
+        "tagPresent": "rfid.present",
+        "data": "rfid.data"
+      },
+      "writes": {
+        "address": "rfid.address",
+        "store": "rfid.store",
+        "doWrite": "rfid.write"
+      }
+    },
+    {
+      "type": "key",
+      "id": "supply",
+      "node": "supplyKey"
+    },
+    {
+      "type": "logic",
+      "id": "feed",
+      "expr": "supply.active",
+      "drives": "carriers.put"
+    },
+    {
+      "type": "source",
+      "id": "carriers",
+      "origin": [60, 0, 148],
+      "kinds": ["carrier"],
+      "every": "every"
+    },
+    {
+      "type": "sink",
+      "id": "out",
+      "box": {
+        "from": ["length - 60", -50, 148],
+        "to": ["length + 10", 50, 188]
+      }
+    },
+    {
+      "type": "lamp",
+      "id": "stopLamp",
+      "node": "stopLed",
+      "on": "#ffc04d",
+      "off": "#4d3a2a",
+      "state": "atStop.detected",
+      "glow": 10
+    },
+    {
+      "type": "lamp",
+      "id": "tagLamp",
+      "node": "tagLed",
+      "on": "#5dff8f",
+      "off": "#1f4a2e",
+      "state": "rfid.present",
+      "glow": 10
+    },
+    {
+      "type": "lamp",
+      "id": "supplyLamp",
+      "node": "supplyLed",
+      "on": "#5dff8f",
+      "off": "#1f7a43",
+      "state": "supply.active",
+      "glow": 14
+    },
+    {
+      "type": "point",
+      "id": "stopped",
+      "kind": "stop",
+      "label": "Where a carrier waits to be loaded",
+      "origin": ["stopAt", 0, 148]
+    }
+  ],
+  "transport": [
+    {
+      "id": "belt",
+      "label": "the belt",
+      "drive": "motor.forward",
+      "speed": "speed",
+      "ramp": 0.2,
+      "path": {
+        "line": {
+          "from": [0, 0, 148],
+          "to": ["length", 0, 148]
+        }
+      }
+    }
+  ],
+  "terminal": {
+    "connectors": [
+      {
+        "id": "W",
+        "type": "wires",
+        "pins": [
+          {
+            "pin": "run",
+            "function": "Run the belt",
+            "drives": "motor.clockwise"
+          },
+          {
+            "pin": "release",
+            "function": "Lower the stop",
+            "drives": "stop.retract"
+          },
+          {
+            "pin": "atStop",
+            "function": "A carrier at the stop",
+            "reads": "atStop.detected"
+          },
+          {
+            "pin": "stopDown",
+            "function": "Stop lowered",
+            "reads": "stopDown.on"
+          }
+        ]
+      },
+      {
+        "id": "X1",
+        "type": "m23-io",
+        "pins": [
+          {
+            "pin": "Q0",
+            "function": "RFID: read",
+            "drives": "head.cmdRead"
+          },
+          {
+            "pin": "Q1",
+            "function": "RFID: write",
+            "drives": "head.cmdWrite"
+          },
+          {
+            "pin": "Q2",
+            "function": "RFID: address bit 0",
+            "drives": "head.a0"
+          },
+          {
+            "pin": "Q3",
+            "function": "RFID: address bit 1",
+            "drives": "head.a1"
+          },
+          {
+            "pin": "Q4",
+            "function": "RFID: data bit 0 to write",
+            "drives": "head.d0"
+          },
+          {
+            "pin": "Q5",
+            "function": "RFID: data bit 1 to write",
+            "drives": "head.d1"
+          },
+          {
+            "pin": "Q6",
+            "function": "RFID: data bit 2 to write",
+            "drives": "head.d2"
+          },
+          {
+            "pin": "Q7",
+            "function": "RFID: data bit 3 to write",
+            "drives": "head.d3"
+          },
+          {
+            "pin": "I0",
+            "function": "RFID: tag present",
+            "reads": "head.present"
+          },
+          {
+            "pin": "I1",
+            "function": "RFID: command done",
+            "reads": "head.done"
+          },
+          {
+            "pin": "I2",
+            "function": "RFID: no tag for the command",
+            "reads": "head.fault"
+          },
+          {
+            "pin": "I3",
+            "spare": true
+          },
+          {
+            "pin": "I4",
+            "function": "RFID: data bit 0 read",
+            "reads": "head.q0"
+          },
+          {
+            "pin": "I5",
+            "function": "RFID: data bit 1 read",
+            "reads": "head.q1"
+          },
+          {
+            "pin": "I6",
+            "function": "RFID: data bit 2 read",
+            "reads": "head.q2"
+          },
+          {
+            "pin": "I7",
+            "function": "RFID: data bit 3 read",
+            "reads": "head.q3"
+          }
+        ]
+      }
+    ]
+  },
+  "actions": [
+    {
+      "id": "put",
+      "type": "placeWorkpiece",
+      "transport": "belt",
+      "at": 60,
+      "family": "carrier",
+      "blockedBy": "carriers.waiting",
+      "dock": true
+    },
+    {
+      "id": "clear",
+      "type": "clearTransport",
+      "transport": "belt",
+      "label": "Take all carriers off"
+    }
+  ],
+  "controls": [
+    {
+      "type": "switch",
+      "device": "supply",
+      "label": "Carrier supply",
+      "labels": ["Off", "On"]
+    },
+    {
+      "type": "lamp",
+      "label": "Carrier at the stop",
+      "state": "atStop.detected"
+    },
+    {
+      "type": "lamp",
+      "label": "Tag",
+      "state": "rfid.present"
+    },
+    {
+      "type": "value",
+      "label": "Carriers out",
+      "state": "out.count"
+    },
+    {
+      "type": "button",
+      "label": "Take all carriers off",
+      "action": "clear"
+    }
+  ]
+}

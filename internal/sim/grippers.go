@@ -88,15 +88,17 @@ func (p *Plant) lip(g int, at func(x, y float64)) {
 }
 
 // seals tells whether suction cup g lies flat on a workpiece: its whole lip on its surface,
-// within sealGap of the tip, so that the vacuum holds it, whatever kind it is. It gives the
-// body under the middle of the cup, -1 for the workpiece itself. The whole lip has to lie on
-// what the cup then lifts: lying on a box that rests on a pallet and on the pallet beside it,
-// it holds nothing, rather than lifting one by the other.
+// within sealGap of the tip, so that the vacuum holds it, whatever kind it is. Under its
+// middle there only has to be the workpiece, as the cup also seals round a blind bore. It
+// gives the body under the middle of the cup, -1 for the workpiece itself. The whole lip has
+// to lie on what the cup then lifts: lying on a box that rests on a pallet and on the pallet
+// beside it, it holds nothing, rather than lifting one by the other.
 func (p *Plant) seals(g int, w *part) (int, bool) {
 	tip, sealed, under := p.tips[g], true, []int{}
 	p.lip(g, func(x, y float64) {
 		t, of, ok := p.surfaceAt(w, x, y)
-		sealed = sealed && ok && math.Abs(t-tip.Z) <= sealGap
+		middle := len(under) == 0
+		sealed = sealed && ok && (middle || math.Abs(t-tip.Z) <= sealGap)
 		under = append(under, of)
 	})
 	if !sealed {

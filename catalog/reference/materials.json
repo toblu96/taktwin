@@ -137,5 +137,58 @@
     "type": "MeshLambertMaterial",
     "color": "#2f3438",
     "opacity": 0.12
+  },
+  "aluminium": {
+    "type": "MeshPhongMaterial",
+    "color": "#c3c8cc",
+    "shininess": 60,
+    "specular": "#9aa0a6"
+  },
+  "toolPlate": {
+    "type": "MeshPhongMaterial",
+    "color": "#a9afb4",
+    "shininess": 35,
+    "specular": "#7d8389"
+  },
+  "dialSteel": {
+    "type": "MeshPhongMaterial",
+    "color": "#959ea6",
+    "shininess": 80,
+    "specular": "#d2d8dd"
+  },
+  "blackOxide": {
+    "type": "MeshPhongMaterial",
+    "color": "#2c3034",
+    "shininess": 60,
+    "specular": "#5a6066"
+  },
+  "brass": {
+    "type": "MeshPhongMaterial",
+    "color": "#c9a24a",
+    "shininess": 80,
+    "specular": "#fff0c0"
+  },
+  "carrierBlue": {
+    "type": "MeshPhongMaterial",
+    "color": "#2f5f9e",
+    "shininess": 30,
+    "specular": "#334455"
+  },
+  "polycarbonate": {
+    "type": "MeshPhongMaterial",
+    "color": "#cfe3ea",
+    "shininess": 90,
+    "specular": "#ffffff",
+    "opacity": 0.2
+  },
+  "markDark": {
+    "type": "MeshLambertMaterial",
+    "color": "#3a3f44"
+  },
+  "pressRed": {
+    "type": "MeshPhongMaterial",
+    "color": "#a8322b",
+    "shininess": 40,
+    "specular": "#552222"
   }
 }

@@ -320,6 +320,7 @@ type AxisPlan struct {
 	Stroke, Travel     float64
 	Wrap               bool
 	Forward, Backward  int // inputs
+	Factor             int // state that scales its speed while it follows its inputs, or -1
 	Position, Value    int
 	Start, End, Moving int
 	Targets            []float64 // mm or degrees from the start
@@ -2012,8 +2013,11 @@ func (r *resolver) devicesOf(in *instance) {
 				Name: name, Stroke: stroke, Travel: stroke / speed, Wrap: d.Wrap,
 				Forward: r.state(name + ".forward"), Backward: r.state(name + ".backward"), Position: r.state(name + ".position"),
 				Value: r.state(name + ".value"), Start: r.state(name + ".start"), End: r.state(name + ".end"), Moving: r.state(name + ".moving"),
-				Go: -1, Done: -1, Enable: -1, Ready: -1, Homed: -1, Error: -1, Setpoint: -1,
+				Go: -1, Done: -1, Enable: -1, Ready: -1, Homed: -1, Error: -1, Setpoint: -1, Factor: -1,
 				Ramp: r.num(d.Ramp), Limited: r.num(d.Limited) >= 0.5,
+			}
+			if d.Factor != "" {
+				a.Factor = r.local(d.Factor)
 			}
 			if a.Ramp < 0 {
 				r.fail("axis %s needs a ramp of 0 s or more", d.ID)

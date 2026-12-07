@@ -150,6 +150,9 @@ func (c *Chain) Joints() []ChainLink {
 }
 
 func rotateAbout(p, axis Point, deg float64) Point {
+	if deg == 0 {
+		return p
+	}
 	n := math.Sqrt(axis.X*axis.X + axis.Y*axis.Y + axis.Z*axis.Z)
 	if n == 0 {
 		return p

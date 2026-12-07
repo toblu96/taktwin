@@ -60,6 +60,14 @@ A module is something you could unscrew from where it stands: a conveyor, a maga
 | [accessories/track-loop](../catalog/reference/accessories/track-loop/module.json) | A floor with tracks of lines and arcs that lead on to each other, and a branch to a siding |
 | [modules/shuttle-cart](../catalog/reference/modules/shuttle-cart/module.json) | A `vehicle` that drives along the tracks by its own `logic`: it keeps its distance by a distance sensor, and waits where its sensor underneath sees a marker |
 | [modules/shuttle-stop](../catalog/reference/modules/shuttle-stop/module.json) | A stop beside a track, with the marker the carts wait at, that loads a carton onto a cart through a `source` or takes it off through a `sink` |
+| [modules/index-table](../catalog/reference/modules/index-table/module.json) | A dial on a revolute joint with eight nests (`capture`) that ride along, an `axis` that slows to creep speed through its motor controller's `factor`, an `encoder`, inductive sensors that see steel flags, and sites on the dial's rim and its fixed column for the stations around it |
+| [modules/pick-place](../catalog/reference/modules/pick-place/module.json) | A suction cup with a lip (`cup`) and a vacuum that takes a moment (`buildUp`), on a `limited` cylinder that stops on what it meets, and declared `point`s, chosen by a setting with `when`, where it picks and sets down |
+| [modules/housing-magazine](../catalog/reference/modules/housing-magazine/module.json) | A stack with a `pusher` that pushes the lowest workpiece out, and an ultrasonic sensor with a `cone` whose distance reaches the PLC as 0 to 10 V on an analogue pin |
+| [modules/marking-laser](../catalog/reference/modules/marking-laser/module.json) | A `process` that turns a workpiece into another kind (`becomes`), with its `busy` and `done` states on pins |
+| [modules/press](../catalog/reference/modules/press/module.json) | A cylinder on a 5/3-way valve with a closed centre and a force limit, a `logic` device that drives a `process` which `fixes` what only rested, and the ram's travel as an analogue signal |
+| [modules/inspection](../catalog/reference/modules/inspection/module.json) | A laser distance sensor and a code reader, with a `logic` device that compares the code with a setting |
+| [accessories/hub-ejector](../catalog/reference/accessories/hub-ejector/module.json) | A pusher without a stack, which pushes out whatever stands at the start of its path, here a nest of the dial, and a `handOn` point where it hands it on to a chute |
+| [modules/carrier-conveyor](../catalog/reference/modules/carrier-conveyor/module.json) | An `rfid` head behind a controller of its own, a Structured Text `program` device that gives the PLC a parallel interface to read and write a tag |
 
 Build a module in this order, and look at it in the Library after each step. The Library shows it on its own, with its settings, and lets you switch its inputs by hand.
 
@@ -83,7 +91,7 @@ The easiest way is the app itself:
 
 The project keeps the station as `station.json` in its file, a zip (**Show in folder** in the project's card menu). To make it part of a collection, copy that file out of it to the collection's `stations/<id>/station.json` and give it that `id`. A station can come with:
 
-- **an example program** for its PLC, in `programs/<station>/<plc>/` of the collection, which the programming tool offers to load;
+- **an example program** for its PLC, in `programs/<station>/<plc>/` of the collection, which the programming tool offers to load. It holds the files that differ from the tool's new project, such as `StepChain.st`, and may add files of its own, as the assembly cell's function block for its pick and place units;
 - **about.md**, how the station works, beside its `station.json`.
 
 How a PLC is connected to a particular controller, such as the OPC UA variables of one CODESYS project, a FluidSIM circuit, or a PLC program written for another wiring, is set up in a project and shared with it. Switch on **Connect when the project opens** in the PLC's panel before **Hand out…**, and the students' copies connect as they open. A collection's `connections/` holds kinds of connection that fit any station, which name no station.

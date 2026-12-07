@@ -253,7 +253,8 @@ func (p *Plant) updateDistances() {
 		d := &p.dists[i]
 		reach := math.Max(d.Max, d.Surface)
 		distance, seen := d.Surface, false
-		for _, ray := range coneRays(d.Dir, d.Cone) {
+		p.cone = coneRays(p.cone[:0], d.Dir, d.Cone)
+		for _, ray := range p.cone {
 			hits := p.rayHits(p.hits[:0], d.Origin, ray, reach, false)
 			if len(hits) > 0 && (!seen || hits[0].t < distance) {
 				distance, seen = hits[0].t, true
@@ -269,9 +270,9 @@ func (p *Plant) updateDistances() {
 // coneRays are the rays of a cone of an angle in degrees about a direction: the direction
 // itself, and rings at half and all of the half angle, of coneRing rays each. A cone of 0 is
 // the one ray.
-func coneRays(dir model.Point, angle float64) []model.Point {
+func coneRays(dst []model.Point, dir model.Point, angle float64) []model.Point {
 	dir = unit(dir)
-	out := []model.Point{dir}
+	out := append(dst, dir)
 	if angle <= 0 {
 		return out
 	}
