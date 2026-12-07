@@ -68,6 +68,12 @@ const menu = computed<MenuEntry[]>(() =>
       ],
 )
 
+// A click on the card's text opens the project, as one on its picture does, unless it cannot be opened now.
+function openFromText() {
+  if (renaming.value || props.busy || p.value.problem) return
+  emit('open')
+}
+
 // The folder a file opened from elsewhere is in, by its name.
 const folder = computed(() => (p.value.inFolder ? '' : (p.value.path.split(/[\\/]/).slice(-2, -1)[0] ?? '')))
 
@@ -103,7 +109,8 @@ const exact = (iso?: string) => (iso ? new Date(iso).toLocaleString() : '')
       <img v-else src="/logo.svg" alt="" class="absolute top-1/2 left-1/2 size-14 -translate-1/2 opacity-60" />
       <span v-if="p.exercise" class="absolute top-2 left-2 rounded-sm bg-accent px-1.5 text-[11px] leading-4.5 font-semibold text-on-accent">Exercise</span>
     </button>
-    <div class="flex items-start gap-2 px-3 pt-2.5 pb-3">
+    <!-- The text below the picture opens the project as well; its menu and the name being typed do not. -->
+    <div class="flex items-start gap-2 px-3 pt-2.5 pb-3" @click="openFromText">
       <div class="min-w-0 flex-1">
         <input
           v-if="renaming"
@@ -123,7 +130,6 @@ const exact = (iso?: string) => (iso ? new Date(iso).toLocaleString() : '')
           class="block w-full cursor-default truncate border-0 bg-transparent p-0 text-left font-semibold text-fg"
           :title="p.path"
           :disabled="busy || !!p.problem"
-          @click="emit('open')"
         >
           {{ p.name }}
         </button>
@@ -139,7 +145,9 @@ const exact = (iso?: string) => (iso ? new Date(iso).toLocaleString() : '')
           </span>
         </p>
       </div>
-      <UiMenu :items="menu" :label="`More for ${p.name}`" class="-mr-1" />
+      <div class="-mr-1" @click.stop>
+        <UiMenu :items="menu" :label="`More for ${p.name}`" />
+      </div>
     </div>
   </article>
 </template>
