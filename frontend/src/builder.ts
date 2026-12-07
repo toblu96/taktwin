@@ -282,12 +282,19 @@ export function move(module: BuilderModule, place: BuilderPlace) {
   return apply(() => BuilderService.Move(module.id, place))
 }
 
-export function handleMoved(key: string, along: number) {
+// Moves the module whose handle was dragged onto where it was let go. Where it does not fit,
+// it is drawn again where it was, with its paths and marks, as dragging moved them.
+export async function handleMoved(key: string, along: number) {
   const module = selected.value
   if (!module?.place) return
-  if (key === handle.value?.line.key) return move(module, { ...module.place, at: along })
   const [on, slot] = key.split('#')
-  return move(module, { ...module.place, on, slot: Number(slot), at: along })
+  const place = key === handle.value?.line.key ? { ...module.place, at: along } : { ...module.place, on, slot: Number(slot), at: along }
+  const moved = await move(module, place)
+  if (!moved && state.value) {
+    state.value = { ...state.value }
+    built.scene.value = { ...state.value.scene }
+  }
+  return moved
 }
 
 // One step along its line, a grid step or a mm, or one slot across.

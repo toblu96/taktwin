@@ -324,3 +324,38 @@ func TestTheBuilderPutsModulesOnTracks(t *testing.T) {
 		t.Errorf("it stands at (1500, 500), turned to face along y: %+v %v", at.At, at.RotateZ)
 	}
 }
+
+// A module goes only where it has room: a second machine table does not fit into the first
+// one, neither added nor moved there, and fits beside it.
+func TestAModuleCannotStandInAnother(t *testing.T) {
+	s := newBuilder(t)
+	if _, err := s.Start("empty:taktwin"); err != nil {
+		t.Fatal(err)
+	}
+	table := BuilderPlace{On: "base-plate.rails", Slot: 7, At: 0}
+	st, err := s.AddAt("machine-table", table)
+	if err != nil {
+		t.Fatal(err)
+	}
+	first := st.Modules[len(st.Modules)-1].ID
+	into := table
+	into.At = 500
+	if c := s.Check("machine-table", "", into); c.OK || c.Reason != "Machine table would stand in Machine table" {
+		t.Errorf("a second table is refused where the first one stands: %+v", c)
+	}
+	if _, err := s.AddAt("machine-table", into); err == nil {
+		t.Error("and cannot be added there")
+	}
+	beside := table
+	beside.At = 1700
+	if st, err = s.AddAt("machine-table", beside); err != nil {
+		t.Fatalf("it fits beside the first one: %v", err)
+	}
+	second := st.Modules[len(st.Modules)-1].ID
+	if second == first {
+		t.Fatalf("a second table was added: %+v", st.Modules)
+	}
+	if _, err := s.Move(second, into); err == nil || !strings.Contains(err.Error(), "would stand in") {
+		t.Errorf("nor can it be moved into the first one: %v", err)
+	}
+}

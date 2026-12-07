@@ -445,6 +445,7 @@ export class StationScene {
           moduleBox: (id) => this.moduleBox(id),
           pick: (event) => this.pick(event),
           buildInto: (instance, parent) => this.buildInstance(instance, parent),
+          fitSelection: () => this.fitSelection(),
         },
         events.build ?? {},
       )
@@ -765,6 +766,14 @@ export class StationScene {
     this.invalidate()
   }
 
+  // Fits the selection's box around the selected module again, where it has moved.
+  private fitSelection() {
+    if (!this.selectionBox || !this.selected) return
+    this.root.updateMatrixWorld(true)
+    const box = this.moduleBox(this.selected)
+    if (box) this.selectionBox.box.copy(box)
+  }
+
   // A module's box includes the modules it contains.
   private moduleBox(id: string) {
     let box: THREE.Box3 | null = null
@@ -941,12 +950,8 @@ export class StationScene {
       group.matrixWorldNeedsUpdate = true
       moved ||= !group.matrix.equals(before)
     }
-    if (moved && this.selectionBox && this.selected) {
-      // The selection's box goes along with it.
-      this.root.updateMatrixWorld(true)
-      const box = this.moduleBox(this.selected)
-      if (box) this.selectionBox.box.copy(box)
-    }
+    // The selection's box goes along with it.
+    if (moved) this.fitSelection()
     if (moved) this.build?.follow()
     for (const lamp of this.lamps) lamp.material.color.setHex(lamp.state < 0 || states[lamp.state] >= 0.5 ? lamp.on : lamp.off)
     for (const range of this.lampRanges) {
