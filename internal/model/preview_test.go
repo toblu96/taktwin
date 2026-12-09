@@ -74,3 +74,66 @@ func TestAModuleNamesTheWorkpiecesItIsTriedOutWith(t *testing.T) {
 		}
 	}
 }
+
+// TestAFedTrackIsTriedAtItsFreeEnd shows that a transport a source of the module fills, as a
+// feeder's bowl fills its track from the start, offers only what the source puts, and places
+// it at the far end, which the source leaves free.
+func TestAFedTrackIsTriedAtItsFreeEnd(t *testing.T) {
+	lib := NewLibrary(catalog.Reference, catalog.Base)
+	b, err := lib.Preview(LevelModule, "bushing-feeder")
+	if err != nil {
+		t.Fatal(err)
+	}
+	plan, err := b.Resolve(nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	found := false
+	for _, in := range plan.Scene.Instances {
+		for _, test := range in.Tests {
+			if test.Holds {
+				continue
+			}
+			found = true
+			if !slices.Equal(test.Kinds, []string{"bushing"}) {
+				t.Errorf("%s offers %v, not the bushing alone", test.Label, test.Kinds)
+			}
+			a := plan.Actions[test.Place]
+			if length := plan.Segments[a.Segment].Length; a.At < length/2 {
+				t.Errorf("%s places at %.0f mm of %.0f, at the start that the bowl fills", test.Label, a.At, length)
+			}
+		}
+	}
+	if !found {
+		t.Fatal("the bushing feeder offers no track to place on")
+	}
+}
+
+// TestWhatAPusherFillsTakesWhatItTakesFrom shows that the place a housing magazine's slider
+// pushes housings onto offers housings alone, as its stack does, and not a carrier, which
+// would stand in the magazine's frame.
+func TestWhatAPusherFillsTakesWhatItTakesFrom(t *testing.T) {
+	lib := NewLibrary(catalog.Reference, catalog.Base)
+	b, err := lib.Preview(LevelModule, "housing-magazine")
+	if err != nil {
+		t.Fatal(err)
+	}
+	plan, err := b.Resolve(nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	n := 0
+	for _, in := range plan.Scene.Instances {
+		for _, test := range in.Tests {
+			if !test.Holds {
+				n++
+				if !slices.Equal(test.Kinds, []string{"housing", "housing-marked"}) {
+					t.Errorf("%s offers %v, not the housings", test.Label, test.Kinds)
+				}
+			}
+		}
+	}
+	if n != 2 {
+		t.Errorf("the housing magazine offers %d places, not its stack and the place it pushes onto", n)
+	}
+}

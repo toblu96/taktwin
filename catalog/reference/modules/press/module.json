@@ -1,7 +1,7 @@
 {
   "format": 3,
   "id": "press",
-  "version": 1,
+  "version": 3,
   "name": "Press",
   "description": "A pneumatic press in a C-frame over a nest of an index table, with a support under the dial that takes the force. Its cylinder runs on a 5/3-way valve with a closed centre, so it stops and holds wherever it is when neither coil is on, as for an emergency stop. A pressure regulator limits its force, so the ram stops on what it presses on. A bushing that only rests in its housing is pressed in for good once the ram has pressed on it for the dwell time. A pressure switch says when the ram presses, and a linear transducer how far it has come down, 0 to 10 V over its stroke.",
   "workpieces": "assembly-parts",
@@ -162,6 +162,16 @@
     {
       "geometry": {
         "type": "CylinderGeometry",
+        "radius": 6,
+        "from": [45, -20, 600],
+        "to": [45, -60, 600],
+        "radialSegments": 12
+      },
+      "material": "steelZinc"
+    },
+    {
+      "geometry": {
+        "type": "CylinderGeometry",
         "radius": 20,
         "from": [45, -60, 600],
         "to": [45, -82, 600],
@@ -218,7 +228,7 @@
             "type": "CylinderGeometry",
             "radius": 16,
             "from": [0, 0, 305],
-            "to": [0, 0, 440],
+            "to": [0, 0, 600],
             "radialSegments": 20
           },
           "material": "steelBright"
@@ -238,7 +248,7 @@
             "type": "CylinderGeometry",
             "radius": 8,
             "from": [0, 35, 305],
-            "to": [0, 35, 470],
+            "to": [0, 35, 530],
             "radialSegments": 12
           },
           "material": "steelBright"
@@ -248,7 +258,7 @@
             "type": "CylinderGeometry",
             "radius": 8,
             "from": [0, -35, 305],
-            "to": [0, -35, 470],
+            "to": [0, -35, 530],
             "radialSegments": 12
           },
           "material": "steelBright"
@@ -278,7 +288,7 @@
             "type": "CylinderGeometry",
             "radius": 3,
             "from": [60, 0, 305],
-            "to": [60, 0, 350],
+            "to": [60, 0, 420],
             "radialSegments": 8
           },
           "material": "steelBright"

@@ -1,7 +1,7 @@
 {
   "format": 3,
   "id": "xyz-gantry",
-  "version": 1,
+  "version": 2,
   "name": "XYZ gantry",
   "description": "A portal on four columns: a bridge travels along its length, a carriage across the bridge, and a mast up and down in the carriage, with a suction frame on the flange under it. Each axis drives to one of its taught positions, chosen by number in binary, when its go signal comes on, and says when it is there. The frame's vacuum switch says when the frame holds a carton. Two I/O blocks on its front beam take its signals to the PLC.",
   "parameters": [
@@ -446,7 +446,7 @@
       "material": "plasticBlack"
     },
     {
-      "position": ["spanX / 2", "0 - 101", "height + 100"],
+      "position": ["spanX / 2", "0 - 79", "height + 100"],
       "geometry": {
         "type": "BoxGeometry",
         "width": "spanX + 240",
@@ -456,7 +456,7 @@
       "material": "plasticBlack"
     },
     {
-      "position": ["spanX / 2", "spanY + 101", "height + 100"],
+      "position": ["spanX / 2", "spanY + 79", "height + 100"],
       "geometry": {
         "type": "BoxGeometry",
         "width": "spanX + 240",

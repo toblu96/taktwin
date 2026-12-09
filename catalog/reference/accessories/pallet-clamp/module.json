@@ -1,7 +1,7 @@
 {
   "format": 3,
   "id": "pallet-clamp",
-  "version": 1,
+  "version": 2,
   "group": "Actuators",
   "name": "Pallet clamp",
   "description": "Two locating pins between the rollers of a pallet conveyor, under the middle of a pallet. Switching its valve raises them into the bottom of the pallet above, which then stays where it is, whatever the rollers do, until they go down again. It says when it holds a pallet.",
@@ -67,7 +67,7 @@
               "geometry": {
                 "type": "CylinderGeometry",
                 "radius": 14,
-                "from": [0, 0, -40],
+                "from": [0, 0, -90],
                 "to": [0, 0, 10],
                 "radialSegments": 16
               },

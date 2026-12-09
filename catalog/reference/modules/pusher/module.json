@@ -1,9 +1,9 @@
 {
   "format": 3,
   "id": "pusher",
-  "version": 1,
+  "version": 2,
   "name": "Pusher",
-  "description": "A cylinder with a wide blade beside a belt. When its light barrier sees a carton in front of it, the blade shoves the carton across the belt and off its far side, and comes back.",
+  "description": "A cylinder with a wide blade beside a belt. When its light barrier, which looks through a slot in the blade, sees a carton in front of it, the blade shoves the carton across the belt and off its far side, and comes back.",
   "parameters": [
     {
       "id": "height",
@@ -81,7 +81,7 @@
         "type": "CylinderGeometry",
         "radius": 40,
         "from": [
-          -480,
+          "-stroke - 120",
           0,
           "height + 90"
         ],
@@ -102,7 +102,7 @@
             "type": "CylinderGeometry",
             "radius": 14,
             "from": [
-              -60,
+              "-stroke - 60",
               0,
               "height + 90"
             ],
@@ -119,13 +119,55 @@
           "position": [
             0,
             0,
-            "height + 100"
+            "height + 68.5"
           ],
           "geometry": {
             "type": "BoxGeometry",
             "width": 20,
             "height": "blade",
-            "depth": 180
+            "depth": 117
+          },
+          "material": "guardYellow"
+        },
+        {
+          "position": [
+            0,
+            0,
+            "height + 166.5"
+          ],
+          "geometry": {
+            "type": "BoxGeometry",
+            "width": 20,
+            "height": "blade",
+            "depth": 47
+          },
+          "material": "guardYellow"
+        },
+        {
+          "position": [
+            0,
+            "-blade / 2 + 10",
+            "height + 135"
+          ],
+          "geometry": {
+            "type": "BoxGeometry",
+            "width": 20,
+            "height": 20,
+            "depth": 16
+          },
+          "material": "guardYellow"
+        },
+        {
+          "position": [
+            0,
+            "blade / 2 - 10",
+            "height + 135"
+          ],
+          "geometry": {
+            "type": "BoxGeometry",
+            "width": 20,
+            "height": 20,
+            "depth": 16
           },
           "material": "guardYellow"
         }
@@ -133,9 +175,23 @@
     },
     {
       "position": [
-        40,
+        -50,
+        "beamAt / 2",
+        "height + 119"
+      ],
+      "geometry": {
+        "type": "BoxGeometry",
+        "width": 20,
+        "height": "abs(beamAt) + 20",
+        "depth": 22
+      },
+      "material": "frameDark"
+    },
+    {
+      "position": [
+        -29,
         "beamAt",
-        "height + 100"
+        "height + 135"
       ],
       "geometry": {
         "type": "BoxGeometry",
@@ -219,16 +275,16 @@
       "detect": "reflection",
       "threshold": 30,
       "origin": [
-        52,
+        12,
         "beamAt",
-        "height + 100"
+        "height + 135"
       ],
       "direction": [
         1,
         0,
         0
       ],
-      "reach": "stroke"
+      "reach": "stroke + 40"
     },
     {
       "type": "logic",

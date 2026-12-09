@@ -1,10 +1,10 @@
 {
   "format": 3,
   "id": "machine-table",
-  "version": 1,
+  "version": 2,
   "group": "Mechanical",
   "name": "Machine table",
-  "description": "A welded steel frame on levelling feet with a machined aluminium plate on top, 40 mm thick, with T-slots every 100 mm. Machines of a cell are screwed onto the plate, and I/O blocks onto the front and the back of its frame.",
+  "description": "A welded steel frame on levelling feet with a top of aluminium profiles 100 mm wide and 40 mm high side by side, with a T-slot every 100 mm. Machines of a cell are screwed onto the plate, and I/O blocks onto the front and the back of its frame.",
   "parameters": [
     {
       "id": "width",
@@ -192,28 +192,57 @@
       "material": "frameGrey"
     },
     {
-      "position": [0, 0, "height - 20"],
+      "position": ["-width / 2", "-depth / 2 + 25", "height"],
+      "rotation": [0, 90, 0],
       "geometry": {
-        "type": "BoxGeometry",
-        "width": "width",
-        "height": "depth",
-        "depth": 40
+        "type": "ExtrudeGeometry",
+        "points": [[0, -24.4], [0, 24.4], [0.6, 25], [39.4, 25], [40, 24.4], [40, -24.4], [39.4, -25], [0.6, -25]],
+        "depth": "width"
       },
       "material": "toolPlate"
     },
     {
-      "position": [0, "-depth / 2 + 100", "height + 0.2"],
+      "position": ["-width / 2", "-depth / 2 + 100", "height"],
+      "rotation": [0, 90, 0],
+      "geometry": {
+        "type": "ExtrudeGeometry",
+        "points": [
+          [0, -49.4],
+          [0, -5],
+          [4, -5],
+          [4, -10],
+          [9, -10],
+          [13, -6],
+          [13, 6],
+          [9, 10],
+          [4, 10],
+          [4, 5],
+          [0, 5],
+          [0, 49.4],
+          [0.6, 50],
+          [39.4, 50],
+          [40, 49.4],
+          [40, -49.4],
+          [39.4, -50],
+          [0.6, -50]
+        ],
+        "depth": "width"
+      },
+      "material": "toolPlate",
       "repeat": {
         "count": "depth / 100 - 1",
         "step": [0, 100, 0]
-      },
+      }
+    },
+    {
+      "position": ["-width / 2", "depth / 2 - 25", "height"],
+      "rotation": [0, 90, 0],
       "geometry": {
-        "type": "BoxGeometry",
-        "width": "width - 20",
-        "height": 12,
-        "depth": 0.6
+        "type": "ExtrudeGeometry",
+        "points": [[0, -24.4], [0, 24.4], [0.6, 25], [39.4, 25], [40, 24.4], [40, -24.4], [39.4, -25], [0.6, -25]],
+        "depth": "width"
       },
-      "material": "frameDark"
+      "material": "toolPlate"
     }
   ],
   "sites": [

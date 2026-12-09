@@ -1,7 +1,7 @@
 {
   "format": 3,
   "id": "pop-up-transfer",
-  "version": 1,
+  "version": 2,
   "name": "Pop-up transfer",
   "description": "A deck of rollers set into a belt conveyor, between the strands of its belt. When its light barrier sees a carton as high as its beam, the deck rises under it, lifts it off the belt and runs it across, off its end onto the belt beside it, and lowers again once it is empty. Lower cartons pass under the beam and run on.",
   "parameters": [
@@ -88,7 +88,7 @@
       "position": [
         0,
         0,
-        "height - 230"
+        "height - 225"
       ],
       "geometry": {
         "type": "BoxGeometry",
@@ -102,7 +102,7 @@
       "position": [
         0,
         0,
-        "height - 120"
+        "height - 115"
       ],
       "geometry": {
         "type": "BoxGeometry",
@@ -124,7 +124,7 @@
         "to": [
           0,
           0,
-          "height - 60"
+          "height - 50"
         ],
         "radialSegments": 16
       },

@@ -1,7 +1,7 @@
 {
   "format": 3,
   "id": "housing-magazine",
-  "version": 1,
+  "version": 2,
   "name": "Housing magazine",
   "description": "A stack of up to six housings between four rods, beside the place where a pick and place unit takes them. A slider under the stack pushes the lowest housing out onto that place and holds up the rest while it is out. A light barrier across the bottom of the stack sees whether a housing is left, a sensor under the place whether one waits there, and an ultrasonic sensor above the stack measures how high it is.",
   "workpieces": "assembly-parts",
@@ -144,22 +144,12 @@
       "material": "steelBright"
     },
     {
-      "position": [0, 90, 438],
+      "position": [0, 90, 432],
       "geometry": {
         "type": "BoxGeometry",
-        "width": 20,
-        "height": 110,
+        "width": 100,
+        "height": 20,
         "depth": 8
-      },
-      "material": "frameDark"
-    },
-    {
-      "position": [0, 140, 299],
-      "geometry": {
-        "type": "BoxGeometry",
-        "width": 20,
-        "height": 10,
-        "depth": 280
       },
       "material": "frameDark"
     },
@@ -179,7 +169,7 @@
         "type": "BoxGeometry",
         "width": 10,
         "height": 20,
-        "depth": 30
+        "depth": 40
       },
       "material": "sensorBody"
     },
@@ -189,9 +179,29 @@
         "type": "BoxGeometry",
         "width": 10,
         "height": 20,
-        "depth": 30
+        "depth": 40
       },
       "material": "reflectorRed"
+    },
+    {
+      "position": [-45, 90, 314],
+      "geometry": {
+        "type": "BoxGeometry",
+        "width": 10,
+        "height": 20,
+        "depth": 228
+      },
+      "material": "frameDark"
+    },
+    {
+      "position": [45, 90, 314],
+      "geometry": {
+        "type": "BoxGeometry",
+        "width": 10,
+        "height": 20,
+        "depth": 228
+      },
+      "material": "frameDark"
     },
     {
       "position": [0, 0, 150],

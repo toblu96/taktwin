@@ -1,7 +1,7 @@
 {
   "format": 3,
   "id": "belt-conveyor",
-  "version": 1,
+  "version": 2,
   "name": "Belt conveyor",
   "description": "A belt conveyor as wide as its belt, which carries a carton wherever it is across it. Its end is open, where a carton runs onto what lies beyond, or closed by a bumper. It runs whenever the station runs. It is screwed onto the floor rails, and a pop-up transfer can be set into it.",
   "parameters": [
@@ -119,12 +119,12 @@
         "radius": 38,
         "from": [
           40,
-          "-width / 2",
+          "-width / 2 - 5",
           "height - 40"
         ],
         "to": [
           40,
-          "width / 2",
+          "width / 2 + 5",
           "height - 40"
         ],
         "radialSegments": 20
@@ -137,12 +137,12 @@
         "radius": 38,
         "from": [
           "length - 40",
-          "-width / 2",
+          "-width / 2 - 5",
           "height - 40"
         ],
         "to": [
           "length - 40",
-          "width / 2",
+          "width / 2 + 5",
           "height - 40"
         ],
         "radialSegments": 20
@@ -228,13 +228,13 @@
       "position": [
         "length + 12",
         0,
-        "height + 50"
+        "height + 45"
       ],
       "geometry": {
         "type": "BoxGeometry",
         "width": 24,
         "height": "width + 40",
-        "depth": 100
+        "depth": 110
       },
       "material": "guardYellow",
       "when": "1 - open"
@@ -242,7 +242,7 @@
     {
       "position": [
         "length - 260",
-        "-width / 2 + 110",
+        "-width / 2 + 75",
         "height - 130"
       ],
       "geometry": {
