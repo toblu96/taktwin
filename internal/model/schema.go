@@ -406,8 +406,9 @@ type DeviceDef struct {
 	// there, or else it falls from there, as a part a feeder drops into a cup. It waits for
 	// room, and its state waiting is on while it does. Kinds are what it puts, in turn, or
 	// with Pick "random" picked at random, the same each run. Direction is the way a workpiece
-	// with a size points its length, along the transport without one. With Max it puts that
-	// many and is empty. Its states count how many it has put.
+	// with a size points its length, along the transport without one. Gap is the room in mm it
+	// waits for between a new workpiece and the others, so that stops can part them. With Max
+	// it puts that many and is empty. Its states count how many it has put.
 	//
 	// sink: takes away every workpiece whose middle comes into its Box, on the node Node, as
 	// it rests there or falls through it, with all that is on it and in it, as the end of a
@@ -415,6 +416,7 @@ type DeviceDef struct {
 	Kinds []string `json:"kinds,omitempty"`
 	Pick  string   `json:"pick,omitempty"`
 	Every Num      `json:"every"`
+	Gap   Num      `json:"gap"`
 
 	// vehicle: drives the module it belongs to along the track it is placed on, forward while
 	// its input forward is on and back while backward is, at Speed mm/s, taking Ramp seconds

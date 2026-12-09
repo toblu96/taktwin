@@ -342,6 +342,9 @@
           "description": "pusher: Cylinder pushes the lowest workpiece of the From transport along the To transport, and leaves it on what lies below at the end of its stroke. Without From, it takes along whatever workpiece stands at the start of To as it starts moving, as an ejector does from the nest of a turntable.",
           "type": "string"
         },
+        "gap": {
+          "$ref": "#/$defs/Num"
+        },
         "gives": {
           "description": "codeReader: reads along a ray from Origin along Direction, within Reach, the first workpiece it meets, as a vision sensor or a barcode reader does: its value is the kind's code, or with Gives \"id\" the workpiece's own id, and detected is on while it reads one. rfid: reads and writes the tag of the nearest workpiece along its ray within Reach, through anything in front of it. present is on while a tag is there, and tag is its workpiece's id. data is the word at address of the tag, and as write comes on it writes store there. A real reader's protocol is a program device that drives these.",
           "type": "string"
@@ -361,7 +364,7 @@
           "type": "string"
         },
         "kinds": {
-          "description": "source: puts a new workpiece with its base at Origin, on the node Node, as its input put comes on, and with Every each that many seconds, the first at once: onto the transport there, or else it falls from there, as a part a feeder drops into a cup. It waits for room, and its state waiting is on while it does. Kinds are what it puts, in turn, or with Pick \"random\" picked at random, the same each run. Direction is the way a workpiece with a size points its length, along the transport without one. With Max it puts that many and is empty. Its states count how many it has put. sink: takes away every workpiece whose middle comes into its Box, on the node Node, as it rests there or falls through it, with all that is on it and in it, as the end of a line or a bin. count is how many it took, and value the code of the kind of the last.",
+          "description": "source: puts a new workpiece with its base at Origin, on the node Node, as its input put comes on, and with Every each that many seconds, the first at once: onto the transport there, or else it falls from there, as a part a feeder drops into a cup. It waits for room, and its state waiting is on while it does. Kinds are what it puts, in turn, or with Pick \"random\" picked at random, the same each run. Direction is the way a workpiece with a size points its length, along the transport without one. Gap is the room in mm it waits for between a new workpiece and the others, so that stops can part them. With Max it puts that many and is empty. Its states count how many it has put. sink: takes away every workpiece whose middle comes into its Box, on the node Node, as it rests there or falls through it, with all that is on it and in it, as the end of a line or a bin. count is how many it took, and value the code of the kind of the last.",
           "items": {
             "type": "string"
           },

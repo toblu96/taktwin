@@ -1,20 +1,42 @@
 {
   "format": 3,
   "id": "shuttle-cart",
-  "version": 1,
-  "name": "Shuttle cart",
-  "description": "A cart that drives along floor tracks with a carton on its deck. Switched on, it drives on as long as its distance sensor sees nothing near ahead, and waits a while wherever its sensor underneath sees a stop marker. With Park on it takes the branch at the end of a track, and with Reverse on it drives back.",
+  "version": 2,
+  "name": "Roller shuttle",
+  "description": "A cart that drives along floor tracks, with a roller deck that takes a pallet or a box from a conveyor beside it and hands it on to another. The PLC drives it over a radio link: on, the branch at the next junction, and the rollers either way, and it reads two sensors underneath that see markers on the floor at the left and right of the track, and two light barriers at the ends of the deck. Its own distance sensor stops it while something is near ahead, whatever the PLC says, and so do the emergency stop and an open safety circuit.",
   "parameters": [
     {
-      "id": "dwell",
-      "default": 4,
-      "label": "Wait at a stop",
-      "unit": "s",
+      "id": "deck",
+      "default": 540,
+      "label": "Deck height",
+      "unit": "mm",
+      "kind": "build",
+      "description": "How high its rollers carry a load, as high as the conveyors it docks at.",
+      "min": 400,
+      "max": 900,
+      "step": 10
+    },
+    {
+      "id": "speed",
+      "default": 600,
+      "label": "Speed",
+      "unit": "mm/s",
       "kind": "physics",
-      "description": "How long it waits at a stop marker before it drives on.",
-      "min": 1,
-      "max": 30,
-      "step": 0.5
+      "description": "How fast it drives along its track.",
+      "min": 200,
+      "max": 1500,
+      "step": 50
+    },
+    {
+      "id": "rollerSpeed",
+      "default": 300,
+      "label": "Roller speed",
+      "unit": "mm/s",
+      "kind": "physics",
+      "description": "How fast its rollers move a load across it.",
+      "min": 100,
+      "max": 600,
+      "step": 10
     },
     {
       "id": "keep",
@@ -22,7 +44,7 @@
       "label": "Distance kept",
       "unit": "mm",
       "kind": "physics",
-      "description": "How near another cart may come ahead of it before it stops.",
+      "description": "How near something may come ahead of it before it stops by itself.",
       "min": 300,
       "max": 1500,
       "step": 50
@@ -32,135 +54,441 @@
     {
       "id": "track",
       "type": "track",
-      "at": [0, 0, 0]
+      "at": [
+        0,
+        0,
+        0
+      ]
     }
   ],
   "model": [
     {
-      "name": "chassis",
-      "position": [0, 0, 210],
+      "position": [
+        0,
+        0,
+        250
+      ],
       "geometry": {
         "type": "BoxGeometry",
-        "width": 900,
-        "height": 700,
-        "depth": 300
+        "width": 1100,
+        "height": 1260,
+        "depth": 380
       },
       "material": "moveYellow"
     },
     {
-      "name": "deckFrame",
-      "position": [0, 0, 400],
+      "position": [
+        0,
+        0,
+        50
+      ],
       "geometry": {
         "type": "BoxGeometry",
-        "width": 860,
-        "height": 660,
-        "depth": 80
+        "width": 1000,
+        "height": 1160,
+        "depth": 60
+      },
+      "material": "frameDark"
+    },
+    {
+      "position": [
+        555,
+        0,
+        140
+      ],
+      "geometry": {
+        "type": "BoxGeometry",
+        "width": 10,
+        "height": 1240,
+        "depth": 120
+      },
+      "material": "plasticBlack"
+    },
+    {
+      "position": [
+        -555,
+        0,
+        140
+      ],
+      "geometry": {
+        "type": "BoxGeometry",
+        "width": 10,
+        "height": 1240,
+        "depth": 120
+      },
+      "material": "plasticBlack"
+    },
+    {
+      "geometry": {
+        "type": "CylinderGeometry",
+        "radius": 75,
+        "from": [
+          400,
+          -590,
+          75
+        ],
+        "to": [
+          400,
+          -560,
+          75
+        ],
+        "radialSegments": 24
+      },
+      "material": "plasticBlack"
+    },
+    {
+      "geometry": {
+        "type": "CylinderGeometry",
+        "radius": 75,
+        "from": [
+          -400,
+          -590,
+          75
+        ],
+        "to": [
+          -400,
+          -560,
+          75
+        ],
+        "radialSegments": 24
+      },
+      "material": "plasticBlack"
+    },
+    {
+      "geometry": {
+        "type": "CylinderGeometry",
+        "radius": 75,
+        "from": [
+          400,
+          560,
+          75
+        ],
+        "to": [
+          400,
+          590,
+          75
+        ],
+        "radialSegments": 24
+      },
+      "material": "plasticBlack"
+    },
+    {
+      "geometry": {
+        "type": "CylinderGeometry",
+        "radius": 75,
+        "from": [
+          -400,
+          560,
+          75
+        ],
+        "to": [
+          -400,
+          590,
+          75
+        ],
+        "radialSegments": 24
+      },
+      "material": "plasticBlack"
+    },
+    {
+      "position": [
+        560,
+        0,
+        250
+      ],
+      "geometry": {
+        "type": "BoxGeometry",
+        "width": 22,
+        "height": 160,
+        "depth": 90
+      },
+      "material": "plasticBlack"
+    },
+    {
+      "position": [
+        574,
+        0,
+        250
+      ],
+      "geometry": {
+        "type": "BoxGeometry",
+        "width": 6,
+        "height": 120,
+        "depth": 40
+      },
+      "material": "glassDark"
+    },
+    {
+      "position": [
+        520,
+        0,
+        "deck - 50"
+      ],
+      "geometry": {
+        "type": "BoxGeometry",
+        "width": 40,
+        "height": 1300,
+        "depth": 100
       },
       "material": "frameGrey"
     },
     {
-      "name": "deckTop",
-      "position": [0, 0, 445],
+      "position": [
+        -520,
+        0,
+        "deck - 50"
+      ],
       "geometry": {
         "type": "BoxGeometry",
-        "width": 820,
-        "height": 620,
-        "depth": 10
+        "width": 40,
+        "height": 1300,
+        "depth": 100
       },
-      "material": "plasticBlack"
+      "material": "frameGrey"
     },
     {
-      "name": "wheelRight",
       "geometry": {
         "type": "CylinderGeometry",
-        "from": [330, -360, 60],
-        "to": [330, -320, 60],
-        "radius": 60,
-        "radialSegments": 24
+        "radius": 15,
+        "from": [
+          -500,
+          -600,
+          "deck - 15"
+        ],
+        "to": [
+          500,
+          -600,
+          "deck - 15"
+        ],
+        "radialSegments": 12
       },
-      "material": "plasticBlack",
+      "material": "steelZinc",
       "repeat": {
-        "count": 2,
-        "step": [-660, 0, 0]
-      }
+        "count": 16,
+        "step": [
+          0,
+          80,
+          0
+        ]
+      },
+      "position": [
+        0,
+        0,
+        0
+      ]
     },
     {
-      "name": "wheelLeft",
-      "geometry": {
-        "type": "CylinderGeometry",
-        "from": [330, 320, 60],
-        "to": [330, 360, 60],
-        "radius": 60,
-        "radialSegments": 24
-      },
-      "material": "plasticBlack",
-      "repeat": {
-        "count": 2,
-        "step": [-660, 0, 0]
-      }
-    },
-    {
-      "name": "eyeBox",
-      "position": [460, 0, 250],
+      "position": [
+        546,
+        0,
+        "deck + 60"
+      ],
       "geometry": {
         "type": "BoxGeometry",
-        "width": 20,
-        "height": 80,
+        "width": 12,
+        "height": 1300,
+        "depth": 80
+      },
+      "material": "steelZinc"
+    },
+    {
+      "position": [
+        -546,
+        0,
+        "deck + 60"
+      ],
+      "geometry": {
+        "type": "BoxGeometry",
+        "width": 12,
+        "height": 1300,
+        "depth": 80
+      },
+      "material": "steelZinc"
+    },
+    {
+      "position": [
+        546,
+        -600,
+        "deck + 10"
+      ],
+      "geometry": {
+        "type": "BoxGeometry",
+        "width": 12,
+        "height": 40,
         "depth": 60
+      },
+      "material": "steelZinc",
+      "repeat": {
+        "count": 3,
+        "step": [
+          0,
+          600,
+          0
+        ]
+      }
+    },
+    {
+      "position": [
+        -546,
+        -600,
+        "deck + 10"
+      ],
+      "geometry": {
+        "type": "BoxGeometry",
+        "width": 12,
+        "height": 40,
+        "depth": 60
+      },
+      "material": "steelZinc",
+      "repeat": {
+        "count": 3,
+        "step": [
+          0,
+          600,
+          0
+        ]
+      }
+    },
+    {
+      "position": [
+        -535,
+        610,
+        "deck + 40"
+      ],
+      "geometry": {
+        "type": "BoxGeometry",
+        "width": 16,
+        "height": 30,
+        "depth": 40
       },
       "material": "sensorBody"
     },
     {
-      "name": "panel",
-      "position": [-200, -355, 250],
+      "position": [
+        537,
+        610,
+        "deck + 40"
+      ],
       "geometry": {
         "type": "BoxGeometry",
-        "width": 300,
-        "height": 10,
-        "depth": 120
+        "width": 6,
+        "height": 30,
+        "depth": 30
+      },
+      "material": "reflectorRed"
+    },
+    {
+      "position": [
+        -535,
+        -610,
+        "deck + 40"
+      ],
+      "geometry": {
+        "type": "BoxGeometry",
+        "width": 16,
+        "height": 30,
+        "depth": 40
+      },
+      "material": "sensorBody"
+    },
+    {
+      "position": [
+        537,
+        -610,
+        "deck + 40"
+      ],
+      "geometry": {
+        "type": "BoxGeometry",
+        "width": 6,
+        "height": 30,
+        "depth": 30
+      },
+      "material": "reflectorRed"
+    },
+    {
+      "position": [
+        -556,
+        0,
+        330
+      ],
+      "geometry": {
+        "type": "BoxGeometry",
+        "width": 12,
+        "height": 300,
+        "depth": 140
       },
       "material": "plasticGrey"
     },
     {
-      "name": "runKey",
-      "position": [-300, -364, 250],
-      "geometry": {
-        "type": "BoxGeometry",
-        "width": 12,
-        "height": 8,
-        "depth": 26
-      },
-      "material": "plasticBlack"
-    },
-    {
-      "name": "parkKey",
-      "position": [-200, -364, 250],
-      "geometry": {
-        "type": "BoxGeometry",
-        "width": 12,
-        "height": 8,
-        "depth": 26
-      },
-      "material": "plasticBlack"
-    },
-    {
-      "name": "reverseKey",
-      "position": [-100, -364, 250],
-      "geometry": {
-        "type": "BoxGeometry",
-        "width": 12,
-        "height": 8,
-        "depth": 26
-      },
-      "material": "plasticBlack"
-    },
-    {
-      "name": "movingLed",
+      "name": "linkLed",
       "geometry": {
         "type": "CylinderGeometry",
-        "from": [-450, 0, 300],
-        "to": [-456, 0, 300],
+        "radius": 12,
+        "from": [
+          -562,
+          100,
+          370
+        ],
+        "to": [
+          -568,
+          100,
+          370
+        ],
+        "radialSegments": 16
+      },
+      "material": "labelWhite"
+    },
+    {
+      "geometry": {
+        "type": "CylinderGeometry",
+        "radius": 6,
+        "from": [
+          -556,
+          120,
+          400
+        ],
+        "to": [
+          -556,
+          120,
+          700
+        ],
+        "radialSegments": 8
+      },
+      "material": "plasticBlack"
+    },
+    {
+      "geometry": {
+        "type": "CylinderGeometry",
         "radius": 14,
+        "from": [
+          -556,
+          -450,
+          300
+        ],
+        "to": [
+          -556,
+          -450,
+          "deck + 140"
+        ],
+        "radialSegments": 12
+      },
+      "material": "plasticGrey"
+    },
+    {
+      "name": "beacon",
+      "geometry": {
+        "type": "CylinderGeometry",
+        "radius": 30,
+        "from": [
+          -556,
+          -450,
+          "deck + 140"
+        ],
+        "to": [
+          -556,
+          -450,
+          "deck + 220"
+        ],
         "radialSegments": 16
       },
       "material": "labelWhite"
@@ -170,70 +498,53 @@
     {
       "type": "vehicle",
       "id": "drive",
-      "speed": 600,
+      "speed": "speed",
       "ramp": 0.6
     },
     {
-      "type": "key",
-      "id": "run",
-      "node": "runKey"
-    },
-    {
-      "type": "key",
-      "id": "park",
-      "node": "parkKey"
-    },
-    {
-      "type": "key",
-      "id": "reverse",
-      "node": "reverseKey"
-    },
-    {
-      "type": "logic",
-      "id": "waited",
-      "expr": "mark.detected",
-      "onDelay": "dwell"
+      "type": "motorController",
+      "id": "motion"
     },
     {
       "type": "logic",
       "id": "pilot",
-      "expr": "run.active && !reverse.active && !eye.detected && (!mark.detected || waited.on)",
+      "expr": "motion.forward && !eye.detected",
       "drives": "drive.forward"
     },
     {
-      "type": "logic",
-      "id": "back",
-      "expr": "run.active && reverse.active",
-      "drives": "drive.backward"
-    },
-    {
-      "type": "logic",
-      "id": "siding",
-      "expr": "park.active",
-      "drives": "drive.branch"
-    },
-    {
-      "type": "lamp",
-      "id": "movingLamp",
-      "node": "movingLed",
-      "on": "#ffb020",
-      "off": "#6b4a12",
-      "state": "drive.moving",
-      "glow": 18
+      "type": "motorController",
+      "id": "rollers"
     },
     {
       "type": "solid",
       "id": "body",
+      "label": "The shuttle",
       "box": {
-        "from": [-450, -350, 10],
-        "to": [450, 350, 440]
+        "from": [
+          -560,
+          -650,
+          10
+        ],
+        "to": [
+          560,
+          650,
+          "deck - 20"
+        ]
       }
     },
     {
       "type": "distanceSensor",
       "id": "eye",
-      "origin": [471, 0, 250],
-      "direction": [1, 0, 0],
+      "origin": [
+        571,
+        0,
+        250
+      ],
+      "direction": [
+        1,
+        0,
+        0
+      ],
       "min": 0,
       "reach": 1500,
       "surface": 1500,
@@ -241,23 +552,112 @@
     },
     {
       "type": "sensor",
-      "id": "mark",
+      "id": "markL",
       "detect": "reflection",
-      "origin": [0, 0, 9],
-      "direction": [0, 0, -1],
+      "origin": [
+        0,
+        250,
+        9
+      ],
+      "direction": [
+        0,
+        0,
+        -1
+      ],
       "reach": 20,
       "threshold": 50
+    },
+    {
+      "type": "sensor",
+      "id": "markR",
+      "detect": "reflection",
+      "origin": [
+        0,
+        -250,
+        9
+      ],
+      "direction": [
+        0,
+        0,
+        -1
+      ],
+      "reach": 20,
+      "threshold": 50
+    },
+    {
+      "type": "sensor",
+      "id": "loadL",
+      "detect": "beam",
+      "origin": [
+        -520,
+        610,
+        "deck + 40"
+      ],
+      "direction": [
+        1,
+        0,
+        0
+      ],
+      "reach": 1040,
+      "threshold": 50
+    },
+    {
+      "type": "sensor",
+      "id": "loadR",
+      "detect": "beam",
+      "origin": [
+        -520,
+        -610,
+        "deck + 40"
+      ],
+      "direction": [
+        1,
+        0,
+        0
+      ],
+      "reach": 1040,
+      "threshold": 50
+    },
+    {
+      "type": "lamp",
+      "id": "beacon",
+      "node": "beacon",
+      "on": "#ffb020",
+      "off": "#6b4a12",
+      "state": "drive.moving",
+      "glow": 24
+    },
+    {
+      "type": "lamp",
+      "id": "linkLed",
+      "node": "linkLed",
+      "on": "#5aa9ff",
+      "off": "#1d3a5c",
+      "state": "motion.forward",
+      "glow": 10
     }
   ],
   "transport": [
     {
       "id": "deck",
-      "static": true,
-      "width": 640,
+      "label": "rollers",
+      "open": true,
+      "width": 1000,
+      "drive": "rollers.forward",
+      "reverse": "rollers.backward",
+      "speed": "rollerSpeed",
       "path": {
         "line": {
-          "from": [-410, 0, 450],
-          "to": [410, 0, 450]
+          "from": [
+            0,
+            -650,
+            "deck"
+          ],
+          "to": [
+            0,
+            650,
+            "deck"
+          ]
         }
       }
     }
@@ -267,27 +667,98 @@
       "id": "load",
       "type": "placeWorkpiece",
       "transport": "deck",
-      "at": 410
+      "at": 650
+    },
+    {
+      "id": "unload",
+      "type": "clearTransport",
+      "label": "Take the load off",
+      "transport": "deck"
     }
   ],
-  "controls": [
-    {
-      "type": "switch",
-      "device": "run",
-      "label": "Run",
-      "labels": ["Off", "On"]
-    },
-    {
-      "type": "switch",
-      "device": "park",
-      "label": "Park",
-      "labels": ["Off", "On"]
-    },
-    {
-      "type": "switch",
-      "device": "reverse",
-      "label": "Reverse",
-      "labels": ["Off", "On"]
-    }
-  ]
+  "terminal": {
+    "connectors": [
+      {
+        "id": "R",
+        "type": "radio-io",
+        "switched": true,
+        "pins": [
+          {
+            "pin": "I0",
+            "function": "Floor marker at the left",
+            "reads": "markL.detected"
+          },
+          {
+            "pin": "I1",
+            "function": "Floor marker at the right",
+            "reads": "markR.detected"
+          },
+          {
+            "pin": "I2",
+            "function": "Load at the left end of the deck",
+            "reads": "loadL.detected"
+          },
+          {
+            "pin": "I3",
+            "function": "Load at the right end of the deck",
+            "reads": "loadR.detected"
+          },
+          {
+            "pin": "I4",
+            "function": "Something near ahead: it stops by itself",
+            "reads": "eye.detected"
+          },
+          {
+            "pin": "I5",
+            "function": "Moving",
+            "reads": "drive.moving"
+          },
+          {
+            "pin": "I6",
+            "spare": true
+          },
+          {
+            "pin": "I7",
+            "spare": true
+          },
+          {
+            "pin": "Q0",
+            "function": "Drive",
+            "drives": "motion.clockwise"
+          },
+          {
+            "pin": "Q1",
+            "function": "Take the branch at the next junction",
+            "drives": "drive.branch"
+          },
+          {
+            "pin": "Q2",
+            "function": "Rollers to the left",
+            "drives": "rollers.clockwise"
+          },
+          {
+            "pin": "Q3",
+            "function": "Rollers to the right",
+            "drives": "rollers.counterclockwise"
+          },
+          {
+            "pin": "Q4",
+            "spare": true
+          },
+          {
+            "pin": "Q5",
+            "spare": true
+          },
+          {
+            "pin": "Q6",
+            "spare": true
+          },
+          {
+            "pin": "Q7",
+            "spare": true
+          }
+        ]
+      }
+    ]
+  }
 }

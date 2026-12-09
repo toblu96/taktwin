@@ -36,6 +36,8 @@ var flowParts = fstest.MapFS{
 //     end, and a source at its start of blanks, caps and cups picked at random, one each
 //     0.3 s, eight at most
 //   - hand: a gripper 300 mm over a bin
+//   - spacer: a belt 100 mm up that always runs at 200 mm/s, from x 0 to 1000 at y 1000, with
+//     a source of blanks at its start, one each 0.05 s, that leaves a gap of 100 mm
 func flowCell(t *testing.T, modules string) (*Plant, *model.Plan) {
 	t.Helper()
 	bundle, err := model.NewLibrary(fstest.MapFS{
@@ -57,6 +59,10 @@ func flowCell(t *testing.T, modules string) (*Plant, *model.Plan) {
 		"modules/hand/module.json": {Data: []byte(`{"format":2,"id":"hand","version":1,"name":"Hand",
 			"model":[{"name":"tip","position":[380,500,300]}],
 			"devices":[{"type":"gripper","id":"g","tip":"tip","reach":4},{"type":"sink","id":"bin","box":{"from":[300,440,0],"to":[460,560,95]}}]}`)},
+		"modules/spacer/module.json": {Data: []byte(`{"format":2,"id":"spacer","version":1,"name":"Spacer",
+			"devices":[{"type":"logic","id":"run","expr":"1"},
+				{"type":"source","id":"src","origin":[20,1000,100],"kinds":["blank"],"every":0.05,"gap":100}],
+			"transport":[{"id":"surface","width":60,"drive":"run.on","speed":200,"path":{"line":{"from":[0,1000,100],"to":[1000,1000,100]}}}]}`)},
 	}, testLayer, flowParts, catalog.Base).Load("s")
 	if err != nil {
 		t.Fatal(err)
@@ -95,6 +101,22 @@ func TestASourcePutsWorkpiecesInTurnWhereThereIsRoom(t *testing.T) {
 	run(p, 0.5, plcio.Image{})
 	if len(p.parts) != 0 || state(t, p, plan, "f.src.empty") != 1 || state(t, p, plan, "f.src.waiting") != 0 {
 		t.Errorf("after three it is empty: %+v", p.Workpieces())
+	}
+}
+
+// A source with a gap waits until a new workpiece would be that far from the others, so the
+// blanks on a running belt come 100 mm apart however often it may put one.
+func TestASourceLeavesItsGap(t *testing.T) {
+	p, _ := flowCell(t, `{"id":"s","module":"spacer"}`)
+	run(p, 3, plcio.Image{})
+	w := p.Workpieces()
+	if len(w) < 3 {
+		t.Fatalf("it keeps putting blanks: %+v", w)
+	}
+	for i := 1; i < len(w); i++ {
+		if d := math.Abs(w[i].S-w[i-1].S) - 40; d < 100 || d > 110 {
+			t.Errorf("blank %d is %.1f mm from the one before, not 100: %+v", i, d, w)
+		}
 	}
 }
 
