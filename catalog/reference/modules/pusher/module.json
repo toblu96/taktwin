@@ -1,9 +1,9 @@
 {
   "format": 3,
   "id": "pusher",
-  "version": 2,
+  "version": 3,
   "name": "Pusher",
-  "description": "A cylinder with a wide blade beside a belt. When its light barrier, which looks through a slot in the blade, sees a carton in front of it, the blade shoves the carton across the belt and off its far side, and comes back.",
+  "description": "A pneumatic pusher on a stand beside a belt: a cylinder whose two guide rods keep the padded blade straight. When its light barrier, which looks through a slot in the blade, sees a carton in front of it, the blade shoves the carton across the belt and off its far side, and comes back. Switched by the PLC instead, it has no light barrier: the PLC pushes through its valve and reads where the blade is from two switches on the cylinder.",
   "parameters": [
     {
       "id": "height",
@@ -59,6 +59,13 @@
       "min": 100,
       "max": 1000,
       "step": 10
+    },
+    {
+      "id": "byPlc",
+      "default": false,
+      "label": "Switched by the PLC",
+      "kind": "build",
+      "description": "The PLC pushes, through its valve, and reads from two switches on the cylinder whether the blade is back or out, instead of the blade pushing by its own light barrier."
     }
   ],
   "model": [
@@ -66,33 +73,235 @@
       "position": [
         -260,
         0,
-        "(height + 60) / 2"
+        5
       ],
       "geometry": {
         "type": "BoxGeometry",
-        "width": 120,
-        "height": 120,
-        "depth": "height + 60"
+        "width": 160,
+        "height": 160,
+        "depth": 10
+      },
+      "material": "frameDark"
+    },
+    {
+      "position": [
+        -260,
+        0,
+        "(height + 35) / 2"
+      ],
+      "geometry": {
+        "type": "BoxGeometry",
+        "width": 80,
+        "height": 80,
+        "depth": "height + 35"
       },
       "material": "frameGrey"
     },
     {
+      "position": [
+        "-stroke - 170",
+        0,
+        5
+      ],
       "geometry": {
-        "type": "CylinderGeometry",
-        "radius": 40,
-        "from": [
-          "-stroke - 120",
-          0,
-          "height + 90"
-        ],
-        "to": [
-          -60,
-          0,
-          "height + 90"
-        ],
-        "radialSegments": 20
+        "type": "BoxGeometry",
+        "width": 160,
+        "height": 160,
+        "depth": 10
+      },
+      "material": "frameDark"
+    },
+    {
+      "position": [
+        "-stroke - 170",
+        0,
+        "(height + 35) / 2"
+      ],
+      "geometry": {
+        "type": "BoxGeometry",
+        "width": 80,
+        "height": 80,
+        "depth": "height + 35"
+      },
+      "material": "frameGrey"
+    },
+    {
+      "position": [
+        "(-stroke - 290) / 2",
+        0,
+        "height + 42.5"
+      ],
+      "geometry": {
+        "type": "BoxGeometry",
+        "width": "stroke + 170",
+        "height": 160,
+        "depth": 15
+      },
+      "material": "aluminium"
+    },
+    {
+      "position": [
+        -100,
+        0,
+        "height + 92.5"
+      ],
+      "geometry": {
+        "type": "BoxGeometry",
+        "width": 60,
+        "height": 200,
+        "depth": 85
+      },
+      "material": "aluminium"
+    },
+    {
+      "position": [
+        "(-stroke - 360) / 2",
+        0,
+        "height + 90"
+      ],
+      "geometry": {
+        "type": "BoxGeometry",
+        "width": "stroke + 60",
+        "height": 76,
+        "depth": 76
       },
       "material": "steelBright"
+    },
+    {
+      "position": [
+        -140,
+        0,
+        "height + 90"
+      ],
+      "geometry": {
+        "type": "BoxGeometry",
+        "width": 20,
+        "height": 96,
+        "depth": 80
+      },
+      "material": "frameDark"
+    },
+    {
+      "position": [
+        "-stroke - 220",
+        0,
+        "height + 90"
+      ],
+      "geometry": {
+        "type": "BoxGeometry",
+        "width": 20,
+        "height": 96,
+        "depth": 80
+      },
+      "material": "frameDark"
+    },
+    {
+      "geometry": {
+        "type": "CylinderGeometry",
+        "radius": 4,
+        "from": [
+          "-stroke - 210",
+          -44,
+          "height + 56"
+        ],
+        "to": [
+          -150,
+          -44,
+          "height + 56"
+        ],
+        "radialSegments": 8
+      },
+      "material": "steelZinc"
+    },
+    {
+      "geometry": {
+        "type": "CylinderGeometry",
+        "radius": 4,
+        "from": [
+          "-stroke - 210",
+          44,
+          "height + 56"
+        ],
+        "to": [
+          -150,
+          44,
+          "height + 56"
+        ],
+        "radialSegments": 8
+      },
+      "material": "steelZinc"
+    },
+    {
+      "geometry": {
+        "type": "CylinderGeometry",
+        "radius": 4,
+        "from": [
+          "-stroke - 210",
+          -44,
+          "height + 124"
+        ],
+        "to": [
+          -150,
+          -44,
+          "height + 124"
+        ],
+        "radialSegments": 8
+      },
+      "material": "steelZinc"
+    },
+    {
+      "geometry": {
+        "type": "CylinderGeometry",
+        "radius": 4,
+        "from": [
+          "-stroke - 210",
+          44,
+          "height + 124"
+        ],
+        "to": [
+          -150,
+          44,
+          "height + 124"
+        ],
+        "radialSegments": 8
+      },
+      "material": "steelZinc"
+    },
+    {
+      "geometry": {
+        "type": "CylinderGeometry",
+        "radius": 7,
+        "from": [
+          -140,
+          0,
+          "height + 130"
+        ],
+        "to": [
+          -140,
+          0,
+          "height + 148"
+        ],
+        "radialSegments": 10
+      },
+      "material": "steelZinc"
+    },
+    {
+      "geometry": {
+        "type": "CylinderGeometry",
+        "radius": 7,
+        "from": [
+          "-stroke - 220",
+          0,
+          "height + 130"
+        ],
+        "to": [
+          "-stroke - 220",
+          0,
+          "height + 148"
+        ],
+        "radialSegments": 10
+      },
+      "material": "steelZinc"
     },
     {
       "name": "rod",
@@ -102,12 +311,12 @@
             "type": "CylinderGeometry",
             "radius": 14,
             "from": [
-              "-stroke - 60",
+              "-stroke - 150",
               0,
               "height + 90"
             ],
             "to": [
-              -10,
+              -30,
               0,
               "height + 90"
             ],
@@ -116,14 +325,64 @@
           "material": "steelZinc"
         },
         {
+          "geometry": {
+            "type": "CylinderGeometry",
+            "radius": 10,
+            "from": [
+              "-stroke - 140",
+              -70,
+              "height + 90"
+            ],
+            "to": [
+              -30,
+              -70,
+              "height + 90"
+            ],
+            "radialSegments": 12
+          },
+          "material": "steelBright"
+        },
+        {
+          "geometry": {
+            "type": "CylinderGeometry",
+            "radius": 10,
+            "from": [
+              "-stroke - 140",
+              70,
+              "height + 90"
+            ],
+            "to": [
+              -30,
+              70,
+              "height + 90"
+            ],
+            "radialSegments": 12
+          },
+          "material": "steelBright"
+        },
+        {
           "position": [
+            -20,
             0,
+            "height + 85"
+          ],
+          "geometry": {
+            "type": "BoxGeometry",
+            "width": 20,
+            "height": 180,
+            "depth": 40
+          },
+          "material": "steelBright"
+        },
+        {
+          "position": [
+            -2,
             0,
             "height + 68.5"
           ],
           "geometry": {
             "type": "BoxGeometry",
-            "width": 20,
+            "width": 16,
             "height": "blade",
             "depth": 117
           },
@@ -131,13 +390,13 @@
         },
         {
           "position": [
-            0,
+            -2,
             0,
             "height + 166.5"
           ],
           "geometry": {
             "type": "BoxGeometry",
-            "width": 20,
+            "width": 16,
             "height": "blade",
             "depth": 47
           },
@@ -145,13 +404,13 @@
         },
         {
           "position": [
-            0,
+            -2,
             "-blade / 2 + 10",
             "height + 135"
           ],
           "geometry": {
             "type": "BoxGeometry",
-            "width": 20,
+            "width": 16,
             "height": 20,
             "depth": 16
           },
@@ -159,33 +418,62 @@
         },
         {
           "position": [
-            0,
+            -2,
             "blade / 2 - 10",
             "height + 135"
           ],
           "geometry": {
             "type": "BoxGeometry",
-            "width": 20,
+            "width": 16,
             "height": 20,
             "depth": 16
           },
           "material": "guardYellow"
+        },
+        {
+          "position": [
+            8,
+            0,
+            "height + 70"
+          ],
+          "geometry": {
+            "type": "BoxGeometry",
+            "width": 4,
+            "height": "blade - 20",
+            "depth": 100
+          },
+          "material": "plasticBlack"
+        },
+        {
+          "position": [
+            8,
+            0,
+            "height + 166.5"
+          ],
+          "geometry": {
+            "type": "BoxGeometry",
+            "width": 4,
+            "height": "blade - 20",
+            "depth": 37
+          },
+          "material": "plasticBlack"
         }
       ]
     },
     {
       "position": [
-        -50,
+        -55,
         "beamAt / 2",
         "height + 119"
       ],
       "geometry": {
         "type": "BoxGeometry",
-        "width": 20,
+        "width": 30,
         "height": "abs(beamAt) + 20",
         "depth": 22
       },
-      "material": "frameDark"
+      "material": "frameDark",
+      "when": "1 - byPlc"
     },
     {
       "position": [
@@ -199,7 +487,41 @@
         "height": 54,
         "depth": 54
       },
-      "material": "sensorBody"
+      "material": "sensorBody",
+      "when": "1 - byPlc"
+    },
+    {
+      "when": "byPlc",
+      "children": [
+        {
+          "position": [
+            "-stroke - 180",
+            0,
+            "height + 134"
+          ],
+          "geometry": {
+            "type": "BoxGeometry",
+            "width": 30,
+            "height": 12,
+            "depth": 12
+          },
+          "material": "sensorBody"
+        },
+        {
+          "position": [
+            -180,
+            0,
+            "height + 134"
+          ],
+          "geometry": {
+            "type": "BoxGeometry",
+            "width": 30,
+            "height": 12,
+            "depth": 12
+          },
+          "material": "sensorBody"
+        }
+      ]
     }
   ],
   "mounts": [
@@ -213,13 +535,13 @@
       ],
       "screws": [
         [
-          -300,
-          0,
+          -260,
+          -40,
           0
         ],
         [
-          -220,
-          0,
+          -260,
+          40,
           0
         ]
       ]
@@ -284,14 +606,44 @@
         0,
         0
       ],
-      "reach": "stroke + 40"
+      "reach": "stroke + 40",
+      "when": "1 - byPlc"
     },
     {
       "type": "logic",
       "id": "go",
       "set": "eye.detected && push.retracted",
       "reset": "push.extended",
-      "drives": "push.extend"
+      "drives": "push.extend",
+      "when": "1 - byPlc"
     }
-  ]
+  ],
+  "terminal": {
+    "connectors": [
+      {
+        "id": "W",
+        "type": "wires",
+        "pins": [
+          {
+            "pin": "push",
+            "function": "Push",
+            "drives": "push.extend",
+            "when": "byPlc"
+          },
+          {
+            "pin": "back",
+            "function": "Blade back",
+            "reads": "push.retracted",
+            "when": "byPlc"
+          },
+          {
+            "pin": "out",
+            "function": "Blade out",
+            "reads": "push.extended",
+            "when": "byPlc"
+          }
+        ]
+      }
+    ]
+  }
 }

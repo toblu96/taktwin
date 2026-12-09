@@ -190,5 +190,24 @@
     "color": "#a8322b",
     "shininess": 40,
     "specular": "#552222"
+  },
+  "labelRed": {
+    "type": "MeshLambertMaterial",
+    "color": "#c8342b"
+  },
+  "labelBlue": {
+    "type": "MeshLambertMaterial",
+    "color": "#2a5db0"
+  },
+  "labelGreen": {
+    "type": "MeshLambertMaterial",
+    "color": "#2f8a46"
+  },
+  "stripCurtain": {
+    "type": "MeshPhongMaterial",
+    "color": "#a9c6cc",
+    "shininess": 80,
+    "specular": "#ffffff",
+    "opacity": 0.5
   }
 }

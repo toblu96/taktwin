@@ -2,7 +2,7 @@
   "id": "taktwin",
   "name": "Taktwin",
   "version": "0.2.0",
-  "description": "The app's own reference models: a pallet line with euro pallets and cardboard boxes, a carton sorter that shows how cartons move by where they are, a carton shuttle whose carts drive round a loop of tracks, and an assembly cell on an index table that presses bushings into housings and sets them onto carriers with RFID tags.",
+  "description": "The app's own reference models: a pallet line with euro pallets and cardboard boxes, a parcel sorter whose PLC tracks each parcel by an encoder and sorts it by the code on its label, a carton shuttle whose carts drive round a loop of tracks, and an assembly cell on an index table that presses bushings into housings and sets them onto carriers with RFID tags.",
   "station": "pallet-loading",
   "workpieces": "pallet-loads"
 }

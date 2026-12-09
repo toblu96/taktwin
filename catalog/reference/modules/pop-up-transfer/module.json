@@ -1,9 +1,9 @@
 {
   "format": 3,
   "id": "pop-up-transfer",
-  "version": 2,
+  "version": 3,
   "name": "Pop-up transfer",
-  "description": "A deck of rollers set into a belt conveyor, between the strands of its belt. When its light barrier sees a carton as high as its beam, the deck rises under it, lifts it off the belt and runs it across, off its end onto the belt beside it, and lowers again once it is empty. Lower cartons pass under the beam and run on.",
+  "description": "A deck of rollers set into a belt conveyor, under a section of narrow belts, which its rollers rise between. When its light barrier sees a carton as high as its beam, the deck rises under it, lifts it off the belt and runs it across, off its end onto the belt beside it, and lowers again once it is empty. Lower cartons pass under the beam and run on. Switched by the PLC instead, it has no light barrier: the PLC raises the deck through its valve, the rollers run while it is up, and two switches say whether it is up or down.",
   "parameters": [
     {
       "id": "height",
@@ -81,6 +81,13 @@
       "min": 50,
       "max": 800,
       "step": 10
+    },
+    {
+      "id": "byPlc",
+      "default": false,
+      "label": "Switched by the PLC",
+      "kind": "build",
+      "description": "The PLC raises and lowers the deck, through its valve, and reads from two switches whether it is up or down, instead of the deck rising by its own light barrier."
     }
   ],
   "model": [
@@ -119,16 +126,49 @@
         "from": [
           0,
           0,
-          "height - 140"
+          "height - 170"
         ],
         "to": [
           0,
           0,
-          "height - 50"
+          "height - 95"
         ],
         "radialSegments": 16
       },
       "material": "steelBright"
+    },
+    {
+      "when": "byPlc",
+      "children": [
+        {
+          "position": [
+            36,
+            0,
+            "height - 155"
+          ],
+          "geometry": {
+            "type": "BoxGeometry",
+            "width": 12,
+            "height": 16,
+            "depth": 14
+          },
+          "material": "sensorBody"
+        },
+        {
+          "position": [
+            36,
+            0,
+            "height - 112"
+          ],
+          "geometry": {
+            "type": "BoxGeometry",
+            "width": 12,
+            "height": 16,
+            "depth": 14
+          },
+          "material": "sensorBody"
+        }
+      ]
     },
     {
       "name": "deck",
@@ -142,7 +182,7 @@
           "position": [
             0,
             0,
-            -30
+            -65
           ],
           "geometry": {
             "type": "BoxGeometry",
@@ -176,6 +216,34 @@
                 "radialSegments": 12
               },
               "material": "steelZinc"
+            },
+            {
+              "position": [
+                "-deckWidth / 2 + 5",
+                0,
+                -21.5
+              ],
+              "geometry": {
+                "type": "BoxGeometry",
+                "width": 10,
+                "height": 16,
+                "depth": 43
+              },
+              "material": "frameGrey"
+            },
+            {
+              "position": [
+                "deckWidth / 2 - 5",
+                0,
+                -21.5
+              ],
+              "geometry": {
+                "type": "BoxGeometry",
+                "width": 10,
+                "height": 16,
+                "depth": 43
+              },
+              "material": "frameGrey"
             }
           ],
           "repeat": {
@@ -186,6 +254,24 @@
               0
             ]
           }
+        },
+        {
+          "geometry": {
+            "type": "CylinderGeometry",
+            "radius": 12,
+            "from": [
+              0,
+              0,
+              -75
+            ],
+            "to": [
+              0,
+              0,
+              -140
+            ],
+            "radialSegments": 12
+          },
+          "material": "steelZinc"
         }
       ]
     },
@@ -201,7 +287,8 @@
         "height": 46,
         "depth": 54
       },
-      "material": "sensorBody"
+      "material": "sensorBody",
+      "when": "1 - byPlc"
     },
     {
       "position": [
@@ -215,7 +302,8 @@
         "height": 6,
         "depth": "height + beam"
       },
-      "material": "steelZinc"
+      "material": "steelZinc",
+      "when": "1 - byPlc"
     },
     {
       "geometry": {
@@ -233,7 +321,8 @@
         ],
         "radialSegments": 24
       },
-      "material": "reflectorRed"
+      "material": "reflectorRed",
+      "when": "1 - byPlc"
     },
     {
       "position": [
@@ -247,7 +336,8 @@
         "height": 6,
         "depth": "height + beam"
       },
-      "material": "steelZinc"
+      "material": "steelZinc",
+      "when": "1 - byPlc"
     },
     {
       "name": "beamLine",
@@ -266,7 +356,8 @@
         ],
         "radialSegments": 6
       },
-      "material": "reflectorRed"
+      "material": "reflectorRed",
+      "when": "1 - byPlc"
     }
   ],
   "mounts": [
@@ -327,14 +418,16 @@
         1,
         0
       ],
-      "reach": "run + 30"
+      "reach": "run + 30",
+      "when": "1 - byPlc"
     },
     {
       "type": "logic",
       "id": "raise",
       "set": "eye.detected && lift.retracted",
       "reset": "lift.extended && deck.count < 1",
-      "drives": "lift.extend"
+      "drives": "lift.extend",
+      "when": "1 - byPlc"
     },
     {
       "type": "lamp",
@@ -343,7 +436,8 @@
       "on": "#7a3b37",
       "off": "#ff3b30",
       "state": "eye.detected",
-      "opacity": 0.35
+      "opacity": 0.35,
+      "when": "1 - byPlc"
     }
   ],
   "transport": [
@@ -370,5 +464,33 @@
         }
       }
     }
-  ]
+  ],
+  "terminal": {
+    "connectors": [
+      {
+        "id": "W",
+        "type": "wires",
+        "pins": [
+          {
+            "pin": "raise",
+            "function": "Raise the deck",
+            "drives": "lift.extend",
+            "when": "byPlc"
+          },
+          {
+            "pin": "up",
+            "function": "Deck up",
+            "reads": "lift.extended",
+            "when": "byPlc"
+          },
+          {
+            "pin": "down",
+            "function": "Deck down",
+            "reads": "lift.retracted",
+            "when": "byPlc"
+          }
+        ]
+      }
+    ]
+  }
 }
