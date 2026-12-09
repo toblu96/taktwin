@@ -24,12 +24,12 @@ import { cavityOf, fillLevel, widest, type Cavity, type Outline } from './cavity
 const DRAG_THRESHOLD = 5
 const CAMERA_FOV = 32
 const SELECTION_COLOR = 0xffa000
-const HOME_TARGET = new THREE.Vector3(175, 500, -330)
-const HOME_POSITION = new THREE.Vector3(-134, 1860, 1124)
-const FIT_DIRECTION = new THREE.Vector3(-0.45, 0.5, 0.74).normalize()
-// LARGE_STATION is the size, corner to corner in mm, beyond which a station is framed as a
-// whole instead of from the home view.
-const LARGE_STATION = 4000
+// The first view looks from the front left and a little above, as one stands at a station.
+const HOME_DIRECTION = new THREE.Vector3(-0.45, 0.42, 0.79).normalize()
+// HOME_MARGIN is how much of the view a station takes, across or up, whichever it fills first,
+// and ALONE_MARGIN how much a module or part on its own takes.
+const HOME_MARGIN = 0.88
+const ALONE_MARGIN = 0.7
 
 const v = (p: Point) => new THREE.Vector3(p.x, p.y, p.z)
 const rad = (deg: number) => (deg * Math.PI) / 180
@@ -348,6 +348,11 @@ export class StationScene {
   private disposed = false
   private pressed: { name: string; toggle: boolean } | null = null
   private downAt: { x: number; y: number } | null = null
+  // What stations stand on, such as a base plate, which the first view leaves out unless
+  // vehicles drive on it.
+  private readonly stands = new Set<string>()
+  // The camera is where the first view put it, which a new size of the view then frames again.
+  private framed = false
   private readonly marks = new THREE.Group()
   // In the builder: handles, ghosts and what modules line up with, instead of controls.
   readonly build: BuildLayer | null = null
@@ -423,6 +428,10 @@ export class StationScene {
     this.scene.add(this.root)
     this.scene.add(this.marks)
     for (const instance of data.instances ?? []) this.buildInstance(instance)
+    // Where vehicles drive, the tracks they drive on are part of the machine.
+    if (!data.instances?.some((instance) => instance.route)) {
+      for (const instance of data.instances ?? []) if (instance.role === 'station' && !instance.parent) this.stands.add(instance.id)
+    }
     const mounted = new Set((data.instances ?? []).filter((instance) => instance.mountedOn).map((instance) => instance.id))
     for (const instance of data.instances ?? []) this.mount(instance, mounted)
     for (const instance of data.instances ?? []) this.drive(instance, mounted)
@@ -432,6 +441,7 @@ export class StationScene {
     this.controls.minDistance = 120
     this.controls.maxDistance = 4000
     this.home(true)
+    this.controls.addEventListener('start', () => (this.framed = false))
     this.controls.addEventListener('change', () => this.invalidate())
     if (options.building) {
       this.build = new BuildLayer(
@@ -707,46 +717,76 @@ export class StationScene {
     this.invalidate()
   }
 
+  // The first view frames the machine, not the floor it stands on, from the front left. A
+  // module or part on its own is framed whole. The same station again, as in the builder after
+  // each change, keeps where the camera was, as a preview keeps the view it is given.
   private home(keep = false) {
-    // A station much larger than a stand, such as a line at real scale, is framed as a whole.
-    if (this.options.fit || this.large()) {
-      this.fit()
-      return
-    }
-    // The same station again, as in the builder after each change, keeps where the camera was.
-    const view = keep ? this.options.view : undefined
-    this.camera.position.copy(view ? new THREE.Vector3().fromArray(view.position) : HOME_POSITION)
-    this.controls.target.copy(view ? new THREE.Vector3().fromArray(view.target) : HOME_TARGET)
-    this.controls.update()
-  }
-
-  // large tells whether the station is too large for the home view, which frames a stand.
-  private large() {
     this.scene.updateMatrixWorld(true)
-    return new THREE.Box3().setFromObject(this.root).getSize(new THREE.Vector3()).length() > LARGE_STATION
-  }
-
-  // Frames everything there is, for things of any size from a connector to a station.
-  private fit() {
-    this.scene.updateMatrixWorld(true)
-    const box = new THREE.Box3().setFromObject(this.root)
-    const size = Math.max(box.getSize(new THREE.Vector3()).length(), 1)
-    const distance = size / (2 * Math.tan(rad(CAMERA_FOV) / 2)) + size / 4
-    this.camera.near = Math.max(0.5, distance / 200)
-    this.camera.far = distance * 30
-    this.camera.updateProjectionMatrix()
-    this.controls.minDistance = size / 8
-    this.controls.maxDistance = distance * 6
-    const view = this.options.view
+    const all = new THREE.Box3().setFromObject(this.root)
+    const size = Math.max(all.getSize(new THREE.Vector3()).length(), 1)
+    const view = keep || this.options.fit ? this.options.view : undefined
+    let distance: number
     if (view) {
       this.camera.position.fromArray(view.position)
       this.controls.target.fromArray(view.target)
+      distance = this.camera.position.distanceTo(this.controls.target)
     } else {
-      const center = box.getCenter(new THREE.Vector3())
-      this.controls.target.copy(center)
-      this.camera.position.copy(center).addScaledVector(FIT_DIRECTION, distance)
+      const frame = this.frameFor(this.machineBoxes() ?? [all])
+      distance = frame.distance
+      this.controls.target.copy(frame.target)
+      this.camera.position.copy(frame.target).addScaledVector(HOME_DIRECTION, distance)
     }
+    this.framed = !view
+    this.camera.near = Math.max(0.5, Math.min(20, distance / 200))
+    this.camera.far = Math.max(8000, (distance + size) * 4)
+    this.camera.updateProjectionMatrix()
+    this.controls.minDistance = Math.min(120, size / 8)
+    this.controls.maxDistance = Math.max(4000, distance * 4)
     this.controls.update()
+  }
+
+  // machineBoxes are the boxes of every module but what the station stands on, null for none.
+  private machineBoxes() {
+    const boxes: THREE.Box3[] = []
+    for (const id of this.instances.keys()) {
+      const box = this.stands.has(id) ? null : this.moduleBox(id)
+      if (box && !box.isEmpty()) boxes.push(box)
+    }
+    return boxes.length ? boxes : null
+  }
+
+  // frameFor is where the camera looks and how far back it stands along the home direction to
+  // see every corner of the boxes inside the view's margin, what it sees in the middle.
+  private frameFor(boxes: THREE.Box3[]) {
+    const { width, height } = this.canvas.getBoundingClientRect()
+    const aspect = width > 0 && height > 0 ? width / height : this.camera.aspect
+    const up = Math.tan(rad(CAMERA_FOV) / 2) * (this.instances.size > 1 ? HOME_MARGIN : ALONE_MARGIN)
+    const across = up * aspect
+    const back = HOME_DIRECTION
+    const right = new THREE.Vector3(0, 1, 0).cross(back).normalize()
+    const top = back.clone().cross(right)
+    const corners = boxes.flatMap((b) => [0, 1, 2, 3, 4, 5, 6, 7].map((i) => new THREE.Vector3(i & 1 ? b.max.x : b.min.x, i & 2 ? b.max.y : b.min.y, i & 4 ? b.max.z : b.min.z)))
+    const target = boxes.reduce((all, b) => all.union(b), new THREE.Box3()).getCenter(new THREE.Vector3())
+    let distance = 1
+    // Each round centres what the camera sees, which perspective pulls towards the near side.
+    for (let round = 0; round < 3; round++) {
+      distance = 1
+      for (const c of corners) {
+        const p = c.clone().sub(target)
+        const near = p.dot(back)
+        distance = Math.max(distance, near + Math.abs(p.dot(right)) / across, near + Math.abs(p.dot(top)) / up)
+      }
+      let [left, rightmost, bottom, topmost] = [Infinity, -Infinity, Infinity, -Infinity]
+      for (const c of corners) {
+        const p = c.clone().sub(target)
+        const depth = distance - p.dot(back)
+        const x = p.dot(right) / depth
+        const y = p.dot(top) / depth
+        ;[left, rightmost, bottom, topmost] = [Math.min(left, x), Math.max(rightmost, x), Math.min(bottom, y), Math.max(topmost, y)]
+      }
+      target.addScaledVector(right, ((left + rightmost) / 2) * distance).addScaledVector(top, ((bottom + topmost) / 2) * distance)
+    }
+    return { target, distance }
   }
 
   view(): CameraView {
@@ -981,6 +1021,8 @@ export class StationScene {
     this.renderer.setSize(width, height, false)
     this.camera.aspect = width / height
     this.camera.updateProjectionMatrix()
+    // Until someone moves the camera, the first view fits the new size.
+    if (this.framed) this.home()
     this.invalidate()
   }
 

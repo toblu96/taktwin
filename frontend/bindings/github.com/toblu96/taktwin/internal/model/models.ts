@@ -404,6 +404,11 @@ export interface SceneInstance {
     "rotateZ": number;
     "parent"?: string;
     "level": string;
+
+    /**
+     * Role is what the module is to the builder, such as station for what a station stands on.
+     */
+    "role"?: string;
     "selectAs"?: string;
     "mountedOn"?: string;
 

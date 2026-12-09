@@ -167,8 +167,10 @@ type SceneInstance struct {
 	RotateZ     float64 `json:"rotateZ"`
 	Parent      string  `json:"parent,omitempty"`
 	Level       string  `json:"level"`
-	SelectAs    string  `json:"selectAs,omitempty"`
-	MountedOn   string  `json:"mountedOn,omitempty"`
+	// Role is what the module is to the builder, such as station for what a station stands on.
+	Role      string `json:"role,omitempty"`
+	SelectAs  string `json:"selectAs,omitempty"`
+	MountedOn string `json:"mountedOn,omitempty"`
 	// Carrier is the module whose site on the moving node MountedOn this one is screwed onto,
 	// where that is not the module around it.
 	Carrier string `json:"carrier,omitempty"`
@@ -294,7 +296,7 @@ var unresolvedText = regexp.MustCompile(`\{[A-Za-z0-9_]+\}`)
 
 func (r *resolver) sceneInstance(in *instance) SceneInstance {
 	s := SceneInstance{
-		ID: in.def.ID, Module: in.mod.ID, Ref: in.mod.Ref(), Version: in.mod.Version, Name: in.def.Name, Description: in.mod.Description,
+		ID: in.def.ID, Module: in.mod.ID, Ref: in.mod.Ref(), Role: in.mod.Role, Version: in.mod.Version, Name: in.def.Name, Description: in.mod.Description,
 		At: in.at, RotateX: in.rotX, RotateY: in.rotY, RotateZ: in.rotZ, Level: in.mod.Level, SelectAs: in.def.SelectAs,
 		Controls: []SceneWidget{}, Connectors: []SceneConnector{}, Values: []SceneValue{}, Faults: []SceneFault{},
 	}
