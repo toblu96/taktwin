@@ -215,9 +215,11 @@ onBeforeUnmount(() => {
       </header>
       <WidgetList :widgets="popupWidgets" />
     </div>
+    <!-- Over the I/O test's frame, and above the bar in its corner while it runs. -->
     <p
       v-if="actionMessage"
-      class="absolute bottom-3 left-1/2 m-0 max-w-[calc(100%-2rem)] -translate-x-1/2 rounded-card border border-danger/40 bg-s2 px-3 py-1.5 text-danger shadow-pop first-letter:uppercase"
+      class="absolute left-1/2 z-20 m-0 max-w-[calc(100%-2rem)] -translate-x-1/2 rounded-card border border-danger/40 bg-s2 px-3 py-1.5 text-danger shadow-pop first-letter:uppercase"
+      :class="snapshot?.ioTest ? 'bottom-11' : 'bottom-3'"
       role="status"
     >
       {{ actionMessage }}
