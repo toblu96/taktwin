@@ -54,368 +54,571 @@
     {
       "id": "track",
       "type": "track",
-      "at": [
-        0,
-        0,
-        0
-      ]
+      "at": [0, 0, 0]
     }
   ],
   "model": [
     {
-      "position": [
-        0,
-        0,
-        250
-      ],
       "geometry": {
-        "type": "BoxGeometry",
-        "width": 1100,
-        "height": 1260,
-        "depth": 380
+        "type": "CylinderGeometry",
+        "radius": 90,
+        "from": [0, -455, 90],
+        "to": [0, -395, 90],
+        "radialSegments": 32
       },
-      "material": "moveYellow"
+      "material": "plasticBlack"
     },
     {
-      "position": [
-        0,
-        0,
-        50
-      ],
       "geometry": {
-        "type": "BoxGeometry",
-        "width": 1000,
-        "height": 1160,
-        "depth": 60
+        "type": "CylinderGeometry",
+        "radius": 40,
+        "from": [0, -460, 90],
+        "to": [0, -390, 90],
+        "radialSegments": 16
       },
       "material": "frameDark"
     },
     {
-      "position": [
-        555,
-        0,
-        140
-      ],
+      "geometry": {
+        "type": "CylinderGeometry",
+        "radius": 90,
+        "from": [0, 455, 90],
+        "to": [0, 395, 90],
+        "radialSegments": 32
+      },
+      "material": "plasticBlack"
+    },
+    {
+      "geometry": {
+        "type": "CylinderGeometry",
+        "radius": 40,
+        "from": [0, 460, 90],
+        "to": [0, 390, 90],
+        "radialSegments": 16
+      },
+      "material": "frameDark"
+    },
+    {
+      "geometry": {
+        "type": "CylinderGeometry",
+        "radius": 50,
+        "from": [-420, -520, 50],
+        "to": [-420, -480, 50],
+        "radialSegments": 24
+      },
+      "material": "plasticBlack"
+    },
+    {
+      "position": [-420, -500, 112.5],
       "geometry": {
         "type": "BoxGeometry",
-        "width": 10,
-        "height": 1240,
-        "depth": 120
+        "width": 70,
+        "height": 60,
+        "depth": 25
+      },
+      "material": "frameDark"
+    },
+    {
+      "geometry": {
+        "type": "CylinderGeometry",
+        "radius": 50,
+        "from": [-420, 480, 50],
+        "to": [-420, 520, 50],
+        "radialSegments": 24
       },
       "material": "plasticBlack"
     },
     {
-      "position": [
-        -555,
-        0,
-        140
-      ],
+      "position": [-420, 500, 112.5],
       "geometry": {
         "type": "BoxGeometry",
-        "width": 10,
-        "height": 1240,
-        "depth": 120
+        "width": 70,
+        "height": 60,
+        "depth": 25
       },
-      "material": "plasticBlack"
+      "material": "frameDark"
     },
     {
       "geometry": {
         "type": "CylinderGeometry",
-        "radius": 75,
-        "from": [
-          400,
-          -590,
-          75
-        ],
-        "to": [
-          400,
-          -560,
-          75
-        ],
+        "radius": 50,
+        "from": [420, -520, 50],
+        "to": [420, -480, 50],
         "radialSegments": 24
       },
       "material": "plasticBlack"
     },
     {
-      "geometry": {
-        "type": "CylinderGeometry",
-        "radius": 75,
-        "from": [
-          -400,
-          -590,
-          75
-        ],
-        "to": [
-          -400,
-          -560,
-          75
-        ],
-        "radialSegments": 24
-      },
-      "material": "plasticBlack"
-    },
-    {
-      "geometry": {
-        "type": "CylinderGeometry",
-        "radius": 75,
-        "from": [
-          400,
-          560,
-          75
-        ],
-        "to": [
-          400,
-          590,
-          75
-        ],
-        "radialSegments": 24
-      },
-      "material": "plasticBlack"
-    },
-    {
-      "geometry": {
-        "type": "CylinderGeometry",
-        "radius": 75,
-        "from": [
-          -400,
-          560,
-          75
-        ],
-        "to": [
-          -400,
-          590,
-          75
-        ],
-        "radialSegments": 24
-      },
-      "material": "plasticBlack"
-    },
-    {
-      "position": [
-        560,
-        0,
-        250
-      ],
+      "position": [420, -500, 112.5],
       "geometry": {
         "type": "BoxGeometry",
-        "width": 22,
-        "height": 160,
+        "width": 70,
+        "height": 60,
+        "depth": 25
+      },
+      "material": "frameDark"
+    },
+    {
+      "geometry": {
+        "type": "CylinderGeometry",
+        "radius": 50,
+        "from": [420, 480, 50],
+        "to": [420, 520, 50],
+        "radialSegments": 24
+      },
+      "material": "plasticBlack"
+    },
+    {
+      "position": [420, 500, 112.5],
+      "geometry": {
+        "type": "BoxGeometry",
+        "width": 70,
+        "height": 60,
+        "depth": 25
+      },
+      "material": "frameDark"
+    },
+    {
+      "position": [0, 0, 25],
+      "geometry": {
+        "type": "ExtrudeGeometry",
+        "points": [
+          [530, -560],
+          [530, 560],
+          [470, 620],
+          [-470, 620],
+          [-530, 560],
+          [-530, -560],
+          [-470, -620],
+          [470, -620]
+        ],
+        "depth": 95
+      },
+      "material": "frameDark"
+    },
+    {
+      "position": [0, -250, 17.5],
+      "geometry": {
+        "type": "BoxGeometry",
+        "width": 70,
+        "height": 50,
+        "depth": 15
+      },
+      "material": "sensorBody"
+    },
+    {
+      "position": [0, 250, 17.5],
+      "geometry": {
+        "type": "BoxGeometry",
+        "width": 70,
+        "height": 50,
+        "depth": 15
+      },
+      "material": "sensorBody"
+    },
+    {
+      "position": [440, 0, 17.5],
+      "geometry": {
+        "type": "BoxGeometry",
+        "width": 50,
+        "height": 300,
+        "depth": 15
+      },
+      "material": "sensorBody"
+    },
+    {
+      "position": [-533, -190, 70],
+      "geometry": {
+        "type": "BoxGeometry",
+        "width": 8,
+        "height": 80,
+        "depth": 36
+      },
+      "material": "brass"
+    },
+    {
+      "position": [-533, 190, 70],
+      "geometry": {
+        "type": "BoxGeometry",
+        "width": 8,
+        "height": 80,
+        "depth": 36
+      },
+      "material": "brass"
+    },
+    {
+      "position": [0, 0, 120],
+      "geometry": {
+        "type": "ExtrudeGeometry",
+        "points": [
+          [550, -570],
+          [550, -125],
+          [475, -125],
+          [475, 125],
+          [550, 125],
+          [550, 570],
+          [480, 640],
+          [-480, 640],
+          [-550, 570],
+          [-550, 125],
+          [-475, 125],
+          [-475, -125],
+          [-550, -125],
+          [-550, -570],
+          [-480, -640],
+          [480, -640]
+        ],
+        "depth": 180
+      },
+      "material": "moveYellow"
+    },
+    {
+      "position": [0, 0, 300],
+      "geometry": {
+        "type": "ExtrudeGeometry",
+        "points": [
+          [550, -570],
+          [550, 570],
+          [480, 640],
+          [-480, 640],
+          [-550, 570],
+          [-550, -570],
+          [-480, -640],
+          [480, -640]
+        ],
+        "depth": "deck - 420"
+      },
+      "material": "moveYellow"
+    },
+    {
+      "position": [0, 0, "deck - 120"],
+      "geometry": {
+        "type": "ExtrudeGeometry",
+        "points": [
+          [550, -570],
+          [550, 570],
+          [480, 640],
+          [-480, 640],
+          [-550, 570],
+          [-550, -570],
+          [-480, -640],
+          [480, -640]
+        ],
+        "depth": 10
+      },
+      "material": "frameDark"
+    },
+    {
+      "position": [-550, -342.5, 185],
+      "geometry": {
+        "type": "BoxGeometry",
+        "width": 20,
+        "height": 435,
         "depth": 90
       },
       "material": "plasticBlack"
     },
     {
-      "position": [
-        574,
-        0,
-        250
-      ],
+      "position": [-550, 342.5, 185],
       "geometry": {
         "type": "BoxGeometry",
-        "width": 6,
-        "height": 120,
-        "depth": 40
+        "width": 20,
+        "height": 435,
+        "depth": 90
       },
-      "material": "glassDark"
+      "material": "plasticBlack"
     },
     {
-      "position": [
-        520,
-        0,
-        "deck - 50"
-      ],
+      "position": [550, -342.5, 185],
       "geometry": {
         "type": "BoxGeometry",
-        "width": 40,
-        "height": 1300,
-        "depth": 100
+        "width": 20,
+        "height": 435,
+        "depth": 90
       },
-      "material": "frameGrey"
+      "material": "plasticBlack"
     },
     {
-      "position": [
-        -520,
-        0,
-        "deck - 50"
-      ],
+      "position": [550, 342.5, 185],
       "geometry": {
         "type": "BoxGeometry",
-        "width": 40,
-        "height": 1300,
-        "depth": 100
+        "width": 20,
+        "height": 435,
+        "depth": 90
       },
-      "material": "frameGrey"
+      "material": "plasticBlack"
+    },
+    {
+      "position": [-508.5, 0, 145],
+      "geometry": {
+        "type": "BoxGeometry",
+        "width": 77,
+        "height": 150,
+        "depth": 30
+      },
+      "material": "plasticBlack"
+    },
+    {
+      "position": [-515, 0, 187.5],
+      "geometry": {
+        "type": "BoxGeometry",
+        "width": 60,
+        "height": 130,
+        "depth": 55
+      },
+      "material": "guardYellow"
     },
     {
       "geometry": {
         "type": "CylinderGeometry",
-        "radius": 15,
-        "from": [
-          -500,
-          -600,
-          "deck - 15"
-        ],
-        "to": [
-          500,
-          -600,
-          "deck - 15"
-        ],
+        "radius": 48,
+        "from": [-510, 0, 215],
+        "to": [-510, 0, 262],
+        "radialSegments": 32
+      },
+      "material": "glassDark"
+    },
+    {
+      "geometry": {
+        "type": "CylinderGeometry",
+        "radius": 50,
+        "from": [-510, 0, 262],
+        "to": [-510, 0, 280],
+        "radialSegments": 32
+      },
+      "material": "plasticBlack"
+    },
+    {
+      "position": [508.5, 0, 145],
+      "geometry": {
+        "type": "BoxGeometry",
+        "width": 77,
+        "height": 150,
+        "depth": 30
+      },
+      "material": "plasticBlack"
+    },
+    {
+      "position": [515, 0, 187.5],
+      "geometry": {
+        "type": "BoxGeometry",
+        "width": 60,
+        "height": 130,
+        "depth": 55
+      },
+      "material": "guardYellow"
+    },
+    {
+      "geometry": {
+        "type": "CylinderGeometry",
+        "radius": 48,
+        "from": [510, 0, 215],
+        "to": [510, 0, 262],
+        "radialSegments": 32
+      },
+      "material": "glassDark"
+    },
+    {
+      "geometry": {
+        "type": "CylinderGeometry",
+        "radius": 50,
+        "from": [510, 0, 262],
+        "to": [510, 0, 280],
+        "radialSegments": 32
+      },
+      "material": "plasticBlack"
+    },
+    {
+      "position": [-553, -500, 360],
+      "geometry": {
+        "type": "BoxGeometry",
+        "width": 8,
+        "height": 70,
+        "depth": 70
+      },
+      "material": "guardYellow"
+    },
+    {
+      "geometry": {
+        "type": "CylinderGeometry",
+        "radius": 12,
+        "from": [-557, -500, 360],
+        "to": [-570, -500, 360],
         "radialSegments": 12
       },
-      "material": "steelZinc",
-      "repeat": {
-        "count": 16,
-        "step": [
-          0,
-          80,
-          0
-        ]
-      },
-      "position": [
-        0,
-        0,
-        0
-      ]
+      "material": "plasticBlack"
     },
     {
-      "position": [
-        546,
-        0,
-        "deck + 60"
-      ],
+      "geometry": {
+        "type": "CylinderGeometry",
+        "radius": 24,
+        "from": [-570, -500, 360],
+        "to": [-584, -500, 360],
+        "radialSegments": 24
+      },
+      "material": "labelRed"
+    },
+    {
+      "position": [-553, 500, 360],
       "geometry": {
         "type": "BoxGeometry",
-        "width": 12,
-        "height": 1300,
-        "depth": 80
+        "width": 8,
+        "height": 70,
+        "depth": 70
       },
-      "material": "steelZinc"
+      "material": "guardYellow"
     },
     {
-      "position": [
-        -546,
-        0,
-        "deck + 60"
-      ],
+      "geometry": {
+        "type": "CylinderGeometry",
+        "radius": 12,
+        "from": [-557, 500, 360],
+        "to": [-570, 500, 360],
+        "radialSegments": 12
+      },
+      "material": "plasticBlack"
+    },
+    {
+      "geometry": {
+        "type": "CylinderGeometry",
+        "radius": 24,
+        "from": [-570, 500, 360],
+        "to": [-584, 500, 360],
+        "radialSegments": 24
+      },
+      "material": "labelRed"
+    },
+    {
+      "position": [553, -500, 360],
       "geometry": {
         "type": "BoxGeometry",
-        "width": 12,
-        "height": 1300,
-        "depth": 80
+        "width": 8,
+        "height": 70,
+        "depth": 70
       },
-      "material": "steelZinc"
+      "material": "guardYellow"
     },
     {
-      "position": [
-        546,
-        -600,
-        "deck + 10"
-      ],
+      "geometry": {
+        "type": "CylinderGeometry",
+        "radius": 12,
+        "from": [557, -500, 360],
+        "to": [570, -500, 360],
+        "radialSegments": 12
+      },
+      "material": "plasticBlack"
+    },
+    {
+      "geometry": {
+        "type": "CylinderGeometry",
+        "radius": 24,
+        "from": [570, -500, 360],
+        "to": [584, -500, 360],
+        "radialSegments": 24
+      },
+      "material": "labelRed"
+    },
+    {
+      "position": [553, 500, 360],
       "geometry": {
         "type": "BoxGeometry",
-        "width": 12,
-        "height": 40,
-        "depth": 60
+        "width": 8,
+        "height": 70,
+        "depth": 70
       },
-      "material": "steelZinc",
-      "repeat": {
-        "count": 3,
-        "step": [
-          0,
-          600,
-          0
-        ]
-      }
+      "material": "guardYellow"
     },
     {
-      "position": [
-        -546,
-        -600,
-        "deck + 10"
-      ],
       "geometry": {
-        "type": "BoxGeometry",
-        "width": 12,
-        "height": 40,
-        "depth": 60
+        "type": "CylinderGeometry",
+        "radius": 12,
+        "from": [557, 500, 360],
+        "to": [570, 500, 360],
+        "radialSegments": 12
       },
-      "material": "steelZinc",
-      "repeat": {
-        "count": 3,
-        "step": [
-          0,
-          600,
-          0
-        ]
-      }
+      "material": "plasticBlack"
     },
     {
-      "position": [
-        -535,
-        610,
-        "deck + 40"
-      ],
       "geometry": {
-        "type": "BoxGeometry",
-        "width": 16,
-        "height": 30,
-        "depth": 40
+        "type": "CylinderGeometry",
+        "radius": 24,
+        "from": [570, 500, 360],
+        "to": [584, 500, 360],
+        "radialSegments": 24
       },
-      "material": "sensorBody"
+      "material": "labelRed"
     },
     {
-      "position": [
-        537,
-        610,
-        "deck + 40"
-      ],
-      "geometry": {
-        "type": "BoxGeometry",
-        "width": 6,
-        "height": 30,
-        "depth": 30
-      },
-      "material": "reflectorRed"
-    },
-    {
-      "position": [
-        -535,
-        -610,
-        "deck + 40"
-      ],
-      "geometry": {
-        "type": "BoxGeometry",
-        "width": 16,
-        "height": 30,
-        "depth": 40
-      },
-      "material": "sensorBody"
-    },
-    {
-      "position": [
-        537,
-        -610,
-        "deck + 40"
-      ],
+      "name": "ledFront",
+      "position": [553, 0, "deck - 150"],
       "geometry": {
         "type": "BoxGeometry",
         "width": 6,
-        "height": 30,
-        "depth": 30
+        "height": 840,
+        "depth": 24
       },
-      "material": "reflectorRed"
+      "material": "labelWhite"
     },
     {
-      "position": [
-        -556,
-        0,
-        330
-      ],
+      "name": "ledRear",
+      "position": [-553, 0, "deck - 150"],
       "geometry": {
         "type": "BoxGeometry",
-        "width": 12,
-        "height": 300,
-        "depth": 140
+        "width": 6,
+        "height": 840,
+        "depth": 24
+      },
+      "material": "labelWhite"
+    },
+    {
+      "name": "ledLeft",
+      "position": [0, 643, "deck - 150"],
+      "geometry": {
+        "type": "BoxGeometry",
+        "width": 900,
+        "height": 6,
+        "depth": 24
+      },
+      "material": "labelWhite"
+    },
+    {
+      "name": "ledRight",
+      "position": [0, -643, "deck - 150"],
+      "geometry": {
+        "type": "BoxGeometry",
+        "width": 900,
+        "height": 6,
+        "depth": 24
+      },
+      "material": "labelWhite"
+    },
+    {
+      "position": [-554, 300, 300],
+      "geometry": {
+        "type": "BoxGeometry",
+        "width": 8,
+        "height": 220,
+        "depth": 100
+      },
+      "material": "plasticBlack"
+    },
+    {
+      "position": [-559, 300, 303],
+      "geometry": {
+        "type": "BoxGeometry",
+        "width": 2,
+        "height": 190,
+        "depth": 76
+      },
+      "material": "glassDark"
+    },
+    {
+      "position": [-558, -310, 300],
+      "geometry": {
+        "type": "BoxGeometry",
+        "width": 16,
+        "height": 200,
+        "depth": 100
       },
       "material": "plasticGrey"
     },
@@ -423,17 +626,9 @@
       "name": "linkLed",
       "geometry": {
         "type": "CylinderGeometry",
-        "radius": 12,
-        "from": [
-          -562,
-          100,
-          370
-        ],
-        "to": [
-          -568,
-          100,
-          370
-        ],
+        "radius": 8,
+        "from": [-566, -250, 330],
+        "to": [-570, -250, 330],
         "radialSegments": 16
       },
       "material": "labelWhite"
@@ -442,34 +637,190 @@
       "geometry": {
         "type": "CylinderGeometry",
         "radius": 6,
-        "from": [
-          -556,
-          120,
-          400
-        ],
-        "to": [
-          -556,
-          120,
-          700
-        ],
+        "from": [-563, -380, 350],
+        "to": [-563, -380, "deck + 60"],
         "radialSegments": 8
       },
       "material": "plasticBlack"
     },
     {
+      "position": [-520, 0, "deck - 60"],
+      "geometry": {
+        "type": "BoxGeometry",
+        "width": 40,
+        "height": 1300,
+        "depth": 100
+      },
+      "material": "frameGrey"
+    },
+    {
+      "position": [520, 0, "deck - 60"],
+      "geometry": {
+        "type": "BoxGeometry",
+        "width": 40,
+        "height": 1300,
+        "depth": 100
+      },
+      "material": "frameGrey"
+    },
+    {
       "geometry": {
         "type": "CylinderGeometry",
-        "radius": 14,
-        "from": [
-          -556,
-          -450,
-          300
-        ],
-        "to": [
-          -556,
-          -450,
-          "deck + 140"
-        ],
+        "radius": 30,
+        "from": [-500, -600, "deck - 30"],
+        "to": [500, -600, "deck - 30"],
+        "radialSegments": 16
+      },
+      "material": "steelZinc",
+      "repeat": {
+        "count": 13,
+        "step": [0, 100, 0]
+      }
+    },
+    {
+      "position": [-548, 0, "deck - 67.5"],
+      "geometry": {
+        "type": "BoxGeometry",
+        "width": 16,
+        "height": 1240,
+        "depth": 105
+      },
+      "material": "plasticGrey"
+    },
+    {
+      "position": [-536, 0, "deck + 50"],
+      "geometry": {
+        "type": "BoxGeometry",
+        "width": 10,
+        "height": 1120,
+        "depth": 40
+      },
+      "material": "steelZinc"
+    },
+    {
+      "position": [-536, -480, "deck + 10"],
+      "geometry": {
+        "type": "BoxGeometry",
+        "width": 10,
+        "height": 30,
+        "depth": 40
+      },
+      "material": "steelZinc",
+      "repeat": {
+        "count": 3,
+        "step": [0, 480, 0]
+      }
+    },
+    {
+      "position": [536, 0, "deck + 50"],
+      "geometry": {
+        "type": "BoxGeometry",
+        "width": 10,
+        "height": 1120,
+        "depth": 40
+      },
+      "material": "steelZinc"
+    },
+    {
+      "position": [536, -480, "deck + 10"],
+      "geometry": {
+        "type": "BoxGeometry",
+        "width": 10,
+        "height": 30,
+        "depth": 40
+      },
+      "material": "steelZinc",
+      "repeat": {
+        "count": 3,
+        "step": [0, 480, 0]
+      }
+    },
+    {
+      "position": [-534, -610, "deck + 25"],
+      "geometry": {
+        "type": "BoxGeometry",
+        "width": 12,
+        "height": 20,
+        "depth": 70
+      },
+      "material": "steelZinc"
+    },
+    {
+      "position": [-520, -610, "deck + 40"],
+      "geometry": {
+        "type": "BoxGeometry",
+        "width": 16,
+        "height": 30,
+        "depth": 40
+      },
+      "material": "sensorBody"
+    },
+    {
+      "position": [534, -610, "deck + 25"],
+      "geometry": {
+        "type": "BoxGeometry",
+        "width": 12,
+        "height": 20,
+        "depth": 70
+      },
+      "material": "steelZinc"
+    },
+    {
+      "position": [524, -610, "deck + 40"],
+      "geometry": {
+        "type": "BoxGeometry",
+        "width": 8,
+        "height": 30,
+        "depth": 30
+      },
+      "material": "reflectorRed"
+    },
+    {
+      "position": [-534, 610, "deck + 25"],
+      "geometry": {
+        "type": "BoxGeometry",
+        "width": 12,
+        "height": 20,
+        "depth": 70
+      },
+      "material": "steelZinc"
+    },
+    {
+      "position": [-520, 610, "deck + 40"],
+      "geometry": {
+        "type": "BoxGeometry",
+        "width": 16,
+        "height": 30,
+        "depth": 40
+      },
+      "material": "sensorBody"
+    },
+    {
+      "position": [534, 610, "deck + 25"],
+      "geometry": {
+        "type": "BoxGeometry",
+        "width": 12,
+        "height": 20,
+        "depth": 70
+      },
+      "material": "steelZinc"
+    },
+    {
+      "position": [524, 610, "deck + 40"],
+      "geometry": {
+        "type": "BoxGeometry",
+        "width": 8,
+        "height": 30,
+        "depth": 30
+      },
+      "material": "reflectorRed"
+    },
+    {
+      "geometry": {
+        "type": "CylinderGeometry",
+        "radius": 10,
+        "from": [-548, 0, "deck - 15"],
+        "to": [-548, 0, "deck + 70"],
         "radialSegments": 12
       },
       "material": "plasticGrey"
@@ -478,18 +829,10 @@
       "name": "beacon",
       "geometry": {
         "type": "CylinderGeometry",
-        "radius": 30,
-        "from": [
-          -556,
-          -450,
-          "deck + 140"
-        ],
-        "to": [
-          -556,
-          -450,
-          "deck + 220"
-        ],
-        "radialSegments": 16
+        "radius": 26,
+        "from": [-548, 0, "deck + 70"],
+        "to": [-548, 0, "deck + 115"],
+        "radialSegments": 24
       },
       "material": "labelWhite"
     }
@@ -520,31 +863,15 @@
       "id": "body",
       "label": "The shuttle",
       "box": {
-        "from": [
-          -560,
-          -650,
-          10
-        ],
-        "to": [
-          560,
-          650,
-          "deck - 20"
-        ]
+        "from": [-560, -650, 10],
+        "to": [560, 650, "deck - 20"]
       }
     },
     {
       "type": "distanceSensor",
       "id": "eye",
-      "origin": [
-        571,
-        0,
-        250
-      ],
-      "direction": [
-        1,
-        0,
-        0
-      ],
+      "origin": [571, 0, 250],
+      "direction": [1, 0, 0],
       "min": 0,
       "reach": 1500,
       "surface": 1500,
@@ -554,16 +881,8 @@
       "type": "sensor",
       "id": "markL",
       "detect": "reflection",
-      "origin": [
-        0,
-        250,
-        9
-      ],
-      "direction": [
-        0,
-        0,
-        -1
-      ],
+      "origin": [0, 250, 9],
+      "direction": [0, 0, -1],
       "reach": 20,
       "threshold": 50
     },
@@ -571,16 +890,8 @@
       "type": "sensor",
       "id": "markR",
       "detect": "reflection",
-      "origin": [
-        0,
-        -250,
-        9
-      ],
-      "direction": [
-        0,
-        0,
-        -1
-      ],
+      "origin": [0, -250, 9],
+      "direction": [0, 0, -1],
       "reach": 20,
       "threshold": 50
     },
@@ -588,16 +899,8 @@
       "type": "sensor",
       "id": "loadL",
       "detect": "beam",
-      "origin": [
-        -520,
-        610,
-        "deck + 40"
-      ],
-      "direction": [
-        1,
-        0,
-        0
-      ],
+      "origin": [-520, 610, "deck + 40"],
+      "direction": [1, 0, 0],
       "reach": 1040,
       "threshold": 50
     },
@@ -605,16 +908,8 @@
       "type": "sensor",
       "id": "loadR",
       "detect": "beam",
-      "origin": [
-        -520,
-        -610,
-        "deck + 40"
-      ],
-      "direction": [
-        1,
-        0,
-        0
-      ],
+      "origin": [-520, -610, "deck + 40"],
+      "direction": [1, 0, 0],
       "reach": 1040,
       "threshold": 50
     },
@@ -626,6 +921,38 @@
       "off": "#6b4a12",
       "state": "drive.moving",
       "glow": 24
+    },
+    {
+      "type": "lamp",
+      "id": "stripFront",
+      "node": "ledFront",
+      "on": "#ffb020",
+      "off": "#4a3a1a",
+      "state": "drive.moving"
+    },
+    {
+      "type": "lamp",
+      "id": "stripRear",
+      "node": "ledRear",
+      "on": "#ffb020",
+      "off": "#4a3a1a",
+      "state": "drive.moving"
+    },
+    {
+      "type": "lamp",
+      "id": "stripLeft",
+      "node": "ledLeft",
+      "on": "#5dff8f",
+      "off": "#1f4a30",
+      "state": "rollers.running"
+    },
+    {
+      "type": "lamp",
+      "id": "stripRight",
+      "node": "ledRight",
+      "on": "#5dff8f",
+      "off": "#1f4a30",
+      "state": "rollers.running"
     },
     {
       "type": "lamp",
@@ -648,16 +975,8 @@
       "speed": "rollerSpeed",
       "path": {
         "line": {
-          "from": [
-            0,
-            -650,
-            "deck"
-          ],
-          "to": [
-            0,
-            650,
-            "deck"
-          ]
+          "from": [0, -650, "deck"],
+          "to": [0, 650, "deck"]
         }
       }
     }
