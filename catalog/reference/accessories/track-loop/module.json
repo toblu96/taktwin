@@ -1,7 +1,7 @@
 {
   "format": 3,
   "id": "track-loop",
-  "version": 1,
+  "version": 2,
   "group": "Mechanical",
   "name": "Track loop",
   "role": "station",
@@ -50,32 +50,48 @@
       "name": "tape",
       "children": [
         {
-          "position": ["1800 + length / 2", "1000 + radius", 2],
+          "position": ["1800 + length / 2", 1000, 2],
           "geometry": {
             "type": "BoxGeometry",
             "width": "length",
-            "height": "2 * radius + 50",
+            "height": 50,
             "depth": 2
           },
           "material": "guardYellow"
         },
         {
+          "position": [0, 0, 1],
           "geometry": {
-            "type": "CylinderGeometry",
-            "from": [1800, "1000 + radius", 1],
-            "to": [1800, "1000 + radius", 3],
-            "radius": "radius + 25",
-            "radialSegments": 64
+            "type": "SectorGeometry",
+            "center": ["1800 + length", "1000 + radius"],
+            "inner": "radius - 25",
+            "outer": "radius + 25",
+            "start": -90,
+            "end": 90,
+            "height": 2
           },
           "material": "guardYellow"
         },
         {
+          "position": ["1800 + length / 2", "1000 + 2 * radius", 2],
           "geometry": {
-            "type": "CylinderGeometry",
-            "from": ["1800 + length", "1000 + radius", 1],
-            "to": ["1800 + length", "1000 + radius", 3],
-            "radius": "radius + 25",
-            "radialSegments": 64
+            "type": "BoxGeometry",
+            "width": "length",
+            "height": 50,
+            "depth": 2
+          },
+          "material": "guardYellow"
+        },
+        {
+          "position": [0, 0, 1],
+          "geometry": {
+            "type": "SectorGeometry",
+            "center": [1800, "1000 + radius"],
+            "inner": "radius - 25",
+            "outer": "radius + 25",
+            "start": 90,
+            "end": 270,
+            "height": 2
           },
           "material": "guardYellow"
         },
@@ -88,36 +104,6 @@
             "depth": 2
           },
           "material": "guardYellow"
-        },
-        {
-          "position": ["1800 + length / 2", "1000 + radius", 2.5],
-          "geometry": {
-            "type": "BoxGeometry",
-            "width": "length",
-            "height": "2 * radius - 50",
-            "depth": 2
-          },
-          "material": "floorPlate"
-        },
-        {
-          "geometry": {
-            "type": "CylinderGeometry",
-            "from": [1800, "1000 + radius", 1.5],
-            "to": [1800, "1000 + radius", 3.5],
-            "radius": "radius - 25",
-            "radialSegments": 64
-          },
-          "material": "floorPlate"
-        },
-        {
-          "geometry": {
-            "type": "CylinderGeometry",
-            "from": ["1800 + length", "1000 + radius", 1.5],
-            "to": ["1800 + length", "1000 + radius", 3.5],
-            "radius": "radius - 25",
-            "radialSegments": 64
-          },
-          "material": "floorPlate"
         }
       ]
     }
