@@ -26,7 +26,10 @@ const previewMaterial = "terminalGray"
 
 // EntryRef names another entry of the catalog.
 type EntryRef struct {
-	ID    string `json:"id"`
+	ID string `json:"id"`
+	// Ref names the entry among those of other collections with the same id, such as
+	// reference:pick-place; it is the id of a station and of one of the user's own.
+	Ref   string `json:"ref"`
 	Level string `json:"level"`
 	Name  string `json:"name"`
 }
@@ -82,7 +85,25 @@ func partsIn(nodes []NodeDef, found map[string]bool) {
 	}
 }
 
-// Entries lists the whole catalog, with what each entry contains and is used in.
+// resolveRef is the reference that names, whatever a station's own collection is, what a
+// reference names in the library with a collection first, "" for what it does not have.
+func (l *Library) resolveRef(collection, ref string, files func(id string) []string) string {
+	c, id, err := SplitRef(ref)
+	if err != nil {
+		return ""
+	}
+	lib := l.Prefer(collection)
+	i, _, ok := lib.locate(c, files(id)...)
+	if !ok {
+		return ""
+	}
+	return Ref(lib.collections[i], id)
+}
+
+func partFiles(id string) []string { return []string{path.Join("parts", id+".json")} }
+
+// Entries lists the whole catalog, with what each entry contains and is used in. A module or
+// part is listed for each collection that has one of its id.
 func (l *Library) Entries() []Entry {
 	type raw struct {
 		entry   Entry
@@ -90,12 +111,28 @@ func (l *Library) Entries() []Entry {
 		parts   []string
 	}
 	var all []raw
-	add := func(id, level, group, name, description string, version int, modules []string, parts map[string]bool, err error) {
-		e := Entry{EntryRef: EntryRef{ID: id, Level: level, Name: cmp.Or(name, id)}, Group: group, Description: description, Version: version, Contains: []EntryRef{}, Mounts: []string{}}
+	add := func(collection, id, level, group, name, description string, version int, err error) *raw {
+		e := Entry{EntryRef: EntryRef{ID: id, Ref: Ref(collection, id), Level: level, Name: cmp.Or(name, id)}, Group: group, Description: description, Version: version, Contains: []EntryRef{}, Mounts: []string{}, Collection: collection}
 		if err != nil {
 			e.Error = err.Error()
 		}
-		all = append(all, raw{entry: e, modules: modules, parts: slices.Sorted(maps.Keys(parts))})
+		all = append(all, raw{entry: e})
+		return &all[len(all)-1]
+	}
+	// uses notes what a model of a collection names, as references.
+	uses := func(r *raw, collection string, modules []InstanceDef, model []NodeDef) {
+		for i := range modules {
+			if ref := l.resolveRef(collection, modules[i].Module, moduleFiles); ref != "" {
+				r.modules = append(r.modules, ref)
+			}
+		}
+		parts := map[string]bool{}
+		partsIn(model, parts)
+		for _, p := range slices.Sorted(maps.Keys(parts)) {
+			if ref := l.resolveRef(collection, p, partFiles); ref != "" {
+				r.parts = append(r.parts, ref)
+			}
+		}
 	}
 	for _, id := range l.names("stations", folders) {
 		var st StationDef
@@ -107,53 +144,57 @@ func (l *Library) Entries() []Entry {
 				_, err = b.Resolve(nil)
 			}
 		}
-		modules := make([]string, 0, len(st.Modules))
-		for i := range st.Modules {
-			modules = append(modules, st.Modules[i].Module)
-		}
-		add(id, LevelStation, "", st.Name, st.Description, 0, modules, nil, err)
-		all[len(all)-1].entry.Collection = l.collectionOf(path.Join("stations", id, "station.json"))
+		r := add("", id, LevelStation, "", st.Name, st.Description, 0, err)
+		r.entry.Collection = l.collectionOf(path.Join("stations", id, "station.json"))
+		uses(r, l.Home(&st), st.Modules, nil)
 	}
+	seen := map[string]bool{}
 	for _, kind := range []struct{ level, folder string }{{LevelModule, "modules"}, {LevelAccessory, "accessories"}} {
-		level := kind.level
-		for _, id := range l.names(kind.folder, folders) {
-			// A module's own folder wins over an accessory with the same name.
-			if level == LevelAccessory && slices.ContainsFunc(all, func(r raw) bool { return r.entry.Level == LevelModule && r.entry.ID == id }) {
+		for i, layer := range l.layers {
+			items, _ := fs.ReadDir(layer, kind.folder)
+			for _, item := range items {
+				c, id := l.collections[i], item.Name()
+				// A module's own folder wins over an accessory with the same name, and the
+				// front layer of the user's own over the others.
+				if !item.IsDir() || seen[Ref(c, id)] {
+					continue
+				}
+				seen[Ref(c, id)] = true
+				var m ModuleDef
+				err := decodeFile(layer, path.Join(kind.folder, id, "module.json"), &m)
+				if err == nil {
+					err = m.checkRole()
+				}
+				r := add(c, id, kind.level, m.Group, m.Name, m.Description, m.Version, err)
+				r.entry.Role = m.Role
+				for _, mount := range m.Mounts {
+					if !slices.Contains(r.entry.Mounts, mount.Type) {
+						r.entry.Mounts = append(r.entry.Mounts, mount.Type)
+					}
+				}
+				uses(r, c, m.Modules, m.Model)
+			}
+		}
+	}
+	for i, layer := range l.layers {
+		items, _ := fs.ReadDir(layer, "parts")
+		for _, item := range items {
+			id, ok := jsonFiles(item)
+			c := l.collections[i]
+			if !ok || seen["part "+Ref(c, id)] {
 				continue
 			}
-			var m ModuleDef
-			err := l.read(path.Join(kind.folder, id, "module.json"), &m)
-			if err == nil {
-				err = m.checkRole()
-			}
-			modules := make([]string, 0, len(m.Modules))
-			for i := range m.Modules {
-				modules = append(modules, m.Modules[i].Module)
-			}
-			parts := map[string]bool{}
-			partsIn(m.Model, parts)
-			add(id, level, m.Group, m.Name, m.Description, m.Version, modules, parts, err)
-			all[len(all)-1].entry.Collection = l.collectionOf(path.Join(kind.folder, id, "module.json"))
-			all[len(all)-1].entry.Role = m.Role
-			for _, mount := range m.Mounts {
-				if e := &all[len(all)-1].entry; !slices.Contains(e.Mounts, mount.Type) {
-					e.Mounts = append(e.Mounts, mount.Type)
-				}
-			}
+			seen["part "+Ref(c, id)] = true
+			var p PartDef
+			err := decodeFile(layer, path.Join("parts", item.Name()), &p)
+			r := add(c, id, LevelPart, "", p.Name, "", 0, err)
+			uses(r, c, nil, p.Model)
 		}
 	}
-	for _, id := range l.names("parts", jsonFiles) {
-		var p PartDef
-		err := l.read(path.Join("parts", id+".json"), &p)
-		parts := map[string]bool{}
-		partsIn(p.Model, parts)
-		add(id, LevelPart, "", p.Name, "", 0, nil, parts, err)
-		all[len(all)-1].entry.Collection = l.collectionOf(path.Join("parts", id+".json"))
-	}
 
-	find := func(id string, part bool) *raw {
+	find := func(ref string, part bool) *raw {
 		for i := range all {
-			if all[i].entry.ID == id && (all[i].entry.Level == LevelPart) == part {
+			if all[i].entry.Ref == ref && all[i].entry.Level != LevelStation && (all[i].entry.Level == LevelPart) == part {
 				return &all[i]
 			}
 		}
@@ -166,11 +207,11 @@ func (l *Library) Entries() []Entry {
 		from.entry.Contains = append(from.entry.Contains, to.entry.EntryRef)
 	}
 	for i := range all {
-		for _, id := range all[i].modules {
-			link(&all[i], find(id, false))
+		for _, ref := range all[i].modules {
+			link(&all[i], find(ref, false))
 		}
-		for _, id := range all[i].parts {
-			link(&all[i], find(id, true))
+		for _, ref := range all[i].parts {
+			link(&all[i], find(ref, true))
 		}
 	}
 	out := make([]Entry, 0, len(all))
@@ -179,45 +220,59 @@ func (l *Library) Entries() []Entry {
 	}
 	order := []string{LevelStation, LevelModule, LevelAccessory, LevelPart}
 	slices.SortStableFunc(out, func(a, b Entry) int {
-		return cmp.Or(cmp.Compare(slices.Index(order, a.Level), slices.Index(order, b.Level)), cmp.Compare(a.Name, b.Name))
+		return cmp.Or(cmp.Compare(slices.Index(order, a.Level), slices.Index(order, b.Level)), cmp.Compare(a.Name, b.Name), cmp.Compare(a.Collection, b.Collection))
 	})
 	return out
 }
 
-// Preview loads one entry on its own, with no PLC around it, to look at and try out.
-// A single module becomes a small station in which all its parameters can be changed.
-func (l *Library) Preview(level, id string) (*Bundle, error) {
-	if !safeID.MatchString(id) {
-		return nil, fmt.Errorf("invalid id %q", id)
-	}
+// Preview loads one entry on its own, with no PLC around it, to look at and try out: a
+// station by its id, anything else by its reference. A single module becomes a small station
+// in which all its parameters can be changed.
+func (l *Library) Preview(level, ref string) (*Bundle, error) {
 	if level == LevelStation {
-		b, err := l.Load(id)
+		if !safeID.MatchString(ref) {
+			return nil, fmt.Errorf("invalid id %q", ref)
+		}
+		b, err := l.Load(ref)
 		if err != nil {
 			return nil, err
 		}
 		b.Preview = true
 		return b, nil
 	}
-	b := &Bundle{Modules: map[string]*ModuleDef{}, Parts: map[string]*PartDef{}, Preview: true}
-	st := &b.Station
-	// A single module is tried out with the workpieces of its own collection.
-	st.Format, st.ID, st.Workpieces = StationFormat, id, l.previewWorkpieces(level, id)
-	if level == LevelPart {
-		p := &PartDef{}
-		if err := l.read(path.Join("parts", id+".json"), p); err != nil {
-			return nil, err
-		}
-		b.Modules[id] = &ModuleDef{Format: FormatVersion, ID: id, Name: cmp.Or(p.Name, id), Level: LevelPart, Model: []NodeDef{{Part: id, Material: previewMaterial}}}
-		if err := l.loadParts(b, b.Modules[id].Model, nil); err != nil {
-			return nil, err
-		}
-	}
-	if err := l.complete(b, []InstanceDef{{ID: id, Module: id}}); err != nil {
+	collection, id, err := SplitRef(ref)
+	if err != nil {
 		return nil, err
 	}
-	m := b.Modules[id]
+	files := moduleFiles(id)
+	if level == LevelPart {
+		files = partFiles(id)
+	}
+	layer, _, ok := l.locate(collection, files...)
+	if !ok {
+		return nil, fmt.Errorf("%s: %w", files[len(files)-1], fs.ErrNotExist)
+	}
+	b := l.newBundle(l.collections[layer])
+	b.Preview = true
+	st := &b.Station
+	// A single module is tried out with the workpieces of its own collection.
+	st.Format, st.ID, st.Workpieces = StationFormat, id, l.previewWorkpieces(level, ref)
+	if level == LevelPart {
+		p := &PartDef{}
+		if err := decodeFile(l.layers[layer], files[0], p); err != nil {
+			return nil, err
+		}
+		b.Modules[ref] = &ModuleDef{Format: FormatVersion, ID: id, Name: cmp.Or(p.Name, id), Level: LevelPart, Model: []NodeDef{{Part: ref, Material: previewMaterial}}, collection: b.Collection, ref: Ref(b.Collection, id)}
+		if err := b.loadParts(b.lib, b.Modules[ref].Model, nil); err != nil {
+			return nil, err
+		}
+	}
+	if err := b.complete([]InstanceDef{{ID: id, Module: ref}}); err != nil {
+		return nil, err
+	}
+	m := b.Modules[ref]
 	st.Name, st.Description = m.Name, m.Description
-	st.Modules = []InstanceDef{{ID: id, Module: id, Params: map[string]Num{}}}
+	st.Modules = []InstanceDef{{ID: id, Module: ref, Params: map[string]Num{}}}
 	// Only what people may change is offered: the settings with a label.
 	for _, p := range m.Parameters {
 		if p.Label == "" {
@@ -236,22 +291,22 @@ func (l *Library) Preview(level, id string) (*Bundle, error) {
 // previewWorkpieces is the workpiece set a module or part is tried out with: the one the
 // module names, else the one its own collection names, so that a module meets what it was
 // made for, else the library's default.
-func (l *Library) previewWorkpieces(level, id string) string {
+func (l *Library) previewWorkpieces(level, ref string) string {
 	sets := l.names("workpieces", jsonFiles)
-	from := l.ModuleCollection(id)
-	if level == LevelPart {
-		from = l.FileCollection(path.Join("parts", id+".json"))
-	} else {
-		folder := "modules"
-		if level == LevelAccessory {
-			folder = "accessories"
-		}
-		m := &ModuleDef{}
-		if l.read(path.Join(folder, id, "module.json"), m) == nil && m.Workpieces != "" && slices.Contains(sets, m.Workpieces) {
-			return m.Workpieces
-		}
+	collection, id, _ := SplitRef(ref)
+	files := partFiles(id)
+	if level != LevelPart {
+		files = moduleFiles(id)
 	}
-	if c, ok := l.Collection(from); ok && c.Workpieces != "" && slices.Contains(sets, c.Workpieces) {
+	layer, file, ok := l.locate(collection, files...)
+	if !ok {
+		return l.DefaultWorkpieces()
+	}
+	m := &ModuleDef{}
+	if level != LevelPart && decodeFile(l.layers[layer], file, m) == nil && m.Workpieces != "" && slices.Contains(sets, m.Workpieces) {
+		return m.Workpieces
+	}
+	if c, ok := l.Collection(l.collections[layer]); ok && c.Workpieces != "" && slices.Contains(sets, c.Workpieces) {
 		return c.Workpieces
 	}
 	return l.DefaultWorkpieces()

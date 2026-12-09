@@ -29,7 +29,7 @@ const { scene } = preview
 
 const route = useRoute()
 const router = useRouter()
-const show = (e: EntryRef) => router.replace({ name: 'library', params: { level: e.level, id: e.id } })
+const show = (e: EntryRef) => router.replace({ name: 'library', params: { level: e.level, id: e.ref } })
 
 onMounted(async () => {
   await enter()
@@ -44,7 +44,8 @@ watch(
   ([level, id]) => {
     // A part of the address that is left out comes as "".
     if (typeof level !== 'string' || typeof id !== 'string' || !level || !id || !entries.value.length) return
-    if (current.value?.level !== level || current.value?.id !== id) void open({ level, id } as EntryRef)
+    if (current.value?.level === level && current.value?.ref === id) return
+    void open(entries.value.find((e) => e.level === level && e.ref === id) ?? ({ level, id, ref: id } as EntryRef))
   },
   { immediate: true },
 )
@@ -61,7 +62,7 @@ const levels = [
 // Sensors and actuators first, then the rest.
 const groupOrder = ['Sensors', 'Actuators', 'PLC and I/O', 'Mechanical', 'Pneumatics']
 
-const key = (e: { level: string; id: string }) => `${e.level}/${e.id}`
+const key = (e: { level: string; ref: string }) => `${e.level}/${e.ref}`
 
 // Each collection is a section of its own, which opens and closes, with its stations, modules,
 // accessories and parts. What an entry is built from shows beside its preview, not here.

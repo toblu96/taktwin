@@ -11,6 +11,12 @@ import * as plcio$0 from "../plcio/models.js";
  */
 export interface Entry {
     "id": string;
+
+    /**
+     * Ref names the entry among those of other collections with the same id, such as
+     * reference:pick-place; it is the id of a station and of one of the user's own.
+     */
+    "ref": string;
     "level": string;
     "name": string;
     "group"?: string;
@@ -40,6 +46,12 @@ export interface Entry {
  */
 export interface EntryRef {
     "id": string;
+
+    /**
+     * Ref names the entry among those of other collections with the same id, such as
+     * reference:pick-place; it is the id of a station and of one of the user's own.
+     */
+    "ref": string;
     "level": string;
     "name": string;
 }
@@ -378,6 +390,11 @@ export interface SceneGeometry {
 export interface SceneInstance {
     "id": string;
     "module": string;
+
+    /**
+     * Ref names the module among those of other collections with the same id.
+     */
+    "ref": string;
     "version": number;
     "name": string;
     "description"?: string;

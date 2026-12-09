@@ -162,7 +162,12 @@ type PartDef struct {
 	ID     string    `json:"id"`
 	Name   string    `json:"name"`
 	Model  []NodeDef `json:"model"`
+
+	collection string
 }
+
+// Collection is the collection the part comes from, "" for the user's own.
+func (p *PartDef) Collection() string { return p.collection }
 
 // JointDef moves a node with a state. The state's range 0..1 maps to Range, in
 // degrees for a revolute joint and mm for a prismatic one.
@@ -763,6 +768,10 @@ type ModuleDef struct {
 
 	// Needs are the parts it does not work without, even where they can be taken off.
 	Needs []NeedDef `json:"needs,omitempty"`
+
+	// collection is the collection the module comes from, "" for the user's own, and ref the
+	// reference that names it there.
+	collection, ref string
 }
 
 // Roles of modules.
@@ -1001,17 +1010,22 @@ type PLCSignalDef struct {
 
 // StationDef is the content of station.json.
 type StationDef struct {
-	Format      int                   `json:"format"`
-	ID          string                `json:"id"`
-	Name        string                `json:"name"`
-	Description string                `json:"description,omitempty"`
-	Workpieces  string                `json:"workpieces"`
-	Parameters  []StationParameterDef `json:"parameters,omitempty"`
-	Modules     []InstanceDef         `json:"modules"`
-	Links       []LinkDef             `json:"links,omitempty"`
-	Cables      []CableDef            `json:"cables,omitempty"`
-	Wires       []WireDef             `json:"wires,omitempty"`
-	Actions     []ActionDef           `json:"actions,omitempty"`
+	Format      int    `json:"format"`
+	ID          string `json:"id"`
+	Name        string `json:"name"`
+	Description string `json:"description,omitempty"`
+	Workpieces  string `json:"workpieces"`
+	// Collection is the collection whose modules, parts and materials the station names by
+	// their plain ids, such as the one it was copied from. Left out, it is the first one with
+	// a station of its id. A module of another collection that has one of the same id is
+	// named collection:module.
+	Collection string                `json:"collection,omitempty"`
+	Parameters []StationParameterDef `json:"parameters,omitempty"`
+	Modules    []InstanceDef         `json:"modules"`
+	Links      []LinkDef             `json:"links,omitempty"`
+	Cables     []CableDef            `json:"cables,omitempty"`
+	Wires      []WireDef             `json:"wires,omitempty"`
+	Actions    []ActionDef           `json:"actions,omitempty"`
 	// Placing are the places where people put workpieces by hand, in the order they are
 	// shown. They come before the docks' widgets, at the bottom.
 	Placing []PlacingDef  `json:"placing,omitempty"`

@@ -154,8 +154,10 @@ type SceneFault struct {
 
 // SceneInstance is a placed module.
 type SceneInstance struct {
-	ID          string  `json:"id"`
-	Module      string  `json:"module"`
+	ID     string `json:"id"`
+	Module string `json:"module"`
+	// Ref names the module among those of other collections with the same id.
+	Ref         string  `json:"ref"`
 	Version     int     `json:"version"`
 	Name        string  `json:"name"`
 	Description string  `json:"description,omitempty"`
@@ -292,7 +294,7 @@ var unresolvedText = regexp.MustCompile(`\{[A-Za-z0-9_]+\}`)
 
 func (r *resolver) sceneInstance(in *instance) SceneInstance {
 	s := SceneInstance{
-		ID: in.def.ID, Module: in.mod.ID, Version: in.mod.Version, Name: in.def.Name, Description: in.mod.Description,
+		ID: in.def.ID, Module: in.mod.ID, Ref: in.mod.Ref(), Version: in.mod.Version, Name: in.def.Name, Description: in.mod.Description,
 		At: in.at, RotateX: in.rotX, RotateY: in.rotY, RotateZ: in.rotZ, Level: in.mod.Level, SelectAs: in.def.SelectAs,
 		Controls: []SceneWidget{}, Connectors: []SceneConnector{}, Values: []SceneValue{}, Faults: []SceneFault{},
 	}

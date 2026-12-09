@@ -144,7 +144,7 @@ async function recheck() {
   checking = true
   const asked = { ...hovered.value, turn: turn.value }
   try {
-    const result = await BuilderService.Check(pending.value.id, '', placeOf(asked.key, asked.along))
+    const result = await BuilderService.Check(pending.value.ref, '', placeOf(asked.key, asked.along))
     const now = hovered.value
     if (now && now.key === asked.key && now.along === asked.along && turn.value === asked.turn) check.value = result
   } finally {
@@ -155,7 +155,7 @@ async function recheck() {
 }
 
 export async function pick(entry: Entry) {
-  if (pending.value?.id === entry.id) {
+  if (pending.value?.ref === entry.ref) {
     cancelPlacing()
     return
   }
@@ -167,8 +167,8 @@ export async function pick(entry: Entry) {
   turn.value = 0
   ghost.value = null
   try {
-    const shape = await BuilderService.Ghost(entry.id)
-    if (pending.value?.id === entry.id) ghost.value = shape
+    const shape = await BuilderService.Ghost(entry.ref)
+    if (pending.value?.ref === entry.ref) ghost.value = shape
   } catch (error) {
     problem.value = message(error)
   }
@@ -215,7 +215,7 @@ export async function putDown(clearRail: boolean) {
   const at = hovered.value
   if (!entry || !at) return
   const before = new Set(modules.value.map((m) => m.id))
-  const next = await apply(() => BuilderService.AddAt(entry.id, placeOf(at.key, at.along, clearRail)))
+  const next = await apply(() => BuilderService.AddAt(entry.ref, placeOf(at.key, at.along, clearRail)))
   if (next) {
     cancelPlacing()
     const added = next.modules?.find((m) => !before.has(m.id))

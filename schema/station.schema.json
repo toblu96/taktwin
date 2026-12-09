@@ -319,6 +319,10 @@
           },
           "type": "array"
         },
+        "collection": {
+          "description": "Collection is the collection whose modules, parts and materials the station names by their plain ids, such as the one it was copied from. Left out, it is the first one with a station of its id. A module of another collection that has one of the same id is named collection:module.",
+          "type": "string"
+        },
         "description": {
           "type": "string"
         },

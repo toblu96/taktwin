@@ -76,6 +76,12 @@ export interface BuilderGhost {
 export interface BuilderModule {
     "id": string;
     "module": string;
+
+    /**
+     * Ref names the module among those of other collections with the same id, as the
+     * library's entries do.
+     */
+    "ref": string;
     "name": string;
     "place": BuilderPlace | null;
     "mounts": string[] | null;

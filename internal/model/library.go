@@ -60,8 +60,9 @@ func ReadCollection(layer fs.FS) (c CollectionDef, ok bool, err error) {
 	return c, true, nil
 }
 
-// Library finds model files in layers. Earlier layers win, so a package's own
-// module shadows the catalog's module with the same id.
+// Library finds model files in layers. Earlier layers win, so the user's own module shadows
+// a collection's of the same id; a station finds the modules and parts of its own collection
+// before those of the others, so that each collection's ids need only be unique in it.
 type Library struct {
 	layers []fs.FS
 	// collections are the layers' collection ids, "" for a layer of none.
@@ -181,23 +182,97 @@ func (l *Library) With(layer fs.FS) *Library {
 	return NewLibrary(append([]fs.FS{layer}, l.layers...)...)
 }
 
-func (l *Library) read(name string, into any) error {
-	for _, layer := range l.layers {
-		data, err := fs.ReadFile(layer, name)
-		if errors.Is(err, fs.ErrNotExist) {
-			continue
-		}
-		if err != nil {
-			return err
-		}
-		dec := json.NewDecoder(bytes.NewReader(data))
-		dec.DisallowUnknownFields()
-		if err := dec.Decode(into); err != nil {
-			return fmt.Errorf("%s: %w", name, err)
-		}
-		return nil
+// Prefer returns the library with a collection's layers in front of the other collections',
+// behind those of none such as the user's own: where a station of that collection finds the
+// modules, parts and materials it names, so that two collections can each have a module of
+// the same id. It is the library itself for "".
+func (l *Library) Prefer(collection string) *Library {
+	if collection == "" || !slices.Contains(l.collections, collection) {
+		return l
 	}
-	return fmt.Errorf("%s: %w", name, fs.ErrNotExist)
+	out := &Library{}
+	rank := func(c string) int {
+		switch c {
+		case "":
+			return 0
+		case collection:
+			return 1
+		}
+		return 2
+	}
+	for r := range 3 {
+		for i, layer := range l.layers {
+			if rank(l.collections[i]) == r {
+				out.layers = append(out.layers, layer)
+				out.collections = append(out.collections, l.collections[i])
+			}
+		}
+	}
+	return out
+}
+
+// RefSeparator joins a collection's id and a module's or part's in a reference to the one of
+// that collection, such as reference:pick-place, where a station names a module of another
+// collection than its own that has one of the same id.
+const RefSeparator = ":"
+
+// Ref is the reference to a module or part of a collection, its plain id for one of none.
+func Ref(collection, id string) string {
+	if collection == "" {
+		return id
+	}
+	return collection + RefSeparator + id
+}
+
+// SplitRef parses a reference to a module or part: its plain id, or the collection's id and
+// its own.
+func SplitRef(ref string) (collection, id string, err error) {
+	collection, id, ok := strings.Cut(ref, RefSeparator)
+	if !ok {
+		collection, id = "", ref
+	}
+	if !safeID.MatchString(id) || ok && !safeID.MatchString(collection) {
+		return "", "", fmt.Errorf("invalid id %q", ref)
+	}
+	return collection, id, nil
+}
+
+// locate finds the layer that has the first of the files: the front one, or for a collection
+// given the front one of that collection. ok is false when none has one.
+func (l *Library) locate(collection string, names ...string) (layer int, name string, ok bool) {
+	for _, name := range names {
+		for i, fsys := range l.layers {
+			if collection != "" && l.collections[i] != collection {
+				continue
+			}
+			if _, err := fs.Stat(fsys, name); err == nil {
+				return i, name, true
+			}
+		}
+	}
+	return 0, "", false
+}
+
+func (l *Library) read(name string, into any) error {
+	i, _, ok := l.locate("", name)
+	if !ok {
+		return fmt.Errorf("%s: %w", name, fs.ErrNotExist)
+	}
+	return decodeFile(l.layers[i], name, into)
+}
+
+// decodeFile reads a JSON file of a layer, refusing fields it does not know.
+func decodeFile(layer fs.FS, name string, into any) error {
+	data, err := fs.ReadFile(layer, name)
+	if err != nil {
+		return err
+	}
+	dec := json.NewDecoder(bytes.NewReader(data))
+	dec.DisallowUnknownFields()
+	if err := dec.Decode(into); err != nil {
+		return fmt.Errorf("%s: %w", name, err)
+	}
+	return nil
 }
 
 // readMerged reads a JSON object of entries from every layer that has the file, an earlier
@@ -254,12 +329,57 @@ func (l *Library) ExerciseCollection(id string) string {
 	return l.collectionOf(path.Join("exercises", id, "exercise.json"))
 }
 
-// ModuleCollection is the collection a module or accessory comes from, "" for the user's own.
-func (l *Library) ModuleCollection(id string) string {
-	if c := l.collectionOf(path.Join("modules", id, "module.json")); c != "" {
-		return c
+// ModuleCollection is the collection a module or accessory comes from, by its reference, ""
+// for the user's own or one the library does not have.
+func (l *Library) ModuleCollection(ref string) string {
+	collection, id, err := SplitRef(ref)
+	if err != nil {
+		return ""
 	}
-	return l.collectionOf(path.Join("accessories", id, "module.json"))
+	i, _, ok := l.locate(collection, moduleFiles(id)...)
+	if !ok {
+		return ""
+	}
+	return l.collections[i]
+}
+
+// Short is how a station reading from the library names a module given by its reference:
+// by its plain id where that finds the same one.
+func (l *Library) Short(ref string) string {
+	collection, id, err := SplitRef(ref)
+	if err != nil || collection == "" {
+		return ref
+	}
+	if i, _, ok := l.locate("", moduleFiles(id)...); ok && l.collections[i] == collection {
+		return id
+	}
+	return ref
+}
+
+// moduleFiles are where a module of that id can be: its own folder first, then that of an
+// accessory.
+func moduleFiles(id string) []string {
+	return []string{path.Join("modules", id, "module.json"), path.Join("accessories", id, "module.json")}
+}
+
+// Home is the collection whose modules, parts and materials a station's plain ids name: the
+// one it says, else the first collection with a station of its id, as a project's copy of a
+// station keeps it. It is "" for a station of the user's own, which finds what the library
+// has first.
+func (l *Library) Home(st *StationDef) string {
+	if st.Collection != "" {
+		return st.Collection
+	}
+	name := path.Join("stations", st.ID, "station.json")
+	for i, layer := range l.layers {
+		if l.collections[i] == "" {
+			continue
+		}
+		if _, err := fs.Stat(layer, name); err == nil {
+			return l.collections[i]
+		}
+	}
+	return ""
 }
 
 // Collections lists the manifests of the layers that have one, the front one first. A
@@ -354,6 +474,16 @@ type Bundle struct {
 	// Preview is set when looking at an entry on its own, without a working station
 	// around it.
 	Preview bool
+
+	// Collection is the station's own collection, whose modules and parts its plain ids name.
+	Collection string
+	// lib is the library the station reads from, its own collection first.
+	lib *Library
+}
+
+// newBundle is an empty bundle of a station of a collection, reading from the library.
+func (l *Library) newBundle(collection string) *Bundle {
+	return &Bundle{Modules: map[string]*ModuleDef{}, Parts: map[string]*PartDef{}, Collection: collection, lib: l.Prefer(collection)}
 }
 
 // Load reads a station and the files it references.
@@ -361,21 +491,27 @@ func (l *Library) Load(station string) (*Bundle, error) {
 	if !safeID.MatchString(station) {
 		return nil, fmt.Errorf("invalid station id %q", station)
 	}
-	b := &Bundle{Modules: map[string]*ModuleDef{}, Parts: map[string]*PartDef{}}
-	if err := l.read(path.Join("stations", station, "station.json"), &b.Station); err != nil {
+	var st StationDef
+	if err := l.read(path.Join("stations", station, "station.json"), &st); err != nil {
 		return nil, err
 	}
-	if err := checkFormat("station "+station, b.Station.Format, OldestStationFormat, StationFormat); err != nil {
+	if err := checkFormat("station "+station, st.Format, OldestStationFormat, StationFormat); err != nil {
 		return nil, err
 	}
-	if err := l.complete(b, b.Station.Modules); err != nil {
+	if st.Collection != "" && !safeID.MatchString(st.Collection) {
+		return nil, fmt.Errorf("station %s: invalid collection id %q", station, st.Collection)
+	}
+	b := l.newBundle(l.Home(&st))
+	b.Station = st
+	if err := b.complete(b.Station.Modules); err != nil {
 		return nil, err
 	}
 	return b, nil
 }
 
-// complete reads what a station needs besides its own file.
-func (l *Library) complete(b *Bundle, instances []InstanceDef) error {
+// complete reads what a station needs besides its own file, from its library.
+func (b *Bundle) complete(instances []InstanceDef) error {
+	l := b.lib
 	if !safeID.MatchString(b.Station.Workpieces) {
 		return fmt.Errorf("station %s: invalid workpieces id %q", b.Station.ID, b.Station.Workpieces)
 	}
@@ -392,7 +528,7 @@ func (l *Library) complete(b *Bundle, instances []InstanceDef) error {
 		if k.Onto != nil && k.Onto.Bond != "" && k.Onto.Bond != "rests" && k.Onto.Bond != "fixed" {
 			return fmt.Errorf("workpieces %s: kind %s rests or is fixed where it goes onto another one, not %q", b.Station.Workpieces, k.ID, k.Onto.Bond)
 		}
-		if err := l.loadParts(b, k.Model, nil); err != nil {
+		if err := b.loadParts(l, k.Model, nil); err != nil {
 			return fmt.Errorf("workpieces %s, kind %s: %w", b.Station.Workpieces, k.ID, err)
 		}
 	}
@@ -402,96 +538,145 @@ func (l *Library) complete(b *Bundle, instances []InstanceDef) error {
 	if err := readMerged(l, "connectors.json", &b.Connectors); err != nil {
 		return err
 	}
-	return l.loadModules(b, instances, nil)
+	return b.loadModules(l, instances, nil, true)
 }
 
-// loadModules reads the modules that instances use, and the ones those contain.
-func (l *Library) loadModules(b *Bundle, instances []InstanceDef, using []string) error {
+// key is what the bundle keeps a module or part of a collection under, found in one of the
+// files: its plain id where that names it for the station, else its reference.
+func (b *Bundle) key(collection, id string, files ...string) string {
+	if i, _, ok := b.lib.locate("", files...); ok && b.lib.collections[i] == collection || collection == "" {
+		return id
+	}
+	return Ref(collection, id)
+}
+
+// loadModules reads the modules that instances use, and the ones those contain, from the
+// library given: the station's for its own instances, and for those of a module the
+// station's with the module's collection first. A station's instances keep the reference
+// they give; those of a module are given the key their module is kept under.
+func (b *Bundle) loadModules(l *Library, instances []InstanceDef, using []string, own bool) error {
 	for i := range instances {
-		id := instances[i].Module
-		if !safeID.MatchString(id) {
-			return fmt.Errorf("invalid module id %q", id)
+		ref := instances[i].Module
+		collection, id, err := SplitRef(ref)
+		if err != nil {
+			return fmt.Errorf("invalid module id %q", ref)
 		}
-		if slices.Contains(using, id) {
-			return fmt.Errorf("module %s contains itself", id)
-		}
-		m := b.Modules[id]
-		if m == nil {
-			// Modules come first, and the accessories that go onto them.
-			m = &ModuleDef{Level: "module"}
-			dir := path.Join("modules", id)
-			err := l.read(path.Join(dir, "module.json"), m)
-			if errors.Is(err, fs.ErrNotExist) {
-				m = &ModuleDef{Level: "accessory"}
-				dir = path.Join("accessories", id)
-				err = l.read(path.Join(dir, "module.json"), m)
-			}
-			if err != nil {
+		if m := b.Modules[ref]; own && m != nil {
+			// Such as a part being looked at on its own.
+			if err := b.loadModules(l.Prefer(m.collection), m.Modules, append(using, ref), false); err != nil {
 				return err
 			}
+			continue
+		}
+		files := moduleFiles(id)
+		layer, file, found := l.locate(collection, files...)
+		if !found {
+			if collection != "" {
+				return fmt.Errorf("module %s: the collection %s has none of that id", ref, collection)
+			}
+			return fmt.Errorf("%s: %w", files[1], fs.ErrNotExist)
+		}
+		from := l.collections[layer]
+		key := ref
+		if !own {
+			key = b.key(from, id, files...)
+			instances[i].Module = key
+		}
+		if slices.Contains(using, key) {
+			return fmt.Errorf("module %s contains itself", key)
+		}
+		m := b.Modules[key]
+		if m == nil {
+			// Modules come first, and the accessories that go onto them.
+			dir := path.Dir(file)
+			m = &ModuleDef{Level: LevelModule}
+			if file == files[1] {
+				m.Level = LevelAccessory
+			}
+			if err := decodeFile(l.layers[layer], file, m); err != nil {
+				return err
+			}
+			m.collection, m.ref = from, Ref(from, id)
 			for k := range m.Devices {
 				if d := &m.Devices[k]; d.Type == "program" {
-					if err := l.compileProgram(dir, d); err != nil {
-						return fmt.Errorf("module %s, program %s: %w", id, d.ID, err)
+					if err := compileProgram(l.layers[layer], dir, d); err != nil {
+						return fmt.Errorf("module %s, program %s: %w", key, d.ID, err)
 					}
 				}
 			}
-			if err := checkFormat("module "+id, m.Format, OldestFormat, FormatVersion); err != nil {
+			if err := checkFormat("module "+key, m.Format, OldestFormat, FormatVersion); err != nil {
 				return err
 			}
 			if err := m.checkRole(); err != nil {
-				return fmt.Errorf("module %s: %w", id, err)
+				return fmt.Errorf("module %s: %w", key, err)
 			}
-			b.Modules[id] = m
-			if err := l.loadParts(b, m.Model, nil); err != nil {
-				return fmt.Errorf("module %s: %w", id, err)
+			b.Modules[key] = m
+			if err := b.loadParts(l.Prefer(from), m.Model, nil); err != nil {
+				return fmt.Errorf("module %s: %w", key, err)
 			}
 			if slices.ContainsFunc(m.Mounts, func(m MountDef) bool { return m.Head.set }) {
-				if err := l.loadParts(b, []NodeDef{{Part: ScrewPart}}, nil); err != nil {
-					return fmt.Errorf("module %s: %w", id, err)
+				// Drawn by the plain id, as the station has it.
+				if err := b.loadParts(b.lib, []NodeDef{{Part: ScrewPart}}, nil); err != nil {
+					return fmt.Errorf("module %s: %w", key, err)
 				}
 			}
 		}
-		if err := l.loadModules(b, m.Modules, append(using, id)); err != nil {
+		if err := b.loadModules(l.Prefer(m.collection), m.Modules, append(using, key), false); err != nil {
 			return err
 		}
 	}
 	return nil
 }
 
-// loadParts reads the parts a model uses. using holds the parts being read, so a
-// part that includes itself gives an error instead of never finishing.
-func (l *Library) loadParts(b *Bundle, nodes []NodeDef, using []string) error {
+// loadParts reads the parts a model uses from the library given, and names each in the
+// model by the key the bundle keeps it under. using holds the parts being read, so a part
+// that includes itself gives an error instead of never finishing.
+func (b *Bundle) loadParts(l *Library, nodes []NodeDef, using []string) error {
 	for i := range nodes {
-		id := nodes[i].Part
-		if id != "" {
-			if slices.Contains(using, id) {
-				return fmt.Errorf("part %s includes itself", id)
+		if ref := nodes[i].Part; ref != "" {
+			collection, id, err := SplitRef(ref)
+			if err != nil {
+				return fmt.Errorf("invalid part id %q", ref)
 			}
-			if !safeID.MatchString(id) {
-				return fmt.Errorf("invalid part id %q", id)
+			file := path.Join("parts", id+".json")
+			layer, _, found := l.locate(collection, file)
+			if !found {
+				return fmt.Errorf("%s: %w", file, fs.ErrNotExist)
 			}
-			part := b.Parts[id]
+			from := l.collections[layer]
+			key := b.key(from, id, file)
+			nodes[i].Part = key
+			if slices.Contains(using, key) {
+				return fmt.Errorf("part %s includes itself", key)
+			}
+			part := b.Parts[key]
 			if part == nil {
 				part = &PartDef{}
-				if err := l.read(path.Join("parts", id+".json"), part); err != nil {
+				if err := decodeFile(l.layers[layer], file, part); err != nil {
 					return err
 				}
-				if err := checkFormat("part "+id, part.Format, OldestFormat, FormatVersion); err != nil {
+				if err := checkFormat("part "+key, part.Format, OldestFormat, FormatVersion); err != nil {
 					return err
 				}
-				b.Parts[id] = part
+				part.collection = from
+				b.Parts[key] = part
 			}
-			if err := l.loadParts(b, part.Model, append(using, id)); err != nil {
+			if err := b.loadParts(l.Prefer(part.collection), part.Model, append(using, key)); err != nil {
 				return err
 			}
 		}
-		if err := l.loadParts(b, nodes[i].Children, using); err != nil {
+		if err := b.loadParts(l, nodes[i].Children, using); err != nil {
 			return err
 		}
 	}
 	return nil
 }
+
+// Collection is the collection the module comes from, "" for the user's own.
+func (m *ModuleDef) Collection() string { return m.collection }
+
+// Ref is the reference that names the module whatever a station's own collection is.
+func (m *ModuleDef) Ref() string { return m.ref }
 
 // checkRole reports a role the builder does not know, or a station without its size.
 func (m *ModuleDef) checkRole() error {
@@ -535,14 +720,26 @@ func (m *ModuleDef) Value(n Num, given map[string]json.RawMessage) (float64, err
 	return n.eval(vars)
 }
 
-// WithRole lists the modules and accessories of a role, by id: the modules first.
+// WithRole lists the modules and accessories of a role, by reference: the modules first, a
+// collection's by their plain id where that names them.
 func (l *Library) WithRole(role string) []string {
 	var out []string
 	for _, folder := range []string{"modules", "accessories"} {
-		for _, id := range l.names(folder, folders) {
-			var m ModuleDef
-			if l.read(path.Join(folder, id, "module.json"), &m) == nil && m.Role == role && !slices.Contains(out, id) {
-				out = append(out, id)
+		for i, layer := range l.layers {
+			items, _ := fs.ReadDir(layer, folder)
+			for _, item := range items {
+				name := path.Join(folder, item.Name(), "module.json")
+				var m ModuleDef
+				if !item.IsDir() || decodeFile(layer, name, &m) != nil || m.Role != role {
+					continue
+				}
+				ref := Ref(l.collections[i], item.Name())
+				if j, _, _ := l.locate("", moduleFiles(item.Name())...); j == i {
+					ref = item.Name()
+				}
+				if !slices.Contains(out, ref) {
+					out = append(out, ref)
+				}
 			}
 		}
 	}
@@ -554,11 +751,11 @@ var programName = regexp.MustCompile(`(?im)^\s*PROGRAM\s+([A-Za-z_][A-Za-z0-9_]*
 
 // compileProgram compiles the Structured Text of a module's program device from the module's
 // folder, and notes the names of its inputs and outputs.
-func (l *Library) compileProgram(dir string, d *DeviceDef) error {
+func compileProgram(layer fs.FS, dir string, d *DeviceDef) error {
 	if d.Source == "" || path.Base(d.Source) != d.Source || !strings.HasSuffix(strings.ToLower(d.Source), ".st") {
 		return errors.New("needs its source, a .st file in the module's folder")
 	}
-	data, err := l.ReadFile(path.Join(dir, d.Source))
+	data, err := fs.ReadFile(layer, path.Join(dir, d.Source))
 	if err != nil {
 		return err
 	}

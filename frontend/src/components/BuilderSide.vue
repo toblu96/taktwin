@@ -38,7 +38,7 @@ function rename() {
 
 const tab = ref('station')
 watch(pending, (p) => p && (tab.value = 'add'))
-const levelOf = (m: BuilderModule) => props.entries.find((e) => e.id === m.module && e.level !== 'station')?.level
+const levelOf = (m: BuilderModule) => props.entries.find((e) => e.ref === m.ref && e.level !== 'station')?.level
 
 // --- The modules in the station, as a tree. ---
 
@@ -97,7 +97,7 @@ const collections = computed(() => grouped(placeable.value).map((g) => ({ value:
 const builtFrom = computed(() => {
   const counts = new Map<string, number>()
   for (const m of state.value?.modules ?? []) {
-    const c = props.entries.find((e) => e.id === m.module && e.level !== 'station')?.collection
+    const c = props.entries.find((e) => e.ref === m.ref && e.level !== 'station')?.collection
     if (c) counts.set(c, (counts.get(c) ?? 0) + 1)
   }
   return [...counts].sort((a, b) => b[1] - a[1])[0]?.[0] ?? collections.value[0]?.value ?? ALL
@@ -118,16 +118,16 @@ const palette = computed<(TreeRow | TreeHeading)[]>(() => {
     ...entries
       .sort((a, b) => a.name.localeCompare(b.name))
       .map((e): TreeRow => ({
-        key: e.id,
+        key: e.ref,
         label: e.name,
         icon: e.level === 'module' ? IconModule : IconAccessory,
-        selected: pending.value?.id === e.id,
+        selected: pending.value?.ref === e.ref,
         title: `${e.description ?? e.name} · screws onto ${(e.mounts ?? []).join(', ')}`,
       })),
   ])
 })
-function add(id: string) {
-  const e = placeable.value.find((x) => x.id === id)
+function add(ref: string) {
+  const e = placeable.value.find((x) => x.ref === ref)
   if (e && !busy.value) void pick(e)
 }
 </script>
