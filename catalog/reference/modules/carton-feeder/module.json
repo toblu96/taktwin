@@ -1,7 +1,7 @@
 {
   "format": 3,
   "id": "carton-feeder",
-  "version": 1,
+  "version": 2,
   "name": "Carton feeder",
   "description": "A frame over the start of a belt, where cartons come down onto it from the floor above, large and small ones picked at random. While its key switch is on, it puts one each few seconds, as soon as there is room on the belt, and its lamp is lit.",
   "parameters": [
@@ -124,7 +124,7 @@
     },
     {
       "name": "runLed",
-      "position": [0, "-(width / 2 + 142)", "height + 335"],
+      "position": [0, "-(width / 2 + 140)", "height + 335"],
       "geometry": {
         "type": "CylinderGeometry",
         "radius": 10,

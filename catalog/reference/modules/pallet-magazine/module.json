@@ -1,7 +1,7 @@
 {
   "format": 3,
   "id": "pallet-magazine",
-  "version": 1,
+  "version": 2,
   "name": "Pallet magazine",
   "description": "A stack of empty pallets between four corner posts. Its push-out cylinder behind the stack pushes the bottom pallet out of the stack and onto a conveyor in front of it, where it leaves it. A light barrier across the bottom of the stack says when the magazine is empty.",
   "parameters": [
@@ -361,6 +361,26 @@
           "material": "steelBright"
         }
       ]
+    },
+    {
+      "position": [-675, 0, "height + 7.5"],
+      "geometry": {
+        "type": "BoxGeometry",
+        "width": 50,
+        "height": 40,
+        "depth": 75
+      },
+      "material": "frameDark"
+    },
+    {
+      "position": [675, 0, "height + 7.5"],
+      "geometry": {
+        "type": "BoxGeometry",
+        "width": 50,
+        "height": 40,
+        "depth": 75
+      },
+      "material": "frameDark"
     },
     {
       "position": [-700, 0, "height + 70"],

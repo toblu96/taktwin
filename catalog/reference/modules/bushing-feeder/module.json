@@ -1,7 +1,7 @@
 {
   "format": 3,
   "id": "bushing-feeder",
-  "version": 1,
+  "version": 2,
   "name": "Bushing feeder",
   "description": "A vibrating bowl that sorts bushings upright onto a linear track, and the track that carries them in a row to the place where a pick and place unit takes the first one. Both run while the feeder is switched on, and the bowl hands on a bushing whenever there is room on the track. A diffuse sensor at the end of the track sees whether a bushing waits there.",
   "workpieces": "assembly-parts",
@@ -49,42 +49,82 @@
       "material": "frameDark"
     },
     {
-      "position": [0, 165, 110],
+      "position": [0, 165, 114],
       "geometry": {
         "type": "BoxGeometry",
         "width": 70,
         "height": 300,
-        "depth": 60
+        "depth": 68
       },
       "material": "motorGrey"
     },
     {
-      "position": [0, 165, 154],
+      "position": [0, 158, 154],
       "geometry": {
         "type": "BoxGeometry",
         "width": 60,
-        "height": 350,
+        "height": 364,
         "depth": 12
       },
       "material": "aluminium"
     },
     {
-      "position": [19.5, 165, 168],
+      "position": [19.5, 158, 168],
       "geometry": {
         "type": "BoxGeometry",
         "width": 5,
-        "height": 350,
+        "height": 364,
         "depth": 16
       },
       "material": "steelZinc"
     },
     {
-      "position": [-19.5, 165, 168],
+      "position": [-19.5, 158, 168],
       "geometry": {
         "type": "BoxGeometry",
         "width": 5,
-        "height": 350,
+        "height": 364,
         "depth": 16
+      },
+      "material": "steelZinc"
+    },
+    {
+      "position": [-24.5, 60, 177.25],
+      "geometry": {
+        "type": "BoxGeometry",
+        "width": 5,
+        "height": 10,
+        "depth": 34.5
+      },
+      "material": "steelZinc"
+    },
+    {
+      "position": [24.5, 60, 177.25],
+      "geometry": {
+        "type": "BoxGeometry",
+        "width": 5,
+        "height": 10,
+        "depth": 34.5
+      },
+      "material": "steelZinc"
+    },
+    {
+      "position": [-24.5, 320, 177.25],
+      "geometry": {
+        "type": "BoxGeometry",
+        "width": 5,
+        "height": 10,
+        "depth": 34.5
+      },
+      "material": "steelZinc"
+    },
+    {
+      "position": [24.5, 320, 177.25],
+      "geometry": {
+        "type": "BoxGeometry",
+        "width": 5,
+        "height": 10,
+        "depth": 34.5
       },
       "material": "steelZinc"
     },
@@ -92,7 +132,7 @@
       "position": [0, 190, 196],
       "geometry": {
         "type": "BoxGeometry",
-        "width": 30,
+        "width": 54,
         "height": 280,
         "depth": 3
       },
@@ -171,7 +211,7 @@
       "geometry": {
         "type": "CylinderGeometry",
         "radius": 15,
-        "from": [60, 420, 141],
+        "from": [60, 420, 140],
         "to": [60, 420, 150],
         "radialSegments": 12
       },
@@ -181,7 +221,7 @@
       "geometry": {
         "type": "CylinderGeometry",
         "radius": 15,
-        "from": [37.3, 467, 141],
+        "from": [37.3, 467, 140],
         "to": [37.3, 467, 150],
         "radialSegments": 12
       },
@@ -191,7 +231,7 @@
       "geometry": {
         "type": "CylinderGeometry",
         "radius": 15,
-        "from": [-13.63, 478.43, 141],
+        "from": [-13.63, 478.43, 140],
         "to": [-13.63, 478.43, 150],
         "radialSegments": 12
       },
@@ -201,7 +241,7 @@
       "geometry": {
         "type": "CylinderGeometry",
         "radius": 15,
-        "from": [-54.24, 445.64, 141],
+        "from": [-54.24, 445.64, 140],
         "to": [-54.24, 445.64, 150],
         "radialSegments": 12
       },
@@ -211,7 +251,7 @@
       "geometry": {
         "type": "CylinderGeometry",
         "radius": 15,
-        "from": [-53.81, 393.45, 141],
+        "from": [-53.81, 393.45, 140],
         "to": [-53.81, 393.45, 150],
         "radialSegments": 12
       },
@@ -221,7 +261,7 @@
       "geometry": {
         "type": "CylinderGeometry",
         "radius": 15,
-        "from": [-12.65, 361.35, 141],
+        "from": [-12.65, 361.35, 140],
         "to": [-12.65, 361.35, 150],
         "radialSegments": 12
       },
@@ -231,7 +271,7 @@
       "geometry": {
         "type": "CylinderGeometry",
         "radius": 15,
-        "from": [38.08, 373.63, 141],
+        "from": [38.08, 373.63, 140],
         "to": [38.08, 373.63, 150],
         "radialSegments": 12
       },
@@ -248,10 +288,10 @@
       "material": "sensorBody"
     },
     {
-      "position": [-70, 0, 159],
+      "position": [-57.5, 0, 159],
       "geometry": {
         "type": "BoxGeometry",
-        "width": 30,
+        "width": 55,
         "height": 40,
         "depth": 6
       },

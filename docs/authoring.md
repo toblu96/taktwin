@@ -72,7 +72,7 @@ A module is something you could unscrew from where it stands: a conveyor, a maga
 Build a module in this order, and look at it in the Library after each step. The Library shows it on its own, with its settings, and lets you switch its inputs by hand.
 
 1. **Settings** (`parameters`): sizes and speeds as named numbers. A setting with a `label` is one people can change: give it a `kind` (`build` or `physics`), a `description` of what it does, and its limits (`min` and `max`, or `options`). A test holds the app's own collection to this; do the same in yours.
-2. **Model** (`model`): the 3D shape as a tree of named nodes, from boxes, cylinders and extrusions with sizes taken from the settings. Build it from functional values only, never from a manufacturer's meshes or drawings traced.
+2. **Model** (`model`): the 3D shape as a tree of named nodes, from boxes, cylinders and extrusions with sizes taken from the settings. Build it from functional values only, never from a manufacturer's meshes or drawings traced. Let every part touch what holds it, a sensor its bracket and a motor its gearbox, and make a piston rod long enough to stay in its cylinder when it is out. A test holds the app's own stations to this: nothing in them may hang in the air, at rest or with everything that slides at the end of its way.
 3. **Movement** (`joints`) and **working parts** (`devices`): cylinders, axes, grippers, sensors and lamps, each with the states the station's PLC reads and the inputs it drives.
 4. **Workpieces** (`transport`): the paths that carry them, and where they are handed over.
 5. **Terminal** (`terminal`): the connectors and pins, and which device each pin belongs to.

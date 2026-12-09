@@ -1,7 +1,7 @@
 {
   "format": 3,
   "id": "index-bolt",
-  "version": 1,
+  "version": 2,
   "group": "Actuators",
   "name": "Index bolt",
   "description": "A pneumatic bolt under the rim of an index table. Pushed up into the notch under a nest, it locks the dial where it stands while the stations work; a spring takes it down again. Turning the dial while it is up runs the dial into it.",
@@ -96,7 +96,7 @@
           "geometry": {
             "type": "CylinderGeometry",
             "radius": 6,
-            "from": [0, 0, 82],
+            "from": [0, 0, 60],
             "to": [0, 0, 90],
             "radialSegments": 12
           },

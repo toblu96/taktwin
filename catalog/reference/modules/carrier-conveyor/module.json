@@ -1,9 +1,9 @@
 {
   "format": 3,
   "id": "carrier-conveyor",
-  "version": 1,
+  "version": 2,
   "name": "Carrier conveyor",
-  "description": "A flat belt between guide rails that carries round workpiece carriers through a cell. Carriers come in at its start from the line before, one every few seconds while its key switch is on. A stop that a spring holds up keeps a carrier where a machine loads it; a diffuse sensor sees it there, and an RFID head under the belt reads and writes the tag in it through its own small controller, with four bits of data each way. At the end the carriers leave for the next station.",
+  "description": "A conveyor of two flat belts between guide rails that carries round workpiece carriers through a cell. Carriers come in at its start from the line before, one every few seconds while its key switch is on. A stop that a spring holds up between the belts keeps a carrier where a machine loads it; a diffuse sensor sees it there, and an RFID head under the belts reads and writes the tag in it through its own small controller, with four bits of data each way. At the end the carriers leave for the next station.",
   "workpieces": "assembly-parts",
   "parameters": [
     {
@@ -121,13 +121,25 @@
       "material": "frameGrey"
     },
     {
-      "name": "belt",
-      "position": ["length / 2", 0, 147],
+      "name": "beltLeft",
+      "position": ["length / 2", 33, 147],
       "belt": "belt",
       "geometry": {
         "type": "BoxGeometry",
         "width": "length - 4",
-        "height": 108,
+        "height": 30,
+        "depth": 2
+      },
+      "material": "beltBlack"
+    },
+    {
+      "name": "beltRight",
+      "position": ["length / 2", -33, 147],
+      "belt": "belt",
+      "geometry": {
+        "type": "BoxGeometry",
+        "width": "length - 4",
+        "height": 30,
         "depth": 2
       },
       "material": "beltBlack"
@@ -153,7 +165,7 @@
       "material": "steelZinc"
     },
     {
-      "position": ["length / 2", 57, 159],
+      "position": ["length / 2", 57, 155],
       "geometry": {
         "type": "BoxGeometry",
         "width": "length - 20",
@@ -163,7 +175,7 @@
       "material": "plasticBlack"
     },
     {
-      "position": ["length / 2", -57, 159],
+      "position": ["length / 2", -57, 155],
       "geometry": {
         "type": "BoxGeometry",
         "width": "length - 20",
@@ -173,7 +185,7 @@
       "material": "plasticBlack"
     },
     {
-      "position": ["length + 40", -70, 128],
+      "position": ["length", -95, 128],
       "geometry": {
         "type": "BoxGeometry",
         "width": 60,
@@ -185,15 +197,25 @@
     {
       "geometry": {
         "type": "CylinderGeometry",
-        "radius": 32,
-        "from": ["length + 40", -95, 128],
-        "to": ["length + 40", -210, 128],
+        "radius": 26,
+        "from": ["length - 30", -95, 128],
+        "to": ["length - 145", -95, 128],
         "radialSegments": 20
       },
       "material": "motorGrey"
     },
     {
-      "position": ["stopAt", 0, 118],
+      "position": ["stopAt + 25", 0, 104],
+      "geometry": {
+        "type": "BoxGeometry",
+        "width": 140,
+        "height": 140,
+        "depth": 8
+      },
+      "material": "frameDark"
+    },
+    {
+      "position": ["stopAt", 0, 120],
       "geometry": {
         "type": "BoxGeometry",
         "width": 54,
@@ -204,7 +226,7 @@
     },
     {
       "name": "tagLed",
-      "position": ["stopAt + 20", -27.5, 124],
+      "position": ["stopAt + 20", -27.5, 126],
       "geometry": {
         "type": "BoxGeometry",
         "width": 6,
@@ -217,8 +239,8 @@
       "geometry": {
         "type": "CylinderGeometry",
         "radius": 20,
-        "from": ["stopAt + 70", 0, 40],
-        "to": ["stopAt + 70", 0, 118],
+        "from": ["stopAt + 57", 0, 40],
+        "to": ["stopAt + 57", 0, 100],
         "radialSegments": 20
       },
       "material": "aluminium"
@@ -236,6 +258,16 @@
             "depth": 30
           },
           "material": "moveYellow"
+        },
+        {
+          "geometry": {
+            "type": "CylinderGeometry",
+            "radius": 6,
+            "from": ["stopAt + 57", 0, 108],
+            "to": ["stopAt + 57", 0, 142],
+            "radialSegments": 12
+          },
+          "material": "steelBright"
         }
       ]
     },
@@ -271,18 +303,18 @@
       "material": "plasticGrey"
     },
     {
-      "position": [40, -100, 158],
+      "position": [40, -85, 128],
       "geometry": {
         "type": "BoxGeometry",
         "width": 60,
         "height": 30,
-        "depth": 70
+        "depth": 40
       },
       "material": "cabinetDark"
     },
     {
       "name": "supplyKey",
-      "position": [40, -116, 168],
+      "position": [25, -101.5, 128],
       "geometry": {
         "type": "BoxGeometry",
         "width": 20,
@@ -293,7 +325,7 @@
     },
     {
       "name": "supplyLed",
-      "position": [40, -116, 138],
+      "position": [55, -100.75, 128],
       "geometry": {
         "type": "BoxGeometry",
         "width": 8,
@@ -353,9 +385,9 @@
     {
       "type": "rfid",
       "id": "rfid",
-      "origin": ["stopAt", 0, 130],
+      "origin": ["stopAt", 0, 132],
       "direction": [0, 0, 1],
-      "reach": 30
+      "reach": 28
     },
     {
       "type": "program",

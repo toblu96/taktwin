@@ -1,7 +1,7 @@
 {
   "format": 3,
   "id": "inspection",
-  "version": 1,
+  "version": 2,
   "name": "Inspection",
   "description": "Two sensors on an arm over a nest of an index table. A laser distance sensor measures how high the part is beside its middle: on the flange of a bushing that sits right, on the rim of a housing without one, or on the nest. It gives the distance as 0 to 10 V and switches below its switching distance. A code reader reads the code round the rim of the housing and says whether it is the one it was taught.",
   "workpieces": "assembly-parts",
@@ -76,6 +76,26 @@
         "depth": 30
       },
       "material": "frameGrey"
+    },
+    {
+      "position": [-18, 0, 360],
+      "geometry": {
+        "type": "BoxGeometry",
+        "width": 24,
+        "height": 40,
+        "depth": 40
+      },
+      "material": "frameDark"
+    },
+    {
+      "position": [34, 0, 377.5],
+      "geometry": {
+        "type": "BoxGeometry",
+        "width": 46,
+        "height": 60,
+        "depth": 5
+      },
+      "material": "frameDark"
     },
     {
       "position": [-18, 0, 300],

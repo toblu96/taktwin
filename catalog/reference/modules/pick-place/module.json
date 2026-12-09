@@ -1,7 +1,7 @@
 {
   "format": 3,
   "id": "pick-place",
-  "version": 1,
+  "version": 2,
   "name": "Pick and place",
   "description": "A pneumatic pick and place unit beside an index table. A slide on a pillar carries a vertical cylinder with a suction cup between a nest of the dial and a place outside it. The cup sits on a spring, so it stops gently on what it comes down on. Its vacuum switch says when it holds a part, a moment after the cup lies flat on one.",
   "workpieces": "assembly-parts",
@@ -184,7 +184,7 @@
       "material": "aluminium"
     },
     {
-      "position": ["stroke / 2", 52, 520],
+      "position": ["stroke / 2", 47, 520],
       "geometry": {
         "type": "BoxGeometry",
         "width": "stroke + 40",
@@ -248,12 +248,12 @@
           "material": "frameDark"
         },
         {
-          "position": [0, 0, 372],
+          "position": [0, 0, 373],
           "geometry": {
             "type": "BoxGeometry",
             "width": 60,
             "height": 70,
-            "depth": 130
+            "depth": 132
           },
           "material": "frameGrey"
         },

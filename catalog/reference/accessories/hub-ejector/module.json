@@ -1,7 +1,7 @@
 {
   "format": 3,
   "id": "hub-ejector",
-  "version": 1,
+  "version": 2,
   "group": "Actuators",
   "name": "Reject ejector",
   "description": "A cylinder on the fixed column in the middle of an index table, with a finger that hangs down behind a nest. Pushed out, the finger pushes the part out of the nest, through its open end, onto a chute beyond the rim. Turning the dial while the finger is out runs the nests into it.",
@@ -96,7 +96,7 @@
           "geometry": {
             "type": "CylinderGeometry",
             "radius": 7,
-            "from": [194, 0, 44],
+            "from": [60, 0, 44],
             "to": [215, 0, 44],
             "radialSegments": 12
           },

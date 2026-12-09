@@ -377,7 +377,16 @@ func (r *resolver) addPreviewTests() {
 			name := in.def.ID + "." + in.mod.Transport[i].ID
 			if seg, ok := r.segs[name]; ok && !in.mod.Transport[i].Shared {
 				t := &in.mod.Transport[i]
-				add(in.def.ID, t.ID, "Place on "+cmp.Or(t.Label, t.ID), seg, min(radius, r.plan.Segments[seg].Length/2), false, r.kindsFor(in.mod, t.ID))
+				at, kinds := min(radius, r.plan.Segments[seg].Length/2), r.kindsFor(in.mod, t.ID)
+				if fed, far := r.fedBy(in, seg); fed != nil {
+					// A source fills the start at once, so a workpiece to try goes at the far end,
+					// where the ones it puts wait, and only what the source puts fits there.
+					if far {
+						at = r.plan.Segments[seg].Length
+					}
+					kinds = slices.DeleteFunc(fed, func(k string) bool { return kinds != nil && !slices.Contains(kinds, k) })
+				}
+				add(in.def.ID, t.ID, "Place on "+cmp.Or(t.Label, t.ID), seg, at, false, kinds)
 			}
 		}
 	}
@@ -397,9 +406,16 @@ func (r *resolver) addPreviewTests() {
 }
 
 // kindsFor are the workpiece kinds a module's transport takes, as its own placeWorkpiece
-// actions say by their family, such as cartons on a carton conveyor: nil when they do not say,
-// and then every kind fits. A family the set does not have leaves none.
+// actions say by their family, such as cartons on a carton conveyor, or as the one a pusher
+// fills it from takes: nil when they do not say, and then every kind fits. A family the set
+// does not have leaves none.
 func (r *resolver) kindsFor(mod *ModuleDef, transport string) []string {
+	return r.kindsVia(mod, transport, len(mod.Devices))
+}
+
+// kindsVia is kindsFor, following pushers back at most hops times, so that pushers that fill
+// each other in a ring cannot lead it round forever.
+func (r *resolver) kindsVia(mod *ModuleDef, transport string, hops int) []string {
 	families := map[string]bool{}
 	for _, a := range mod.Actions {
 		if a.Type == "placeWorkpiece" && a.Transport == transport && a.Family != "" {
@@ -407,6 +423,12 @@ func (r *resolver) kindsFor(mod *ModuleDef, transport string) []string {
 		}
 	}
 	if len(families) == 0 {
+		// One that a pusher fills from another takes what that one takes.
+		for _, d := range mod.Devices {
+			if d.Type == "pusher" && d.To == transport && d.From != transport && hops > 0 && r.enabled(d.When) {
+				return r.kindsVia(mod, d.From, hops-1)
+			}
+		}
 		return nil
 	}
 	kinds := []string{}
@@ -416,6 +438,40 @@ func (r *resolver) kindsFor(mod *ModuleDef, transport string) []string {
 		}
 	}
 	return kinds
+}
+
+// fedBy gives the kinds that the sources of a module put onto one of its transports, nil when
+// none does, and whether they put them at its start, so that its far end is free.
+func (r *resolver) fedBy(in *instance, seg int) (kinds []string, start bool) {
+	g := &r.plan.Segments[seg]
+	for i := range r.plan.Sources {
+		s := &r.plan.Sources[i]
+		if !strings.HasPrefix(s.Name, in.def.ID+".") {
+			continue
+		}
+		at := s.Chain.Apply(s.Origin, nil)
+		if toSegment(at, g.From, g.To) > 1 {
+			continue
+		}
+		for _, k := range s.Kinds {
+			if !slices.Contains(kinds, k) {
+				kinds = append(kinds, k)
+			}
+		}
+		start = start || dist(at, g.From) < dist(at, g.To)
+	}
+	return kinds, start
+}
+
+// toSegment is how far a point is from the nearest point of a straight segment.
+func toSegment(p, a, b Point) float64 {
+	d := Point{b.X - a.X, b.Y - a.Y, b.Z - a.Z}
+	n := d.X*d.X + d.Y*d.Y + d.Z*d.Z
+	if n == 0 {
+		return dist(p, a)
+	}
+	f := max(0, min(1, ((p.X-a.X)*d.X+(p.Y-a.Y)*d.Y+(p.Z-a.Z)*d.Z)/n))
+	return dist(p, Point{a.X + d.X*f, a.Y + d.Y*f, a.Z + d.Z*f})
 }
 
 func cutLast(s, sep string) (string, string, bool) {
