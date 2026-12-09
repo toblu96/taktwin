@@ -341,6 +341,8 @@ export class StationScene {
   private picked: number | null = null
   private pickedBox: THREE.Box3Helper | null = null
   private signature = ''
+  // stateCount is how many state values a snapshot of this scene's station carries.
+  private readonly stateCount: number
   private frame = 0
   private active = true
   // Drawn only once the shaders it needs are compiled, which goes on beside the page.
@@ -366,6 +368,7 @@ export class StationScene {
   ) {
     const canvas = renderer.domElement
     this.canvas = canvas
+    this.stateCount = data.states?.length ?? 0
     this.scene.background = new THREE.Color(0xd5dcdc)
 
     for (const [name, m] of Object.entries(data.materials ?? {})) {
@@ -723,6 +726,9 @@ export class StationScene {
   private home(keep = false) {
     this.scene.updateMatrixWorld(true)
     const all = new THREE.Box3().setFromObject(this.root)
+    // A part at no number would put the camera nowhere, and orbiting could not bring it back:
+    // the camera then stays as it is until the next time.
+    if (![...all.min.toArray(), ...all.max.toArray()].every(Number.isFinite)) return
     const size = Math.max(all.getSize(new THREE.Vector3()).length(), 1)
     const view = keep || this.options.fit ? this.options.view : undefined
     let distance: number
@@ -953,6 +959,9 @@ export class StationScene {
   // Renders only when something visible changed, so an idle station costs no GPU.
   update(snapshot: Snapshot) {
     const states = snapshot.states ?? []
+    // A snapshot of another station, sent just before this one was opened, would move the
+    // joints to values it does not have.
+    if (states.length !== this.stateCount) return
     const signature = JSON.stringify([states, snapshot.workpieces])
     if (signature === this.signature) return
     this.signature = signature
