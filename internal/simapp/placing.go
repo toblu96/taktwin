@@ -141,7 +141,8 @@ func emptyFor(name string, a model.ActionPlan, plan *model.Plan) string {
 
 // tidyPlacing keeps the station's places and docks in step with its modules, after bare, the
 // station without them, has been resolved into plan. Buttons of the docks that put workpieces
-// in become places, as an older builder or an author wrote them. Places and widgets whose
+// in become places, as an older builder or an author wrote them, one for each action, and
+// buttons that take workpieces off a place's transport go. Places and widgets whose
 // module is gone are dropped. A module that was not in before, unless that is nil, gets a
 // place for each action it offers to the dock, with every kind it takes, the right way up.
 func tidyPlacing(d, before *draft, bundle *model.Bundle, plan *model.Plan) {
@@ -165,6 +166,19 @@ func tidyPlacing(d, before *draft, bundle *model.Bundle, plan *model.Plan) {
 		return there(ref)
 	})
 	d.Docks = docksToPlaces(d, plan)
+	// What is put in at a place is taken off by a click in the 3D view, or with its Empty
+	// button: other buttons that clear its transport go.
+	placed, empties := map[int]bool{}, map[string]bool{}
+	for _, p := range d.Placing {
+		if a, ok := plan.Actions[p.Action]; ok && a.Segment >= 0 {
+			placed[a.Segment] = true
+		}
+		empties[p.Empty] = true
+	}
+	d.Docks = pruneDocks(d.Docks, func(field, ref string) bool {
+		a, ok := plan.Actions[ref]
+		return field != "action" || !ok || a.Type != "clearTransport" || !placed[a.Segment] || empties[ref]
+	})
 	d.Placing = slices.DeleteFunc(d.Placing, func(p model.PlacingDef) bool {
 		a, ok := plan.Actions[p.Action]
 		return !ok || a.Type != "placeWorkpiece"
@@ -313,8 +327,9 @@ func pruneDocks(docks []json.RawMessage, there func(field, ref string) bool) []j
 }
 
 // docksToPlaces turns the buttons of d's docks that put workpieces in into places, one for
-// each action of a group, named as the group. A gauge of the same transport and a button that
-// empties it go with them. It returns the docks without them.
+// each action, named as the group with its buttons, or after its module where there are more.
+// A button that empties the transport goes with them, and a gauge of it where the place shows
+// one. It returns the docks without them.
 func docksToPlaces(d *draft, plan *model.Plan) []json.RawMessage {
 	segment := func(transport string) int {
 		for i := range plan.Segments {
@@ -347,10 +362,14 @@ func docksToPlaces(d *draft, plan *model.Plan) []json.RawMessage {
 				rest = append(rest, w)
 				continue
 			}
-			i := slices.IndexFunc(d.Placing, func(p model.PlacingDef) bool { return p.Action == name && p.Label == label })
+			// One place for each action, named as the first group with its buttons.
+			i := slices.IndexFunc(d.Placing, func(p model.PlacingDef) bool { return p.Action == name })
 			if i < 0 {
 				d.Placing = append(d.Placing, model.PlacingDef{Action: name, Label: label, Offer: []model.OfferDef{}})
 				i = len(d.Placing) - 1
+			} else if d.Placing[i].Label != label {
+				// Groups of other names, as one for each way up, are named after the module.
+				d.Placing[i].Label = placeName(name, plan.Actions[name], plan, instanceNames(plan))
 			}
 			d.Placing[i].Offer = append(d.Placing[i].Offer, model.OfferDef{Kind: kind, UpsideDown: args["upsideDown"] == "true"})
 		}
@@ -362,11 +381,15 @@ func docksToPlaces(d *draft, plan *model.Plan) []json.RawMessage {
 			switch {
 			case ok && w["type"] == "button" && a.Type == "clearTransport" && slices.Contains(placed, a.Segment):
 				for i := range d.Placing {
-					if d.Placing[i].Label == label && plan.Actions[d.Placing[i].Action].Segment == a.Segment {
+					if plan.Actions[d.Placing[i].Action].Segment == a.Segment {
 						d.Placing[i].Empty = name
 					}
 				}
-			case w["type"] == "fill" && slices.Contains(placed, segment(stringOf(w["transport"]))):
+			case w["type"] == "fill" && slices.ContainsFunc(d.Placing, func(p model.PlacingDef) bool {
+				// A place shows the gauge where its action says how many it holds.
+				a := plan.Actions[p.Action]
+				return a.Capacity > 0 && a.Segment == segment(stringOf(w["transport"]))
+			}):
 			default:
 				out = append(out, w)
 			}

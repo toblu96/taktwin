@@ -73,8 +73,10 @@ func TestTheBuilderLooksAfterTheStationsPlaces(t *testing.T) {
 	}
 }
 
-// The buttons of a station's dock that put workpieces in become places in the builder, with
-// the gauge and the button that empties them, and the other widgets stay in the dock.
+// The buttons of a station's dock that put workpieces in become places in the builder, one for
+// each action, named after its module where groups of other names had its buttons, with the
+// gauge and the button that empties them. A button that takes workpieces off a place's
+// transport goes, as a click in 3D does that, and the other widgets stay in the dock.
 func TestDockButtonsBecomePlaces(t *testing.T) {
 	s := newBuilder(t)
 	data, err := os.ReadFile(filepath.Join("..", "..", "catalog", "reference", "stations", "pallet-loading", "station.json"))
@@ -92,9 +94,13 @@ func TestDockButtonsBecomePlaces(t *testing.T) {
 			{"type": "button", "label": "Pallet", "action": "magazine.fill", "args": {"kind": "pallet"}},
 			{"type": "fill", "transport": "magazine.stack", "capacity": 8},
 			{"type": "button", "label": "Empty", "action": "magazine.empty"}]},
+		{"type": "group", "label": "Cartons", "widgets": [
+			{"type": "button", "label": "Small", "action": "cartons.put", "args": {"kind": "carton-small"}}]},
 		{"type": "group", "label": "Upside down", "widgets": [
 			{"type": "button", "label": "Large", "action": "cartons.put", "args": {"kind": "carton-large", "upsideDown": "true"}},
-			{"type": "button", "label": "At the end", "action": "conveyor.takeAway"}]}]}]`)
+			{"type": "button", "label": "At the end", "action": "conveyor.takeAway"}]},
+		{"type": "group", "label": "Off the belt", "widgets": [
+			{"type": "button", "label": "Take away", "action": "cartons.empty"}]}]}]`)
 	out, _ := json.Marshal(station)
 	dir := filepath.Join(UserFolder(), "stations", "old-pallets")
 	if err := os.MkdirAll(dir, 0o755); err != nil {
@@ -109,7 +115,7 @@ func TestDockButtonsBecomePlaces(t *testing.T) {
 	}
 	want := []model.PlacingDef{
 		{Action: "magazine.fill", Label: "Pallet magazine", Offer: []model.OfferDef{{Kind: "pallet"}}, Empty: "magazine.empty"},
-		{Action: "cartons.put", Label: "Upside down", Offer: []model.OfferDef{{Kind: "carton-large", UpsideDown: true}}},
+		{Action: "cartons.put", Label: "Carton conveyor", Offer: []model.OfferDef{{Kind: "carton-small"}, {Kind: "carton-large", UpsideDown: true}}},
 	}
 	got, _ := json.Marshal(st.Placing)
 	if w, _ := json.Marshal(want); string(got) != string(w) {
@@ -124,6 +130,6 @@ func TestDockButtonsBecomePlaces(t *testing.T) {
 	raw, _ := json.Marshal(s.draft.Docks)
 	_ = json.Unmarshal(raw, &docks)
 	if len(docks) != 1 || len(docks[0].Widgets) != 1 || docks[0].Widgets[0].Label != "Upside down" || len(docks[0].Widgets[0].Widgets) != 1 || docks[0].Widgets[0].Widgets[0].Action != "conveyor.takeAway" {
-		t.Errorf("only the button that takes pallets away is left in the dock: %s", raw)
+		t.Errorf("only the button that takes pallets away is left in the dock, not one that clears the cartons' belt: %s", raw)
 	}
 }
