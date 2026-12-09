@@ -51,7 +51,7 @@ func TestTheAppStartsWithNoProject(t *testing.T) {
 		t.Errorf("the reference station is the example: %+v", examples)
 	}
 	all := s.AllExercises()
-	if len(all) != 4 || all[0].ID != "assemble-parts" || all[1].ID != "load-a-pallet" || all[3].ID != "unload-a-pallet" || all[1].Station != "pallet-loading" || all[1].Collection != "taktwin" {
+	if len(all) != 5 || all[0].ID != "assemble-parts" || all[1].ID != "load-a-pallet" || all[3].ID != "sort-parcels" || all[4].ID != "unload-a-pallet" || all[1].Station != "pallet-loading" || all[1].Collection != "taktwin" {
 		t.Errorf("every exercise is offered: %+v", all)
 	}
 }

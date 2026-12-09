@@ -1,0 +1,37 @@
+{
+  "format": 1,
+  "id": "sort-parcels",
+  "name": "Sort parcels",
+  "description": "On Start, both belts run and the station sorts the parcels put onto the infeed belt by the codes on their labels: parcels A onto the branch belt, B down the chute at the front, C down the chute at the rear, and one whose label cannot be read to the reject chute at the end. Stop takes no more parcels in: the sorting belt runs until the last parcel on it is sorted, and the station then asks for Start again. The example program does this.",
+  "station": "parcel-sorting",
+  "conditions": {
+    "base": "!out.M1 && !out.M2 && !out.Y1 && !out.Y2 && !out.Y3 && in.S2 && in.S3 && in.S6",
+    "sorted": "branch.taken.count + chuteB.taken.count + chuteC.taken.count + reject.taken.count"
+  },
+  "steps": [
+    { "line": "The start lamp asks for Start", "until": "out.P1", "within": 3 },
+    { "line": "The station is in its base position", "until": "base", "within": 1 },
+    { "press": "console.start" },
+    { "line": "Both belts run", "until": "out.M1 && out.M2", "within": 2 },
+    { "place": "infeed.put", "kind": "parcel-a" },
+    { "wait": 5 },
+    { "place": "infeed.put", "kind": "parcel-b" },
+    { "wait": 5 },
+    { "place": "infeed.put", "kind": "parcel-c" },
+    { "wait": 5 },
+    { "place": "infeed.put", "kind": "parcel-x" },
+    { "wait": 5 },
+    { "place": "infeed.put", "kind": "parcel-c" },
+    { "wait": 5 },
+    { "place": "infeed.put", "kind": "parcel-a" },
+    { "line": "All six parcels are sorted", "until": "sorted == 6", "within": 60 },
+    { "line": "Both parcels A went onto the branch belt", "until": "branch.taken.count == 2", "within": 1 },
+    { "line": "Parcel B went down the chute at the front", "until": "chuteB.taken.count == 1", "within": 1 },
+    { "line": "Both parcels C went down the chute at the rear", "until": "chuteC.taken.count == 2", "within": 1 },
+    { "line": "The parcel with the torn label went to the reject chute", "until": "reject.taken.count == 1", "within": 1 },
+    { "press": "console.stop" },
+    { "line": "On Stop, the infeed belt stops", "until": "!out.M1", "within": 2 },
+    { "line": "With the sorting belt empty, the station asks for Start again", "until": "out.P1 && !out.M2", "within": 30 },
+    { "line": "Nothing is lost or hit", "until": "lost == 0 && hits == 0", "within": 1 }
+  ]
+}

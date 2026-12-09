@@ -1,0 +1,384 @@
+{
+  "format": 3,
+  "id": "scanner-gate",
+  "version": 1,
+  "name": "Scanner gate",
+  "description": "A portal over a belt with a code reader in its crossbar, which reads the label on top of each parcel that passes under it, and a light barrier between its posts that says a parcel is there. It gives the PLC the read and the code as two bits, the destination 1 to 3. A parcel under it whose label it cannot read lights the red lamp, one it reads the green.",
+  "parameters": [
+    {
+      "id": "width",
+      "default": 700,
+      "label": "Belt width",
+      "unit": "mm",
+      "kind": "build",
+      "description": "How wide the belt is that it stands over.",
+      "min": 300,
+      "max": 1200,
+      "step": 50
+    },
+    {
+      "id": "height",
+      "default": 800,
+      "label": "Belt height",
+      "unit": "mm",
+      "kind": "build",
+      "description": "How high the belt is that it stands over.",
+      "min": 400,
+      "max": 1100,
+      "step": 10
+    },
+    {
+      "id": "beam",
+      "default": 60,
+      "label": "Beam height",
+      "unit": "mm",
+      "kind": "build",
+      "description": "How high above the belt the light barrier looks, under the lowest parcel's top.",
+      "min": 20,
+      "max": 300,
+      "step": 5
+    }
+  ],
+  "mounts": [
+    {
+      "id": "floor",
+      "type": "floor-rail",
+      "at": [
+        0,
+        0,
+        0
+      ],
+      "screws": [
+        [
+          0,
+          "-200 * round((width / 2 + 70) / 200)",
+          0
+        ],
+        [
+          0,
+          "200 * round((width / 2 + 70) / 200)",
+          0
+        ]
+      ]
+    }
+  ],
+  "model": [
+    {
+      "position": [
+        0,
+        "-(width / 2 + 70)",
+        "(height + 700) / 2"
+      ],
+      "geometry": {
+        "type": "BoxGeometry",
+        "width": 60,
+        "height": 60,
+        "depth": "height + 700"
+      },
+      "material": "steelZinc"
+    },
+    {
+      "position": [
+        0,
+        "width / 2 + 70",
+        "(height + 700) / 2"
+      ],
+      "geometry": {
+        "type": "BoxGeometry",
+        "width": 60,
+        "height": 60,
+        "depth": "height + 700"
+      },
+      "material": "steelZinc"
+    },
+    {
+      "position": [
+        0,
+        0,
+        "height + 730"
+      ],
+      "geometry": {
+        "type": "BoxGeometry",
+        "width": 60,
+        "height": "width + 200",
+        "depth": 60
+      },
+      "material": "steelZinc"
+    },
+    {
+      "position": [
+        0,
+        "-(width / 2 + 70)",
+        5
+      ],
+      "geometry": {
+        "type": "BoxGeometry",
+        "width": 160,
+        "height": 120,
+        "depth": 10
+      },
+      "material": "frameDark"
+    },
+    {
+      "position": [
+        0,
+        "width / 2 + 70",
+        5
+      ],
+      "geometry": {
+        "type": "BoxGeometry",
+        "width": 160,
+        "height": 120,
+        "depth": 10
+      },
+      "material": "frameDark"
+    },
+    {
+      "position": [
+        0,
+        0,
+        "height + 650"
+      ],
+      "geometry": {
+        "type": "BoxGeometry",
+        "width": 110,
+        "height": 150,
+        "depth": 100
+      },
+      "material": "frameDark"
+    },
+    {
+      "position": [
+        0,
+        0,
+        "height + 598"
+      ],
+      "geometry": {
+        "type": "BoxGeometry",
+        "width": 70,
+        "height": 90,
+        "depth": 4
+      },
+      "material": "glassDark"
+    },
+    {
+      "position": [
+        -45,
+        0,
+        "height + 597"
+      ],
+      "geometry": {
+        "type": "BoxGeometry",
+        "width": 10,
+        "height": 120,
+        "depth": 6
+      },
+      "material": "labelWhite"
+    },
+    {
+      "position": [
+        45,
+        0,
+        "height + 597"
+      ],
+      "geometry": {
+        "type": "BoxGeometry",
+        "width": 10,
+        "height": 120,
+        "depth": 6
+      },
+      "material": "labelWhite"
+    },
+    {
+      "position": [
+        0,
+        "-(width / 2 + 25)",
+        "height + beam"
+      ],
+      "geometry": {
+        "type": "BoxGeometry",
+        "width": 40,
+        "height": 30,
+        "depth": 50
+      },
+      "material": "sensorBody"
+    },
+    {
+      "position": [
+        0,
+        "width / 2 + 34",
+        "height + beam"
+      ],
+      "geometry": {
+        "type": "BoxGeometry",
+        "width": 40,
+        "height": 12,
+        "depth": 50
+      },
+      "material": "reflectorRed"
+    },
+    {
+      "geometry": {
+        "type": "CylinderGeometry",
+        "radius": 3,
+        "from": [
+          0,
+          "-(width / 2 + 10)",
+          "height + beam"
+        ],
+        "to": [
+          0,
+          "width / 2 + 28",
+          "height + beam"
+        ],
+        "radialSegments": 8
+      },
+      "material": "reflectorRed",
+      "name": "beamLine"
+    },
+    {
+      "geometry": {
+        "type": "CylinderGeometry",
+        "radius": 16,
+        "from": [
+          -30,
+          -70,
+          "height + 730"
+        ],
+        "to": [
+          -45,
+          -70,
+          "height + 730"
+        ],
+        "radialSegments": 20
+      },
+      "material": "labelWhite",
+      "name": "readLed"
+    },
+    {
+      "geometry": {
+        "type": "CylinderGeometry",
+        "radius": 16,
+        "from": [
+          -30,
+          70,
+          "height + 730"
+        ],
+        "to": [
+          -45,
+          70,
+          "height + 730"
+        ],
+        "radialSegments": 20
+      },
+      "material": "labelWhite",
+      "name": "noReadLed"
+    }
+  ],
+  "devices": [
+    {
+      "type": "sensor",
+      "id": "eye",
+      "detect": "beam",
+      "threshold": 50,
+      "origin": [
+        0,
+        "-(width / 2 + 10)",
+        "height + beam"
+      ],
+      "direction": [
+        0,
+        1,
+        0
+      ],
+      "reach": "width + 38"
+    },
+    {
+      "type": "codeReader",
+      "id": "reader",
+      "origin": [
+        0,
+        0,
+        "height + 596"
+      ],
+      "direction": [
+        0,
+        0,
+        -1
+      ],
+      "reach": 596
+    },
+    {
+      "type": "logic",
+      "id": "code1",
+      "expr": "reader.value - 2 * floor(reader.value / 2) >= 0.5"
+    },
+    {
+      "type": "logic",
+      "id": "code2",
+      "expr": "floor(reader.value / 2) - 2 * floor(reader.value / 4) >= 0.5"
+    },
+    {
+      "type": "logic",
+      "id": "noRead",
+      "expr": "eye.detected && !reader.detected"
+    },
+    {
+      "type": "lamp",
+      "id": "readLamp",
+      "node": "readLed",
+      "on": "#5dff8f",
+      "off": "#1f7a43",
+      "state": "reader.detected",
+      "glow": 24
+    },
+    {
+      "type": "lamp",
+      "id": "noReadLamp",
+      "node": "noReadLed",
+      "on": "#ff5a4d",
+      "off": "#7a2a24",
+      "state": "noRead.on",
+      "glow": 24
+    },
+    {
+      "type": "lamp",
+      "id": "beamLamp",
+      "node": "beamLine",
+      "on": "#7a3b37",
+      "off": "#ff3b30",
+      "state": "eye.detected",
+      "opacity": 0.35
+    }
+  ],
+  "terminal": {
+    "connectors": [
+      {
+        "id": "W",
+        "type": "wires",
+        "pins": [
+          {
+            "pin": "present",
+            "function": "Parcel under the scanner",
+            "reads": "eye.detected"
+          },
+          {
+            "pin": "read",
+            "function": "Code read",
+            "reads": "reader.detected"
+          },
+          {
+            "pin": "code1",
+            "function": "Code, bit 0",
+            "reads": "code1.on"
+          },
+          {
+            "pin": "code2",
+            "function": "Code, bit 1",
+            "reads": "code2.on"
+          }
+        ]
+      }
+    ]
+  }
+}

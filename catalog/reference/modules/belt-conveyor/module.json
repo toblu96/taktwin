@@ -1,9 +1,9 @@
 {
   "format": 3,
   "id": "belt-conveyor",
-  "version": 2,
+  "version": 3,
   "name": "Belt conveyor",
-  "description": "A belt conveyor as wide as its belt, which carries a carton wherever it is across it. Its end is open, where a carton runs onto what lies beyond, or closed by a bumper. It runs whenever the station runs. It is screwed onto the floor rails, and a pop-up transfer can be set into it.",
+  "description": "A belt conveyor as wide as its belt, which carries a carton wherever it is across it. Its end is open, where a carton runs onto what lies beyond, or closed by a bumper. It runs whenever the station runs, or while the PLC switches its motor on, and an encoder on its tail drum can count how far the belt has run. It is screwed onto the floor rails, light barriers and an I/O block onto the sides of its frame, and a pop-up transfer can be set into it.",
   "parameters": [
     {
       "id": "length",
@@ -62,6 +62,31 @@
       "min": 50,
       "max": 800,
       "step": 10
+    },
+    {
+      "id": "byPlc",
+      "default": false,
+      "label": "Run by the PLC",
+      "kind": "build",
+      "description": "Its motor runs while the PLC switches it on, through the pin run, instead of whenever the station runs."
+    },
+    {
+      "id": "encoder",
+      "default": false,
+      "label": "Encoder",
+      "kind": "build",
+      "description": "An encoder on its tail drum gives the PLC two tracks, A and B, a quarter of a pulse apart, as the belt runs."
+    },
+    {
+      "id": "pulse",
+      "default": 50,
+      "label": "Encoder pulse",
+      "unit": "mm",
+      "kind": "build",
+      "description": "How far the belt runs for each pulse of the encoder.",
+      "min": 5,
+      "max": 200,
+      "step": 5
     },
     {
       "id": "putAt",
@@ -252,6 +277,47 @@
         "depth": 100
       },
       "material": "motorGrey"
+    },
+    {
+      "when": "encoder",
+      "children": [
+        {
+          "geometry": {
+            "type": "CylinderGeometry",
+            "radius": 12,
+            "from": [
+              40,
+              "width / 2 + 25",
+              "height - 40"
+            ],
+            "to": [
+              40,
+              "width / 2 + 45",
+              "height - 40"
+            ],
+            "radialSegments": 12
+          },
+          "material": "steelZinc"
+        },
+        {
+          "geometry": {
+            "type": "CylinderGeometry",
+            "radius": 30,
+            "from": [
+              40,
+              "width / 2 + 45",
+              "height - 40"
+            ],
+            "to": [
+              40,
+              "width / 2 + 95",
+              "height - 40"
+            ],
+            "radialSegments": 20
+          },
+          "material": "sensorBody"
+        }
+      ]
     }
   ],
   "sites": [
@@ -267,6 +333,33 @@
         0,
         "length"
       ]
+    },
+    {
+      "id": "front",
+      "type": "frame-side",
+      "from": [
+        0,
+        "-width / 2 - 25",
+        "height - 60"
+      ],
+      "range": [
+        100,
+        "length - 100"
+      ]
+    },
+    {
+      "id": "rear",
+      "type": "frame-side",
+      "from": [
+        0,
+        "width / 2 + 25",
+        "height - 60"
+      ],
+      "range": [
+        100,
+        "length - 100"
+      ],
+      "turn": 180
     }
   ],
   "mounts": [
@@ -306,7 +399,26 @@
     {
       "type": "logic",
       "id": "run",
+      "when": "1 - byPlc",
       "expr": "1"
+    },
+    {
+      "type": "motorController",
+      "id": "drive",
+      "when": "byPlc"
+    },
+    {
+      "type": "logic",
+      "id": "run",
+      "when": "byPlc",
+      "expr": "drive.forward"
+    },
+    {
+      "type": "encoder",
+      "id": "encoder",
+      "when": "encoder",
+      "transport": "surface",
+      "resolution": "pulse"
     },
     {
       "type": "solid",
@@ -344,6 +456,34 @@
       }
     }
   ],
+  "terminal": {
+    "connectors": [
+      {
+        "id": "W",
+        "type": "wires",
+        "pins": [
+          {
+            "pin": "run",
+            "function": "Run the belt",
+            "drives": "drive.clockwise",
+            "when": "byPlc"
+          },
+          {
+            "pin": "encA",
+            "function": "Encoder track A",
+            "reads": "encoder.a",
+            "when": "encoder"
+          },
+          {
+            "pin": "encB",
+            "function": "Encoder track B",
+            "reads": "encoder.b",
+            "when": "encoder"
+          }
+        ]
+      }
+    ]
+  },
   "transport": [
     {
       "id": "surface",

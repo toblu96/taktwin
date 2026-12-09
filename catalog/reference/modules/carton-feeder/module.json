@@ -1,9 +1,9 @@
 {
   "format": 3,
   "id": "carton-feeder",
-  "version": 2,
+  "version": 3,
   "name": "Carton feeder",
-  "description": "A frame over the start of a belt, where cartons come down onto it from the floor above, large and small ones picked at random. While its key switch is on, it puts one each few seconds, as soon as there is room on the belt, and its lamp is lit.",
+  "description": "A frame over the start of a belt, where cartons come down onto it from the floor above, large and small ones picked at random, or parcels for a sorter. While its key switch is on, it puts one each few seconds, as soon as there is room on the belt, and its lamp is lit.",
   "parameters": [
     {
       "id": "width",
@@ -37,6 +37,13 @@
       "min": 1,
       "max": 30,
       "step": 0.5
+    },
+    {
+      "id": "parcels",
+      "default": false,
+      "label": "Parcels",
+      "kind": "build",
+      "description": "It puts parcels for a sorter, labelled A, B and C and now and then one with a torn label, instead of large and small cartons."
     }
   ],
   "mounts": [
@@ -162,7 +169,16 @@
       "id": "src",
       "origin": [0, 0, "height"],
       "kinds": ["carton-large", "carton-small"],
-      "pick": "random"
+      "pick": "random",
+      "when": "1 - parcels"
+    },
+    {
+      "type": "source",
+      "id": "src",
+      "origin": [0, 0, "height"],
+      "kinds": ["parcel-a", "parcel-b", "parcel-c", "parcel-a", "parcel-b", "parcel-c", "parcel-x"],
+      "pick": "random",
+      "when": "parcels"
     }
   ],
   "controls": [

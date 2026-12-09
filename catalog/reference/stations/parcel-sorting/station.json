@@ -1,0 +1,557 @@
+{
+  "format": 6,
+  "id": "parcel-sorting",
+  "name": "Parcel sorting",
+  "description": "Sorts parcels by the code on their labels, as a sorter in a parcel centre does. The feeder puts parcels onto the infeed belt, which hands them on to the faster sorting belt, so that the gaps between them grow. A light barrier at its start sees each parcel come in, and an encoder on the belt says how far it has run since, so that the PLC knows where every parcel is. The scanner gate reads the code on each label: A, B or C. Parcel A is lifted off by the pop-up transfer onto the branch belt, B is pushed off onto the chute at the front, and the swing arm steers C onto the chute at the rear. A parcel whose label cannot be read runs on to the reject chute at the end. None of the diverters has a sensor of its own for the parcels: each has to act as the encoder says its parcel is there.",
+  "workpieces": "parcels",
+  "modules": [
+    {
+      "id": "base",
+      "module": "base-plate",
+      "params": {
+        "width": 9000,
+        "depth": 4400,
+        "feet": 5
+      }
+    },
+    {
+      "id": "cabinet",
+      "module": "control-cabinet",
+      "place": {
+        "on": "base.rails",
+        "slot": 17,
+        "at": -3300
+      }
+    },
+    {
+      "id": "console",
+      "module": "operator-console",
+      "place": {
+        "on": "base.rails",
+        "slot": 3,
+        "at": -3000
+      }
+    },
+    {
+      "id": "infeed",
+      "module": "belt-conveyor",
+      "name": "Infeed belt",
+      "place": {
+        "on": "base.rails",
+        "slot": 9,
+        "at": -4100
+      },
+      "params": {
+        "length": 2000,
+        "speed": 300,
+        "byPlc": true
+      }
+    },
+    {
+      "id": "feeder",
+      "module": "carton-feeder",
+      "name": "Parcel feeder",
+      "place": {
+        "on": "base.rails",
+        "slot": 9,
+        "at": -3750
+      },
+      "params": {
+        "parcels": true
+      }
+    },
+    {
+      "id": "sorter",
+      "module": "belt-conveyor",
+      "name": "Sorting belt",
+      "place": {
+        "on": "base.rails",
+        "slot": 9,
+        "at": -2080
+      },
+      "params": {
+        "length": 5200,
+        "speed": 400,
+        "byPlc": true,
+        "encoder": true,
+        "pulse": 50
+      }
+    },
+    {
+      "id": "b1",
+      "module": "photo-sensor",
+      "name": "B1 Parcel at the induct",
+      "place": {
+        "on": "sorter.front",
+        "at": 150
+      },
+      "params": {
+        "reach": 750
+      }
+    },
+    {
+      "id": "scanner",
+      "module": "scanner-gate",
+      "name": "Scanner gate",
+      "place": {
+        "on": "base.rails",
+        "slot": 9,
+        "at": -1480
+      }
+    },
+    {
+      "id": "popup",
+      "module": "pop-up-transfer",
+      "name": "A Pop-up transfer",
+      "place": {
+        "on": "sorter.insert",
+        "at": 1500
+      },
+      "params": {
+        "speed": 500,
+        "byPlc": true
+      }
+    },
+    {
+      "id": "branch",
+      "module": "belt-conveyor",
+      "name": "A Branch belt",
+      "place": {
+        "on": "base.rails",
+        "slot": 11,
+        "at": -580,
+        "turn": 90
+      },
+      "params": {
+        "length": 1600,
+        "height": 830,
+        "open": false,
+        "takeAway": true
+      }
+    },
+    {
+      "id": "pusher",
+      "module": "pusher",
+      "name": "B Pusher",
+      "place": {
+        "on": "base.rails",
+        "slot": 12,
+        "at": 620,
+        "turn": -90
+      },
+      "params": {
+        "stroke": 750,
+        "blade": 600,
+        "speed": 1000,
+        "byPlc": true
+      }
+    },
+    {
+      "id": "chuteB",
+      "module": "roller-chute",
+      "name": "B Chute",
+      "place": {
+        "on": "base.rails",
+        "slot": 7,
+        "at": 770,
+        "turn": -90
+      },
+      "params": {
+        "length": 1200,
+        "height": 795,
+        "takeAway": true,
+        "legAt": 20
+      }
+    },
+    {
+      "id": "arm",
+      "module": "swing-arm",
+      "name": "C Swing arm",
+      "place": {
+        "on": "base.rails",
+        "slot": 7,
+        "at": 1820
+      }
+    },
+    {
+      "id": "chuteC",
+      "module": "roller-chute",
+      "name": "C Chute",
+      "place": {
+        "on": "base.rails",
+        "slot": 11,
+        "at": 2470,
+        "turn": 90
+      },
+      "params": {
+        "length": 1200,
+        "height": 795,
+        "takeAway": true,
+        "legAt": 20
+      }
+    },
+    {
+      "id": "reject",
+      "module": "roller-chute",
+      "name": "Reject chute",
+      "place": {
+        "on": "base.rails",
+        "slot": 9,
+        "at": 3240
+      },
+      "params": {
+        "length": 1000,
+        "width": 760,
+        "height": 760,
+        "takeAway": true
+      }
+    },
+    {
+      "id": "io1",
+      "module": "io-block",
+      "name": "I/O block, infeed and scanner",
+      "place": {
+        "on": "infeed.front",
+        "at": 1300
+      }
+    },
+    {
+      "id": "io2",
+      "module": "io-block",
+      "name": "I/O block, diverters",
+      "place": {
+        "on": "sorter.front",
+        "at": 2000
+      }
+    }
+  ],
+  "cables": [
+    {
+      "from": "io1.X1",
+      "to": "cabinet.X1"
+    },
+    {
+      "from": "io2.X1",
+      "to": "cabinet.X2"
+    },
+    {
+      "from": "console.X1",
+      "to": "cabinet.X6"
+    }
+  ],
+  "wires": [
+    {
+      "from": "io1.T.Q0",
+      "to": "infeed.W.run"
+    },
+    {
+      "from": "io1.T.Q1",
+      "to": "sorter.W.run"
+    },
+    {
+      "from": "io1.T.I0",
+      "to": "b1.W.out"
+    },
+    {
+      "from": "io1.T.I1",
+      "to": "sorter.W.encA"
+    },
+    {
+      "from": "io1.T.I2",
+      "to": "sorter.W.encB"
+    },
+    {
+      "from": "io1.T.I3",
+      "to": "scanner.W.present"
+    },
+    {
+      "from": "io1.T.I4",
+      "to": "scanner.W.read"
+    },
+    {
+      "from": "io1.T.I5",
+      "to": "scanner.W.code1"
+    },
+    {
+      "from": "io1.T.I6",
+      "to": "scanner.W.code2"
+    },
+    {
+      "from": "io2.T.Q0",
+      "to": "popup.W.raise"
+    },
+    {
+      "from": "io2.T.Q1",
+      "to": "pusher.W.push"
+    },
+    {
+      "from": "io2.T.Q2",
+      "to": "arm.W.swing"
+    },
+    {
+      "from": "io2.T.I0",
+      "to": "popup.W.up"
+    },
+    {
+      "from": "io2.T.I1",
+      "to": "popup.W.down"
+    },
+    {
+      "from": "io2.T.I2",
+      "to": "pusher.W.back"
+    },
+    {
+      "from": "io2.T.I3",
+      "to": "pusher.W.out"
+    },
+    {
+      "from": "io2.T.I4",
+      "to": "arm.W.in"
+    },
+    {
+      "from": "io2.T.I5",
+      "to": "arm.W.out"
+    }
+  ],
+  "placing": [
+    {
+      "action": "infeed.put",
+      "label": "Infeed belt",
+      "offer": [
+        {
+          "kind": "parcel-a"
+        },
+        {
+          "kind": "parcel-b"
+        },
+        {
+          "kind": "parcel-c"
+        },
+        {
+          "kind": "parcel-x"
+        }
+      ]
+    }
+  ],
+  "docks": [
+    {
+      "place": "bottom",
+      "widgets": [
+        {
+          "type": "group",
+          "label": "Feeder",
+          "widgets": [
+            {
+              "type": "switch",
+              "device": "feeder.run",
+              "label": "Feeder",
+              "labels": [
+                "Off",
+                "On"
+              ]
+            }
+          ]
+        },
+        {
+          "type": "group",
+          "label": "Sorted",
+          "widgets": [
+            {
+              "type": "value",
+              "label": "A",
+              "state": "branch.taken.count"
+            },
+            {
+              "type": "value",
+              "label": "B",
+              "state": "chuteB.taken.count"
+            },
+            {
+              "type": "value",
+              "label": "C",
+              "state": "chuteC.taken.count"
+            },
+            {
+              "type": "value",
+              "label": "Rejected",
+              "state": "reject.taken.count"
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "plc": {
+    "module": "cabinet",
+    "signals": [
+      {
+        "address": "%IX0.0",
+        "name": "B1",
+        "variable": "parcelIn",
+        "description": "Parcel at the induct, at the start of the sorting belt"
+      },
+      {
+        "address": "%IX0.1",
+        "name": "B2_A",
+        "variable": "encA",
+        "description": "Encoder of the sorting belt, track A"
+      },
+      {
+        "address": "%IX0.2",
+        "name": "B2_B",
+        "variable": "encB",
+        "description": "Encoder of the sorting belt, track B"
+      },
+      {
+        "address": "%IX0.3",
+        "name": "B3",
+        "variable": "atScanner",
+        "description": "Parcel under the scanner"
+      },
+      {
+        "address": "%IX0.4",
+        "name": "B4",
+        "variable": "codeRead",
+        "description": "Scanner: code read"
+      },
+      {
+        "address": "%IX0.5",
+        "name": "B4_1",
+        "variable": "code1",
+        "description": "Scanner: code, bit 0"
+      },
+      {
+        "address": "%IX0.6",
+        "name": "B4_2",
+        "variable": "code2",
+        "description": "Scanner: code, bit 1"
+      },
+      {
+        "address": "%QX0.0",
+        "name": "M1",
+        "variable": "infeedRun",
+        "description": "Run the infeed belt"
+      },
+      {
+        "address": "%QX0.1",
+        "name": "M2",
+        "variable": "sorterRun",
+        "description": "Run the sorting belt"
+      },
+      {
+        "address": "%IX1.0",
+        "name": "S1",
+        "variable": "deckUp",
+        "description": "A: deck of the pop-up transfer up"
+      },
+      {
+        "address": "%IX1.1",
+        "name": "S2",
+        "variable": "deckDown",
+        "description": "A: deck of the pop-up transfer down"
+      },
+      {
+        "address": "%IX1.2",
+        "name": "S3",
+        "variable": "pusherBack",
+        "description": "B: pusher back"
+      },
+      {
+        "address": "%IX1.3",
+        "name": "S4",
+        "variable": "pusherOut",
+        "description": "B: pusher out"
+      },
+      {
+        "address": "%IX1.4",
+        "name": "S5",
+        "variable": "armIn",
+        "description": "C: swing arm in, across the belt"
+      },
+      {
+        "address": "%IX1.5",
+        "name": "S6",
+        "variable": "armOut",
+        "description": "C: swing arm out, along the belt"
+      },
+      {
+        "address": "%QX1.0",
+        "name": "Y1",
+        "variable": "raiseDeck",
+        "description": "A: raise the deck of the pop-up transfer"
+      },
+      {
+        "address": "%QX1.1",
+        "name": "Y2",
+        "variable": "push",
+        "description": "B: push"
+      },
+      {
+        "address": "%QX1.2",
+        "name": "Y3",
+        "variable": "swingIn",
+        "description": "C: swing the arm in"
+      },
+      {
+        "address": "%IX5.0",
+        "name": "S10",
+        "variable": "start",
+        "description": "Start button"
+      },
+      {
+        "address": "%IX5.1",
+        "name": "S11",
+        "variable": "stop",
+        "description": "Stop button (normally closed)"
+      },
+      {
+        "address": "%IX5.2",
+        "name": "S12",
+        "variable": "man",
+        "description": "Key switch, 1 = manual"
+      },
+      {
+        "address": "%IX5.3",
+        "name": "S13",
+        "variable": "reset",
+        "description": "Reset button"
+      },
+      {
+        "address": "%IX5.4",
+        "name": "S0",
+        "variable": "eStopOk",
+        "description": "Emergency stop released (normally closed)"
+      },
+      {
+        "address": "%IX5.5",
+        "name": "K1",
+        "variable": "powerOk",
+        "description": "Actuator power on: the safety relay is closed"
+      },
+      {
+        "address": "%QX5.0",
+        "name": "P1",
+        "variable": "lStart",
+        "description": "Start lamp"
+      },
+      {
+        "address": "%QX5.1",
+        "name": "P2",
+        "variable": "lReset",
+        "description": "Reset lamp"
+      },
+      {
+        "address": "%QX5.2",
+        "name": "P3",
+        "variable": "lGreen",
+        "description": "Stack light green"
+      },
+      {
+        "address": "%QX5.3",
+        "name": "P4",
+        "variable": "lAmber",
+        "description": "Stack light amber"
+      }
+    ]
+  }
+}

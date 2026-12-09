@@ -1,0 +1,84 @@
+{
+  "format": 3,
+  "id": "parcels",
+  "diameter": 0,
+  "height": 300,
+  "points": [],
+  "kinds": [
+    {
+      "id": "parcel-a",
+      "label": "Parcel A",
+      "code": 1,
+      "family": "carton",
+      "size": [400, 300],
+      "height": 220,
+      "material": {
+        "type": "MeshLambertMaterial",
+        "color": "#c49560"
+      },
+      "reflectivity": 45,
+      "model": [
+        {
+          "part": "parcel-a",
+          "position": [0, 0, 0]
+        }
+      ]
+    },
+    {
+      "id": "parcel-b",
+      "label": "Parcel B",
+      "code": 2,
+      "family": "carton",
+      "size": [500, 400],
+      "height": 300,
+      "material": {
+        "type": "MeshLambertMaterial",
+        "color": "#c49560"
+      },
+      "reflectivity": 45,
+      "model": [
+        {
+          "part": "parcel-b",
+          "position": [0, 0, 0]
+        }
+      ]
+    },
+    {
+      "id": "parcel-c",
+      "label": "Parcel C",
+      "code": 3,
+      "family": "carton",
+      "size": [300, 250],
+      "height": 160,
+      "material": {
+        "type": "MeshLambertMaterial",
+        "color": "#c49560"
+      },
+      "reflectivity": 45,
+      "model": [
+        {
+          "part": "parcel-c",
+          "position": [0, 0, 0]
+        }
+      ]
+    },
+    {
+      "id": "parcel-x",
+      "label": "Parcel, label torn",
+      "family": "carton",
+      "size": [450, 350],
+      "height": 250,
+      "material": {
+        "type": "MeshLambertMaterial",
+        "color": "#c49560"
+      },
+      "reflectivity": 45,
+      "model": [
+        {
+          "part": "parcel-x",
+          "position": [0, 0, 0]
+        }
+      ]
+    }
+  ]
+}

@@ -1,7 +1,6 @@
 package sim
 
 import (
-	"fmt"
 	"math"
 	"testing"
 
@@ -215,10 +214,10 @@ func TestTheEmergencyStop(t *testing.T) {
 	}
 }
 
-// cartonSorting is the carton sorting station of the app's own collection.
-func cartonSorting(t *testing.T) *model.Plan {
+// parcelSorting is the parcel sorting station of the app's own collection.
+func parcelSorting(t *testing.T) *model.Plan {
 	t.Helper()
-	bundle, err := model.NewLibrary(catalog.Reference, catalog.Base).Load("carton-sorting")
+	bundle, err := model.NewLibrary(catalog.Reference, catalog.Base).Load("parcel-sorting")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -229,89 +228,69 @@ func cartonSorting(t *testing.T) *model.Plan {
 	return plan
 }
 
-// The carton sorting station sorts as its description says, with no PLC: large cartons go
-// off the sorting belt onto the branch belt, small ones over the cross belt and the outfeed
-// belt down onto the roller chute, where they are taken away and counted, and none is lost or
-// hits anything on the way.
-func TestCartonSortingSortsByHeight(t *testing.T) {
-	plan := cartonSorting(t)
-	if checks := Overlaps(plan); len(checks) > 0 {
+// The modules of the parcel sorting station stand clear of each other, the chutes close
+// beside the sorting belt and the swing arm along its edge.
+func TestTheParcelSortingStandsClear(t *testing.T) {
+	if checks := Overlaps(parcelSorting(t)); len(checks) > 0 {
 		t.Errorf("its modules stand clear of each other: %v", checks)
-	}
-	p := New(plan)
-	for _, kind := range []string{"carton-large", "carton-small", "carton-large", "carton-small"} {
-		put(t, p, "infeed.put", kind)
-		run(p, 5, plcio.Image{})
-	}
-	run(p, 30, plcio.Image{})
-	if large, small := state(t, p, plan, "branch.taken.count"), state(t, p, plan, "chute.taken.count"); large != 2 || small != 2 || len(p.Workpieces()) != 0 {
-		t.Errorf("two large cartons are taken off the branch belt and two small ones off the chute: %v and %v, %+v left", large, small, p.Workpieces())
-	}
-	if p.FellOff() > 0 || len(p.Collisions()) > 0 {
-		t.Errorf("none is lost or hits anything: %d lost, %v", p.FellOff(), p.Collisions())
 	}
 }
 
-// Switched on, the feeder puts cartons onto the infeed belt by itself, large and small ones
-// at random, and the station sorts them all as they come, without losing any.
-func TestTheFeederKeepsTheCartonSortingBusy(t *testing.T) {
-	plan := cartonSorting(t)
+// The scanner gate over the sorting belt reads the label of each parcel that passes under it,
+// with both belts running: A, B and C give their codes as two bits and light the green lamp,
+// and a parcel with a torn label is there but reads nothing, which lights the red one.
+func TestTheScannerGateReadsTheLabels(t *testing.T) {
+	plan := parcelSorting(t)
+	for _, c := range []struct {
+		kind         string
+		read         bool
+		code1, code2 bool
+	}{
+		{"parcel-a", true, true, false},
+		{"parcel-b", true, false, true},
+		{"parcel-c", true, true, true},
+		{"parcel-x", false, false, false},
+	} {
+		p := New(plan)
+		put(t, p, "infeed.put", c.kind)
+		belts := outputs(t, plan, "M1", "M2")
+		present, read, code1, code2, noRead := false, false, false, false, false
+		for range int(12 / dt) {
+			p.Step(dt, belts)
+			present = present || input(t, p, plan, "B3")
+			if input(t, p, plan, "B4") {
+				read, code1, code2 = true, input(t, p, plan, "B4_1"), input(t, p, plan, "B4_2")
+			}
+			noRead = noRead || state(t, p, plan, "scanner.noRead.on") > 0
+		}
+		if !present || read != c.read || code1 != c.code1 || code2 != c.code2 || noRead == c.read {
+			t.Errorf("%s: under the scanner %v, read %v with bits %v %v, red lamp %v", c.kind, present, read, code1, code2, noRead)
+		}
+	}
+}
+
+// Switched on, the feeder puts parcels onto the infeed belt by itself, of all four kinds. With
+// both belts running and no diverter working, every one runs the length of the sorting belt
+// onto the reject chute, where it is taken away, and none is lost or hits anything.
+func TestTheFeederKeepsTheParcelSortingBusy(t *testing.T) {
+	plan := parcelSorting(t)
 	p := New(plan)
 	if err := p.SetControl("feeder.run", true); err != nil {
 		t.Fatal(err)
 	}
-	run(p, 120, plcio.Image{})
+	belts := outputs(t, plan, "M1", "M2")
+	run(p, 90, belts)
 	if err := p.SetControl("feeder.run", false); err != nil {
 		t.Fatal(err)
 	}
-	run(p, 40, plcio.Image{})
-	put := state(t, p, plan, "feeder.src.count")
-	large, small := state(t, p, plan, "branch.taken.count"), state(t, p, plan, "chute.taken.count")
+	run(p, 40, belts)
+	put, rejected := state(t, p, plan, "feeder.src.count"), state(t, p, plan, "reject.taken.count")
 	taken := p.Taken()
-	if put < 20 || large+small != put || large == 0 || small == 0 || float64(taken["carton-large"]) != large || float64(taken["carton-small"]) != small {
-		t.Errorf("all %v cartons it put are sorted, large and small: %v large, %v small, %v", put, large, small, taken)
+	if put < 15 || rejected != put || len(taken) != 4 {
+		t.Errorf("all %v parcels it put, of all four kinds, reach the reject chute: %v, %v", put, rejected, taken)
 	}
 	if p.FellOff() > 0 || len(p.Collisions()) > 0 {
 		t.Errorf("none is lost or hits anything: %d lost, %v", p.FellOff(), p.Collisions())
-	}
-}
-
-// The check gate over the infeed belt of the carton sorting station measures each carton and
-// reads its code as it passes: a large carton breaks six beams of the light grid and reads 1,
-// lighting the green lamp, a small one breaks five and reads 2, lighting the blue one.
-func TestTheCheckGateMeasuresAndReadsCartons(t *testing.T) {
-	plan := cartonSorting(t)
-	for _, c := range []struct {
-		kind           string
-		highest, code  float64
-		lamp, darkLamp string
-	}{
-		{"carton-large", 6, 1, "check.large.on", "check.small.on"},
-		{"carton-small", 5, 2, "check.small.on", "check.large.on"},
-	} {
-		p := New(plan)
-		put(t, p, "infeed.put", c.kind)
-		highest, broken, codes, lit, dark := 0.0, 0.0, map[float64]bool{}, false, false
-		for range int(8 / dt) {
-			p.Step(dt, plcio.Image{})
-			highest = max(highest, state(t, p, plan, "check.grid.highest"))
-			n := 0.0
-			for b := 1; b <= 8; b++ {
-				n += state(t, p, plan, fmt.Sprintf("check.grid.beam%d", b))
-			}
-			broken = max(broken, n)
-			if state(t, p, plan, "check.reader.detected") > 0 {
-				codes[state(t, p, plan, "check.reader.value")] = true
-			}
-			lit = lit || state(t, p, plan, c.lamp) > 0
-			dark = dark || state(t, p, plan, c.darkLamp) > 0
-		}
-		if highest != c.highest || broken != c.highest {
-			t.Errorf("%s breaks the lowest %v beams: highest %v, %v at once", c.kind, c.highest, highest, broken)
-		}
-		if len(codes) != 1 || !codes[c.code] || !lit || dark {
-			t.Errorf("%s reads %v and lights only its own lamp: read %v, lit %v, other lit %v", c.kind, c.code, codes, lit, dark)
-		}
 	}
 }
 

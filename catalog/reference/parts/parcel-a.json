@@ -1,0 +1,157 @@
+{
+  "format": 3,
+  "id": "parcel-a",
+  "name": "Parcel A, 400 x 300 x 220",
+  "model": [
+    {
+      "position": [0, 0, 110.0],
+      "geometry": {
+        "type": "BoxGeometry",
+        "width": 400,
+        "height": 300,
+        "depth": 220
+      },
+      "material": "carton"
+    },
+    {
+      "position": [0, 0, 220.4],
+      "geometry": {
+        "type": "BoxGeometry",
+        "width": 400.8,
+        "height": 48,
+        "depth": 0.8
+      },
+      "material": "tape"
+    },
+    {
+      "position": [-200.4, 0, 185],
+      "geometry": {
+        "type": "BoxGeometry",
+        "width": 0.8,
+        "height": 48,
+        "depth": 70
+      },
+      "material": "tape"
+    },
+    {
+      "position": [200.4, 0, 185],
+      "geometry": {
+        "type": "BoxGeometry",
+        "width": 0.8,
+        "height": 48,
+        "depth": 70
+      },
+      "material": "tape"
+    },
+    {
+      "position": [-95.0, -80.0, 220.4],
+      "geometry": {
+        "type": "BoxGeometry",
+        "width": 150,
+        "height": 100,
+        "depth": 0.8
+      },
+      "material": "labelWhite"
+    },
+    {
+      "position": [-95.0, -45.0, 220.9],
+      "geometry": {
+        "type": "BoxGeometry",
+        "width": 150,
+        "height": 30,
+        "depth": 0.4
+      },
+      "material": "labelRed"
+    },
+    {
+      "position": [-150.0, -95.0, 220.9],
+      "geometry": {
+        "type": "BoxGeometry",
+        "width": 8,
+        "height": 40,
+        "depth": 0.4
+      },
+      "material": "markDark"
+    },
+    {
+      "position": [-137.0, -95.0, 220.9],
+      "geometry": {
+        "type": "BoxGeometry",
+        "width": 4,
+        "height": 40,
+        "depth": 0.4
+      },
+      "material": "markDark"
+    },
+    {
+      "position": [-124.0, -95.0, 220.9],
+      "geometry": {
+        "type": "BoxGeometry",
+        "width": 4,
+        "height": 40,
+        "depth": 0.4
+      },
+      "material": "markDark"
+    },
+    {
+      "position": [-111.0, -95.0, 220.9],
+      "geometry": {
+        "type": "BoxGeometry",
+        "width": 8,
+        "height": 40,
+        "depth": 0.4
+      },
+      "material": "markDark"
+    },
+    {
+      "position": [-98.0, -95.0, 220.9],
+      "geometry": {
+        "type": "BoxGeometry",
+        "width": 4,
+        "height": 40,
+        "depth": 0.4
+      },
+      "material": "markDark"
+    },
+    {
+      "position": [-85.0, -95.0, 220.9],
+      "geometry": {
+        "type": "BoxGeometry",
+        "width": 4,
+        "height": 40,
+        "depth": 0.4
+      },
+      "material": "markDark"
+    },
+    {
+      "position": [-72.0, -95.0, 220.9],
+      "geometry": {
+        "type": "BoxGeometry",
+        "width": 8,
+        "height": 40,
+        "depth": 0.4
+      },
+      "material": "markDark"
+    },
+    {
+      "position": [-59.0, -95.0, 220.9],
+      "geometry": {
+        "type": "BoxGeometry",
+        "width": 4,
+        "height": 40,
+        "depth": 0.4
+      },
+      "material": "markDark"
+    },
+    {
+      "position": [-46.0, -95.0, 220.9],
+      "geometry": {
+        "type": "BoxGeometry",
+        "width": 4,
+        "height": 40,
+        "depth": 0.4
+      },
+      "material": "markDark"
+    }
+  ]
+}

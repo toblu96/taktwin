@@ -1,9 +1,9 @@
 {
   "format": 3,
   "id": "pusher",
-  "version": 2,
+  "version": 3,
   "name": "Pusher",
-  "description": "A cylinder with a wide blade beside a belt. When its light barrier, which looks through a slot in the blade, sees a carton in front of it, the blade shoves the carton across the belt and off its far side, and comes back.",
+  "description": "A cylinder with a wide blade beside a belt. When its light barrier, which looks through a slot in the blade, sees a carton in front of it, the blade shoves the carton across the belt and off its far side, and comes back. Switched by the PLC instead, it has no light barrier: the PLC pushes through its valve and reads where the blade is from two switches on the cylinder.",
   "parameters": [
     {
       "id": "height",
@@ -59,6 +59,13 @@
       "min": 100,
       "max": 1000,
       "step": 10
+    },
+    {
+      "id": "byPlc",
+      "default": false,
+      "label": "Switched by the PLC",
+      "kind": "build",
+      "description": "The PLC pushes, through its valve, and reads from two switches on the cylinder whether the blade is back or out, instead of the blade pushing by its own light barrier."
     }
   ],
   "model": [
@@ -185,7 +192,8 @@
         "height": "abs(beamAt) + 20",
         "depth": 22
       },
-      "material": "frameDark"
+      "material": "frameDark",
+      "when": "1 - byPlc"
     },
     {
       "position": [
@@ -199,7 +207,41 @@
         "height": 54,
         "depth": 54
       },
-      "material": "sensorBody"
+      "material": "sensorBody",
+      "when": "1 - byPlc"
+    },
+    {
+      "when": "byPlc",
+      "children": [
+        {
+          "position": [
+            "-stroke - 90",
+            0,
+            "height + 136"
+          ],
+          "geometry": {
+            "type": "BoxGeometry",
+            "width": 30,
+            "height": 12,
+            "depth": 12
+          },
+          "material": "sensorBody"
+        },
+        {
+          "position": [
+            -90,
+            0,
+            "height + 136"
+          ],
+          "geometry": {
+            "type": "BoxGeometry",
+            "width": 30,
+            "height": 12,
+            "depth": 12
+          },
+          "material": "sensorBody"
+        }
+      ]
     }
   ],
   "mounts": [
@@ -213,13 +255,13 @@
       ],
       "screws": [
         [
-          -300,
-          0,
+          -260,
+          -40,
           0
         ],
         [
-          -220,
-          0,
+          -260,
+          40,
           0
         ]
       ]
@@ -284,14 +326,44 @@
         0,
         0
       ],
-      "reach": "stroke + 40"
+      "reach": "stroke + 40",
+      "when": "1 - byPlc"
     },
     {
       "type": "logic",
       "id": "go",
       "set": "eye.detected && push.retracted",
       "reset": "push.extended",
-      "drives": "push.extend"
+      "drives": "push.extend",
+      "when": "1 - byPlc"
     }
-  ]
+  ],
+  "terminal": {
+    "connectors": [
+      {
+        "id": "W",
+        "type": "wires",
+        "pins": [
+          {
+            "pin": "push",
+            "function": "Push",
+            "drives": "push.extend",
+            "when": "byPlc"
+          },
+          {
+            "pin": "back",
+            "function": "Blade back",
+            "reads": "push.retracted",
+            "when": "byPlc"
+          },
+          {
+            "pin": "out",
+            "function": "Blade out",
+            "reads": "push.extended",
+            "when": "byPlc"
+          }
+        ]
+      }
+    ]
+  }
 }
