@@ -89,6 +89,28 @@
       "step": 5
     },
     {
+      "id": "strands",
+      "default": false,
+      "label": "Strand section",
+      "kind": "build",
+      "description": "A section where the belt gives way to narrow belts with gaps between them, as a pop-up transfer set into the belt needs, to rise between them."
+    },
+    {
+      "id": "strandsAt",
+      "default": 1000,
+      "label": "Strands at",
+      "unit": "mm",
+      "kind": "build",
+      "description": "Where the middle of the strand section is along the belt: where the pop-up transfer stands.",
+      "min": 400,
+      "max": 5600,
+      "step": 10
+    },
+    {
+      "id": "strandsLength",
+      "default": 700
+    },
+    {
       "id": "putAt",
       "default": 350
     }
@@ -136,7 +158,145 @@
         "depth": 12
       },
       "material": "beltBlack",
-      "belt": "surface"
+      "belt": "surface",
+      "when": "1 - strands"
+    },
+    {
+      "when": "strands",
+      "children": [
+        {
+          "name": "beltIn",
+          "position": [
+            "(0 + strandsAt - strandsLength / 2) / 2",
+            0,
+            "height - 6"
+          ],
+          "geometry": {
+            "type": "BoxGeometry",
+            "width": "strandsAt - strandsLength / 2 - (0) - 4",
+            "height": "width",
+            "depth": 12
+          },
+          "material": "beltBlack",
+          "belt": "surface"
+        },
+        {
+          "name": "beltOut",
+          "position": [
+            "(strandsAt + strandsLength / 2 + length) / 2",
+            0,
+            "height - 6"
+          ],
+          "geometry": {
+            "type": "BoxGeometry",
+            "width": "length - (strandsAt + strandsLength / 2) - 4",
+            "height": "width",
+            "depth": 12
+          },
+          "material": "beltBlack",
+          "belt": "surface"
+        },
+        {
+          "geometry": {
+            "type": "CylinderGeometry",
+            "radius": 38,
+            "from": [
+              "strandsAt - strandsLength / 2 - 40",
+              "-width / 2 - 5",
+              "height - 40"
+            ],
+            "to": [
+              "strandsAt - strandsLength / 2 - 40",
+              "width / 2 + 5",
+              "height - 40"
+            ],
+            "radialSegments": 20
+          },
+          "material": "steelZinc"
+        },
+        {
+          "geometry": {
+            "type": "CylinderGeometry",
+            "radius": 38,
+            "from": [
+              "strandsAt - strandsLength / 2 + 40",
+              "-width / 2 - 5",
+              "height - 40"
+            ],
+            "to": [
+              "strandsAt - strandsLength / 2 + 40",
+              "width / 2 + 5",
+              "height - 40"
+            ],
+            "radialSegments": 20
+          },
+          "material": "steelZinc"
+        },
+        {
+          "geometry": {
+            "type": "CylinderGeometry",
+            "radius": 38,
+            "from": [
+              "strandsAt + strandsLength / 2 - 40",
+              "-width / 2 - 5",
+              "height - 40"
+            ],
+            "to": [
+              "strandsAt + strandsLength / 2 - 40",
+              "width / 2 + 5",
+              "height - 40"
+            ],
+            "radialSegments": 20
+          },
+          "material": "steelZinc"
+        },
+        {
+          "geometry": {
+            "type": "CylinderGeometry",
+            "radius": 38,
+            "from": [
+              "strandsAt + strandsLength / 2 + 40",
+              "-width / 2 - 5",
+              "height - 40"
+            ],
+            "to": [
+              "strandsAt + strandsLength / 2 + 40",
+              "width / 2 + 5",
+              "height - 40"
+            ],
+            "radialSegments": 20
+          },
+          "material": "steelZinc"
+        },
+        {
+          "position": [
+            "strandsAt",
+            "-width / 2 + 40 + (width - 80) / 14",
+            "height - 6"
+          ],
+          "repeat": {
+            "count": 7,
+            "step": [
+              0,
+              "(width - 80) / 7",
+              0
+            ]
+          },
+          "children": [
+            {
+              "name": "strand",
+              "geometry": {
+                "type": "BoxGeometry",
+                "width": "strandsLength - 4",
+                "height": 50,
+                "depth": 12
+              },
+              "material": "beltBlack",
+              "belt": "surface"
+            }
+          ]
+        }
+      ]
     },
     {
       "geometry": {

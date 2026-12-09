@@ -3,7 +3,7 @@
   "id": "pop-up-transfer",
   "version": 3,
   "name": "Pop-up transfer",
-  "description": "A deck of rollers set into a belt conveyor, between the strands of its belt. When its light barrier sees a carton as high as its beam, the deck rises under it, lifts it off the belt and runs it across, off its end onto the belt beside it, and lowers again once it is empty. Lower cartons pass under the beam and run on. Switched by the PLC instead, it has no light barrier: the PLC raises the deck through its valve, the rollers run while it is up, and two switches say whether it is up or down.",
+  "description": "A deck of rollers set into a belt conveyor, under a section of narrow belts, which its rollers rise between. When its light barrier sees a carton as high as its beam, the deck rises under it, lifts it off the belt and runs it across, off its end onto the belt beside it, and lowers again once it is empty. Lower cartons pass under the beam and run on. Switched by the PLC instead, it has no light barrier: the PLC raises the deck through its valve, the rollers run while it is up, and two switches say whether it is up or down.",
   "parameters": [
     {
       "id": "height",
@@ -126,12 +126,12 @@
         "from": [
           0,
           0,
-          "height - 140"
+          "height - 170"
         ],
         "to": [
           0,
           0,
-          "height - 50"
+          "height - 95"
         ],
         "radialSegments": 16
       },
@@ -144,7 +144,7 @@
           "position": [
             36,
             0,
-            "height - 85"
+            "height - 155"
           ],
           "geometry": {
             "type": "BoxGeometry",
@@ -158,7 +158,7 @@
           "position": [
             36,
             0,
-            "height - 62"
+            "height - 112"
           ],
           "geometry": {
             "type": "BoxGeometry",
@@ -182,7 +182,7 @@
           "position": [
             0,
             0,
-            -30
+            -65
           ],
           "geometry": {
             "type": "BoxGeometry",
@@ -216,6 +216,34 @@
                 "radialSegments": 12
               },
               "material": "steelZinc"
+            },
+            {
+              "position": [
+                "-deckWidth / 2 + 5",
+                0,
+                -21.5
+              ],
+              "geometry": {
+                "type": "BoxGeometry",
+                "width": 10,
+                "height": 16,
+                "depth": 43
+              },
+              "material": "frameGrey"
+            },
+            {
+              "position": [
+                "deckWidth / 2 - 5",
+                0,
+                -21.5
+              ],
+              "geometry": {
+                "type": "BoxGeometry",
+                "width": 10,
+                "height": 16,
+                "depth": 43
+              },
+              "material": "frameGrey"
             }
           ],
           "repeat": {
@@ -226,6 +254,24 @@
               0
             ]
           }
+        },
+        {
+          "geometry": {
+            "type": "CylinderGeometry",
+            "radius": 12,
+            "from": [
+              0,
+              0,
+              -75
+            ],
+            "to": [
+              0,
+              0,
+              -140
+            ],
+            "radialSegments": 12
+          },
+          "material": "steelZinc"
         }
       ]
     },

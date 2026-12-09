@@ -202,5 +202,12 @@
   "labelGreen": {
     "type": "MeshLambertMaterial",
     "color": "#2f8a46"
+  },
+  "stripCurtain": {
+    "type": "MeshPhongMaterial",
+    "color": "#a9c6cc",
+    "shininess": 80,
+    "specular": "#ffffff",
+    "opacity": 0.5
   }
 }

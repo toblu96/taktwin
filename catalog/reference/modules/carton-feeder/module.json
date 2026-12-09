@@ -3,7 +3,7 @@
   "id": "carton-feeder",
   "version": 3,
   "name": "Carton feeder",
-  "description": "A frame over the start of a belt, where cartons come down onto it from the floor above, large and small ones picked at random, or parcels for a sorter. While its key switch is on, it puts one each few seconds, as soon as there is room on the belt, and its lamp is lit.",
+  "description": "A wall across the start of a belt, with a doorway hung with a strip curtain: cartons come through it from the hall behind, large and small ones picked at random, or parcels for a sorter. While the key switch beside the doorway is on, it puts one each few seconds, as soon as there is room on the belt, and its lamp is lit.",
   "parameters": [
     {
       "id": "width",
@@ -11,7 +11,7 @@
       "label": "Belt width",
       "unit": "mm",
       "kind": "build",
-      "description": "How wide the belt is that it stands over.",
+      "description": "How wide the belt is that runs through its doorway.",
       "min": 300,
       "max": 1200,
       "step": 50
@@ -22,7 +22,7 @@
       "label": "Belt height",
       "unit": "mm",
       "kind": "build",
-      "description": "How high the belt is that it stands over.",
+      "description": "How high the belt is that runs through its doorway.",
       "min": 400,
       "max": 1100,
       "step": 10
@@ -51,92 +51,219 @@
       "id": "floor",
       "type": "floor-rail",
       "at": [0, 0, 0],
-      "screws": [
-        [0, "-200 * round((width / 2 + 70) / 200)", 0],
-        [0, "200 * round((width / 2 + 70) / 200)", 0]
-      ]
+      "screws": [[0, "-200 * round((width / 2 + 70) / 200)", 0], [0, "200 * round((width / 2 + 70) / 200)", 0]]
     }
   ],
   "model": [
     {
-      "position": [0, "-(width / 2 + 70)", "(height + 1100) / 2"],
+      "position": [330, "-(width + 560) / 2", "(height + 1200) / 2"],
       "geometry": {
         "type": "BoxGeometry",
-        "width": 40,
+        "width": 60,
+        "height": 440,
+        "depth": "height + 1200"
+      },
+      "material": "cabinet"
+    },
+    {
+      "position": [330, "(width + 560) / 2", "(height + 1200) / 2"],
+      "geometry": {
+        "type": "BoxGeometry",
+        "width": 60,
+        "height": 440,
+        "depth": "height + 1200"
+      },
+      "material": "cabinet"
+    },
+    {
+      "position": [330, 0, "height + 840"],
+      "geometry": {
+        "type": "BoxGeometry",
+        "width": 60,
+        "height": "width + 120",
+        "depth": 720
+      },
+      "material": "cabinet"
+    },
+    {
+      "position": [364, "-(width / 2 + 80)", "(height + 480) / 2"],
+      "geometry": {
+        "type": "BoxGeometry",
+        "width": 8,
         "height": 40,
-        "depth": "height + 1100"
-      },
-      "material": "steelZinc"
-    },
-    {
-      "position": [0, "width / 2 + 70", "(height + 1100) / 2"],
-      "geometry": {
-        "type": "BoxGeometry",
-        "width": 40,
-        "height": 40,
-        "depth": "height + 1100"
-      },
-      "material": "steelZinc"
-    },
-    {
-      "position": [0, 0, "height + 1120"],
-      "geometry": {
-        "type": "BoxGeometry",
-        "width": 40,
-        "height": "width + 180",
-        "depth": 40
-      },
-      "material": "steelZinc"
-    },
-    {
-      "position": [0, 0, "height + 1000"],
-      "geometry": {
-        "type": "BoxGeometry",
-        "width": 720,
-        "height": "width - 100",
-        "depth": 200
-      },
-      "material": "frameGrey"
-    },
-    {
-      "position": [0, 0, "height + 890"],
-      "geometry": {
-        "type": "BoxGeometry",
-        "width": 680,
-        "height": "width - 140",
-        "depth": 20
+        "depth": "height + 480"
       },
       "material": "frameDark"
     },
     {
-      "position": [0, "-(width / 2 + 110)", "height + 300"],
+      "position": [364, "width / 2 + 80", "(height + 480) / 2"],
       "geometry": {
         "type": "BoxGeometry",
-        "width": 80,
-        "height": 60,
+        "width": 8,
+        "height": 40,
+        "depth": "height + 480"
+      },
+      "material": "frameDark"
+    },
+    {
+      "position": [364, 0, "height + 500"],
+      "geometry": {
+        "type": "BoxGeometry",
+        "width": 8,
+        "height": "width + 200",
+        "depth": 40
+      },
+      "material": "frameDark"
+    },
+    {
+      "position": [330, 0, "height + 470"],
+      "geometry": {
+        "type": "BoxGeometry",
+        "width": 30,
+        "height": "width + 120",
+        "depth": 20
+      },
+      "material": "steelZinc"
+    },
+    {
+      "position": [326, "(width + 120) * -0.4", "height + 237.5"],
+      "geometry": {
+        "type": "BoxGeometry",
+        "width": 4,
+        "height": "(width + 120) / 5 + 16",
+        "depth": 445
+      },
+      "material": "stripCurtain"
+    },
+    {
+      "position": [334, "(width + 120) * -0.2", "height + 237.5"],
+      "geometry": {
+        "type": "BoxGeometry",
+        "width": 4,
+        "height": "(width + 120) / 5 + 16",
+        "depth": 445
+      },
+      "material": "stripCurtain"
+    },
+    {
+      "position": [326, "(width + 120) * 0", "height + 237.5"],
+      "geometry": {
+        "type": "BoxGeometry",
+        "width": 4,
+        "height": "(width + 120) / 5 + 16",
+        "depth": 445
+      },
+      "material": "stripCurtain"
+    },
+    {
+      "position": [334, "(width + 120) * 0.2", "height + 237.5"],
+      "geometry": {
+        "type": "BoxGeometry",
+        "width": 4,
+        "height": "(width + 120) / 5 + 16",
+        "depth": 445
+      },
+      "material": "stripCurtain"
+    },
+    {
+      "position": [326, "(width + 120) * 0.4", "height + 237.5"],
+      "geometry": {
+        "type": "BoxGeometry",
+        "width": 4,
+        "height": "(width + 120) / 5 + 16",
+        "depth": 445
+      },
+      "material": "stripCurtain"
+    },
+    {
+      "position": [-85, "-(width / 2 + 70)", "height + 205"],
+      "geometry": {
+        "type": "BoxGeometry",
+        "width": 770,
+        "height": 20,
+        "depth": 710
+      },
+      "material": "frameGrey"
+    },
+    {
+      "position": [-85, "width / 2 + 70", "height + 205"],
+      "geometry": {
+        "type": "BoxGeometry",
+        "width": 770,
+        "height": 20,
+        "depth": 710
+      },
+      "material": "frameGrey"
+    },
+    {
+      "position": [-85, 0, "height + 570"],
+      "geometry": {
+        "type": "BoxGeometry",
+        "width": 770,
+        "height": "width + 160",
+        "depth": 20
+      },
+      "material": "frameGrey"
+    },
+    {
+      "position": [-480, 0, "height + 215"],
+      "geometry": {
+        "type": "BoxGeometry",
+        "width": 20,
+        "height": "width + 160",
+        "depth": 730
+      },
+      "material": "frameGrey"
+    },
+    {
+      "position": [-480, "-(width / 2 + 60)", "(height - 150) / 2"],
+      "geometry": {
+        "type": "BoxGeometry",
+        "width": 40,
+        "height": 40,
+        "depth": "height - 150"
+      },
+      "material": "steelZinc"
+    },
+    {
+      "position": [-480, "width / 2 + 60", "(height - 150) / 2"],
+      "geometry": {
+        "type": "BoxGeometry",
+        "width": 40,
+        "height": 40,
+        "depth": "height - 150"
+      },
+      "material": "steelZinc"
+    },
+    {
+      "position": [390, "-(width / 2 + 200)", "height + 300"],
+      "geometry": {
+        "type": "BoxGeometry",
+        "width": 60,
+        "height": 80,
         "depth": 120
       },
       "material": "plasticGrey"
     },
     {
       "name": "runKey",
-      "position": [0, "-(width / 2 + 142)", "height + 280"],
+      "position": [424, "-(width / 2 + 200)", "height + 280"],
       "geometry": {
         "type": "BoxGeometry",
-        "width": 12,
-        "height": 8,
+        "width": 8,
+        "height": 12,
         "depth": 26
       },
       "material": "plasticBlack"
     },
     {
       "name": "runLed",
-      "position": [0, "-(width / 2 + 140)", "height + 335"],
+      "position": [420, "-(width / 2 + 200)", "height + 335"],
       "geometry": {
         "type": "CylinderGeometry",
         "radius": 10,
         "from": [0, 0, 0],
-        "to": [0, -6, 0],
+        "to": [6, 0, 0],
         "radialSegments": 16
       },
       "material": "labelWhite"

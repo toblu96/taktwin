@@ -74,7 +74,9 @@
         "speed": 400,
         "byPlc": true,
         "encoder": true,
-        "pulse": 50
+        "pulse": 50,
+        "strands": true,
+        "strandsAt": 1500
       }
     },
     {
@@ -153,7 +155,7 @@
       "place": {
         "on": "base.rails",
         "slot": 7,
-        "at": 770,
+        "at": 620,
         "turn": -90
       },
       "params": {
@@ -180,7 +182,7 @@
       "place": {
         "on": "base.rails",
         "slot": 11,
-        "at": 2470,
+        "at": 2285,
         "turn": 90
       },
       "params": {

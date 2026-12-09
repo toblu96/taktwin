@@ -3,7 +3,7 @@
   "id": "swing-arm",
   "version": 1,
   "name": "Swing arm",
-  "description": "A long paddle on a post beside a belt. At rest it lies along the near edge of the belt, out of the way. Swung in by its rotary drive, it stands across the belt at an angle, and the parcels that run against it slide along it and off the far side, onto what lies there. It has to be in before a parcel reaches it and stay there until the parcel has gone, and swinging into a parcel hits it. Two switches say whether it is in or out.",
+  "description": "A long arm on a post beside a belt, with a belt on edge along its face, round a pulley at each end. At rest it lies along the near edge of the belt, out of the way. Swung in by the rotary drive on its post, it stands across the belt at an angle, and the parcels that run against it slide along it and off the far side, onto what lies there. It has to be in before a parcel reaches it and stay there until the parcel has gone, and swinging into a parcel hits it. Two switches on the drive say whether it is in or out.",
   "parameters": [
     {
       "id": "width",
@@ -100,47 +100,89 @@
       "position": [
         0,
         -70,
-        "(height + 280) / 2 + 6"
+        "(height + 262) / 2"
       ],
       "geometry": {
         "type": "BoxGeometry",
         "width": 100,
         "height": 100,
-        "depth": "height + 268"
+        "depth": "height + 238"
       },
       "material": "frameGrey"
     },
     {
       "position": [
         0,
-        -35,
-        "height + 260"
+        -40,
+        "height + 265"
       ],
       "geometry": {
         "type": "BoxGeometry",
-        "width": 100,
-        "height": 110,
-        "depth": 40
+        "width": 120,
+        "height": 160,
+        "depth": 30
       },
       "material": "frameGrey"
     },
     {
       "geometry": {
         "type": "CylinderGeometry",
-        "radius": 50,
+        "radius": 35,
         "from": [
           0,
           0,
-          "height + 280"
+          "height + 235"
         ],
         "to": [
           0,
           0,
-          "height + 370"
+          "height + 250"
         ],
         "radialSegments": 20
       },
-      "material": "motorGrey"
+      "material": "frameDark"
+    },
+    {
+      "position": [
+        0,
+        0,
+        "height + 315"
+      ],
+      "geometry": {
+        "type": "BoxGeometry",
+        "width": 220,
+        "height": 80,
+        "depth": 70
+      },
+      "material": "aluminium"
+    },
+    {
+      "position": [
+        120,
+        0,
+        "height + 315"
+      ],
+      "geometry": {
+        "type": "BoxGeometry",
+        "width": 20,
+        "height": 80,
+        "depth": 70
+      },
+      "material": "frameDark"
+    },
+    {
+      "position": [
+        -120,
+        0,
+        "height + 315"
+      ],
+      "geometry": {
+        "type": "BoxGeometry",
+        "width": 20,
+        "height": 80,
+        "depth": 70
+      },
+      "material": "frameDark"
     },
     {
       "geometry": {
@@ -149,12 +191,12 @@
         "from": [
           0,
           0,
-          "height + 370"
+          "height + 350"
         ],
         "to": [
           0,
           0,
-          "height + 380"
+          "height + 360"
         ],
         "radialSegments": 20
       },
@@ -162,29 +204,43 @@
     },
     {
       "position": [
-        56,
-        0,
-        "height + 330"
+        70,
+        46,
+        "height + 315"
       ],
       "geometry": {
         "type": "BoxGeometry",
-        "width": 12,
-        "height": 30,
+        "width": 30,
+        "height": 12,
         "depth": 20
       },
       "material": "sensorBody"
     },
     {
       "position": [
-        -56,
-        0,
-        "height + 330"
+        -70,
+        46,
+        "height + 315"
       ],
       "geometry": {
         "type": "BoxGeometry",
-        "width": 12,
-        "height": 30,
+        "width": 30,
+        "height": 12,
         "depth": 20
+      },
+      "material": "sensorBody"
+    },
+    {
+      "position": [
+        0,
+        -95,
+        "height + 300"
+      ],
+      "geometry": {
+        "type": "BoxGeometry",
+        "width": 60,
+        "height": 40,
+        "depth": 40
       },
       "material": "sensorBody"
     },
@@ -211,31 +267,155 @@
         },
         {
           "position": [
-            "length / 2",
-            0,
-            "height + 95"
+            "(length - 20) / 2",
+            -12,
+            "height + 160"
           ],
           "geometry": {
             "type": "BoxGeometry",
-            "width": "length",
-            "height": 20,
-            "depth": 160
+            "width": "length + 20",
+            "height": 56,
+            "depth": 10
           },
           "material": "moveYellow"
         },
         {
           "position": [
-            "length / 2 + 10",
+            "(length - 20) / 2",
+            -12,
+            "height + 30"
+          ],
+          "geometry": {
+            "type": "BoxGeometry",
+            "width": "length + 20",
+            "height": 56,
+            "depth": 10
+          },
+          "material": "moveYellow"
+        },
+        {
+          "position": [
+            12.5,
             13,
             "height + 95"
           ],
           "geometry": {
             "type": "BoxGeometry",
-            "width": "length - 20",
+            "width": 65,
+            "height": 6,
+            "depth": 120
+          },
+          "material": "moveYellow"
+        },
+        {
+          "position": [
+            "(length + 45) / 2",
+            -9,
+            "height + 95"
+          ],
+          "geometry": {
+            "type": "BoxGeometry",
+            "width": "length - 95",
+            "height": 38,
+            "depth": 100
+          },
+          "material": "aluminium"
+        },
+        {
+          "position": [
+            "(length + 45) / 2",
+            13,
+            "height + 95"
+          ],
+          "geometry": {
+            "type": "BoxGeometry",
+            "width": "length - 95",
             "height": 6,
             "depth": 120
           },
           "material": "plasticBlack"
+        },
+        {
+          "position": [
+            "(length + 45) / 2",
+            -31,
+            "height + 95"
+          ],
+          "geometry": {
+            "type": "BoxGeometry",
+            "width": "length - 95",
+            "height": 6,
+            "depth": 120
+          },
+          "material": "plasticBlack"
+        },
+        {
+          "geometry": {
+            "type": "CylinderGeometry",
+            "radius": 25,
+            "from": [
+              70,
+              -9,
+              "height + 35"
+            ],
+            "to": [
+              70,
+              -9,
+              "height + 155"
+            ],
+            "radialSegments": 20
+          },
+          "material": "plasticBlack"
+        },
+        {
+          "geometry": {
+            "type": "CylinderGeometry",
+            "radius": 25,
+            "from": [
+              "length - 25",
+              -9,
+              "height + 35"
+            ],
+            "to": [
+              "length - 25",
+              -9,
+              "height + 155"
+            ],
+            "radialSegments": 20
+          },
+          "material": "plasticBlack"
+        },
+        {
+          "geometry": {
+            "type": "CylinderGeometry",
+            "radius": 30,
+            "from": [
+              70,
+              -9,
+              "height + 165"
+            ],
+            "to": [
+              70,
+              -9,
+              "height + 230"
+            ],
+            "radialSegments": 20
+          },
+          "material": "motorGrey"
+        },
+        {
+          "position": [
+            70,
+            -45,
+            "height + 200"
+          ],
+          "geometry": {
+            "type": "BoxGeometry",
+            "width": 30,
+            "height": 12,
+            "depth": 40
+          },
+          "material": "motorGrey"
         }
       ]
     }

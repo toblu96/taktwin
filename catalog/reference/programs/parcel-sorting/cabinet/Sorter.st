@@ -133,7 +133,7 @@ FOR i := 0 TO count - 1 DO
 	mid := (head[k] + tail[k]) / 2;
 	CASE dest[k] OF
 		1: (* A: the deck rises under the parcel's middle *)
-			IF NOT done[k] AND NOT deckBusy AND pos >= mid + AT_DECK - 2 AND pos <= mid + AT_DECK + 2 THEN
+			IF NOT done[k] AND NOT deckBusy AND pos >= mid + AT_DECK AND pos <= mid + AT_DECK + 4 THEN
 				deckBusy := TRUE;
 				done[k] := TRUE;
 			END_IF
