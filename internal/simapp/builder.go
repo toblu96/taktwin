@@ -105,8 +105,11 @@ type BuilderStation struct {
 // that module as Parent; Optional says whether the station may leave it out. Line is the
 // site it is screwed onto. Removed lists the optional parts the module is without.
 type BuilderModule struct {
-	ID       string          `json:"id"`
-	Module   string          `json:"module"`
+	ID     string `json:"id"`
+	Module string `json:"module"`
+	// Ref names the module among those of other collections with the same id, as the
+	// library's entries do.
+	Ref      string          `json:"ref"`
 	Name     string          `json:"name"`
 	Place    *BuilderPlace   `json:"place"`
 	Mounts   []string        `json:"mounts"`
@@ -185,6 +188,9 @@ func (s *BuilderService) Start(from string) (BuilderState, error) {
 	if err := json.Unmarshal(data, d); err != nil {
 		return BuilderState{}, fmt.Errorf("station %s: %w", from, err)
 	}
+	// The copy finds the modules of the original's collection first, whatever its id.
+	d.Collection = s.lib.Home(&model.StationDef{ID: from, Collection: d.Collection})
+	s.lib = s.lib.Prefer(d.Collection)
 	d.ID, d.Name = from+"-copy", "Copy of "+d.Name
 	// A program belongs to the original, and would not fit what is built.
 	d.PLC.Program = ""
@@ -207,7 +213,8 @@ func (s *BuilderService) Edit() (BuilderState, error) {
 	}
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	s.lib, s.project, s.saved = s.sim.library(), name, ""
+	lib := s.sim.library()
+	s.lib, s.project, s.saved = lib.Prefer(lib.Home(&model.StationDef{ID: d.ID, Collection: d.Collection})), name, ""
 	return s.commitFrom(d, d)
 }
 
@@ -229,7 +236,7 @@ func (s *BuilderService) Add(module string) (BuilderState, error) {
 	if s.draft == nil {
 		return BuilderState{}, errors.New("no station is being built")
 	}
-	d, err := s.added(s.draft, module, "")
+	d, err := s.added(s.draft, s.lib.Short(module), "")
 	if err != nil {
 		return BuilderState{}, err
 	}
@@ -243,6 +250,7 @@ func (s *BuilderService) AddAt(module string, place BuilderPlace) (BuilderState,
 	if s.draft == nil {
 		return BuilderState{}, errors.New("no station is being built")
 	}
+	module = s.lib.Short(module)
 	def, err := s.module(module)
 	if err != nil {
 		return BuilderState{}, err
@@ -996,6 +1004,7 @@ func (s *BuilderService) Check(module, id string, place BuilderPlace) BuilderChe
 	if s.draft == nil {
 		return BuilderCheck{Reason: "no station is being built"}
 	}
+	module = s.lib.Short(module)
 	clear := place
 	clear.ClearRail = false
 	_, _, _, err := s.placed(module, id, clear)
@@ -1050,7 +1059,7 @@ func (s *BuilderService) Ghost(module string) (BuilderGhost, error) {
 		if err != nil {
 			return BuilderGhost{}, err
 		}
-		return BuilderGhost{Instances: plan.Scene.Instances, Mounts: plan.Mounts[module]}, nil
+		return BuilderGhost{Instances: plan.Scene.Instances, Mounts: plan.Mounts[b.Station.Modules[0].ID]}, nil
 	}
 	return BuilderGhost{}, fmt.Errorf("the library has no module %s", module)
 }
@@ -1114,8 +1123,8 @@ func (s *BuilderService) state() BuilderState {
 	for _, m := range s.draft.Modules {
 		b := BuilderModule{ID: m.ID, Module: m.Module, Name: m.Name, Mounts: []string{}, Params: []BuilderParam{}, Removed: []BuilderPart{}, Optional: true}
 		def := s.bundle.Modules[m.Module]
-		if b.Name == "" && def != nil {
-			b.Name = def.Name
+		if def != nil {
+			b.Name, b.Ref = cmp.Or(b.Name, def.Name), def.Ref()
 		}
 		switch {
 		case m.Place != nil:
@@ -1235,6 +1244,7 @@ func (s *BuilderService) parts(m draftModule, def *model.ModuleDef, owner *Build
 		part := BuilderModule{ID: id, Module: c.Module, Name: in.Name, Parent: m.ID, Optional: c.Optional,
 			Mounts: []string{}, Params: []BuilderParam{}, Removed: []BuilderPart{}}
 		if sub := s.bundle.Modules[c.Module]; sub != nil {
+			part.Ref = sub.Ref()
 			part.Mounts = mountTypes(sub)
 			var given map[string]json.RawMessage
 			if change := m.Parts[c.ID]; change != nil {
@@ -1515,8 +1525,12 @@ func (s *BuilderService) module(id string) (*model.ModuleDef, error) {
 	return nil, fmt.Errorf("the library has no module %s", id)
 }
 
-// freeID returns an id for another instance of a module, such as stack-magazine2.
+// freeID returns an id for another instance of a module, such as stack-magazine2, by the
+// module's own id for one of another collection.
 func (s *BuilderService) freeID(d *draft, module string) string {
+	if _, id, err := model.SplitRef(module); err == nil {
+		module = id
+	}
 	for n := 1; ; n++ {
 		id := module
 		if n > 1 {
@@ -1555,6 +1569,7 @@ type draft struct {
 	Name        string             `json:"name"`
 	Description string             `json:"description,omitempty"`
 	Workpieces  string             `json:"workpieces"`
+	Collection  string             `json:"collection,omitempty"`
 	Parameters  []json.RawMessage  `json:"parameters,omitempty"`
 	Modules     []draftModule      `json:"modules"`
 	Links       []json.RawMessage  `json:"links,omitempty"`
@@ -1672,7 +1687,7 @@ func (s *BuilderService) usualStand(collection string) string {
 	}
 	for _, in := range b.Station.Modules {
 		if m := b.Modules[in.Module]; m != nil && m.Role == model.RoleStation {
-			return in.Module
+			return s.lib.Short(m.Ref())
 		}
 	}
 	return ""
@@ -1701,6 +1716,7 @@ func b2i(b bool) int {
 // given collection, with that collection's workpieces, and a PLC on it, cabled as the builder
 // cables one that is put in.
 func (s *BuilderService) startEmpty(collection string) (BuilderState, error) {
+	s.lib = s.lib.Prefer(collection)
 	stands := s.prefer(s.lib.WithRole(model.RoleStation), collection)
 	if i := slices.Index(stands, s.usualStand(collection)); i > 0 {
 		// To the front, the others in their order.
@@ -1714,14 +1730,15 @@ func (s *BuilderService) startEmpty(collection string) (BuilderState, error) {
 	if c, ok := s.lib.Collection(s.lib.ModuleCollection(stands[0])); ok && c.Workpieces != "" {
 		workpieces = c.Workpieces
 	}
-	d := &draft{Format: model.StationFormat, ID: "new-station", Name: "New station", Workpieces: workpieces}
-	d.Modules = []draftModule{{ID: stands[0], Module: stands[0]}}
+	d := &draft{Format: model.StationFormat, ID: "new-station", Name: "New station", Workpieces: workpieces, Collection: s.lib.ModuleCollection(stands[0])}
+	stand := s.freeID(d, stands[0])
+	d.Modules = []draftModule{{ID: stand, Module: stands[0]}}
 	s.saved = ""
 	st, err := s.commit(d)
 	if err != nil {
 		return st, err
 	}
-	return s.equip(stands[0], st)
+	return s.equip(stand, st)
 }
 
 // screwSpan is how far a module's screws reach along a site of that type, from where it is

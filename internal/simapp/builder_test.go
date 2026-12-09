@@ -359,3 +359,58 @@ func TestAModuleCannotStandInAnother(t *testing.T) {
 		t.Errorf("nor can it be moved into the first one: %v", err)
 	}
 }
+
+// A collection in front of the app's own can have a module of the same id as one the app's
+// stations use. Those stations keep using the app's own, also as copies in the builder, which
+// remember the collection they came from; the other one can still be put in by its reference.
+func TestAModuleOfTheSameIDInAnotherCollectionHidesNothing(t *testing.T) {
+	s := newBuilder(t)
+	dev := t.TempDir()
+	t.Setenv("TAKTWIN_COLLECTIONS", dev)
+	files := map[string]string{
+		"collection.json":                `{"id": "yard", "name": "Yard", "version": "1.0.0"}`,
+		"modules/pick-place/module.json": `{"format": 3, "id": "pick-place", "version": 1, "name": "Yard arm", "mounts": [{"id": "m", "type": "plate-slot", "at": [0, 0, 0]}]}`,
+	}
+	for name, data := range files {
+		p := filepath.Join(dev, name)
+		if err := os.MkdirAll(filepath.Dir(p), 0o755); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.WriteFile(p, []byte(data), 0o644); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if _, err := Library().Load("assembly-cell"); err != nil {
+		t.Fatalf("the assembly cell should load with its own pick-and-place: %v", err)
+	}
+	st, err := s.Start("assembly-cell")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if m := module(st, "load"); m == nil || m.Ref != "taktwin:pick-place" {
+		t.Errorf("the copy should use the app's own pick-and-place: %+v", m)
+	}
+	if _, err := s.Save(false); err != nil {
+		t.Fatal(err)
+	}
+	data, err := os.ReadFile(filepath.Join(UserFolder(), "stations", "assembly-cell-copy", "station.json"))
+	if err != nil || !strings.Contains(string(data), `"collection": "taktwin"`) {
+		t.Errorf("the copy should remember its collection: %s %v", data, err)
+	}
+	if _, err := Library().Load("assembly-cell-copy"); err != nil {
+		t.Errorf("the saved copy should load: %v", err)
+	}
+	ghost, err := s.Ghost("yard:pick-place")
+	if err != nil || len(ghost.Instances) == 0 || ghost.Instances[0].Name != "Yard arm" {
+		t.Errorf("the other collection's module should be there by its reference: %+v %v", ghost, err)
+	}
+	refs := map[string]bool{}
+	for _, e := range Library().Entries() {
+		if e.ID == "pick-place" {
+			refs[e.Ref] = true
+		}
+	}
+	if !refs["yard:pick-place"] || !refs["taktwin:pick-place"] {
+		t.Errorf("the library should list both: %v", refs)
+	}
+}

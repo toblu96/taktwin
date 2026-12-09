@@ -516,11 +516,11 @@ func usedBy(lib, from *model.Library, bundle *model.Bundle, b Base) (ids, own []
 		}
 	}
 	add("base", "")
-	for id := range bundle.Modules {
-		add(lib.ModuleCollection(id), id)
+	for id, m := range bundle.Modules {
+		add(m.Collection(), id)
 	}
-	for id := range bundle.Parts {
-		add(lib.FileCollection(path.Join("parts", id+".json")), id)
+	for id, p := range bundle.Parts {
+		add(p.Collection(), id)
 	}
 	if w := bundle.Station.Workpieces; w != "" {
 		add(lib.FileCollection(path.Join("workpieces", w+".json")), w)

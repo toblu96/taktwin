@@ -26,7 +26,7 @@ const { actionMessage, runAction, scene, selected, selection } = preview
 
 const LEVELS: { [level: string]: string } = { station: 'Station', module: 'Module', accessory: 'Accessory', part: 'Part' }
 
-const entry = computed(() => entries.value.find((e) => e.id === current.value?.id && e.level === current.value?.level) ?? null)
+const entry = computed(() => entries.value.find((e) => e.ref === current.value?.ref && e.level === current.value?.level) ?? null)
 
 // What the panel shows: a part clicked in the preview, or else the entry itself.
 const shown = computed(() => selected.value ?? rootInstance.value)
@@ -34,12 +34,12 @@ const name = computed(() => shown.value?.name ?? entry.value?.name ?? '')
 const description = computed(() => shown.value?.description || entry.value?.description || '')
 const level = computed(() => shown.value?.level ?? current.value?.level ?? '')
 const group = computed(() => {
-  const id = selected.value?.module ?? current.value?.id
-  return entries.value.find((e) => e.id === id)?.group ?? ''
+  const ref = selected.value?.ref ?? current.value?.ref
+  return entries.value.find((e) => e.ref === ref)?.group ?? ''
 })
 const collection = computed(() => {
-  const id = selected.value?.module ?? current.value?.id
-  const e = entries.value.find((x) => x.id === id && (selected.value ? x.level !== 'station' : x.level === current.value?.level))
+  const ref = selected.value?.ref ?? current.value?.ref
+  const e = entries.value.find((x) => x.ref === ref && (selected.value ? x.level !== 'station' : x.level === current.value?.level))
   return e ? collectionName(e.collection) : ''
 })
 const parent = computed(() => (scene.value?.instances ?? []).find((i) => i.id === selected.value?.parent) ?? null)
@@ -84,7 +84,7 @@ const parameters = computed(() => {
 const shownEntry = computed(() => {
   const instance = selected.value
   if (!instance) return null
-  return entries.value.find((e) => e.id === instance.module && e.level === instance.level) ?? null
+  return entries.value.find((e) => e.ref === instance.ref && e.level === instance.level) ?? null
 })
 
 const kinds = computed(() => scene.value?.workpieces.kinds ?? [])

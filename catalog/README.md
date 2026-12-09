@@ -22,7 +22,9 @@ connections/<id>.json           how a station's PLC connects to a controller out
 
 `modules/` and `accessories/` use the same format; the library lists them apart. A module folder can hold more than its `module.json`, such as the Structured Text source of a controller the module brings (see [Programs](#programs)).
 
-The app layers collections. `catalog/base` is always there, with what every collection can use: the standard connector types, materials and shared parts. `catalog/reference` is the app's own collection, a pallet loading line, and the one it opens with. Collections the user imports in Settings are kept in `<user folder>/collections/`, and `TAKTWIN_COLLECTIONS` names collection folders for development. The user's own stations and modules are in the user folder itself, in the same folders. Materials and connector types of all layers add up; a module, part or station is taken from the first layer that has it.
+The app layers collections. `catalog/base` is always there, with what every collection can use: the standard connector types, materials and shared parts. `catalog/reference` is the app's own collection, a pallet loading line, and the one it opens with. Collections the user imports in Settings are kept in `<user folder>/collections/`, and `TAKTWIN_COLLECTIONS` names collection folders for development. The user's own stations and modules are in the user folder itself, in the same folders. Materials and connector types of all layers add up; a station is taken from the first layer that has it.
+
+Ids of modules, accessories and parts need only be unique within a collection: two collections can each have a `pick-place`. A station looks for what it names in its own collection first, after the user's own folder, and then in the others; its materials follow the same order. Its own collection is the one in its `collection`, or else the first that has a station of its id, as the copy a project keeps has. The builder writes `collection` into a station it copies. To use a module of another collection that has one of the same id, name it with that collection's id in front, such as `"module": "taktwin:pick-place"`. What a module holds and is made of is looked for in its own collection first.
 
 A collection travels as a zip with the extension `.taktwin` that holds the folders at its root. It holds only JSON and Structured Text, which the app runs in its own simulation, so it cannot run code on the computer.
 
@@ -379,8 +381,9 @@ A station file says its `format`, which is 6. Modules, parts and workpiece sets 
 
 | Section | Defines |
 |---|---|
+| `collection` | The collection whose modules, parts and materials it names first, such as the one it was copied from. Left out, the first collection with a station of its id |
 | `parameters` | Settings users can change while it runs. Module `params` can use them in expressions |
-| `modules` | Instances: `id`, `module`, `place` or a position `at` with `rotateX`, `rotateZ`, and `params`, `texts`, `parts`. `selectAs` makes clicks select another instance. `mountedOn` puts it on a moving node of the module around it, where it rides along with all it has |
+| `modules` | Instances: `id`, `module` (by its id, or `collection:id` for one of another collection that has one of the same id), `place` or a position `at` with `rotateX`, `rotateZ`, and `params`, `texts`, `parts`. `selectAs` makes clicks select another instance. `mountedOn` puts it on a moving node of the module around it, where it rides along with all it has |
 | `links` | Only where modules do not meet by themselves: `continue` at the end, `branch` at a distance while `when` holds, and `shareDrive` |
 | `cables` | Join two connectors of the same type, pin by pin |
 | `wires` | Join two pins |

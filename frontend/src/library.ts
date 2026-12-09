@@ -25,7 +25,10 @@ export const openError = ref('')
 // The instance a single module is previewed as. A station has none.
 export const rootInstance = computed(() => {
   if (!current.value || current.value.level === 'station') return null
-  return preview.scene.value?.instances?.find((i) => i.id === current.value?.id) ?? null
+  // Its instance has the module's own id, without the collection's.
+  const ref = current.value.ref ?? current.value.id
+  const id = ref.slice(ref.indexOf(':') + 1)
+  return preview.scene.value?.instances?.find((i) => i.id === id) ?? null
 })
 
 // Opens an entry in the preview. Only the last one asked for shows, should an earlier one
@@ -34,12 +37,12 @@ let opening = 0
 export async function open(entry: EntryRef) {
   const ticket = ++opening
   current.value = entry
-  remember('taktwin.entry', `${entry.level}/${entry.id}`)
+  remember('taktwin.entry', `${entry.level}/${entry.ref}`)
   openError.value = ''
   preview.selection.value = null
   preview.snapshot.value = null
   try {
-    const scene = await LibraryService.Open(entry.level, entry.id)
+    const scene = await LibraryService.Open(entry.level, entry.ref)
     if (ticket === opening) preview.scene.value = scene
   } catch (error) {
     if (ticket !== opening) return
@@ -61,7 +64,7 @@ export async function enter() {
 // The entry to show when the address names none: the one shown last, or the first that loads.
 export function lastEntry(): EntryRef | null {
   const saved = recall('taktwin.entry')
-  return entries.value.find((e) => `${e.level}/${e.id}` === saved) ?? entries.value.find((e) => !e.error) ?? null
+  return entries.value.find((e) => `${e.level}/${e.ref}` === saved) ?? entries.value.find((e) => !e.error) ?? null
 }
 
 export function leave() {
