@@ -99,6 +99,15 @@ type SceneWidget struct {
 	Capacity     int               `json:"capacity,omitempty"`
 	Expects      string            `json:"expects,omitempty"`
 	Widgets      []SceneWidget     `json:"widgets,omitempty"`
+	// Piece is the workpiece a button puts in, for a picture of it: one of the station's
+	// places, or a dock's button for a placeWorkpiece action with a kind.
+	Piece *ScenePiece `json:"piece,omitempty"`
+}
+
+// ScenePiece is a workpiece as a button shows it: its kind, and whether it is upside down.
+type ScenePiece struct {
+	Kind       string `json:"kind"`
+	UpsideDown bool   `json:"upsideDown,omitempty"`
 }
 
 // ScenePin is one connector pin with what it is connected to.
@@ -655,6 +664,9 @@ func (r *resolver) widgets(defs []WidgetDef, prefix string) []SceneWidget {
 			if d.DisabledWhen != "" {
 				w.DisabledWhen = state(d.DisabledWhen)
 			}
+			if a := r.plan.Actions[w.Action]; a.Type == "placeWorkpiece" && r.isKind(d.Args["kind"]) {
+				w.Piece = &ScenePiece{Kind: d.Args["kind"], UpsideDown: d.Args["upsideDown"] == "true"}
+			}
 		case "fill":
 			w.Fill = r.binOf(prefix + d.Transport)
 			w.Capacity = int(r.num(d.Capacity))
@@ -671,6 +683,94 @@ func (r *resolver) widgets(defs []WidgetDef, prefix string) []SceneWidget {
 		out = append(out, w)
 	}
 	return out
+}
+
+// places resolves the station's places into groups of buttons, one for each workpiece a place
+// offers, after a gauge of how full it is where its action says how many it holds, and before
+// a button that empties it. A place that offers nothing is left out.
+func (r *resolver) places(defs []PlacingDef, instances []SceneInstance) []SceneWidget {
+	out := []SceneWidget{}
+	for i := range defs {
+		d := &defs[i]
+		for j := range i {
+			if defs[j].Action == d.Action {
+				r.fail("places %d and %d are both for %s: one place offers all it takes", j+1, i+1, d.Action)
+			}
+		}
+		a, ok := r.plan.Actions[d.Action]
+		if !ok {
+			r.fail("place %d refers to unknown action %q", i+1, d.Action)
+			continue
+		}
+		if a.Type != "placeWorkpiece" {
+			r.fail("place %d: action %s does not place workpieces", i+1, d.Action)
+			continue
+		}
+		if len(d.Offer) == 0 {
+			continue
+		}
+		label := d.Label
+		if label == "" {
+			owner, _, _ := cutLast(d.Action, ".")
+			for _, in := range instances {
+				if in.ID == owner {
+					label = in.Name
+				}
+			}
+			label = cmp.Or(label, a.Label, d.Action)
+		}
+		group := SceneWidget{Type: "group", Show: "popup", Label: label, State: -1, Lamp: -1, DisabledWhen: -1, Fill: -1}
+		if a.Capacity > 0 && a.Segment >= 0 {
+			fill := r.plan.Bin(r.plan.Segments[a.Segment].Name)
+			if fill < 0 {
+				r.plan.Bins = append(r.plan.Bins, a.Segment)
+				fill = len(r.plan.Bins) - 1
+			}
+			group.Widgets = append(group.Widgets, SceneWidget{Type: "fill", Show: "popup", State: -1, Lamp: -1, DisabledWhen: -1, Fill: fill, Capacity: a.Capacity})
+		}
+		for _, o := range d.Offer {
+			k := r.kind(o.Kind)
+			if k == nil {
+				r.fail("place %d offers unknown workpiece kind %q", i+1, o.Kind)
+				continue
+			}
+			if a.Family != "" && k.Family != a.Family {
+				r.fail("place %d offers %s, but %s takes only the family %s", i+1, o.Kind, d.Action, a.Family)
+				continue
+			}
+			b := SceneWidget{
+				Type: "button", Show: "popup", Label: k.Label, State: -1, Lamp: -1, DisabledWhen: a.BlockedBy, Fill: -1,
+				Action: d.Action, Args: map[string]string{"kind": k.ID}, Swatch: k.Material.Color, Piece: &ScenePiece{Kind: k.ID, UpsideDown: o.UpsideDown},
+			}
+			if o.UpsideDown {
+				b.Label += ", upside down"
+				b.Args["upsideDown"] = "true"
+			}
+			group.Widgets = append(group.Widgets, b)
+		}
+		if d.Empty != "" {
+			e, ok := r.plan.Actions[d.Empty]
+			switch {
+			case !ok:
+				r.fail("place %d refers to unknown action %q", i+1, d.Empty)
+			case e.Type != "clearTransport":
+				r.fail("place %d: action %s does not empty anything", i+1, d.Empty)
+			default:
+				group.Widgets = append(group.Widgets, SceneWidget{Type: "button", Show: "popup", Label: "Empty", State: -1, Lamp: -1, DisabledWhen: -1, Fill: -1, Action: d.Empty})
+			}
+		}
+		out = append(out, group)
+	}
+	return out
+}
+
+func (r *resolver) kind(id string) *WorkpieceKind {
+	for i := range r.bundle.Workpieces.Kinds {
+		if r.bundle.Workpieces.Kinds[i].ID == id {
+			return &r.bundle.Workpieces.Kinds[i]
+		}
+	}
+	return nil
 }
 
 func (r *resolver) isKind(id string) bool {

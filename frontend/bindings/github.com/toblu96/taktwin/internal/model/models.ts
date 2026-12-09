@@ -162,6 +162,15 @@ export interface Num {
 }
 
 /**
+ * OfferDef is a workpiece a place offers: a kind, and whether it goes in upside down, as a
+ * housing with its opening down.
+ */
+export interface OfferDef {
+    "kind": string;
+    "upsideDown"?: boolean;
+}
+
+/**
  * OntoDef is what a workpiece kind joins: the family it goes onto, and how deep in mm it
  * sinks into it.
  */
@@ -205,6 +214,18 @@ export interface PathPiece {
     "start": number;
     "sweep": number;
     "length": number;
+}
+
+/**
+ * PlacingDef is a place where people put workpieces by hand while the station runs: a
+ * placeWorkpiece action, with a button for each workpiece it offers. Label names the place,
+ * and Empty is a clearTransport action for a button that empties it, as a magazine's.
+ */
+export interface PlacingDef {
+    "action": string;
+    "label"?: string;
+    "offer": OfferDef[] | null;
+    "empty"?: string;
 }
 
 /**
@@ -496,6 +517,14 @@ export interface SceneParameter {
 }
 
 /**
+ * ScenePiece is a workpiece as a button shows it: its kind, and whether it is upside down.
+ */
+export interface ScenePiece {
+    "kind": string;
+    "upsideDown"?: boolean;
+}
+
+/**
  * ScenePin is one connector pin with what it is connected to.
  */
 export interface ScenePin {
@@ -624,6 +653,12 @@ export interface SceneWidget {
     "capacity"?: number;
     "expects"?: string;
     "widgets"?: SceneWidget[] | null;
+
+    /**
+     * Piece is the workpiece a button puts in, for a picture of it: one of the station's
+     * places, or a dock's button for a placeWorkpiece action with a kind.
+     */
+    "piece"?: ScenePiece | null;
 }
 
 /**

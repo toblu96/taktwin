@@ -7,6 +7,7 @@ import { grouped } from '../collections'
 import UiTabs from '../ui/UiTabs.vue'
 import UiSelect from '../ui/UiSelect.vue'
 import UiTree, { type TreeHeading, type TreeRow } from '../ui/UiTree.vue'
+import BuilderPlaces from './BuilderPlaces.vue'
 import IconStand from '~icons/fluent/grid-16-regular'
 import IconModule from '~icons/fluent/cube-16-regular'
 import IconAccessory from '~icons/fluent/toolbox-16-regular'
@@ -14,7 +15,8 @@ import IconSearch from '~icons/fluent/search-16-regular'
 
 // The side bar of the builder: the station's name and what it is about, then either the modules
 // in the station as a tree, each stand with what stands on it and each module with what is
-// screwed onto it, or what can be added, from one collection at a time.
+// screwed onto it, what can be added, from one collection at a time, or the workpieces that
+// can be put in while it runs.
 const props = defineProps<{ entries: Entry[] }>()
 
 // --- The station's name and description, kept as they are left. ---
@@ -149,8 +151,9 @@ function add(id: string) {
       flush
       class="min-h-0 flex-1"
       :tabs="[
-        { value: 'station', label: 'In the station', count: state?.modules?.length ?? 0 },
+        { value: 'station', label: 'Modules', count: state?.modules?.length ?? 0 },
         { value: 'add', label: 'Add' },
+        { value: 'workpieces', label: 'Workpieces' },
       ]"
     >
       <template #station>
@@ -166,6 +169,9 @@ function add(id: string) {
           <p class="m-0 text-xs text-muted">Pick one, then point at a line in the 3D view and click to put it down.</p>
         </div>
         <UiTree :items="palette" label="What can be added" class="px-1.5 pb-2" @select="add" />
+      </template>
+      <template #workpieces>
+        <BuilderPlaces />
       </template>
     </UiTabs>
   </aside>

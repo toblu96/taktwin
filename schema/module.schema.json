@@ -10,8 +10,12 @@
         "blockedBy": {
           "type": "string"
         },
+        "capacity": {
+          "$ref": "#/$defs/Num",
+          "description": "Capacity is how many workpieces a placeWorkpiece's transport holds, as a magazine's stack. A place for it then shows how full it is."
+        },
         "dock": {
-          "description": "Dock offers it at the bottom of every station the builder makes, as a magazine's fill or putting a workpiece onto a belt by hand.",
+          "description": "Dock offers it in every station the builder adds the module to: a placeWorkpiece as a place to put workpieces in, as a magazine's fill, and a clearTransport as a button at the bottom, as emptying a feeder's track.",
           "type": "boolean"
         },
         "family": {

@@ -71,6 +71,19 @@
         "boolean"
       ]
     },
+    "OfferDef": {
+      "additionalProperties": false,
+      "description": "OfferDef is a workpiece a place offers: a kind, and whether it goes in upside down, as a housing with its opening down.",
+      "properties": {
+        "kind": {
+          "type": "string"
+        },
+        "upsideDown": {
+          "type": "boolean"
+        }
+      },
+      "type": "object"
+    },
     "PinSwap": {
       "additionalProperties": false,
       "description": "PinSwap swaps what is wired to two pins of a terminal, such as Q0 and Q7 of \"io.T\" or of \"belt/io.T\", a part's terminal.",
@@ -83,6 +96,28 @@
         },
         "to": {
           "type": "string"
+        }
+      },
+      "type": "object"
+    },
+    "PlacingDef": {
+      "additionalProperties": false,
+      "description": "PlacingDef is a place where people put workpieces by hand while the station runs: a placeWorkpiece action, with a button for each workpiece it offers. Label names the place, and Empty is a clearTransport action for a button that empties it, as a magazine's.",
+      "properties": {
+        "action": {
+          "type": "string"
+        },
+        "empty": {
+          "type": "string"
+        },
+        "label": {
+          "type": "string"
+        },
+        "offer": {
+          "items": {
+            "$ref": "#/$defs/OfferDef"
+          },
+          "type": "array"
         }
       },
       "type": "object"
@@ -117,10 +152,10 @@
     },
     "StationChanges": {
       "additionalProperties": false,
-      "description": "StationChanges set a station up for an exercise, as a teacher would on the real one: the settings of its modules, the wiring at the I/O terminals, and the buttons of its dock.",
+      "description": "StationChanges set a station up for an exercise, as a teacher would on the real one: the settings of its modules, the wiring at the I/O terminals, and the workpieces people put in.",
       "properties": {
         "docks": {
-          "description": "Docks, where given, replace the station's docks, as the buttons for caps instead of workpieces.",
+          "description": "Docks, where given, replace the station's docks.",
           "items": {
             "$ref": "#/$defs/DockDef"
           },
@@ -140,6 +175,13 @@
           "description": "Pins swaps the wires at two pins of the same kind on a terminal, as the builder's wiring view does, so that a signal reaches the PLC at another address. The names of the PLC's signals follow their sensors and actuators.",
           "items": {
             "$ref": "#/$defs/PinSwap"
+          },
+          "type": "array"
+        },
+        "placing": {
+          "description": "Placing, where given, replaces the station's places, as one that offers only housings with their opening up, and no caps.",
+          "items": {
+            "$ref": "#/$defs/PlacingDef"
           },
           "type": "array"
         }

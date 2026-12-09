@@ -57,6 +57,8 @@
   --t-value-forced: #c23a26;
   --t-value-on-fg: #ffffff;
   --t-shadow: 0 8px 24px #00000073, 0 0 0 1px #ffffff0a;
+  /* The glow round a workpiece's picture, which keeps a black one 3:1 off a dark button. */
+  --t-piece-edge: #c5ccd1;
 }
 
 :root[data-theme='light'] {
@@ -99,6 +101,7 @@
   --t-value-forced: #b8321f;
   --t-value-on-fg: #ffffff;
   --t-shadow: 0 8px 24px #1b1f2324, 0 0 0 1px #1b1f2312;
+  --t-piece-edge: #565f67;
 }
 
 /* The tokens as Tailwind utilities: bg-s1, text-muted, border-control, ring-focus and so on. */
@@ -245,6 +248,11 @@
   }
   .t-section-title {
     @apply m-0 mb-2.5 text-[11px] font-semibold tracking-wide text-muted uppercase;
+  }
+  /* A workpiece's picture, with a glow round its outline in the colour that stands off the
+     button: light in the dark look, for black workpieces, and dark in the light one, for white. */
+  .t-piece {
+    filter: drop-shadow(0 0 1px var(--t-piece-edge)) drop-shadow(0 0 0.5px var(--t-piece-edge)) drop-shadow(0 0 3px color-mix(in oklab, var(--t-piece-edge) 50%, transparent));
   }
   .t-label {
     @apply text-xs font-medium text-muted;

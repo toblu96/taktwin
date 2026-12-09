@@ -162,32 +162,28 @@
       }
     }
   ],
+  "placing": [
+    {
+      "action": "infeed.put",
+      "label": "Infeed belt",
+      "offer": [
+        {
+          "kind": "carton-large"
+        },
+        {
+          "kind": "carton-small"
+        }
+      ]
+    }
+  ],
   "docks": [
     {
       "place": "bottom",
       "widgets": [
         {
           "type": "group",
-          "label": "Cartons onto the infeed belt",
+          "label": "Feeder",
           "widgets": [
-            {
-              "type": "button",
-              "label": "Large carton",
-              "action": "infeed.put",
-              "args": {
-                "kind": "carton-large"
-              },
-              "swatch": "#bf8f58"
-            },
-            {
-              "type": "button",
-              "label": "Small carton",
-              "action": "infeed.put",
-              "args": {
-                "kind": "carton-small"
-              },
-              "swatch": "#c99b63"
-            },
             {
               "type": "switch",
               "device": "feeder.run",

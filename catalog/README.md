@@ -197,7 +197,7 @@ Every module declares its connectors, and every pin is fixed. Pins named `I<n>` 
 
 ### actions and controls
 
-An action is a function of the model, and it runs in the simulation. `clearTransport` removes the workpieces on a transport. `placeWorkpiece` adds one `at` a distance, of the given `family` if it has one, refused while `blockedBy` is on, with a message that fits what it names: a belt that runs, or a sensor that still sees a workpiece. Either can name a point of the module with `over` instead of a transport: a workpiece put there goes into a nest at that point first, else onto the transport right under it. With `dock`, a station made in the builder offers it at the bottom of the screen.
+An action is a function of the model, and it runs in the simulation. `clearTransport` removes the workpieces on a transport. `placeWorkpiece` adds one `at` a distance, of the given `family` if it has one, refused while `blockedBy` is on, with a message that fits what it names: a belt that runs, or a sensor that still sees a workpiece. Either can name a point of the module with `over` instead of a transport: a workpiece put there goes into a nest at that point first, else onto the transport right under it. A `placeWorkpiece` can say with `capacity` how many workpieces its transport holds, as a magazine's stack, and a place for it then shows how full it is. With `dock`, the builder offers it in each station it adds the module to: a `placeWorkpiece` as a place with every kind it takes, the right way up, and a `clearTransport` as a button at the bottom, as emptying a feeder's track.
 
 A control is a widget. It opens in a popup on the module when clicked, or in the right-hand panel with `"show": "panel"`.
 
@@ -385,7 +385,8 @@ A station file says its `format`, which is 6. Modules, parts and workpiece sets 
 | `cables` | Join two connectors of the same type, pin by pin |
 | `wires` | Join two pins |
 | `actions` | Station-wide functions, in the same form as a module's |
-| `docks` | Station-wide widgets, at `bottom` or `side` |
+| `placing` | Where people put workpieces in while it runs, in the order shown at the bottom: each place names a placeWorkpiece `action`, a `label`, the workpieces it `offer`s, each a `kind` and `upsideDown`, and an `empty` action for a button that empties it. A button shows a picture of its workpiece. One action has one place, and a place that offers nothing is not shown |
+| `docks` | Station-wide widgets, at `bottom` or `side`, after the places: switches, values and gauges such as how full a slide is |
 | `plc.signals` | Names for the signals of the PLC image, by address, such as `%IX0.0`. A signal the station does not name takes the `symbol` of a pin on its way, or else the name `instance.pin` |
 | `plc.maps` | No longer used: read and left out. A PLC program written for another wiring gets its bindings in the project's connection, of the kind CODESYS |
 | `plcs` | The PLCs besides the first one, of stations side by side, each with its `module` and `signals`. Every PLC has an image of its own, its own program or OPC UA connection, and its own I/O test |
@@ -400,7 +401,7 @@ Some things load but do not fit together. The app checks each station when it st
 
 ## exercise.json
 
-An exercise is a task on a station, and the check of a run of it, line by line as a grading sheet does. It has no program: the station runs with whatever PLC is connected. **Check** resets the station and goes through the steps on the wall clock, stopping at the first line that fails.
+An exercise is a task on a station, and the check of a run of it, line by line as a grading sheet does. It has no program: the station runs with whatever PLC is connected. **Check** resets the station and goes through the steps on the wall clock, stopping at the first line that fails. An exercise file says its `format`, which is 2, with `changes.placing`; the app also reads format 1, whose `changes.docks` held everything put in.
 
 | Field | Meaning |
 |---|---|
@@ -408,7 +409,7 @@ An exercise is a task on a station, and the check of a run of it, line by line a
 | `rules` | Where each workpiece belongs, by `kind`, `family` and `upsideDown`: `endsOn` a transport, or `waitsAt` one, `at` mm along it or at its end, to be taken away by hand. `place` names that place for `{place}` in a line |
 | `conditions` | Named expressions, used by name in steps and other conditions |
 | `steps` | What is done and checked, in order |
-| `changes` | How the exercise sets the station up: `params` of its modules or their parts, `pins` swapped on a terminal, and `docks` that replace the station's |
+| `changes` | How the exercise sets the station up: `params` of its modules or their parts, `pins` swapped on a terminal, and `placing` and `docks` that replace the station's, as places that offer only some of the workpieces |
 
 | Step | Does |
 |---|---|
