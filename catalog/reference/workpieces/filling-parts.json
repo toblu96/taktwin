@@ -177,6 +177,25 @@
           "material": "lidBlue"
         }
       ]
+    },
+    {
+      "id": "tablet",
+      "label": "Tablet",
+      "family": "tablet",
+      "height": 4,
+      "points": [[0, 0], [4.5, 0], [4.5, 4], [0, 4]],
+      "material": {
+        "type": "MeshPhongMaterial",
+        "color": "#f4f2ec",
+        "shininess": 20,
+        "specular": "#333333"
+      },
+      "reflectivity": 80,
+      "dielectric": 3,
+      "mass": 0.5,
+      "onto": {
+        "family": "cup"
+      }
     }
   ]
 }

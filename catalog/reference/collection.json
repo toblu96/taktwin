@@ -1,8 +1,8 @@
 {
   "id": "taktwin",
   "name": "Taktwin",
-  "version": "0.2.0",
-  "description": "The app's own reference models: a pallet line with euro pallets and cardboard boxes, a parcel sorter whose PLC tracks each parcel by an encoder and sorts it by the code on its label, shuttles that take pallets and boxes round a loop of tracks to their docks, steered by the PLC over radio, and an assembly cell on an index table that presses bushings into housings and sets them onto carriers with RFID tags.",
+  "version": "0.3.0",
+  "description": "The app's own reference models: a pallet line with euro pallets and cardboard boxes, a parcel sorter whose PLC tracks each parcel by an encoder and sorts it by the code on its label, shuttles that take pallets and boxes round a loop of tracks to their docks, steered by the PLC over radio, an assembly cell on an index table that presses bushings into housings and sets them onto carriers with RFID tags, and a dosing line that doses tablets into cups, fills juice onto them by weight, puts lids on them and sends the bad ones round again, emptied over a bin.",
   "station": "pallet-loading",
   "workpieces": "pallet-loads"
 }

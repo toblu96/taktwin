@@ -1,0 +1,161 @@
+{
+  "format": 1,
+  "id": "dose-again",
+  "name": "Dose again",
+  "description": "The tablet tube holds only five tablets, enough for one cup and two thirds of the next. The dosing line fills and doses the first cup, and the light grid counts its three tablets. Part way through the second cup the tube runs empty: the grid counts two, so the reject gate steers the cup off, and the amber lamp asks for tablets. Once the tube is filled again, the tipper empties the short cup into the bin, which takes its two tablets and its juice, and sets it back onto the infeed belt, and it goes round again, this time with three tablets. Both are taken off at the end. The example program does this.",
+  "station": "dosing-line",
+  "conditions": {
+    "good": "main.out.count",
+    "emptied": "tipper.bin.count",
+    "tablets": "loads(\"main.belt\", \"tablet\")"
+  },
+  "steps": [
+    {
+      "place": "infeed.put",
+      "kind": "cup"
+    },
+    {
+      "wait": 1.2
+    },
+    {
+      "place": "infeed.put",
+      "kind": "cup"
+    },
+    {
+      "place": "placer.fill",
+      "kind": "lid-white"
+    },
+    {
+      "wait": 0.5
+    },
+    {
+      "place": "placer.fill",
+      "kind": "lid-white"
+    },
+    {
+      "wait": 0.5
+    },
+    {
+      "place": "doser.fill",
+      "kind": "tablet"
+    },
+    {
+      "wait": 0.2
+    },
+    {
+      "place": "doser.fill",
+      "kind": "tablet"
+    },
+    {
+      "wait": 0.2
+    },
+    {
+      "place": "doser.fill",
+      "kind": "tablet"
+    },
+    {
+      "wait": 0.2
+    },
+    {
+      "place": "doser.fill",
+      "kind": "tablet"
+    },
+    {
+      "wait": 0.2
+    },
+    {
+      "place": "doser.fill",
+      "kind": "tablet"
+    },
+    {
+      "wait": 0.2
+    },
+    {
+      "wait": 0.5
+    },
+    {
+      "line": "The start lamp asks for Start",
+      "until": "out.P1",
+      "within": 3
+    },
+    {
+      "press": "console.start"
+    },
+    {
+      "line": "The first cup leaves the doser with three tablets",
+      "until": "out.Y13 && tablets == 3",
+      "within": 40
+    },
+    {
+      "line": "The first cup is taken off at the end",
+      "until": "good == 1",
+      "within": 60
+    },
+    {
+      "line": "The tube runs empty part way through the second cup",
+      "until": "in.B15",
+      "within": 30
+    },
+    {
+      "line": "The amber lamp asks for tablets",
+      "until": "out.P4",
+      "within": 5
+    },
+    {
+      "line": "The second cup, with two tablets, goes off at the reject gate",
+      "until": "out.Y14 && in.S18",
+      "within": 30
+    },
+    {
+      "place": "doser.fill",
+      "kind": "tablet"
+    },
+    {
+      "wait": 0.2
+    },
+    {
+      "place": "doser.fill",
+      "kind": "tablet"
+    },
+    {
+      "wait": 0.2
+    },
+    {
+      "place": "doser.fill",
+      "kind": "tablet"
+    },
+    {
+      "wait": 0.2
+    },
+    {
+      "line": "The lid placer leaves the short cup without a lid, and the tipper empties it into the bin: its two tablets and its juice",
+      "until": "emptied == 2",
+      "within": 60
+    },
+    {
+      "line": "It waits at the separator again",
+      "until": "in.B1",
+      "within": 30
+    },
+    {
+      "line": "This time it leaves the doser with three tablets",
+      "until": "out.Y13 && tablets == 3",
+      "within": 60
+    },
+    {
+      "line": "It is taken off at the end",
+      "until": "good == 2",
+      "within": 60
+    },
+    {
+      "line": "With no cup waiting and every cup out, the line asks for Start again",
+      "until": "out.P1",
+      "within": 30
+    },
+    {
+      "line": "Nothing is lost or hit",
+      "until": "lost == 0 && hits == 0",
+      "within": 1
+    }
+  ]
+}

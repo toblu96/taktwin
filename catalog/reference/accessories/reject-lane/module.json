@@ -4,7 +4,7 @@
   "version": 1,
   "group": "Mechanical",
   "name": "Reject lane",
-  "description": "A short lane of free-running rollers beside a cup belt, a little lower than the belt and falling gently away from it, hung on a bracket in the slot of the belt's side profile and standing on two legs at its end. The cups a reject gate steers off the belt run onto it, and roll down it upright, by their weight, to its end, where someone takes them off and counts them.",
+  "description": "A lane of free-running rollers beside a cup belt, a little lower than the belt and falling gently away from it, hung on a bracket in the slot of the belt's side profile and standing on two legs at its end. The cups a reject gate steers off the belt run onto it, and roll down it upright, by their weight, to its end, where someone takes them off and counts them. With an open end, they roll off it instead, onto a chute or a belt just below.",
   "workpieces": "filling-parts",
   "mounts": [
     {
@@ -46,146 +46,122 @@
       "material": "blackOxide"
     },
     {
-      "position": [113, -150, -14],
-      "rotation": [3.05, 0, 0],
+      "position": [113, "-length / 2", "-6 - drop / 2"],
+      "rotation": ["asin(drop / sqrt(length * length + drop * drop))", 0, 0],
       "geometry": {
         "type": "BoxGeometry",
         "width": 6,
-        "height": 310,
+        "height": "length + 10",
         "depth": 20
       },
       "material": "frameGrey"
     },
     {
-      "position": [-113, -150, -14],
-      "rotation": [3.05, 0, 0],
+      "position": [-113, "-length / 2", "-6 - drop / 2"],
+      "rotation": ["asin(drop / sqrt(length * length + drop * drop))", 0, 0],
       "geometry": {
         "type": "BoxGeometry",
         "width": 6,
-        "height": 310,
+        "height": "length + 10",
         "depth": 20
       },
       "material": "frameGrey"
     },
     {
-      "position": [0, -308, 10],
+      "position": [0, "-length - 8", 10],
       "geometry": {
         "type": "BoxGeometry",
         "width": 232,
         "height": 8,
         "depth": 50
       },
-      "material": "pressRed"
+      "material": "pressRed",
+      "when": "end"
     },
     {
-      "position": [100, -280, -70],
+      "position": [100, "-length + 20", "-(124 + drop) / 2"],
       "geometry": {
         "type": "BoxGeometry",
         "width": 20,
         "height": 20,
-        "depth": 80
+        "depth": "96 - drop"
       },
-      "material": "frameDark"
+      "material": "frameDark",
+      "when": "end"
     },
     {
-      "position": [-100, -280, -70],
+      "position": [100, "-length + 150", "-(124 + drop) / 2"],
       "geometry": {
         "type": "BoxGeometry",
         "width": 20,
         "height": 20,
-        "depth": 80
+        "depth": "96 - drop"
       },
-      "material": "frameDark"
+      "material": "frameDark",
+      "when": "!end"
     },
     {
-      "position": [0, -280, -106],
+      "position": [-100, "-length + 20", "-(124 + drop) / 2"],
+      "geometry": {
+        "type": "BoxGeometry",
+        "width": 20,
+        "height": 20,
+        "depth": "96 - drop"
+      },
+      "material": "frameDark",
+      "when": "end"
+    },
+    {
+      "position": [-100, "-length + 150", "-(124 + drop) / 2"],
+      "geometry": {
+        "type": "BoxGeometry",
+        "width": 20,
+        "height": 20,
+        "depth": "96 - drop"
+      },
+      "material": "frameDark",
+      "when": "!end"
+    },
+    {
+      "position": [0, "-length + 20", -106],
       "geometry": {
         "type": "BoxGeometry",
         "width": 240,
         "height": 40,
         "depth": 8
       },
-      "material": "frameDark"
+      "material": "frameDark",
+      "when": "end"
     },
     {
+      "position": [0, "-length + 150", -106],
       "geometry": {
-        "type": "CylinderGeometry",
-        "radius": 4.5,
-        "from": [-110, -10, -6.53],
-        "to": [110, -10, -6.53],
-        "radialSegments": 10
+        "type": "BoxGeometry",
+        "width": 240,
+        "height": 40,
+        "depth": 8
       },
-      "material": "steelZinc"
+      "material": "frameDark",
+      "when": "!end"
     },
     {
-      "geometry": {
-        "type": "CylinderGeometry",
-        "radius": 4.5,
-        "from": [-110, -50, -8.67],
-        "to": [110, -50, -8.67],
-        "radialSegments": 10
-      },
-      "material": "steelZinc"
-    },
-    {
-      "geometry": {
-        "type": "CylinderGeometry",
-        "radius": 4.5,
-        "from": [-110, -90, -10.8],
-        "to": [110, -90, -10.8],
-        "radialSegments": 10
-      },
-      "material": "steelZinc"
-    },
-    {
-      "geometry": {
-        "type": "CylinderGeometry",
-        "radius": 4.5,
-        "from": [-110, -130, -12.93],
-        "to": [110, -130, -12.93],
-        "radialSegments": 10
-      },
-      "material": "steelZinc"
-    },
-    {
-      "geometry": {
-        "type": "CylinderGeometry",
-        "radius": 4.5,
-        "from": [-110, -170, -15.07],
-        "to": [110, -170, -15.07],
-        "radialSegments": 10
-      },
-      "material": "steelZinc"
-    },
-    {
-      "geometry": {
-        "type": "CylinderGeometry",
-        "radius": 4.5,
-        "from": [-110, -210, -17.2],
-        "to": [110, -210, -17.2],
-        "radialSegments": 10
-      },
-      "material": "steelZinc"
-    },
-    {
-      "geometry": {
-        "type": "CylinderGeometry",
-        "radius": 4.5,
-        "from": [-110, -250, -19.33],
-        "to": [110, -250, -19.33],
-        "radialSegments": 10
-      },
-      "material": "steelZinc"
-    },
-    {
-      "geometry": {
-        "type": "CylinderGeometry",
-        "radius": 4.5,
-        "from": [-110, -290, -21.47],
-        "to": [110, -290, -21.47],
-        "radialSegments": 10
-      },
-      "material": "steelZinc"
+      "position": [0, -10, "-6 - drop * 10 / length"],
+      "children": [
+        {
+          "geometry": {
+            "type": "CylinderGeometry",
+            "radius": 4.5,
+            "from": [-110, 0, 0],
+            "to": [110, 0, 0],
+            "radialSegments": 10
+          },
+          "material": "steelZinc"
+        }
+      ],
+      "repeat": {
+        "count": "floor((length - 20) / 40) + 1",
+        "step": [0, -40, "-40 * drop / length"]
+      }
     }
   ],
   "devices": [
@@ -193,17 +169,19 @@
       "type": "solid",
       "id": "end",
       "label": "The end of the reject lane",
+      "when": "end",
       "box": {
-        "from": [-116, -312, -16],
-        "to": [116, -304, 40]
+        "from": [-116, "-length - 12", "-drop"],
+        "to": [116, "-length - 4", 40]
       }
     },
     {
       "type": "sink",
       "id": "taken",
+      "when": "end",
       "box": {
-        "from": [-110, -304, -20],
-        "to": [110, -230, 100]
+        "from": [-110, "-length - 4", "-4 - drop"],
+        "to": [110, "-length + 70", 100]
       }
     }
   ],
@@ -211,12 +189,27 @@
     {
       "id": "lane",
       "label": "the lane",
+      "when": "end",
       "width": 220,
       "speed": 150,
       "path": {
         "line": {
           "from": [0, 0, -2],
-          "to": [0, -300, -18]
+          "to": [0, "-length", "-2 - drop"]
+        }
+      }
+    },
+    {
+      "id": "lane",
+      "label": "the lane",
+      "when": "!end",
+      "open": true,
+      "width": 220,
+      "speed": 150,
+      "path": {
+        "line": {
+          "from": [0, 0, -2],
+          "to": [0, "-length", "-2 - drop"]
         }
       }
     }
@@ -225,7 +218,39 @@
     {
       "type": "value",
       "label": "Rejects taken off",
-      "state": "taken.count"
+      "state": "taken.count",
+      "when": "end"
+    }
+  ],
+  "parameters": [
+    {
+      "id": "length",
+      "default": 300,
+      "label": "Length",
+      "unit": "mm",
+      "kind": "build",
+      "description": "How far the lane reaches away from the belt.",
+      "min": 200,
+      "max": 1000,
+      "step": 10
+    },
+    {
+      "id": "drop",
+      "default": 16,
+      "label": "Drop",
+      "unit": "mm",
+      "kind": "build",
+      "description": "How much lower its end is than its start, which lies 2 mm under the belt. With an open end, it should end a little above what it hands the cups on to, as it stands on its legs short of its end.",
+      "min": 4,
+      "max": 60,
+      "step": 1
+    },
+    {
+      "id": "end",
+      "default": true,
+      "label": "Closed end",
+      "kind": "build",
+      "description": "A stop at its end, where the cups are taken off. Without it, they roll off onto what lies below."
     }
   ]
 }

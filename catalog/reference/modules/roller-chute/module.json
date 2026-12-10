@@ -3,7 +3,7 @@
   "id": "roller-chute",
   "version": 3,
   "name": "Roller chute",
-  "description": "Free-running rollers on a slope. Cartons dropped onto it roll down it by their weight, wherever they are across it, to the bumper at its low end.",
+  "description": "Free-running rollers on a slope. What is dropped or run onto it rolls down it by its weight, wherever it is across it, to the bumper at its low end. It stands on the floor, or on short legs on a machine table, as a narrow chute that brings cups back along a line.",
   "parameters": [
     {
       "id": "length",
@@ -23,7 +23,7 @@
       "unit": "mm",
       "kind": "build",
       "description": "How wide the rollers are.",
-      "min": 300,
+      "min": 100,
       "max": 1200,
       "step": 10
     },
@@ -34,7 +34,7 @@
       "unit": "mm",
       "kind": "build",
       "description": "How high its high end is above the floor.",
-      "min": 300,
+      "min": 60,
       "max": 1100,
       "step": 10
     },
@@ -74,23 +74,11 @@
   ],
   "model": [
     {
-      "position": [
-        0,
-        0,
-        "height"
-      ],
-      "rotation": [
-        0,
-        "asin(drop / sqrt(length * length + drop * drop))",
-        0
-      ],
+      "position": [0, 0, "height"],
+      "rotation": [0, "asin(drop / sqrt(length * length + drop * drop))", 0],
       "children": [
         {
-          "position": [
-            "sqrt(length * length + drop * drop) / 2",
-            "-width / 2 - 20",
-            -40
-          ],
+          "position": ["sqrt(length * length + drop * drop) / 2", "-width / 2 - 20", -40],
           "geometry": {
             "type": "BoxGeometry",
             "width": "sqrt(length * length + drop * drop)",
@@ -100,11 +88,7 @@
           "material": "frameGrey"
         },
         {
-          "position": [
-            "sqrt(length * length + drop * drop) / 2",
-            "width / 2 + 20",
-            -40
-          ],
+          "position": ["sqrt(length * length + drop * drop) / 2", "width / 2 + 20", -40],
           "geometry": {
             "type": "BoxGeometry",
             "width": "sqrt(length * length + drop * drop)",
@@ -114,26 +98,14 @@
           "material": "frameGrey"
         },
         {
-          "position": [
-            40,
-            0,
-            -20
-          ],
+          "position": [40, 0, -20],
           "children": [
             {
               "geometry": {
                 "type": "CylinderGeometry",
                 "radius": 20,
-                "from": [
-                  0,
-                  "-width / 2 - 10",
-                  0
-                ],
-                "to": [
-                  0,
-                  "width / 2 + 10",
-                  0
-                ],
+                "from": [0, "-width / 2 - 10", 0],
+                "to": [0, "width / 2 + 10", 0],
                 "radialSegments": 12
               },
               "material": "steelZinc"
@@ -141,28 +113,16 @@
           ],
           "repeat": {
             "count": "floor((length - 80) / 80) + 1",
-            "step": [
-              80,
-              0,
-              0
-            ]
+            "step": [80, 0, 0]
           }
         }
       ]
     },
     {
-      "position": [
-        "legAt",
-        0,
-        0
-      ],
+      "position": ["legAt", 0, 0],
       "children": [
         {
-          "position": [
-            0,
-            "-width / 2 - 20",
-            "(height - 60) / 2"
-          ],
+          "position": [0, "-width / 2 - 20", "(height - 60) / 2"],
           "geometry": {
             "type": "BoxGeometry",
             "width": 40,
@@ -172,11 +132,7 @@
           "material": "frameGrey"
         },
         {
-          "position": [
-            0,
-            "width / 2 + 20",
-            "(height - 60) / 2"
-          ],
+          "position": [0, "width / 2 + 20", "(height - 60) / 2"],
           "geometry": {
             "type": "BoxGeometry",
             "width": 40,
@@ -188,18 +144,10 @@
       ]
     },
     {
-      "position": [
-        "length - 100",
-        0,
-        0
-      ],
+      "position": ["length - 100", 0, 0],
       "children": [
         {
-          "position": [
-            0,
-            "-width / 2 - 20",
-            "(height - drop - 60) / 2"
-          ],
+          "position": [0, "-width / 2 - 20", "(height - drop - 60) / 2"],
           "geometry": {
             "type": "BoxGeometry",
             "width": 40,
@@ -209,11 +157,7 @@
           "material": "frameGrey"
         },
         {
-          "position": [
-            0,
-            "width / 2 + 20",
-            "(height - drop - 60) / 2"
-          ],
+          "position": [0, "width / 2 + 20", "(height - drop - 60) / 2"],
           "geometry": {
             "type": "BoxGeometry",
             "width": 40,
@@ -225,11 +169,7 @@
       ]
     },
     {
-      "position": [
-        "length + 10",
-        0,
-        "height - drop + 45"
-      ],
+      "position": ["length + 10", 0, "height - drop + 45"],
       "geometry": {
         "type": "BoxGeometry",
         "width": 24,
@@ -243,23 +183,14 @@
     {
       "id": "floor",
       "type": "floor-rail",
-      "at": [
-        "legAt",
-        0,
-        0
-      ],
-      "screws": [
-        [
-          "legAt",
-          "-width / 2 - 20",
-          0
-        ],
-        [
-          "legAt",
-          "width / 2 + 20",
-          0
-        ]
-      ]
+      "at": ["legAt", 0, 0],
+      "screws": [["legAt", "-width / 2 - 20", 0], ["legAt", "width / 2 + 20", 0]]
+    },
+    {
+      "id": "table",
+      "type": "table-top",
+      "at": ["legAt", 0, 0],
+      "screws": [["legAt", "-width / 2 - 20", 0], ["legAt", "width / 2 + 20", 0]]
     }
   ],
   "devices": [
@@ -268,16 +199,8 @@
       "id": "bumper",
       "label": "The chute's bumper",
       "box": {
-        "from": [
-          "length",
-          "-width / 2",
-          "height - drop"
-        ],
-        "to": [
-          "length + 24",
-          "width / 2",
-          "height - drop + 100"
-        ]
+        "from": ["length", "-width / 2", "height - drop"],
+        "to": ["length + 24", "width / 2", "height - drop + 100"]
       }
     },
     {
@@ -285,16 +208,8 @@
       "id": "taken",
       "when": "takeAway",
       "box": {
-        "from": [
-          "length - 400",
-          "-width / 2",
-          "height - drop - 50"
-        ],
-        "to": [
-          "length",
-          "width / 2",
-          "height + 1000"
-        ]
+        "from": ["length - 400", "-width / 2", "height - drop - 50"],
+        "to": ["length", "width / 2", "height + 1000"]
       }
     }
   ],
@@ -306,16 +221,8 @@
       "speed": "speed",
       "path": {
         "line": {
-          "from": [
-            0,
-            0,
-            "height"
-          ],
-          "to": [
-            "length",
-            0,
-            "height - drop"
-          ]
+          "from": [0, 0, "height"],
+          "to": ["length", 0, "height - drop"]
         }
       }
     }

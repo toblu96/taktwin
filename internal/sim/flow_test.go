@@ -237,3 +237,50 @@ func TestALightGridSeesAPartFallPast(t *testing.T) {
 		t.Errorf("the coin fell into the cup: %+v", p.parts)
 	}
 }
+
+// A pusher that pushes the lowest part of a stack off the open end of its slide drops it, as
+// a doser pushes a tablet off its plate, and the part falls into the cup below, while its
+// slider holds back the rest of the stack.
+func TestAPusherDropsWhatItPushesOffAnOpenSlide(t *testing.T) {
+	bundle, err := model.NewLibrary(fstest.MapFS{
+		"stations/s/station.json": {Data: []byte(`{"format":6,"id":"s","name":"S","workpieces":"test-flow","modules":[{"id":"t","module":"table"},{"id":"d","module":"doser"}]}`)},
+		"modules/table/module.json": {Data: []byte(`{"format":3,"id":"table","version":1,"name":"Table",
+			"transport":[{"id":"top","static":true,"width":60,"path":{"line":{"from":[0,0,100],"to":[400,0,100]}}}],
+			"actions":[{"id":"put","type":"placeWorkpiece","transport":"top","at":300}]}`)},
+		"modules/doser/module.json": {Data: []byte(`{"format":3,"id":"doser","version":1,"name":"Doser",
+			"model":[{"name":"slider","position":[0,0,0]}],
+			"joints":[{"node":"slider","type":"prismatic","axis":[0,-1,0],"range":[0,30],"driver":"push.position"}],
+			"devices":[{"type":"cylinder","id":"push","valve":"monostable","rest":"retracted","stroke":30,"speed":300},
+				{"type":"pusher","id":"pusher","cylinder":"push","from":"stack","to":"plate"},
+				{"type":"solid","id":"keeper","node":"slider","label":"The slider","box":{"from":[292,38.5,200.5],"to":[308,80,201.5]}}],
+			"transport":[{"id":"stack","speed":2000,"path":{"line":{"from":[300,30,260],"to":[300,30,200]}}},
+				{"id":"plate","static":true,"open":true,"path":{"line":{"from":[300,30,200],"to":[300,0,200]}}}],
+			"actions":[{"id":"fill","type":"placeWorkpiece","transport":"stack","at":0,"family":"coin"}]}`)},
+	}, testLayer, flowParts, catalog.Base).Load("s")
+	if err != nil {
+		t.Fatal(err)
+	}
+	plan, err := bundle.Resolve(nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if checks := Check(plan); len(checks) != 0 {
+		t.Errorf("a pusher onto an open slide pushes somewhere: %v", checks)
+	}
+	p := New(plan)
+	put(t, p, "t.put", "cup")
+	for range 2 {
+		put(t, p, "d.fill", "coin")
+		run(p, 0.2, plcio.Image{})
+	}
+	push := plan.State("d.push.extend")
+	for _, on := range []bool{true, false} {
+		for range int(0.4 / dt) {
+			p.v[push] = b2f(on)
+			p.Step(dt, plcio.Image{})
+		}
+	}
+	if len(p.parts) != 2 || len(p.parts[0].loads) != 1 || p.parts[0].loads[0].kind != "coin" {
+		t.Errorf("one coin fell into the cup and one is left in the stack: %+v", p.parts)
+	}
+}

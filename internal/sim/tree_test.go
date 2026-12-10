@@ -410,7 +410,8 @@ func TestACupThatTipsOverSpills(t *testing.T) {
 }
 
 // A cup that tips over a sink, as over the drain of a bin, pours what was in it into the sink
-// rather than losing it, so the top bar has nothing to say (K25).
+// rather than losing it, and what lay in it falls in there too, so the top bar has nothing to
+// say (K25).
 func TestACupTippedOverASinkPoursIntoIt(t *testing.T) {
 	bundle, err := model.NewLibrary(fstest.MapFS{
 		"stations/s/station.json": {Data: []byte(`{"format":6,"id":"s","name":"S","workpieces":"test-stacks","modules":[{"id":"m","module":"bin"}]}`)},
@@ -428,6 +429,7 @@ func TestACupTippedOverASinkPoursIntoIt(t *testing.T) {
 	}
 	p := New(plan)
 	put(t, p, "m.put", "cup")
+	setDown(t, p, "coin", 0)
 	w := &p.parts[0]
 	w.marks = map[string]float64{"grain": 5}
 	at := p.world(w)
@@ -436,6 +438,9 @@ func TestACupTippedOverASinkPoursIntoIt(t *testing.T) {
 	run(p, 0.7, plcio.Image{})
 	if p.parts[0].marks["grain"] != 0 {
 		t.Errorf("the granulate poured out: %v", p.parts[0].marks)
+	}
+	if len(p.parts[0].loads) != 0 || len(p.parts) != 2 {
+		t.Errorf("the coin fell out: %+v", p.parts)
 	}
 	if hits := p.Hits(); len(hits) != 0 {
 		t.Errorf("nothing is lost: %v", hits)

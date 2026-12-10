@@ -260,7 +260,8 @@ func handovers(plan *model.Plan) []model.SceneCheck {
 	for _, push := range plan.Pushers {
 		to := &plan.Segments[push.To]
 		end := model.PointOn(to, to.Length)
-		over := p.over(end, stackReach, push.To) || slices.ContainsFunc(picked, func(at model.Point) bool {
+		// One that pushes off an open end drops what it pushes, wherever that lands.
+		over := to.Open || p.over(end, stackReach, push.To) || slices.ContainsFunc(picked, func(at model.Point) bool {
 			return math.Hypot(at.X-end.X, at.Y-end.Y) <= stackReach && at.Z > end.Z
 		})
 		// One that rides on a lift pushes out wherever the lift stops, at either end.

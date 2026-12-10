@@ -1,8 +1,8 @@
 {
   "format": 6,
-  "id": "filling-line",
-  "name": "Filling line",
-  "description": "Fills juice into cups by weight, puts a lid on each and sorts out the bad ones. A separator lets the cups that wait in a row onto the line one at a time. On a weighing belt, a cup stops under the filling head, the nozzle goes down into it, and a large valve pours until the cup is nearly full, a small one the last grams, while the load cell weighs it. A capacitive sensor checks the level through the wall of the cup, a rotary lift unit puts a lid from the magazine onto it, a colour sensor checks the colour of the lid, and a press snaps it on. A cup that is too light, not full or has the wrong lid is steered off the belt by the reject gate onto the reject lane; the good ones are taken off at the end.",
+  "id": "dosing-line",
+  "name": "Dosing line",
+  "description": "Doses tablets into cups, fills juice onto them by weight, puts a lid on each and sends the bad ones round again. A separator lets the cups that wait in a row onto the line one at a time. On a weighing belt, a cup stops under the filling head, the nozzle goes down into it, and a large valve pours until the cup is nearly full, a small one the last grams, while the load cell weighs it. At the next stop, a doser pushes tablets out of a tube one at a time, and a light grid counts each one that falls into the cup. A capacitive sensor checks the level through the wall of the cup, a rotary lift unit puts a lid from the magazine onto it, and a colour sensor checks the colour of the lid. A cup with the wrong weight, the wrong number of tablets, too little juice or the wrong lid is steered off the belt by the reject gate, and rolls down a lane and a chute back to the start. There a tipper turns it over a bin, which takes the lid, the tablets and the juice, and sets the empty cup back on the infeed belt. The good ones are taken off at the end.",
   "workpieces": "filling-parts",
   "modules": [
     {
@@ -45,7 +45,7 @@
       },
       "params": {
         "width": 2000,
-        "depth": 1000
+        "depth": 1400
       }
     },
     {
@@ -54,7 +54,7 @@
       "name": "Infeed belt",
       "place": {
         "on": "table.top",
-        "slot": 3,
+        "slot": 2,
         "at": 40
       },
       "params": {
@@ -76,7 +76,7 @@
       "name": "Cup filler",
       "place": {
         "on": "table.top",
-        "slot": 3,
+        "slot": 2,
         "at": 490
       }
     },
@@ -86,7 +86,7 @@
       "name": "Main belt",
       "place": {
         "on": "table.top",
-        "slot": 3,
+        "slot": 2,
         "at": 790
       },
       "params": {
@@ -95,12 +95,30 @@
       }
     },
     {
+      "id": "doserStop",
+      "module": "cup-stop",
+      "name": "Stop at the doser",
+      "place": {
+        "on": "main.front",
+        "at": 150
+      }
+    },
+    {
+      "id": "doser",
+      "module": "tablet-doser",
+      "name": "Tablet doser",
+      "place": {
+        "on": "main.rear",
+        "at": 118
+      }
+    },
+    {
       "id": "level",
       "module": "level-sensor",
       "name": "Level sensor",
       "place": {
         "on": "main.front",
-        "at": 110
+        "at": 300
       }
     },
     {
@@ -109,7 +127,7 @@
       "name": "Stop at the lid placer",
       "place": {
         "on": "main.front",
-        "at": 380
+        "at": 480
       }
     },
     {
@@ -118,8 +136,8 @@
       "name": "Lid placer",
       "place": {
         "on": "table.top",
-        "slot": 5,
-        "at": 1138
+        "slot": 4,
+        "at": 1238
       },
       "params": {
         "reach": 200
@@ -131,26 +149,7 @@
       "name": "Colour sensor",
       "place": {
         "on": "main.front",
-        "at": 500
-      }
-    },
-    {
-      "id": "pressStop",
-      "module": "cup-stop",
-      "name": "Stop at the press",
-      "place": {
-        "on": "main.front",
-        "at": 690
-      }
-    },
-    {
-      "id": "press",
-      "module": "lid-press",
-      "name": "Lid press",
-      "place": {
-        "on": "table.top",
-        "slot": 4,
-        "at": 1448
+        "at": 620
       }
     },
     {
@@ -169,6 +168,40 @@
       "place": {
         "on": "main.rear",
         "at": 1050
+      },
+      "params": {
+        "length": 795,
+        "drop": 14,
+        "end": false
+      }
+    },
+    {
+      "id": "chute",
+      "module": "roller-chute",
+      "name": "Return chute",
+      "place": {
+        "on": "table.top",
+        "slot": 11,
+        "at": 1811.5,
+        "turn": 180
+      },
+      "params": {
+        "length": 1850,
+        "width": 160,
+        "height": 70,
+        "drop": 25,
+        "speed": 150
+      }
+    },
+    {
+      "id": "tipper",
+      "module": "cup-tipper",
+      "name": "Cup tipper",
+      "place": {
+        "on": "table.top",
+        "slot": 11,
+        "at": 100,
+        "turn": -90
       }
     },
     {
@@ -192,7 +225,7 @@
     {
       "id": "io3",
       "module": "io-block",
-      "name": "I/O block checks and press",
+      "name": "I/O block dosing and checks",
       "place": {
         "on": "table.front",
         "at": 250
@@ -201,10 +234,19 @@
     {
       "id": "io4",
       "module": "io-block",
-      "name": "I/O block reject gate",
+      "name": "I/O block doser and gate",
       "place": {
         "on": "table.front",
         "at": 650
+      }
+    },
+    {
+      "id": "io5",
+      "module": "io-block",
+      "name": "I/O block cup tipper",
+      "place": {
+        "on": "table.rear",
+        "at": -700
       }
     }
   ],
@@ -224,6 +266,10 @@
     {
       "from": "io4.X1",
       "to": "cabinet.X4"
+    },
+    {
+      "from": "io5.X1",
+      "to": "cabinet.X5"
     },
     {
       "from": "console.X1",
@@ -341,11 +387,11 @@
     },
     {
       "from": "io3.T.Q1",
-      "to": "press.W.down"
+      "to": "doser.W.push"
     },
     {
       "from": "io3.T.Q2",
-      "to": "pressStop.W.release"
+      "to": "doserStop.W.release"
     },
     {
       "from": "io3.T.Q3",
@@ -377,19 +423,19 @@
     },
     {
       "from": "io3.T.I6",
-      "to": "pressStop.W.cup"
+      "to": "doserStop.W.cup"
     },
     {
       "from": "io3.T.I7",
-      "to": "press.W.top"
+      "to": "doser.W.tablet"
     },
     {
       "from": "io4.T.I0",
-      "to": "press.W.force"
+      "to": "doser.W.back"
     },
     {
       "from": "io4.T.I1",
-      "to": "press.W.bottom"
+      "to": "doser.W.empty"
     },
     {
       "from": "io4.T.I2",
@@ -406,6 +452,66 @@
     {
       "from": "io4.T.I5",
       "to": "placer.W.out"
+    },
+    {
+      "from": "io4.T.I6",
+      "to": "doser.W.out"
+    },
+    {
+      "from": "io5.T.Q0",
+      "to": "tipper.W.record0"
+    },
+    {
+      "from": "io5.T.Q1",
+      "to": "tipper.W.record1"
+    },
+    {
+      "from": "io5.T.Q2",
+      "to": "tipper.W.go"
+    },
+    {
+      "from": "io5.T.Q3",
+      "to": "tipper.W.down"
+    },
+    {
+      "from": "io5.T.Q4",
+      "to": "tipper.W.grip"
+    },
+    {
+      "from": "io5.T.Q5",
+      "to": "tipper.W.tip"
+    },
+    {
+      "from": "io5.T.I0",
+      "to": "tipper.W.done"
+    },
+    {
+      "from": "io5.T.I1",
+      "to": "tipper.W.up"
+    },
+    {
+      "from": "io5.T.I2",
+      "to": "tipper.W.lowered"
+    },
+    {
+      "from": "io5.T.I3",
+      "to": "tipper.W.gripped"
+    },
+    {
+      "from": "io5.T.I4",
+      "to": "tipper.W.tipped"
+    },
+    {
+      "from": "io5.T.I5",
+      "to": "tipper.W.upright"
+    },
+    {
+      "from": "io5.T.I6",
+      "to": "tipper.W.waiting"
+    },
+    {
+      "from": "io5.T.I7",
+      "to": "tipper.W.free"
     },
     {
       "from": "filler.W.weight",
@@ -481,6 +587,31 @@
         },
         {
           "type": "group",
+          "label": "Tablets",
+          "widgets": [
+            {
+              "type": "button",
+              "label": "Tablet",
+              "action": "doser.fill",
+              "args": {
+                "kind": "tablet"
+              },
+              "swatch": "#f4f2ec"
+            },
+            {
+              "type": "fill",
+              "transport": "doser.stack",
+              "capacity": 30
+            },
+            {
+              "type": "button",
+              "label": "Empty",
+              "action": "doser.empty"
+            }
+          ]
+        },
+        {
+          "type": "group",
           "label": "Line",
           "widgets": [
             {
@@ -495,8 +626,8 @@
             },
             {
               "type": "value",
-              "label": "Rejects",
-              "state": "rejects.taken.count"
+              "label": "In the bin",
+              "state": "tipper.bin.count"
             }
           ]
         }
@@ -623,50 +754,104 @@
       {
         "address": "%IX2.6",
         "name": "B13",
-        "variable": "cupAtPress",
-        "description": "A cup at the stop of the press"
+        "variable": "cupAtDoser",
+        "description": "A cup at the stop of the doser"
       },
       {
         "address": "%IX2.7",
-        "name": "S17",
-        "variable": "pressTop",
-        "description": "Lid press: pad up"
+        "name": "B14",
+        "variable": "tablet",
+        "description": "Doser: light grid, a short pulse for each tablet that falls"
       },
       {
         "address": "%IX3.0",
-        "name": "B14",
-        "variable": "pressForce",
-        "description": "Lid press: pressure switch"
+        "name": "S17",
+        "variable": "doserBack",
+        "description": "Doser: slider back"
       },
       {
         "address": "%IX3.1",
-        "name": "S18",
-        "variable": "pressBottom",
-        "description": "Lid press: pad at the end of its stroke"
+        "name": "B15",
+        "variable": "tabletsEmpty",
+        "description": "Tablet tube empty"
       },
       {
         "address": "%IX3.2",
-        "name": "B15",
+        "name": "B16",
         "variable": "cupAtGate",
         "description": "A cup comes to the reject gate"
       },
       {
         "address": "%IX3.3",
-        "name": "S19",
+        "name": "S18",
         "variable": "gateIsIn",
         "description": "Reject gate in"
       },
       {
         "address": "%IX3.4",
-        "name": "S20",
+        "name": "S19",
         "variable": "gateIsOut",
         "description": "Reject gate back"
       },
       {
         "address": "%IX3.5",
-        "name": "S21",
+        "name": "S20",
         "variable": "lidPushOut",
         "description": "Lid magazine: slider out"
+      },
+      {
+        "address": "%IX3.6",
+        "name": "S21",
+        "variable": "doserOut",
+        "description": "Doser: slider out"
+      },
+      {
+        "address": "%IX4.0",
+        "name": "S22",
+        "variable": "tipperAt",
+        "description": "Cup tipper: at the place it was sent to"
+      },
+      {
+        "address": "%IX4.1",
+        "name": "S23",
+        "variable": "tipperUp",
+        "description": "Cup tipper: gripper up"
+      },
+      {
+        "address": "%IX4.2",
+        "name": "S24",
+        "variable": "tipperLowered",
+        "description": "Cup tipper: gripper all the way down"
+      },
+      {
+        "address": "%IX4.3",
+        "name": "B17",
+        "variable": "tipperHolding",
+        "description": "Cup tipper holds a cup"
+      },
+      {
+        "address": "%IX4.4",
+        "name": "S25",
+        "variable": "tipped",
+        "description": "Cup tipper: turned over"
+      },
+      {
+        "address": "%IX4.5",
+        "name": "S26",
+        "variable": "upright",
+        "description": "Cup tipper: turned back"
+      },
+      {
+        "address": "%IX4.6",
+        "name": "B18",
+        "variable": "rejectWaiting",
+        "description": "A reject waits at the end of the return chute"
+      },
+      {
+        "address": "%IX4.7",
+        "name": "B19",
+        "variable": "infeedFree",
+        "description": "The start of the infeed belt is free"
       },
       {
         "address": "%IX5.0",
@@ -706,7 +891,7 @@
       },
       {
         "address": "%IW8",
-        "name": "B16",
+        "name": "B20",
         "description": "Load cell of the filler: 0 to 27648 up to 500 g"
       },
       {
@@ -796,20 +981,56 @@
       {
         "address": "%QX2.1",
         "name": "Y12",
-        "variable": "pressDown",
-        "description": "Lid press: pad down"
+        "variable": "dose",
+        "description": "Doser: push a tablet out"
       },
       {
         "address": "%QX2.2",
         "name": "Y13",
-        "variable": "pressRelease",
-        "description": "Stop at the press: let the cup go"
+        "variable": "doserRelease",
+        "description": "Stop at the doser: let the cup go"
       },
       {
         "address": "%QX2.3",
         "name": "Y14",
         "variable": "gateIn",
         "description": "Reject gate: swing in"
+      },
+      {
+        "address": "%QX4.0",
+        "name": "Y15",
+        "variable": "tipperRec0",
+        "description": "Cup tipper: place, bit 0 (0 chute, 1 bin, 2 belt)"
+      },
+      {
+        "address": "%QX4.1",
+        "name": "Y16",
+        "variable": "tipperRec1",
+        "description": "Cup tipper: place, bit 1"
+      },
+      {
+        "address": "%QX4.2",
+        "name": "Y17",
+        "variable": "tipperGo",
+        "description": "Cup tipper: go to the place"
+      },
+      {
+        "address": "%QX4.3",
+        "name": "Y18",
+        "variable": "tipperDown",
+        "description": "Cup tipper: gripper down"
+      },
+      {
+        "address": "%QX4.4",
+        "name": "Y19",
+        "variable": "tipperGrip",
+        "description": "Cup tipper: close the gripper"
+      },
+      {
+        "address": "%QX4.5",
+        "name": "Y20",
+        "variable": "tipperTurn",
+        "description": "Cup tipper: turn the cup over"
       },
       {
         "address": "%QX5.0",

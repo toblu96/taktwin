@@ -349,9 +349,10 @@ func (p *Plant) bodyAt(w *part, tip model.Point, reach float64) (int, bool) {
 const spillAngle = math.Pi / 2
 
 // spill empties workpiece i as it tips over towards dir, moving at velocity (K25). What was
-// filled into it pours into a cup-shaped workpiece under its rim, or is lost. What was put
-// into it, and what only rests or jammed on it, falls off on the side it tips to, one after
-// another clear of it and of each other, each where it was across that way, with its speed.
+// filled into it pours into a cup-shaped workpiece under its rim, or into a sink there, or
+// is lost. What was put into it, and what only rests or jammed on it, falls off on the side
+// it tips to, one after another clear of it and of each other, each where it was across that
+// way, with its speed. Anything that does not go into a sink is reported.
 func (p *Plant) spill(i int, dir, velocity model.Point) {
 	w := &p.parts[i]
 	spilt := false
@@ -393,7 +394,7 @@ func (p *Plant) spill(i int, dir, velocity model.Point) {
 		out += r + 1
 		p.parts[n].fall = &fall{at: at, velocity: velocity, dir: dir}
 		p.parts[n].dir = heading
-		spilt = true
+		spilt = spilt || !p.drains(at)
 	}
 	if spilt {
 		p.note(p.label(p.parts[i].kind) + " spills what was in it")

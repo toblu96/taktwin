@@ -106,7 +106,7 @@ const keyOptions = (widget: SceneWidget) => (widget.labels ?? []).slice(0, 2).ma
 
           <div v-else-if="widget.type === 'fill'" class="flex gap-1.5" :class="inline ? 'items-center' : 'flex-col'">
             <span v-if="widget.label" class="text-xs text-muted">{{ widget.label }}</span>
-            <span class="flex gap-1" role="img" :aria-label="`${fill(widget).pieces.length} of ${widget.capacity}`">
+            <span class="flex flex-wrap gap-1" role="img" :aria-label="`${fill(widget).pieces.length} of ${widget.capacity}`">
               <span
                 v-for="(k, i) in fill(widget).pieces"
                 :key="i"
@@ -115,7 +115,7 @@ const keyOptions = (widget: SceneWidget) => (widget.labels ?? []).slice(0, 2).ma
               />
               <span v-for="i in fill(widget).free" :key="`free-${i}`" class="size-3.5 rounded-full shadow-[inset_0_0_0_1px_var(--t-control)]" />
             </span>
-            <span class="text-xs" :class="fill(widget).wrong ? 'font-semibold text-danger' : 'text-muted'">
+            <span class="shrink-0 text-xs whitespace-nowrap" :class="fill(widget).wrong ? 'font-semibold text-danger' : 'text-muted'">
               <template v-if="fill(widget).wrong">{{ fill(widget).wrong }} wrongly sorted</template>
               <template v-else>{{ fill(widget).pieces.length }} of {{ widget.capacity }}</template>
             </span>

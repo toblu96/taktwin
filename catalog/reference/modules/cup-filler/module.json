@@ -443,7 +443,7 @@
             "type": "CylinderGeometry",
             "radius": 8,
             "from": [218, 0, 205],
-            "to": [218, 0, 390],
+            "to": [218, 0, 410],
             "radialSegments": 16
           },
           "material": "stainless"
@@ -473,7 +473,7 @@
             "type": "CylinderGeometry",
             "radius": 4,
             "from": [218, -40, 290],
-            "to": [218, -40, 315],
+            "to": [218, -40, 360],
             "radialSegments": 10
           },
           "material": "steelBright"

@@ -378,7 +378,7 @@
           "description": "Limited is a cylinder whose force a pressure regulator turns down, or an axis with a force limit: it stops on what it presses on, and that is no collision."
         },
         "mark": {
-          "description": "process: works on the workpiece under Origin, within Reach mm below it, while its input on is: after Time seconds, it sets the workpiece's Mark to Amount (1 without one), or with Adds adds Amount to it, as each cycle of a filler adds to what is in it. It works on each workpiece once until it leaves, and its states are busy and done. With Fixes it also fixes what only rests on that workpiece, as a press or a screwdriver does, and then needs no mark.",
+          "description": "process: works on the workpiece under Origin, within Reach mm below it, while its input on is: after Time seconds, it sets the workpiece's Mark to Amount (1 without one), or with Adds adds Amount to it, as each cycle of a filler adds to what is in it. It works on each workpiece once until it leaves, and its states are busy and done. With Fixes it also fixes what only rests on that workpiece, as a press or a screwdriver does, and then needs no mark. With Rate it instead adds that much to the mark each second for as long as it is on, as a valve fills while it is open, and is busy while it does.",
           "type": "string"
         },
         "max": {
@@ -452,6 +452,9 @@
         "ramp": {
           "$ref": "#/$defs/Num",
           "description": "Ramp is how many seconds an axis or a transport takes to get up to its speed, and to stop from it: an axis driving to a target brakes in time to stop there."
+        },
+        "rate": {
+          "$ref": "#/$defs/Num"
         },
         "reach": {
           "$ref": "#/$defs/Num"
