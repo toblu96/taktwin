@@ -82,6 +82,9 @@ type copyMeta struct {
 	Stamp stamp  `json:"stamp"`
 	// Changed is when the working copy was last seen changed, as RFC 3339.
 	Changed string `json:"changed,omitempty"`
+	// Owner is the document that opened the working copy last, so that another that had it
+	// open before, such as in an app still shutting down, does not remove it.
+	Owner string `json:"owner,omitempty"`
 }
 
 // configDir is the app's settings folder. TAKTWIN_CONFIG overrides it.
@@ -124,6 +127,8 @@ type document struct {
 	id   string
 	// dir is the working copy.
 	dir string
+	// owner tells this document from another on the same working copy.
+	owner string
 
 	mu       sync.Mutex
 	readOnly bool
@@ -234,6 +239,13 @@ func leftOver(id string) (string, bool) {
 	return m.Changed, true
 }
 
+// drop removes the working copy, unless another document has opened it since.
+func (d *document) drop() {
+	if m, ok := readMeta(d.id); ok && m.Owner == d.owner {
+		dropCopy(d.id)
+	}
+}
+
 // dropCopy removes a project's working copy.
 func dropCopy(id string) {
 	if !validID(id) {
@@ -272,7 +284,7 @@ func openDocument(path string, pf *projectFile, restore bool, saved string) (*do
 	if err != nil {
 		return nil, err
 	}
-	d := &document{path: path, id: pf.def.ID, readOnly: !writable(path), stamp: st}
+	d := &document{path: path, id: pf.def.ID, owner: newID(), readOnly: !writable(path), stamp: st}
 	d.dir = filepath.Join(workingDir(), d.id)
 	if err := os.MkdirAll(workingDir(), 0o755); err != nil {
 		return nil, err
@@ -299,13 +311,21 @@ func openDocument(path string, pf *projectFile, restore bool, saved string) (*do
 	if d.readOnly {
 		d.state.Unsaved = d.seen != d.saved
 	}
-	return d, d.keepMeta()
+	return d, d.claim()
 }
 
 // keepMeta writes what is known of the working copy beside it, under d.mu or before it is
-// shared.
+// shared, while no other document has opened it since.
 func (d *document) keepMeta() error {
-	m := copyMeta{Path: d.path, Saved: d.saved, Stamp: d.stamp}
+	if m, ok := readMeta(d.id); ok && m.Owner != "" && m.Owner != d.owner {
+		return nil
+	}
+	return d.claim()
+}
+
+// claim makes the working copy this document's, writing what is known of it beside it.
+func (d *document) claim() error {
+	m := copyMeta{Path: d.path, Saved: d.saved, Stamp: d.stamp, Owner: d.owner}
 	if !d.changed.IsZero() {
 		m.Changed = d.changed.UTC().Format(time.RFC3339)
 	}

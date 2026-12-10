@@ -848,7 +848,7 @@ func (s *Service) openFile(file string, pf *projectFile, restore bool) (model.Sc
 	}
 	if err != nil {
 		if !restore {
-			dropCopy(doc.id)
+			doc.drop()
 		}
 		return model.Scene{}, err
 	}
@@ -1001,7 +1001,7 @@ func (s *Service) closeProject(discard bool) {
 	softPLCs.Drop(doc.path)
 	doc.halt()
 	if st := doc.flush(); discard || st.State == SaveSaved {
-		dropCopy(doc.id)
+		doc.drop()
 	}
 }
 

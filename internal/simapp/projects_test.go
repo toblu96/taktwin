@@ -2,6 +2,7 @@ package simapp
 
 import (
 	"archive/zip"
+	"encoding/base64"
 	"io"
 	"maps"
 	"os"
@@ -1062,5 +1063,40 @@ func TestAWorkingCopyWithoutItsProjectLeavesTheFileAsItWas(t *testing.T) {
 	files := zipFiles(t, file)
 	if _, ok := files[ProjectFile]; !ok {
 		t.Errorf("the file keeps its project: %v", slices.Collect(maps.Keys(files)))
+	}
+}
+
+// An app closing a project leaves the working copy alone when another app has opened the
+// same project since, as a server started again does while the old one shuts down. That one
+// keeps its working copy whole, so a picture it saves next does not leave the file holding
+// only the picture.
+func TestClosingLeavesAWorkingCopyAnotherAppOpenedSince(t *testing.T) {
+	old, home := newService(t)
+	file := filepath.Join(home, ProjectsFolder, "Test"+ProjectExtension)
+	old.SaveProject()
+	again, err := New()
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(again.CloseProject)
+	if _, err := again.OpenProjectFile(file, OpenOptions{}); err != nil {
+		t.Fatal(err)
+	}
+	old.CloseProject()
+	if _, err := os.Stat(filepath.Join(again.proj.dir(), ProjectFile)); err != nil {
+		t.Fatalf("the working copy of the app that opened it since is gone: %v", err)
+	}
+	picture := "data:image/jpeg;base64," + base64.StdEncoding.EncodeToString([]byte("a picture"))
+	if err := again.SaveThumbnail(picture); err != nil {
+		t.Fatal(err)
+	}
+	if st := again.SaveProject(); st.State != SaveSaved {
+		t.Errorf("saving: %+v", st)
+	}
+	files := zipFiles(t, file)
+	for _, name := range []string{ProjectFile, StationFile, ThumbnailFile} {
+		if _, ok := files[name]; !ok {
+			t.Errorf("the file lacks %s: %v", name, slices.Sorted(maps.Keys(files)))
+		}
 	}
 }
