@@ -258,6 +258,9 @@ func InstallCollection(path string) (model.CollectionDef, error) {
 	if stations := model.NewLibrary(layer).Stations(); len(stations) == 0 && count(layer, "modules", true)+count(layer, "accessories", true)+count(layer, "parts", false) == 0 {
 		return c, fmt.Errorf("the collection %s holds nothing", c.ID)
 	}
+	if err := loadsHere(c, layer); err != nil {
+		return c, err
+	}
 	dir, err := MakeUserFolder()
 	if err != nil {
 		return c, err
@@ -274,6 +277,47 @@ func InstallCollection(path string) (model.CollectionDef, error) {
 		return c, err
 	}
 	return c, os.WriteFile(filepath.Join(dir, CollectionsFolder, c.ID+model.PackageExtension), data, 0o644)
+}
+
+// loadsHere loads what a collection holds as this app would with the collections here, before
+// it is installed: each of its stations, exercises, modules and accessories. It says what
+// does not load, so that a collection made for a newer app does not replace one that works.
+func loadsHere(c model.CollectionDef, layer fs.FS) error {
+	own := model.NewLibrary(layer)
+	lib := libraryFrom(sources(), []fs.FS{layer})
+	var problems []string
+	try := func(what string, b *model.Bundle, err error) {
+		if err == nil {
+			_, err = b.Resolve(nil)
+		}
+		if err != nil {
+			problems = append(problems, fmt.Sprintf("%s: %v", what, err))
+		}
+	}
+	for _, id := range own.Stations() {
+		b, err := lib.Load(id)
+		try("station "+id, b, err)
+	}
+	for _, id := range own.Exercises() {
+		b, _, err := lib.LoadExercise(id)
+		try("exercise "+id, b, err)
+	}
+	for _, kind := range []struct{ level, folder string }{{model.LevelModule, "modules"}, {model.LevelAccessory, "accessories"}} {
+		items, _ := fs.ReadDir(layer, kind.folder)
+		for _, item := range items {
+			if item.IsDir() {
+				b, err := lib.Preview(kind.level, model.Ref(c.ID, item.Name()))
+				try(kind.level+" "+item.Name(), b, err)
+			}
+		}
+	}
+	switch len(problems) {
+	case 0:
+		return nil
+	case 1:
+		return fmt.Errorf("%s does not load here, so it is not installed: %s", cmpOr(c.Name, c.ID), problems[0])
+	}
+	return fmt.Errorf("%s does not load here, so it is not installed: %s, and %d more", cmpOr(c.Name, c.ID), problems[0], len(problems)-1)
 }
 
 // RemoveCollection deletes an installed collection from the user folder. The built-in one

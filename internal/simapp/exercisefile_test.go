@@ -173,17 +173,6 @@ func TestAnExerciseIsHandedOutAsOneFile(t *testing.T) {
 	}
 }
 
-func TestNewerVersions(t *testing.T) {
-	for _, c := range []struct {
-		a, b  string
-		newer bool
-	}{{"1.10.0", "1.9.2", true}, {"1.0.0", "1.0.0", false}, {"1.0", "1.0.1", false}, {"2", "", true}, {"", "1.0.0", false}} {
-		if newer(c.a, c.b) != c.newer {
-			t.Errorf("%s after %s: %v", c.a, c.b, !c.newer)
-		}
-	}
-}
-
 // An exercise knows when it or its station was changed since its original, such as since
 // it was handed out, and putting everything back makes it as it was.
 func TestAnExerciseKnowsWhenItWasChanged(t *testing.T) {

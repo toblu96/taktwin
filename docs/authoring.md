@@ -40,7 +40,9 @@ Check the whole collection before you share it:
 go run ./cmd/taktwin-cli -validate ~/work/bottling
 ```
 
-To share it, zip the folder's contents into a `.taktwin` file and import that in **Settings › Collections**. A newer version with the same `id` replaces the installed one, so raise `version` with every change you hand out. Within a minor version, never remove or rename a module's pins or parameters, so that stations and exercises made with the older version keep loading.
+To share it, zip the folder's contents into a `.taktwin` file and import that in **Settings › Collections**. A newer version with the same `id` replaces the installed one, so raise `version` with every change you hand out. Within a minor version, never remove or rename a module's pins or parameters, so that stations and exercises made with the older version keep loading. A project whose station was changed keeps its own copy of the station, and its update fails on a parameter the newer version no longer has.
+
+When a version uses what only a newer Taktwin reads, such as a new file format, add `"app"` with that version, such as `"app": "0.5.0"`, and tell everyone to update the app together with the collection. An older app then refuses the collection instead of replacing the version that works. The app also loads everything in a collection before installing it, and keeps the installed version if something does not load.
 
 ## Modules
 

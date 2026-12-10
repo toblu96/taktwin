@@ -241,6 +241,12 @@ export interface CollectionInfo {
     "workpieces"?: string;
 
     /**
+     * App is the oldest version of Taktwin that reads the collection, such as 0.5.0. An
+     * older app refuses it; one from before this field refuses it as a field it does not know.
+     */
+    "app"?: string;
+
+    /**
      * Source is where it comes from: installed, development or built-in.
      */
     "source": string;
@@ -607,6 +613,13 @@ export interface Requirement {
      */
     "installed"?: string;
     "hidden"?: boolean;
+
+    /**
+     * Raises says, of an update the open project is offered, that the version here has files
+     * of a newer format than the one it carries, so that an older Taktwin that opens the
+     * project now no longer does once it is updated.
+     */
+    "raises"?: boolean;
 }
 
 /**

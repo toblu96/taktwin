@@ -24,6 +24,7 @@ import (
 
 	"github.com/toblu96/taktwin/internal/engine"
 	"github.com/toblu96/taktwin/internal/model"
+	"github.com/toblu96/taktwin/internal/version"
 )
 
 const (
@@ -86,6 +87,10 @@ type Requirement struct {
 	// Installed is the version here, if one is; Hidden says that it is hidden in the settings.
 	Installed string `json:"installed,omitempty"`
 	Hidden    bool   `json:"hidden,omitempty"`
+	// Raises says, of an update the open project is offered, that the version here has files
+	// of a newer format than the one it carries, so that an older Taktwin that opens the
+	// project now no longer does once it is updated.
+	Raises bool `json:"raises,omitempty"`
 }
 
 // LastCheck is how a check of an exercise went: passed or not, and when, as RFC 3339.
@@ -275,7 +280,38 @@ func (s *Service) Project() ProjectInfo {
 	if p.name == "" {
 		return ProjectInfo{}
 	}
-	return projectInfo(sources(), p.key(), dirReader(p.dir()), p.def)
+	srcs, read := sources(), dirReader(p.dir())
+	info := projectInfo(srcs, p.key(), read, p.def)
+	for i, u := range info.Updates {
+		info.Updates[i].Raises = raises(srcs, read, u.Collection)
+	}
+	return info
+}
+
+// raises says whether the version of a collection here has files of a newer format than the
+// one a project carries, of a kind the carried one has.
+func raises(srcs []source, read reader, id string) bool {
+	data, err := read(collectionsDir + id + model.PackageExtension)
+	if err != nil {
+		return false
+	}
+	carried, err := model.ReadPackage(bytes.NewReader(data), int64(len(data)))
+	if err != nil {
+		return false
+	}
+	was := model.Formats(carried)
+	hidden := readSettings().Hidden
+	for _, src := range srcs {
+		if src.collection.ID == id && src.err == nil && src.layer != nil && (src.kind == SourceBase || !slices.Contains(hidden, id)) {
+			for kind, format := range model.Formats(src.layer) {
+				if old, ok := was[kind]; ok && format > old {
+					return true
+				}
+			}
+			return false
+		}
+	}
+	return false
 }
 
 // SaveState says how the open project's file stands, with no state while none is open.
@@ -617,7 +653,7 @@ func updatesOf(srcs []source, def ProjectDef) []Requirement {
 			if src.collection.ID != r.Collection || src.err != nil || src.kind != SourceBase && slices.Contains(hidden, r.Collection) {
 				continue
 			}
-			if newer(src.collection.Version, r.Version) {
+			if version.Newer(src.collection.Version, r.Version) {
 				out = append(out, Requirement{Collection: r.Collection, Name: cmpOr(src.collection.Name, r.Name), Version: r.Version, Installed: src.collection.Version})
 			}
 			break
@@ -637,6 +673,8 @@ func (s *Service) UpdateCollections() (model.Scene, error) {
 	if dir == "" {
 		return model.Scene{}, errNoProject
 	}
+	// The versions change on a copy, so that the open project keeps its own until the station loads.
+	def.Collections = slices.Clone(def.Collections)
 	srcs := sources()
 	ups := updatesOf(srcs, def)
 	if len(ups) == 0 {

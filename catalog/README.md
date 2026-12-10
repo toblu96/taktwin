@@ -7,7 +7,7 @@ Everything Taktwin knows about a station is in JSON files. The app reads them at
 A collection is a folder of these files:
 
 ```
-collection.json                 its id, name, version, description, and the station and workpieces it opens with
+collection.json                 its id, name, version, description, the station and workpieces it opens with, and the app it needs
 materials.json                  materials, by name
 connectors.json                 connector types, by name, with how many inputs and outputs they carry
 workpieces/<id>.json            a workpiece set: shape, kinds and their properties
@@ -25,6 +25,8 @@ connections/<id>.json           how a station's PLC connects to a controller out
 The app layers collections. `catalog/base` is always there, with what every collection can use: the standard connector types, materials and shared parts. `catalog/reference` is the app's own collection, a pallet loading line, and the one it opens with. Collections the user imports in Settings are kept in `<user folder>/collections/`, and `TAKTWIN_COLLECTIONS` names collection folders for development. The user's own stations and modules are in the user folder itself, in the same folders. Materials and connector types of all layers add up; a station is taken from the first layer that has it.
 
 Ids of modules, accessories and parts need only be unique within a collection: two collections can each have a `pick-place`. A station looks for what it names in its own collection first, after the user's own folder, and then in the others; its materials follow the same order. Its own collection is the one in its `collection`, or else the first that has a station of its id, as the copy a project keeps has. The builder writes `collection` into a station it copies. To use a module of another collection that has one of the same id, name it with that collection's id in front, such as `"module": "taktwin:pick-place"`. What a module holds and is made of is looked for in its own collection first.
+
+A collection that uses what only a newer version of Taktwin can read says so with `app`, the oldest version that reads it, such as `"app": "0.5.0"`. An older app then refuses to install it, and a project carrying it, rather than replace a version that works; an app from before `app` refuses it as a field it does not know. Installing a collection also loads everything in it first, its stations, exercises, modules and accessories, and keeps the installed version when something does not load. A file of a newer format than the app reads is refused for its format, even when it has fields the app does not know.
 
 A collection travels as a zip with the extension `.taktwin` that holds the folders at its root. It holds only JSON and Structured Text, which the app runs in its own simulation, so it cannot run code on the computer.
 

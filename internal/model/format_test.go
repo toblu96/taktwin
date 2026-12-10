@@ -1,12 +1,14 @@
 package model
 
 import (
+	"errors"
 	"fmt"
 	"strings"
 	"testing"
 	"testing/fstest"
 
 	"github.com/toblu96/taktwin/catalog"
+	"github.com/toblu96/taktwin/internal/version"
 )
 
 // formatted is a library with a station and a module of the formats given.
@@ -38,6 +40,43 @@ func TestAnOlderFormatIsReadAndANewerOneRefused(t *testing.T) {
 		if _, err := formatted(c.station, c.module).Load("x"); err == nil || !strings.Contains(err.Error(), c.want) {
 			t.Errorf("%s: got %v, want %q", name, err, c.want)
 		}
+	}
+}
+
+// A file of a newer format that has a field this version does not know is refused for its
+// format, which says what to do, rather than for the field.
+func TestANewerFileWithFieldsOfItsOwnIsRefusedForItsFormat(t *testing.T) {
+	lib := NewLibrary(fstest.MapFS{
+		"stations/x/station.json":   {Data: fmt.Appendf(nil, `{"format":%d,"id":"x","name":"X","workpieces":"pallet-loads","later":true,"modules":[{"id":"m","module":"m"}]}`, StationFormat+1)},
+		"stations/y/station.json":   {Data: fmt.Appendf(nil, `{"format":%d,"id":"y","name":"Y","workpieces":"pallet-loads","modules":[{"id":"m","module":"m"}]}`, StationFormat)},
+		"modules/m/module.json":     {Data: fmt.Appendf(nil, `{"format":%d,"id":"m","version":1,"name":"M","later":true}`, FormatVersion+1)},
+		"exercises/e/exercise.json": {Data: fmt.Appendf(nil, `{"format":%d,"id":"e","station":"y","later":true}`, ExerciseFormat+1)},
+	}, catalog.Reference, catalog.Base)
+	_, err := lib.Load("x")
+	want := fmt.Sprintf("stations/x/station.json is of format %d, from a newer version of Taktwin: this one, %s, reads up to %d", StationFormat+1, version.Version, StationFormat)
+	if err == nil || err.Error() != want {
+		t.Errorf("station: got %v, want %q", err, want)
+	}
+	if _, err := lib.Load("y"); err == nil || !strings.Contains(err.Error(), "modules/m/module.json is of format 4, from a newer version of Taktwin") {
+		t.Errorf("module: got %v", err)
+	}
+	if _, err := lib.Exercise("e"); err == nil || !strings.Contains(err.Error(), "exercise.json is of format 3, from a newer version of Taktwin") {
+		t.Errorf("exercise: got %v", err)
+	}
+}
+
+// A collection says which version of Taktwin it needs at least, and an older one refuses it
+// with that, even when it has fields this one does not know.
+func TestACollectionForANewerAppIsRefused(t *testing.T) {
+	newer := fstest.MapFS{CollectionFile: {Data: []byte(`{"id":"later","name":"Later","app":"99.0.0","more":1}`)}}
+	_, _, err := ReadCollection(newer)
+	var e *NewerAppError
+	if !errors.As(err, &e) || e.App != "99.0.0" || !strings.Contains(err.Error(), "Later needs Taktwin 99.0.0 or newer") {
+		t.Errorf("got %v", err)
+	}
+	now := fstest.MapFS{CollectionFile: {Data: fmt.Appendf(nil, `{"id":"now","name":"Now","app":%q}`, version.Version)}}
+	if c, ok, err := ReadCollection(now); err != nil || !ok || c.App != version.Version {
+		t.Errorf("a collection for this version: %+v %v %v", c, ok, err)
 	}
 }
 
