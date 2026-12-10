@@ -1,0 +1,43 @@
+{
+  "format": 1,
+  "id": "fill-cups",
+  "name": "Fill cups",
+  "description": "From its base position, the filling line fills the three cups that wait at the separator on Start: each gets 200 g of juice, within 2 g, by the load cell, is checked by the level sensor, gets a white lid that the press snaps on, and is taken off at the end of the belt. Once no cup waits and the last one is out, the line stops and asks for Start again. The example program does this.",
+  "station": "filling-line",
+  "conditions": {
+    "base": "!out.M3 && !out.Y1 && !out.Y3 && !out.Y4 && !out.Y5 && !out.Y8 && !out.Y12 && !out.Y14 && in.S11 && in.S14 && in.S15 && in.S16 && in.S17 && in.S20",
+    "good": "main.out.count",
+    "rejected": "rejects.taken.count",
+    "weighed": "filler.scale.mass"
+  },
+  "steps": [
+    { "place": "infeed.put", "kind": "cup" },
+    { "wait": 1.2 },
+    { "place": "infeed.put", "kind": "cup" },
+    { "wait": 1.2 },
+    { "place": "infeed.put", "kind": "cup" },
+    { "place": "placer.fill", "kind": "lid-white" },
+    { "wait": 0.5 },
+    { "place": "placer.fill", "kind": "lid-white" },
+    { "wait": 0.5 },
+    { "place": "placer.fill", "kind": "lid-white" },
+    { "wait": 1 },
+    { "line": "The start lamp asks for Start", "until": "out.P1", "within": 3 },
+    { "line": "The line is in its base position", "until": "base", "within": 3 },
+    { "press": "console.start" },
+    { "line": "The main belt runs", "until": "out.M3", "within": 2 },
+    { "line": "The separator lets the first cup go", "until": "out.Y1", "within": 10 },
+    { "line": "The nozzle goes down into the cup and the large valve opens", "until": "in.S12 && out.Y4", "within": 15 },
+    { "line": "The small valve fills the last grams", "until": "out.Y5 && !out.Y4", "within": 10 },
+    { "line": "The cup leaves the filler with 200 g of juice, within 2 g", "until": "out.Y2 && weighed >= 207 && weighed <= 211", "within": 15 },
+    { "line": "The level sensor sees the juice", "until": "in.B8", "within": 10 },
+    { "line": "The lid placer puts a lid onto the cup", "until": "out.Y8 && in.S13 && in.B3", "within": 15 },
+    { "line": "The colour sensor sees a white lid", "until": "in.B10", "within": 15 },
+    { "line": "The press snaps the lid on", "until": "in.B14", "within": 15 },
+    { "line": "The first cup is taken off at the end", "until": "good == 1", "within": 20 },
+    { "line": "All three are taken off", "until": "good == 3", "within": 60 },
+    { "line": "None goes onto the reject lane", "until": "rejected == 0", "within": 1 },
+    { "line": "With no cup waiting and every cup out, the line asks for Start again", "until": "out.P1", "within": 20 },
+    { "line": "Nothing is lost or hit", "until": "lost == 0 && hits == 0", "within": 1 }
+  ]
+}

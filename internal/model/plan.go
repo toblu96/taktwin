@@ -137,6 +137,7 @@ type ProcessPlan struct {
 	Becomes        string
 	Word           int // of the tag it writes Amount into, or -1
 	Time           float64
+	Rate           float64 // added to Mark each second while on, instead of after Time
 	On, Busy, Done int
 }
 
@@ -2243,11 +2244,14 @@ func (r *resolver) devicesOf(in *instance) {
 			}
 			p := ProcessPlan{
 				Name: name, Origin: in.world(r.vec(d.Origin)), Reach: r.num(d.Reach), Mark: d.Mark, Amount: r.numOr(d.Amount, 1), Adds: d.Adds, Fixes: d.Fixes,
-				Becomes: becomes, Word: word, Time: r.num(d.Time),
+				Becomes: becomes, Word: word, Time: r.num(d.Time), Rate: r.num(d.Rate),
 				On: r.state(name + ".on"), Busy: r.state(name + ".busy"), Done: r.state(name + ".done"),
 			}
-			if p.Reach <= 0 || p.Time < 0 {
-				r.fail("process %s needs a reach and a time that is not negative", d.ID)
+			if p.Reach <= 0 || p.Time < 0 || p.Rate < 0 {
+				r.fail("process %s needs a reach, and a time and a rate that are not negative", d.ID)
+			}
+			if d.Rate.set && (d.Mark == "" || d.Fixes || becomes != "" || word >= 0) {
+				r.fail("process %s fills a mark at its rate, and so needs one and does nothing else", d.ID)
 			}
 			r.plan.Processes = append(r.plan.Processes, p)
 		case "source":

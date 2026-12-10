@@ -1,0 +1,34 @@
+{
+  "format": 1,
+  "id": "sort-out-cups",
+  "name": "Sort out cups",
+  "description": "The lid magazine holds a red lid between two white ones. The filling line fills the three cups that wait at the separator on Start and puts a lid onto each, but the colour sensor sees the red lid on the second cup: the reject gate swings in for it, and it goes off onto the reject lane. The two others are taken off at the end of the belt. The example program does this.",
+  "station": "filling-line",
+  "conditions": {
+    "good": "main.out.count",
+    "rejected": "rejects.taken.count"
+  },
+  "steps": [
+    { "place": "infeed.put", "kind": "cup" },
+    { "wait": 1.2 },
+    { "place": "infeed.put", "kind": "cup" },
+    { "wait": 1.2 },
+    { "place": "infeed.put", "kind": "cup" },
+    { "place": "placer.fill", "kind": "lid-white" },
+    { "wait": 0.5 },
+    { "place": "placer.fill", "kind": "lid-red" },
+    { "wait": 0.5 },
+    { "place": "placer.fill", "kind": "lid-white" },
+    { "wait": 1 },
+    { "line": "The start lamp asks for Start", "until": "out.P1", "within": 3 },
+    { "press": "console.start" },
+    { "line": "The first cup, with a white lid, is taken off at the end", "until": "good == 1", "within": 60 },
+    { "line": "The colour sensor sees the red lid on the second cup", "until": "in.B11", "within": 30 },
+    { "line": "The reject gate swings in for it", "until": "out.Y14 && in.S19", "within": 20 },
+    { "line": "It goes off onto the reject lane", "until": "rejected == 1", "within": 20 },
+    { "line": "The gate swings back for the third cup, which is taken off at the end", "until": "good == 2 && in.S20", "within": 40 },
+    { "line": "Only the cup with the red lid is rejected", "until": "rejected == 1", "within": 1 },
+    { "line": "With no cup waiting and every cup out, the line asks for Start again", "until": "out.P1", "within": 20 },
+    { "line": "Nothing is lost or hit", "until": "lost == 0 && hits == 0", "within": 1 }
+  ]
+}

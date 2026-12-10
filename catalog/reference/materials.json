@@ -209,5 +209,42 @@
     "shininess": 80,
     "specular": "#ffffff",
     "opacity": 0.5
+  },
+  "stainless": {
+    "type": "MeshPhongMaterial",
+    "color": "#ccd2d6",
+    "shininess": 90,
+    "specular": "#ffffff"
+  },
+  "foodWhite": {
+    "type": "MeshPhongMaterial",
+    "color": "#e9ecee",
+    "shininess": 30,
+    "specular": "#666a6e"
+  },
+  "hoseClear": {
+    "type": "MeshPhongMaterial",
+    "color": "#d8e6ea",
+    "shininess": 80,
+    "specular": "#ffffff",
+    "opacity": 0.45
+  },
+  "lidWhite": {
+    "type": "MeshPhongMaterial",
+    "color": "#eeeee8",
+    "shininess": 40,
+    "specular": "#444444"
+  },
+  "lidRed": {
+    "type": "MeshPhongMaterial",
+    "color": "#c62f2a",
+    "shininess": 40,
+    "specular": "#444444"
+  },
+  "lidBlue": {
+    "type": "MeshPhongMaterial",
+    "color": "#2f62b0",
+    "shininess": 40,
+    "specular": "#444444"
   }
 }

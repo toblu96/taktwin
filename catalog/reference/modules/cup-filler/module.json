@@ -1,0 +1,861 @@
+{
+  "format": 3,
+  "id": "cup-filler",
+  "version": 1,
+  "name": "Cup filler",
+  "description": "Fills cups by weight. A short belt on a single-point load cell carries a cup to a stop under the filling head and weighs all that stands on it, 0 to 10 V up to 500 g. The head has a tank of juice and two valves into one nozzle: a large one for a fast coarse flow and a small one for the last grams. Each pours for as long as it is open. A cylinder lowers the nozzle into the cup, so that the juice does not splash. A diffuse sensor sees whether a cup stands at the stop.",
+  "workpieces": "filling-parts",
+  "parameters": [
+    {
+      "id": "coarse",
+      "default": 60,
+      "label": "Coarse flow",
+      "unit": "cm³/s",
+      "kind": "physics",
+      "description": "How much the large valve pours each second.",
+      "min": 5,
+      "max": 150,
+      "step": 1
+    },
+    {
+      "id": "fine",
+      "default": 4,
+      "label": "Fine flow",
+      "unit": "cm³/s",
+      "kind": "physics",
+      "description": "How much the small valve pours each second.",
+      "min": 0,
+      "max": 20,
+      "step": 0.5
+    },
+    {
+      "id": "speed",
+      "default": 100,
+      "label": "Speed",
+      "unit": "mm/s",
+      "kind": "physics",
+      "description": "How fast the weighing belt runs.",
+      "min": 20,
+      "max": 300,
+      "step": 5
+    }
+  ],
+  "mounts": [
+    {
+      "id": "table",
+      "type": "table-top",
+      "at": [0, 0, 0],
+      "screws": [[60, 0, 0], [240, 0, 0], [218, 200, 0]]
+    }
+  ],
+  "model": [
+    {
+      "position": [0, 0, 0],
+      "rotation": [0, 90, 90],
+      "geometry": {
+        "type": "ExtrudeGeometry",
+        "points": [[-76.4, 60], [-52.6, 60], [-52, 60.6], [-52, 109.4], [-52.6, 110], [-76.4, 110], [-77, 109.4], [-77, 89], [-74.6, 89], [-74.6, 93.5], [-73, 93.5], [-66, 86.5], [-66, 83.5], [-73, 76.5], [-74.6, 76.5], [-74.6, 81], [-77, 81], [-77, 60.6]],
+        "depth": 300
+      },
+      "material": "aluminium"
+    },
+    {
+      "position": [0, 0, 0],
+      "rotation": [0, 90, 90],
+      "geometry": {
+        "type": "ExtrudeGeometry",
+        "points": [[52.6, 60], [76.4, 60], [77, 60.6], [77, 81], [74.6, 81], [74.6, 76.5], [73, 76.5], [66, 83.5], [66, 86.5], [73, 93.5], [74.6, 93.5], [74.6, 89], [77, 89], [77, 109.4], [76.4, 110], [52.6, 110], [52, 109.4], [52, 60.6]],
+        "depth": 300
+      },
+      "material": "aluminium"
+    },
+    {
+      "position": [150, 0, 104],
+      "geometry": {
+        "type": "BoxGeometry",
+        "width": 260,
+        "height": 104,
+        "depth": 8
+      },
+      "material": "frameGrey"
+    },
+    {
+      "geometry": {
+        "type": "CylinderGeometry",
+        "radius": 19,
+        "from": [19, -52, 89],
+        "to": [19, 52, 89],
+        "radialSegments": 24
+      },
+      "material": "steelZinc"
+    },
+    {
+      "geometry": {
+        "type": "CylinderGeometry",
+        "radius": 19,
+        "from": [281, -52, 89],
+        "to": [281, 52, 89],
+        "radialSegments": 24
+      },
+      "material": "steelZinc"
+    },
+    {
+      "position": [150, 0, 71],
+      "geometry": {
+        "type": "BoxGeometry",
+        "width": 262,
+        "height": 100,
+        "depth": 2
+      },
+      "material": "beltBlack"
+    },
+    {
+      "position": [30, 99, 89],
+      "geometry": {
+        "type": "BoxGeometry",
+        "width": 56,
+        "height": 44,
+        "depth": 44
+      },
+      "material": "motorGrey"
+    },
+    {
+      "geometry": {
+        "type": "CylinderGeometry",
+        "radius": 21,
+        "from": [30, 121, 89],
+        "to": [30, 187, 89],
+        "radialSegments": 24
+      },
+      "material": "motorGrey"
+    },
+    {
+      "geometry": {
+        "type": "CylinderGeometry",
+        "radius": 18,
+        "from": [30, 187, 89],
+        "to": [30, 193, 89],
+        "radialSegments": 24
+      },
+      "material": "plasticBlack"
+    },
+    {
+      "position": [150, 0, 4],
+      "geometry": {
+        "type": "BoxGeometry",
+        "width": 300,
+        "height": 164,
+        "depth": 8
+      },
+      "material": "frameDark"
+    },
+    {
+      "name": "loadCell",
+      "position": [150, 0, 20],
+      "geometry": {
+        "type": "BoxGeometry",
+        "width": 160,
+        "height": 40,
+        "depth": 24
+      },
+      "material": "stainless"
+    },
+    {
+      "position": [150, 0, 36],
+      "geometry": {
+        "type": "BoxGeometry",
+        "width": 260,
+        "height": 134,
+        "depth": 8
+      },
+      "material": "stainless"
+    },
+    {
+      "position": [60, 0, 50],
+      "geometry": {
+        "type": "BoxGeometry",
+        "width": 40,
+        "height": 154,
+        "depth": 20
+      },
+      "material": "aluminium"
+    },
+    {
+      "position": [240, 0, 50],
+      "geometry": {
+        "type": "BoxGeometry",
+        "width": 40,
+        "height": 154,
+        "depth": 20
+      },
+      "material": "aluminium"
+    },
+    {
+      "name": "belt",
+      "position": [150, 0, 109],
+      "belt": "weigh",
+      "geometry": {
+        "type": "BoxGeometry",
+        "width": 296,
+        "height": 100,
+        "depth": 2
+      },
+      "material": "beltBlack"
+    },
+    {
+      "position": [120, -80, 85],
+      "geometry": {
+        "type": "BoxGeometry",
+        "width": 70,
+        "height": 6,
+        "depth": 40
+      },
+      "material": "steelZinc"
+    },
+    {
+      "position": [120, -97, 100],
+      "geometry": {
+        "type": "BoxGeometry",
+        "width": 96,
+        "height": 28,
+        "depth": 64
+      },
+      "material": "foodWhite"
+    },
+    {
+      "position": [120, -111.75, 108],
+      "geometry": {
+        "type": "BoxGeometry",
+        "width": 66,
+        "height": 1.5,
+        "depth": 24
+      },
+      "material": "glassDark"
+    },
+    {
+      "position": [218, 160, 4],
+      "geometry": {
+        "type": "BoxGeometry",
+        "width": 140,
+        "height": 120,
+        "depth": 8
+      },
+      "material": "frameDark"
+    },
+    {
+      "position": [218, 160, 270],
+      "geometry": {
+        "type": "BoxGeometry",
+        "width": 70,
+        "height": 70,
+        "depth": 532
+      },
+      "material": "stainless"
+    },
+    {
+      "position": [218, 80, 520],
+      "geometry": {
+        "type": "BoxGeometry",
+        "width": 70,
+        "height": 230,
+        "depth": 40
+      },
+      "material": "stainless"
+    },
+    {
+      "geometry": {
+        "type": "CylinderGeometry",
+        "radius": 60,
+        "from": [218, 0, 540],
+        "to": [218, 0, 660],
+        "radialSegments": 32
+      },
+      "material": "stainless"
+    },
+    {
+      "geometry": {
+        "type": "CylinderGeometry",
+        "radius": 52,
+        "from": [218, 0, 660],
+        "to": [218, 0, 668],
+        "radialSegments": 32
+      },
+      "material": "stainless"
+    },
+    {
+      "geometry": {
+        "type": "CylinderGeometry",
+        "radius": 12,
+        "from": [218, 0, 668],
+        "to": [218, 0, 690],
+        "radialSegments": 16
+      },
+      "material": "steelBright"
+    },
+    {
+      "geometry": {
+        "type": "CylinderGeometry",
+        "radius": 6,
+        "from": [218, 32, 690],
+        "to": [218, 32, 668],
+        "radialSegments": 10
+      },
+      "material": "hoseClear"
+    },
+    {
+      "geometry": {
+        "type": "CylinderGeometry",
+        "radius": 6,
+        "from": [218, 32, 690],
+        "to": [218, 160, 690],
+        "radialSegments": 10
+      },
+      "material": "hoseClear"
+    },
+    {
+      "geometry": {
+        "type": "CylinderGeometry",
+        "radius": 6,
+        "from": [218, 160, 690],
+        "to": [218, 160, 540],
+        "radialSegments": 10
+      },
+      "material": "hoseClear"
+    },
+    {
+      "position": [190, 0, 478],
+      "geometry": {
+        "type": "BoxGeometry",
+        "width": 40,
+        "height": 46,
+        "depth": 44
+      },
+      "material": "stainless"
+    },
+    {
+      "position": [190, -30, 485],
+      "geometry": {
+        "type": "BoxGeometry",
+        "width": 30,
+        "height": 14,
+        "depth": 30
+      },
+      "material": "plasticBlack"
+    },
+    {
+      "name": "coarseLed",
+      "position": [190, -37.75, 495],
+      "geometry": {
+        "type": "BoxGeometry",
+        "width": 6,
+        "height": 1.5,
+        "depth": 4
+      },
+      "material": "plasticGrey"
+    },
+    {
+      "position": [246, 0, 478],
+      "geometry": {
+        "type": "BoxGeometry",
+        "width": 30,
+        "height": 36,
+        "depth": 44
+      },
+      "material": "stainless"
+    },
+    {
+      "position": [246, -25, 485],
+      "geometry": {
+        "type": "BoxGeometry",
+        "width": 24,
+        "height": 14,
+        "depth": 30
+      },
+      "material": "plasticBlack"
+    },
+    {
+      "name": "fineLed",
+      "position": [246, -32.75, 495],
+      "geometry": {
+        "type": "BoxGeometry",
+        "width": 6,
+        "height": 1.5,
+        "depth": 4
+      },
+      "material": "plasticGrey"
+    },
+    {
+      "position": [218, -10, 448],
+      "geometry": {
+        "type": "BoxGeometry",
+        "width": 90,
+        "height": 60,
+        "depth": 16
+      },
+      "material": "stainless"
+    },
+    {
+      "geometry": {
+        "type": "CylinderGeometry",
+        "radius": 12,
+        "from": [218, -40, 315],
+        "to": [218, -40, 440],
+        "radialSegments": 16
+      },
+      "material": "aluminium"
+    },
+    {
+      "geometry": {
+        "type": "CylinderGeometry",
+        "radius": 13,
+        "from": [218, -40, 310],
+        "to": [218, -40, 315],
+        "radialSegments": 16
+      },
+      "material": "frameGrey"
+    },
+    {
+      "position": [218, -53.5, 400],
+      "geometry": {
+        "type": "BoxGeometry",
+        "width": 6,
+        "height": 3,
+        "depth": 18
+      },
+      "material": "plasticBlack"
+    },
+    {
+      "geometry": {
+        "type": "CylinderGeometry",
+        "radius": 14,
+        "from": [218, 0, 360],
+        "to": [218, 0, 440],
+        "radialSegments": 16
+      },
+      "material": "hoseClear"
+    },
+    {
+      "name": "nozzle",
+      "position": [0, 0, 0],
+      "children": [
+        {
+          "geometry": {
+            "type": "CylinderGeometry",
+            "radius": 8,
+            "from": [218, 0, 205],
+            "to": [218, 0, 390],
+            "radialSegments": 16
+          },
+          "material": "stainless"
+        },
+        {
+          "geometry": {
+            "type": "CylinderGeometry",
+            "radius": 9,
+            "from": [218, 0, 205],
+            "to": [218, 0, 208],
+            "radialSegments": 16
+          },
+          "material": "stainless"
+        },
+        {
+          "position": [218, -20, 315],
+          "geometry": {
+            "type": "BoxGeometry",
+            "width": 20,
+            "height": 50,
+            "depth": 12
+          },
+          "material": "stainless"
+        },
+        {
+          "geometry": {
+            "type": "CylinderGeometry",
+            "radius": 4,
+            "from": [218, -40, 290],
+            "to": [218, -40, 315],
+            "radialSegments": 10
+          },
+          "material": "steelBright"
+        }
+      ]
+    },
+    {
+      "position": [240, -80, 119.5],
+      "geometry": {
+        "type": "BoxGeometry",
+        "width": 76,
+        "height": 6,
+        "depth": 109
+      },
+      "material": "steelZinc"
+    },
+    {
+      "geometry": {
+        "type": "CylinderGeometry",
+        "radius": 5,
+        "from": [212, -83, 85],
+        "to": [212, -87, 85],
+        "radialSegments": 12
+      },
+      "material": "blackOxide"
+    },
+    {
+      "geometry": {
+        "type": "CylinderGeometry",
+        "radius": 5,
+        "from": [268, -83, 85],
+        "to": [268, -87, 85],
+        "radialSegments": 12
+      },
+      "material": "blackOxide"
+    },
+    {
+      "position": [255, -117, 135],
+      "geometry": {
+        "type": "BoxGeometry",
+        "width": 29,
+        "height": 68,
+        "depth": 29
+      },
+      "material": "aluminium"
+    },
+    {
+      "position": [255, -153, 135],
+      "geometry": {
+        "type": "BoxGeometry",
+        "width": 29,
+        "height": 4,
+        "depth": 29
+      },
+      "material": "frameGrey"
+    },
+    {
+      "geometry": {
+        "type": "CylinderGeometry",
+        "radius": 3.5,
+        "from": [265, -155, 145],
+        "to": [265, -165, 145],
+        "radialSegments": 10
+      },
+      "material": "steelBright"
+    },
+    {
+      "position": [255, -139, 151],
+      "geometry": {
+        "type": "BoxGeometry",
+        "width": 6,
+        "height": 18,
+        "depth": 3
+      },
+      "material": "plasticBlack"
+    },
+    {
+      "name": "finger",
+      "position": [0, 0, 0],
+      "children": [
+        {
+          "geometry": {
+            "type": "CylinderGeometry",
+            "radius": 4,
+            "from": [255, -87, 135],
+            "to": [255, -43, 135],
+            "radialSegments": 12
+          },
+          "material": "steelBright"
+        },
+        {
+          "position": [256, -25, 135],
+          "geometry": {
+            "type": "BoxGeometry",
+            "width": 8,
+            "height": 36,
+            "depth": 26
+          },
+          "material": "moveYellow"
+        },
+        {
+          "position": [251, -25, 135],
+          "geometry": {
+            "type": "BoxGeometry",
+            "width": 2,
+            "height": 36,
+            "depth": 26
+          },
+          "material": "plasticBlack"
+        }
+      ]
+    },
+    {
+      "position": [218, -70, 160],
+      "geometry": {
+        "type": "BoxGeometry",
+        "width": 26,
+        "height": 14,
+        "depth": 24
+      },
+      "material": "sensorBody"
+    },
+    {
+      "geometry": {
+        "type": "CylinderGeometry",
+        "radius": 5,
+        "from": [218, -63, 160],
+        "to": [218, -62.5, 160],
+        "radialSegments": 16
+      },
+      "material": "glassDark"
+    },
+    {
+      "name": "presentLed",
+      "position": [225, -73, 172.75],
+      "geometry": {
+        "type": "BoxGeometry",
+        "width": 6,
+        "height": 4,
+        "depth": 1.5
+      },
+      "material": "plasticGrey"
+    }
+  ],
+  "joints": [
+    {
+      "node": "finger",
+      "type": "prismatic",
+      "axis": [0, 1, 0],
+      "range": [-30, 0],
+      "driver": "stop.position"
+    },
+    {
+      "node": "nozzle",
+      "type": "prismatic",
+      "axis": [0, 0, -1],
+      "range": [0, 45],
+      "driver": "lower.position"
+    }
+  ],
+  "devices": [
+    {
+      "type": "motorController",
+      "id": "motor"
+    },
+    {
+      "type": "scale",
+      "id": "scale",
+      "transport": "weigh",
+      "max": 500,
+      "threshold": 5
+    },
+    {
+      "type": "cylinder",
+      "id": "stop",
+      "valve": "monostable",
+      "rest": "extended",
+      "stroke": 30,
+      "speed": 300
+    },
+    {
+      "type": "reedSwitch",
+      "id": "open",
+      "cylinder": "stop",
+      "at": "retracted"
+    },
+    {
+      "type": "solid",
+      "id": "face",
+      "node": "finger",
+      "label": "The stop of the filler",
+      "box": {
+        "from": [250, -43, 122],
+        "to": [260, -7, 148]
+      }
+    },
+    {
+      "type": "cylinder",
+      "id": "lower",
+      "valve": "monostable",
+      "rest": "retracted",
+      "stroke": 45,
+      "speed": 150
+    },
+    {
+      "type": "reedSwitch",
+      "id": "up",
+      "cylinder": "lower",
+      "at": "retracted"
+    },
+    {
+      "type": "reedSwitch",
+      "id": "down",
+      "cylinder": "lower",
+      "at": "extended"
+    },
+    {
+      "type": "process",
+      "id": "coarseFlow",
+      "origin": [218, 0, 192],
+      "reach": 30,
+      "mark": "juice",
+      "rate": "coarse"
+    },
+    {
+      "type": "process",
+      "id": "fineFlow",
+      "origin": [218, 0, 192],
+      "reach": 30,
+      "mark": "juice",
+      "rate": "fine"
+    },
+    {
+      "type": "sensor",
+      "id": "present",
+      "detect": "reflection",
+      "threshold": 20,
+      "origin": [218, -62.5, 160],
+      "direction": [0, 1, 0],
+      "reach": 45
+    },
+    {
+      "type": "lamp",
+      "id": "coarseLamp",
+      "node": "coarseLed",
+      "on": "#5dff8f",
+      "off": "#1f4a2e",
+      "state": "coarseFlow.on",
+      "glow": 10
+    },
+    {
+      "type": "lamp",
+      "id": "fineLamp",
+      "node": "fineLed",
+      "on": "#5dff8f",
+      "off": "#1f4a2e",
+      "state": "fineFlow.on",
+      "glow": 10
+    },
+    {
+      "type": "lamp",
+      "id": "presentLamp",
+      "node": "presentLed",
+      "on": "#ffc04d",
+      "off": "#4d3a2a",
+      "state": "present.detected",
+      "glow": 10
+    },
+    {
+      "type": "point",
+      "id": "fill",
+      "kind": "work",
+      "label": "Where a cup is filled",
+      "origin": [218, 0, 110]
+    }
+  ],
+  "transport": [
+    {
+      "id": "weigh",
+      "label": "the weighing belt",
+      "open": true,
+      "width": 100,
+      "drive": "motor.forward",
+      "speed": "speed",
+      "ramp": 0.1,
+      "path": {
+        "line": {
+          "from": [0, 0, 110],
+          "to": [300, 0, 110]
+        }
+      }
+    }
+  ],
+  "terminal": {
+    "connectors": [
+      {
+        "id": "W",
+        "type": "wires",
+        "pins": [
+          {
+            "pin": "run",
+            "function": "Run the weighing belt",
+            "drives": "motor.clockwise"
+          },
+          {
+            "pin": "release",
+            "function": "Pull the stop back and let the cup go",
+            "drives": "stop.retract"
+          },
+          {
+            "pin": "lower",
+            "function": "Nozzle down into the cup",
+            "drives": "lower.extend"
+          },
+          {
+            "pin": "coarse",
+            "function": "Open the large valve",
+            "drives": "coarseFlow.on"
+          },
+          {
+            "pin": "fine",
+            "function": "Open the small valve",
+            "drives": "fineFlow.on"
+          },
+          {
+            "pin": "cup",
+            "function": "A cup at the stop",
+            "reads": "present.detected"
+          },
+          {
+            "pin": "stopOpen",
+            "function": "Stop back",
+            "reads": "open.on"
+          },
+          {
+            "pin": "up",
+            "function": "Nozzle up",
+            "reads": "up.on"
+          },
+          {
+            "pin": "down",
+            "function": "Nozzle down",
+            "reads": "down.on"
+          },
+          {
+            "pin": "weight",
+            "function": "Load cell: what stands on the belt, 0 to 10 V up to 500 g",
+            "reads": "scale.value",
+            "analog": true
+          }
+        ]
+      }
+    ]
+  },
+  "actions": [
+    {
+      "id": "clear",
+      "type": "clearTransport",
+      "transport": "weigh",
+      "label": "Take the cups off"
+    }
+  ],
+  "controls": [
+    {
+      "type": "value",
+      "label": "Weight in g",
+      "state": "scale.mass"
+    },
+    {
+      "type": "lamp",
+      "label": "Cup at the stop",
+      "state": "present.detected"
+    },
+    {
+      "type": "lamp",
+      "label": "Coarse",
+      "state": "coarseFlow.on"
+    },
+    {
+      "type": "lamp",
+      "label": "Fine",
+      "state": "fineFlow.on"
+    }
+  ]
+}

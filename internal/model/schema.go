@@ -389,12 +389,14 @@ type DeviceDef struct {
 	// with Adds adds Amount to it, as each cycle of a filler adds to what is in it. It works on
 	// each workpiece once until it leaves, and its states are busy and done. With Fixes it
 	// also fixes what only rests on that workpiece, as a press or a screwdriver does, and then
-	// needs no mark.
+	// needs no mark. With Rate it instead adds that much to the mark each second for as long
+	// as it is on, as a valve fills while it is open, and is busy while it does.
 	Mark   string `json:"mark,omitempty"`
 	Fixes  bool   `json:"fixes,omitempty"`
 	Amount Num    `json:"amount"`
 	Adds   bool   `json:"adds,omitempty"`
 	Time   Num    `json:"time"`
+	Rate   Num    `json:"rate"`
 	// Becomes changes the kind of the workpiece it works on, as a press makes a cap of a blank.
 	// It keeps its marks, what is set onto it and its tag. With Word it also writes Amount
 	// into that word of the workpiece's RFID tag, counted from 0, as a station that logs what
