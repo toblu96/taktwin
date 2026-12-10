@@ -513,7 +513,7 @@ func (p *Plant) pairs(m *moved, visit func(float64, contact) bool) {
 				}
 			}
 			for t := range p.plan.Solids {
-				if !slices.Contains(m.solids, t) {
+				if !slices.Contains(m.solids, t) && !p.jawOf(g, t) {
 					c := met()
 					c.carried, c.other = i, t
 					if visit(p.gapOf(&p.plan.Solids[t], w), c) {

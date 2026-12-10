@@ -2,7 +2,7 @@
   "format": 6,
   "id": "assembly-cell",
   "name": "Assembly cell",
-  "description": "Presses brass bushings into aluminium housings on an index table with eight nests, and sets the finished parts onto carriers. At each step the dial turns 45°, slowing to creep speed as the encoder says it is nearly there, and stops where the index sensor sees the next flag; a bolt then locks it. Round the dial a pick and place unit takes a housing from the magazine into the nest, a laser marks a code on its rim, a second unit inserts a bushing from the feeder, the press presses it in, and a laser sensor and a code reader check its height and its code. A part that fails is pushed out onto the reject chute; a good one is set onto a carrier on the conveyor, whose tag gets the result. A sensor checks that the last nest is empty before it is loaded again.",
+  "description": "Presses brass bushings into aluminium housings on an index table with eight nests, and sets the finished parts onto carriers. At each step the dial turns 45°, slowing to creep speed as the encoder says it is nearly there, and stops where the index sensor sees the next flag; a bolt then locks it. Round the dial a pick and place unit takes a housing from the magazine into the nest, turning it over between its jaws if it lies upside down, a laser marks a code on its rim, a second unit inserts a bushing from the feeder, the press presses it in, and a laser sensor and a code reader check its height and its code. A part that fails is pushed out onto the reject chute; a good one is set onto a carrier on the conveyor, whose tag gets the result. A sensor checks that the last nest is empty before it is loaded again.",
   "workpieces": "assembly-parts",
   "modules": [
     {
@@ -73,6 +73,10 @@
       "place": {
         "on": "dial.p1",
         "at": 0
+      },
+      "params": {
+        "turn": true,
+        "zStroke": 40
       }
     },
     {
@@ -227,6 +231,15 @@
         "on": "table.front",
         "at": 450
       }
+    },
+    {
+      "id": "io6",
+      "module": "io-block",
+      "name": "I/O block magazine",
+      "place": {
+        "on": "table.front",
+        "at": 0
+      }
     }
   ],
   "cables": [
@@ -249,6 +262,10 @@
     {
       "from": "io5.X1",
       "to": "cabinet.X5"
+    },
+    {
+      "from": "io6.X1",
+      "to": "cabinet.X8"
     },
     {
       "from": "console.X1",
@@ -318,11 +335,11 @@
     },
     {
       "from": "io2.T.Q3",
-      "to": "load.W.vacuum"
+      "to": "load.W.grip"
     },
     {
       "from": "io2.T.Q4",
-      "to": "magazine.W.push"
+      "to": "load.W.turn"
     },
     {
       "from": "io2.T.I0",
@@ -338,23 +355,15 @@
     },
     {
       "from": "io2.T.I3",
-      "to": "load.W.holding"
+      "to": "load.W.gripped"
     },
     {
       "from": "io2.T.I4",
-      "to": "magazine.W.back"
+      "to": "load.W.turned"
     },
     {
       "from": "io2.T.I5",
-      "to": "magazine.W.atPick"
-    },
-    {
-      "from": "io2.T.I6",
-      "to": "magazine.W.empty"
-    },
-    {
-      "from": "io2.T.I7",
-      "to": "magazine.W.out"
+      "to": "load.W.turnedBack"
     },
     {
       "from": "io3.T.Q0",
@@ -501,6 +510,30 @@
       "to": "conveyor.W.stopDown"
     },
     {
+      "from": "io6.T.Q0",
+      "to": "magazine.W.push"
+    },
+    {
+      "from": "io6.T.I0",
+      "to": "magazine.W.back"
+    },
+    {
+      "from": "io6.T.I1",
+      "to": "magazine.W.atPick"
+    },
+    {
+      "from": "io6.T.I2",
+      "to": "magazine.W.empty"
+    },
+    {
+      "from": "io6.T.I3",
+      "to": "magazine.W.out"
+    },
+    {
+      "from": "io6.T.I4",
+      "to": "magazine.W.upright"
+    },
+    {
       "from": "magazine.W.level",
       "to": "cabinet.X9.UE1"
     },
@@ -520,6 +553,10 @@
       "offer": [
         {
           "kind": "housing"
+        },
+        {
+          "kind": "housing",
+          "upsideDown": true
         }
       ],
       "empty": "magazine.empty"
@@ -645,37 +682,25 @@
         "address": "%IX1.2",
         "name": "S14",
         "variable": "loadUp",
-        "description": "Loading unit: cup up"
+        "description": "Loading unit: gripper up"
       },
       {
         "address": "%IX1.3",
         "name": "B5",
         "variable": "loadHolding",
-        "description": "Loading unit holds a part"
+        "description": "Loading unit: the gripper holds a part"
       },
       {
         "address": "%IX1.4",
-        "name": "S15",
-        "variable": "magBack",
-        "description": "Magazine slider back"
+        "name": "S28",
+        "variable": "loadTurned",
+        "description": "Loading unit: turned over"
       },
       {
         "address": "%IX1.5",
-        "name": "B6",
-        "variable": "magAtPick",
-        "description": "A housing waits at the magazine"
-      },
-      {
-        "address": "%IX1.6",
-        "name": "B7",
-        "variable": "magEmpty",
-        "description": "Housing magazine empty"
-      },
-      {
-        "address": "%IX1.7",
-        "name": "S16",
-        "variable": "magOut",
-        "description": "Magazine slider out"
+        "name": "S29",
+        "variable": "loadTurnedBack",
+        "description": "Loading unit: turned back"
       },
       {
         "address": "%IX2.0",
@@ -882,6 +907,36 @@
         "description": "RFID: data bit 3 read"
       },
       {
+        "address": "%IX7.0",
+        "name": "S15",
+        "variable": "magBack",
+        "description": "Magazine slider back"
+      },
+      {
+        "address": "%IX7.1",
+        "name": "B6",
+        "variable": "magAtPick",
+        "description": "A housing waits at the magazine"
+      },
+      {
+        "address": "%IX7.2",
+        "name": "B7",
+        "variable": "magEmpty",
+        "description": "Housing magazine empty"
+      },
+      {
+        "address": "%IX7.3",
+        "name": "S16",
+        "variable": "magOut",
+        "description": "Magazine slider out"
+      },
+      {
+        "address": "%IX7.4",
+        "name": "B16",
+        "variable": "magUpright",
+        "description": "The housing at the magazine stands opening up"
+      },
+      {
         "address": "%IW8",
         "name": "B16",
         "description": "Housing magazine: height of the stack, 0 to 27648 from full to empty"
@@ -941,14 +996,14 @@
       {
         "address": "%QX1.3",
         "name": "Y5",
-        "variable": "loadVacuum",
-        "description": "Loading unit: vacuum on"
+        "variable": "loadGrip",
+        "description": "Loading unit: close the gripper"
       },
       {
         "address": "%QX1.4",
-        "name": "Y6",
-        "variable": "magPush",
-        "description": "Push a housing out of the magazine"
+        "name": "Y19",
+        "variable": "loadTurn",
+        "description": "Loading unit: turn the part over"
       },
       {
         "address": "%QX2.0",
@@ -1111,6 +1166,12 @@
         "name": "A1_D3",
         "variable": "rfidD3",
         "description": "RFID: data bit 3 to write"
+      },
+      {
+        "address": "%QX7.0",
+        "name": "Y6",
+        "variable": "magPush",
+        "description": "Push a housing out of the magazine"
       }
     ]
   }

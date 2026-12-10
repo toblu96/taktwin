@@ -2,17 +2,17 @@
   "format": 1,
   "id": "assemble-parts",
   "name": "Assemble parts",
-  "description": "From its base position, the cell assembles the three housings in its magazine on Start: each is loaded into a nest, marked, gets a bushing pressed in, is checked and set onto a carrier, whose tag gets 1. Once the magazine is empty and the last part is out, the cell stops and asks for Start again. The example program does this.",
+  "description": "From its base position, the cell assembles the three housings in its magazine on Start, the second of which lies upside down: each is loaded into a nest, turned over on the way if it lies upside down, marked, gets a bushing pressed in, is checked and set onto a carrier, whose tag gets 1. Once the magazine is empty and the last part is out, the cell stops and asks for Start again. The example program does this.",
   "station": "assembly-cell",
   "conditions": {
-    "base": "!out.M1 && !out.Y1 && !out.Y6 && !out.Y11 && !out.Y13 && in.B1 && in.S11 && in.S14 && in.S13 && in.S19 && in.S18 && in.S26 && in.S25 && in.S20 && in.S21 && in.S15",
+    "base": "!out.M1 && !out.Y1 && !out.Y6 && !out.Y11 && !out.Y13 && in.B1 && in.S11 && in.S14 && in.S13 && in.S19 && in.S18 && in.S26 && in.S25 && in.S20 && in.S21 && in.S15 && in.S29",
     "out": "conveyor.out.count"
   },
   "steps": [
     { "set": "conveyor.supply", "on": true },
     { "place": "magazine.fill", "kind": "housing" },
     { "wait": 0.5 },
-    { "place": "magazine.fill", "kind": "housing" },
+    { "place": "magazine.fill", "kind": "housing", "upsideDown": true },
     { "wait": 0.5 },
     { "place": "magazine.fill", "kind": "housing" },
     { "wait": 1 },
@@ -22,6 +22,7 @@
     { "line": "The bolt locks the dial", "until": "in.S10", "within": 3 },
     { "line": "A housing goes into the nest at station 1", "until": "out.Y4 && in.S12", "within": 10 },
     { "line": "The dial turns on by one nest", "until": "!in.B1", "within": 15 },
+    { "line": "The second housing lies upside down, and the loading unit turns it over", "until": "out.Y19 && in.S28", "within": 30 },
     { "line": "The laser marks the housing", "until": "in.K1_DONE", "within": 20 },
     { "line": "A bushing goes into the housing", "until": "out.Y9 && in.S17", "within": 20 },
     { "line": "The press presses it in", "until": "in.B11", "within": 20 },

@@ -177,3 +177,69 @@ func TestWhatRestsOnATumblingWorkpieceFallsOff(t *testing.T) {
 		t.Errorf("the ring came off the base: %+v", p.parts)
 	}
 }
+
+// jawCell is a table 200 mm wide along x, 100 mm up, with an arm over it at x 100 that takes a
+// jaw gripper down 30 mm. Its jaws close along x onto a cup's sides, at the cup's middle, and
+// its wrist turns what they hold by the axis turn about x, through that middle.
+func jawCell(t *testing.T) (*Plant, *model.Plan) {
+	t.Helper()
+	bundle, err := model.NewLibrary(fstest.MapFS{
+		"stations/s/station.json": {Data: []byte(`{"format":5,"id":"s","name":"S","workpieces":"test-stacks",
+			"modules":[{"id":"m","module":"turner"}]}`)},
+		"modules/turner/module.json": {Data: []byte(`{"format":2,"id":"turner","version":1,"name":"Turner",
+			"model":[{"name":"arm","position":[100,0,0],"children":[{"name":"jawA"},{"name":"jawB"},
+				{"name":"wrist","children":[{"name":"tip","position":[0,0,142.5]}]}]}],
+			"joints":[{"node":"arm","type":"prismatic","axis":[0,0,-1],"range":[0,30],"driver":"z.position"},
+				{"node":"jawA","type":"prismatic","axis":[1,0,0],"range":[0,10],"driver":"jaws.position"},
+				{"node":"jawB","type":"prismatic","axis":[-1,0,0],"range":[0,10],"driver":"jaws.position"},
+				{"node":"wrist","type":"revolute","axis":[1,0,0],"origin":[0,0,142.5],"range":[0,180],"driver":"turn.position"}],
+			"devices":[
+				{"type":"cylinder","id":"z","valve":"monostable","rest":"retracted","stroke":30,"speed":300},
+				{"type":"cylinder","id":"jaws","valve":"monostable","rest":"extended","stroke":10,"speed":100},
+				{"type":"cylinder","id":"turn","valve":"monostable","rest":"retracted","stroke":180,"speed":360},
+				{"type":"gripper","id":"grip","cylinder":"jaws","tip":"tip","reach":4},
+				{"type":"solid","id":"fingerA","node":"jawA","label":"Finger","box":{"from":[14,-5,135],"to":[20,5,150]}},
+				{"type":"solid","id":"fingerB","node":"jawB","label":"Finger","box":{"from":[-20,-5,135],"to":[-14,5,150]}}],
+			"transport":[{"id":"table","static":true,"width":200,"path":{"line":{"from":[0,0,100],"to":[600,0,100]}}}],
+			"actions":[{"id":"put","type":"placeWorkpiece","transport":"table","at":100}]}`)},
+	}, testLayer, stacks, catalog.Base).Load("s")
+	if err != nil {
+		t.Fatal(err)
+	}
+	plan, err := bundle.Resolve(nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return New(plan), plan
+}
+
+// Jaws hold a cup by its sides and turn it over between them: as it turns, it touches them
+// without hitting them, and set down, it stands upside down on the table (K13, K17).
+func TestJawsTurnAWorkpieceOverBetweenThem(t *testing.T) {
+	p, plan := jawCell(t)
+	put(t, p, "m.put", "cup")
+	set(t, p, plan, "m.z.extend", 1)
+	run(p, 0.2, plcio.Image{})
+	set(t, p, plan, "m.jaws.retract", 1)
+	run(p, 0.2, plcio.Image{})
+	if state(t, p, plan, "m.grip.holding") != 1 {
+		t.Fatal("the jaws take the cup by its sides")
+	}
+	set(t, p, plan, "m.z.extend", 0)
+	run(p, 0.2, plcio.Image{})
+	set(t, p, plan, "m.turn.extend", 1)
+	run(p, 0.8, plcio.Image{})
+	if ws := p.Workpieces(); len(ws) != 1 || !ws[0].UpsideDown {
+		t.Fatalf("turned by 180°, it is upside down: %+v, hits %v", ws, p.Hits())
+	}
+	set(t, p, plan, "m.z.extend", 1)
+	run(p, 0.2, plcio.Image{})
+	set(t, p, plan, "m.jaws.retract", 0)
+	run(p, 0.3, plcio.Image{})
+	if ws := p.Workpieces(); len(ws) != 1 || ws[0].On != "m.table" || !ws[0].UpsideDown || p.FellOff() > 0 {
+		t.Errorf("it is set down upside down onto the table: %+v", ws)
+	}
+	if hits := p.Hits(); len(hits) > 0 {
+		t.Errorf("the jaws that hold it are not hit: %v", hits)
+	}
+}
