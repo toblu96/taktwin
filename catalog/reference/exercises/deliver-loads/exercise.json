@@ -1,0 +1,34 @@
+{
+  "format": 1,
+  "id": "deliver-loads",
+  "name": "Deliver loads",
+  "description": "On Start, the shuttles take the loads put onto the infeed to their docks: each pallet to the pallet dock P on the outer straight, each box to the box dock A. Only one shuttle at a time is in the zone where the two back straights meet. Stop takes no more loads on: the shuttles deliver what they carry and go back to the pick-up, and the station then asks for Start again. The example program does this.",
+  "station": "shuttle-logistics",
+  "conditions": {
+    "base": "!out.M1 && !out.Y1 && !out.C1_M1 && !out.C2_M1 && !out.C3_M1 && in.C1_B1 && in.C1_B2",
+    "delivered": "dockA.taken.count + dockP.taken.count",
+    "zone1": "cart1.drive.track == 3 && cart1.drive.value > 4100 || cart1.drive.track == 4 && cart1.drive.value > 5300 || cart1.drive.track == 5 && cart1.drive.value < 1200",
+    "zone2": "cart2.drive.track == 3 && cart2.drive.value > 4100 || cart2.drive.track == 4 && cart2.drive.value > 5300 || cart2.drive.track == 5 && cart2.drive.value < 1200",
+    "zone3": "cart3.drive.track == 3 && cart3.drive.value > 4100 || cart3.drive.track == 4 && cart3.drive.value > 5300 || cart3.drive.track == 5 && cart3.drive.value < 1200",
+    "oneInZone": "zone1 + zone2 + zone3 <= 1"
+  },
+  "steps": [
+    { "line": "The start lamp asks for Start", "until": "out.P1", "within": 3 },
+    { "line": "The station is in its base position, shuttle 1 at the pick-up", "until": "base", "within": 1 },
+    { "press": "console.start" },
+    { "line": "The infeed runs", "until": "out.M1", "within": 2 },
+    { "place": "put", "kind": "pallet" },
+    { "wait": 6 },
+    { "place": "put", "kind": "carton-large" },
+    { "line": "Only one shuttle at a time goes into the zone", "holds": "oneInZone", "for": 50 },
+    { "place": "put", "kind": "carton-small" },
+    { "wait": 12 },
+    { "place": "put", "kind": "pallet" },
+    { "line": "All four loads are delivered", "until": "delivered == 4", "within": 120 },
+    { "line": "Both pallets went to the pallet dock P", "until": "dockP.taken.count == 2", "within": 1 },
+    { "line": "Both boxes went to the box dock A", "until": "dockA.taken.count == 2", "within": 1 },
+    { "press": "console.stop" },
+    { "line": "With every shuttle back at the pick-up, the station asks for Start again", "until": "out.P1 && !out.M1", "within": 60 },
+    { "line": "Nothing is lost or hit", "until": "lost == 0 && hits == 0", "within": 1 }
+  ]
+}

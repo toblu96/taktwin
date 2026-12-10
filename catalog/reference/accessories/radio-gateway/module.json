@@ -1,0 +1,245 @@
+{
+  "format": 3,
+  "id": "radio-gateway",
+  "version": 1,
+  "group": "PLC and I/O",
+  "name": "Radio gateway",
+  "description": "An access point on a post, which links up to four vehicles to the PLC by radio. Each vehicle's radio link, R1 to R4, comes out as one byte of inputs and outputs on an M23 socket, X1 to X4, for a cable to the control cabinet. The outputs of a vehicle are fed from the safety circuit through its own radio, so they are off while the emergency stop is pressed.",
+  "mounts": [
+    {
+      "id": "floor",
+      "type": "floor-rail",
+      "at": [
+        0,
+        0,
+        0
+      ],
+      "screws": [
+        [
+          -60,
+          0,
+          0
+        ],
+        [
+          60,
+          0,
+          0
+        ]
+      ]
+    }
+  ],
+  "devices": [
+    {
+      "type": "lamp",
+      "id": "power",
+      "node": "power",
+      "on": "#5dff8f",
+      "off": "#163a22",
+      "alwaysOn": true,
+      "glow": 12
+    }
+  ],
+  "terminal": {
+    "connectors": [
+      {
+        "id": "R1",
+        "type": "radio-io",
+        "internal": true
+      },
+      {
+        "id": "R2",
+        "type": "radio-io",
+        "internal": true
+      },
+      {
+        "id": "R3",
+        "type": "radio-io",
+        "internal": true
+      },
+      {
+        "id": "R4",
+        "type": "radio-io",
+        "internal": true
+      },
+      {
+        "id": "X1",
+        "type": "m23-io",
+        "internal": true
+      },
+      {
+        "id": "X2",
+        "type": "m23-io",
+        "internal": true
+      },
+      {
+        "id": "X3",
+        "type": "m23-io",
+        "internal": true
+      },
+      {
+        "id": "X4",
+        "type": "m23-io",
+        "internal": true
+      }
+    ],
+    "bridges": [
+      {
+        "a": "R1",
+        "b": "X1"
+      },
+      {
+        "a": "R2",
+        "b": "X2"
+      },
+      {
+        "a": "R3",
+        "b": "X3"
+      },
+      {
+        "a": "R4",
+        "b": "X4"
+      }
+    ]
+  },
+  "model": [
+    {
+      "position": [
+        0,
+        0,
+        5
+      ],
+      "geometry": {
+        "type": "BoxGeometry",
+        "width": 220,
+        "height": 220,
+        "depth": 10
+      },
+      "material": "frameDark"
+    },
+    {
+      "position": [
+        0,
+        0,
+        1005
+      ],
+      "geometry": {
+        "type": "BoxGeometry",
+        "width": 60,
+        "height": 60,
+        "depth": 1990
+      },
+      "material": "frameGrey"
+    },
+    {
+      "position": [
+        0,
+        0,
+        1700
+      ],
+      "geometry": {
+        "type": "BoxGeometry",
+        "width": 80,
+        "height": 120,
+        "depth": 200
+      },
+      "material": "frameDark"
+    },
+    {
+      "position": [
+        0,
+        -70,
+        1760
+      ],
+      "geometry": {
+        "type": "BoxGeometry",
+        "width": 260,
+        "height": 40,
+        "depth": 320
+      },
+      "material": "plasticGrey"
+    },
+    {
+      "name": "power",
+      "geometry": {
+        "type": "CylinderGeometry",
+        "radius": 9,
+        "from": [
+          -90,
+          -90,
+          1880
+        ],
+        "to": [
+          -90,
+          -96,
+          1880
+        ],
+        "radialSegments": 16
+      },
+      "material": "labelWhite"
+    },
+    {
+      "position": [
+        30,
+        -92,
+        1660
+      ],
+      "geometry": {
+        "type": "BoxGeometry",
+        "width": 140,
+        "height": 4,
+        "depth": 50
+      },
+      "material": "plasticBlack"
+    },
+    {
+      "geometry": {
+        "type": "CylinderGeometry",
+        "radius": 8,
+        "from": [
+          -100,
+          -70,
+          1920
+        ],
+        "to": [
+          -100,
+          -70,
+          2150
+        ],
+        "radialSegments": 10
+      },
+      "material": "plasticBlack"
+    },
+    {
+      "geometry": {
+        "type": "CylinderGeometry",
+        "radius": 8,
+        "from": [
+          100,
+          -70,
+          1920
+        ],
+        "to": [
+          100,
+          -70,
+          2150
+        ],
+        "radialSegments": 10
+      },
+      "material": "plasticBlack"
+    },
+    {
+      "position": [
+        0,
+        -70,
+        1590
+      ],
+      "geometry": {
+        "type": "BoxGeometry",
+        "width": 160,
+        "height": 30,
+        "depth": 20
+      },
+      "material": "steelZinc"
+    }
+  ]
+}

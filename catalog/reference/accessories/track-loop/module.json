@@ -1,47 +1,84 @@
 {
   "format": 3,
   "id": "track-loop",
-  "version": 2,
+  "version": 3,
   "group": "Mechanical",
   "name": "Track loop",
   "role": "station",
-  "description": "A hall floor with a loop of tracks marked on it, which shuttle carts drive round: two straights joined by half circles, and a siding off the end of the back straight, where a cart parks while its branch is on.",
+  "description": "A hall floor with a loop of tracks marked on it, which shuttle carts drive round: two straights joined by half circles, and a second back straight beside the first, further out, which a cart takes at the end of the far half circle while its branch is on. Both back straights lead into the near half circle again.",
   "parameters": [
     {
       "id": "length",
-      "default": 3000,
+      "default": 6000,
       "label": "Straight length",
       "unit": "mm",
       "kind": "build",
-      "description": "How long the two straights of the loop are.",
-      "min": 1500,
-      "max": 8000,
+      "description": "How long the straights of the loop are.",
+      "min": 4000,
+      "max": 12000,
       "step": 100
     },
     {
       "id": "radius",
-      "default": 600,
+      "default": 1700,
       "label": "Curve radius",
       "unit": "mm",
       "kind": "build",
       "description": "The radius of the half circles at both ends of the loop.",
-      "min": 400,
-      "max": 1500,
+      "min": 800,
+      "max": 3000,
       "step": 50
+    },
+    {
+      "id": "bypass",
+      "default": 1600,
+      "label": "Second straight",
+      "unit": "mm",
+      "kind": "build",
+      "description": "How far out the second back straight runs beside the first. It swings out and back in on two curves each, of half that radius.",
+      "min": 1200,
+      "max": 4000,
+      "step": 100
+    },
+    {
+      "id": "front",
+      "default": 4500,
+      "label": "Floor in front",
+      "unit": "mm",
+      "kind": "build",
+      "description": "How much floor there is in front of the near straight.",
+      "min": 1000,
+      "max": 8000,
+      "step": 100
+    },
+    {
+      "id": "rear",
+      "default": 3600,
+      "label": "Floor behind",
+      "unit": "mm",
+      "kind": "build",
+      "description": "How much floor there is behind the second back straight.",
+      "min": 1000,
+      "max": 8000,
+      "step": 100
     }
   ],
   "floor": {
-    "width": "2400 + length + radius",
-    "depth": "2000 + 2 * radius"
+    "width": "length + 2 * radius + 2400",
+    "depth": "front + 2 * radius + bypass + rear"
   },
   "model": [
     {
       "name": "floor",
-      "position": ["(2400 + length + radius) / 2", "1000 + radius", 0.5],
+      "position": [
+        "(length + 2 * radius + 2400) / 2",
+        "(front + 2 * radius + bypass + rear) / 2",
+        0.5
+      ],
       "geometry": {
         "type": "BoxGeometry",
-        "width": "2400 + length + radius",
-        "height": "2000 + 2 * radius",
+        "width": "length + 2 * radius + 2400",
+        "height": "front + 2 * radius + bypass + rear",
         "depth": 1
       },
       "material": "floorPlate"
@@ -50,7 +87,11 @@
       "name": "tape",
       "children": [
         {
-          "position": ["1800 + length / 2", 1000, 2],
+          "position": [
+            "radius + 1200 + length / 2",
+            "front",
+            2
+          ],
           "geometry": {
             "type": "BoxGeometry",
             "width": "length",
@@ -60,10 +101,17 @@
           "material": "guardYellow"
         },
         {
-          "position": [0, 0, 1],
+          "position": [
+            0,
+            0,
+            1
+          ],
           "geometry": {
             "type": "SectorGeometry",
-            "center": ["1800 + length", "1000 + radius"],
+            "center": [
+              "radius + 1200 + length",
+              "front + radius"
+            ],
             "inner": "radius - 25",
             "outer": "radius + 25",
             "start": -90,
@@ -73,7 +121,11 @@
           "material": "guardYellow"
         },
         {
-          "position": ["1800 + length / 2", "1000 + 2 * radius", 2],
+          "position": [
+            "radius + 1200 + length / 2",
+            "front + 2 * radius",
+            2
+          ],
           "geometry": {
             "type": "BoxGeometry",
             "width": "length",
@@ -83,10 +135,17 @@
           "material": "guardYellow"
         },
         {
-          "position": [0, 0, 1],
+          "position": [
+            0,
+            0,
+            1
+          ],
           "geometry": {
             "type": "SectorGeometry",
-            "center": [1800, "1000 + radius"],
+            "center": [
+              "radius + 1200",
+              "front + radius"
+            ],
             "inner": "radius - 25",
             "outer": "radius + 25",
             "start": 90,
@@ -96,12 +155,96 @@
           "material": "guardYellow"
         },
         {
-          "position": ["1800 - 600", "1000 + 2 * radius", 2],
+          "position": [
+            0,
+            0,
+            1
+          ],
+          "geometry": {
+            "type": "SectorGeometry",
+            "center": [
+              "radius + 1200 + length",
+              "front + 2 * radius + bypass / 2"
+            ],
+            "inner": "(bypass / 2) - 25",
+            "outer": "(bypass / 2) + 25",
+            "start": -180,
+            "end": -90,
+            "height": 2
+          },
+          "material": "guardYellow"
+        },
+        {
+          "position": [
+            0,
+            0,
+            1
+          ],
+          "geometry": {
+            "type": "SectorGeometry",
+            "center": [
+              "radius + 1200 + length - bypass",
+              "front + 2 * radius + bypass / 2"
+            ],
+            "inner": "(bypass / 2) - 25",
+            "outer": "(bypass / 2) + 25",
+            "start": 0,
+            "end": 90,
+            "height": 2
+          },
+          "material": "guardYellow"
+        },
+        {
+          "position": [
+            "radius + 1200 + length / 2",
+            "front + 2 * radius + bypass",
+            2
+          ],
           "geometry": {
             "type": "BoxGeometry",
-            "width": 1200,
+            "width": "length - 2 * bypass",
             "height": 50,
             "depth": 2
+          },
+          "material": "guardYellow"
+        },
+        {
+          "position": [
+            0,
+            0,
+            1
+          ],
+          "geometry": {
+            "type": "SectorGeometry",
+            "center": [
+              "radius + 1200 + bypass",
+              "front + 2 * radius + bypass / 2"
+            ],
+            "inner": "(bypass / 2) - 25",
+            "outer": "(bypass / 2) + 25",
+            "start": 90,
+            "end": 180,
+            "height": 2
+          },
+          "material": "guardYellow"
+        },
+        {
+          "position": [
+            0,
+            0,
+            1
+          ],
+          "geometry": {
+            "type": "SectorGeometry",
+            "center": [
+              "radius + 1200",
+              "front + 2 * radius + bypass / 2"
+            ],
+            "inner": "(bypass / 2) - 25",
+            "outer": "(bypass / 2) + 25",
+            "start": -90,
+            "end": 0,
+            "height": 2
           },
           "material": "guardYellow"
         }
@@ -115,8 +258,16 @@
       "path": [
         {
           "line": {
-            "from": [1800, 1000, 0],
-            "to": ["1800 + length", 1000, 0]
+            "from": [
+              "radius + 1200",
+              "front",
+              0
+            ],
+            "to": [
+              "radius + 1200 + length",
+              "front",
+              0
+            ]
           }
         }
       ],
@@ -128,14 +279,18 @@
       "path": [
         {
           "arc": {
-            "center": ["1800 + length", "1000 + radius"],
+            "center": [
+              "radius + 1200 + length",
+              "front + radius"
+            ],
             "radius": "radius",
             "start": -90,
             "sweep": 180
           }
         }
       ],
-      "next": "back"
+      "next": "back",
+      "branch": "outer"
     },
     {
       "id": "back",
@@ -143,13 +298,85 @@
       "path": [
         {
           "line": {
-            "from": ["1800 + length", "1000 + 2 * radius", 0],
-            "to": [1800, "1000 + 2 * radius", 0]
+            "from": [
+              "radius + 1200 + length",
+              "front + 2 * radius",
+              0
+            ],
+            "to": [
+              "radius + 1200",
+              "front + 2 * radius",
+              0
+            ]
           }
         }
       ],
-      "next": "return",
-      "branch": "park"
+      "next": "return"
+    },
+    {
+      "id": "outer",
+      "type": "track",
+      "path": [
+        {
+          "arc": {
+            "center": [
+              "radius + 1200 + length",
+              "front + 2 * radius + bypass / 2"
+            ],
+            "radius": "bypass / 2",
+            "start": -90,
+            "sweep": -90
+          }
+        },
+        {
+          "arc": {
+            "center": [
+              "radius + 1200 + length - bypass",
+              "front + 2 * radius + bypass / 2"
+            ],
+            "radius": "bypass / 2",
+            "start": 0,
+            "sweep": 90
+          }
+        },
+        {
+          "line": {
+            "from": [
+              "radius + 1200 + length - bypass",
+              "front + 2 * radius + bypass",
+              0
+            ],
+            "to": [
+              "radius + 1200 + bypass",
+              "front + 2 * radius + bypass",
+              0
+            ]
+          }
+        },
+        {
+          "arc": {
+            "center": [
+              "radius + 1200 + bypass",
+              "front + 2 * radius + bypass / 2"
+            ],
+            "radius": "bypass / 2",
+            "start": 90,
+            "sweep": 90
+          }
+        },
+        {
+          "arc": {
+            "center": [
+              "radius + 1200",
+              "front + 2 * radius + bypass / 2"
+            ],
+            "radius": "bypass / 2",
+            "start": 0,
+            "sweep": -90
+          }
+        }
+      ],
+      "next": "return"
     },
     {
       "id": "return",
@@ -157,7 +384,10 @@
       "path": [
         {
           "arc": {
-            "center": [1800, "1000 + radius"],
+            "center": [
+              "radius + 1200",
+              "front + radius"
+            ],
             "radius": "radius",
             "start": 90,
             "sweep": 180
@@ -165,18 +395,6 @@
         }
       ],
       "next": "out"
-    },
-    {
-      "id": "park",
-      "type": "track",
-      "path": [
-        {
-          "line": {
-            "from": [1800, "1000 + 2 * radius", 0],
-            "to": ["1800 - 1200", "1000 + 2 * radius", 0]
-          }
-        }
-      ]
     }
   ]
 }

@@ -1,0 +1,170 @@
+{
+  "format": 3,
+  "id": "floor-marker",
+  "version": 1,
+  "group": "Mechanical",
+  "name": "Floor marker",
+  "description": "A reflective plate on the floor beside a track, where a shuttle's sensors underneath see it: in the middle of the track, where both of them do, or at its left or right, where only one does. Its leading edge lies a little before where it is put, so that a shuttle that stops as soon as it sees it comes to rest there.",
+  "parameters": [
+    {
+      "id": "side",
+      "default": 0,
+      "label": "Side",
+      "kind": "build",
+      "description": "Where across the track it lies, seen the way the track runs.",
+      "options": [
+        -1,
+        0,
+        1
+      ],
+      "names": [
+        "Right",
+        "Middle",
+        "Left"
+      ]
+    },
+    {
+      "id": "lead",
+      "default": 180,
+      "label": "Lead",
+      "unit": "mm",
+      "kind": "build",
+      "description": "How far before where it is put its leading edge lies: as far as a shuttle runs on while it stops.",
+      "min": 0,
+      "max": 600,
+      "step": 10
+    }
+  ],
+  "mounts": [
+    {
+      "id": "track",
+      "type": "track",
+      "at": [
+        0,
+        0,
+        0
+      ]
+    }
+  ],
+  "devices": [
+    {
+      "type": "solid",
+      "id": "plate",
+      "label": "Floor marker",
+      "when": "side == 0",
+      "box": {
+        "from": [
+          "-lead",
+          -350,
+          2
+        ],
+        "to": [
+          "300 - lead",
+          350,
+          5
+        ]
+      },
+      "reflectivity": 90
+    },
+    {
+      "type": "solid",
+      "id": "plate",
+      "label": "Floor marker",
+      "when": "side == 1",
+      "box": {
+        "from": [
+          "-lead",
+          160,
+          2
+        ],
+        "to": [
+          "300 - lead",
+          340,
+          5
+        ]
+      },
+      "reflectivity": 90
+    },
+    {
+      "type": "solid",
+      "id": "plate",
+      "label": "Floor marker",
+      "when": "side == -1",
+      "box": {
+        "from": [
+          "-lead",
+          -340,
+          2
+        ],
+        "to": [
+          "300 - lead",
+          -160,
+          5
+        ]
+      },
+      "reflectivity": 90
+    }
+  ],
+  "model": [
+    {
+      "position": [
+        "150 - lead",
+        0,
+        3.5
+      ],
+      "geometry": {
+        "type": "BoxGeometry",
+        "width": 300,
+        "height": 700,
+        "depth": 3
+      },
+      "material": "labelWhite",
+      "when": "side == 0"
+    },
+    {
+      "position": [
+        "150 - lead",
+        0,
+        5.2
+      ],
+      "geometry": {
+        "type": "BoxGeometry",
+        "width": 300,
+        "height": 50,
+        "depth": 0.4
+      },
+      "material": "markDark",
+      "when": "side == 0"
+    },
+    {
+      "position": [
+        "150 - lead",
+        250,
+        3.5
+      ],
+      "geometry": {
+        "type": "BoxGeometry",
+        "width": 300,
+        "height": 180,
+        "depth": 3
+      },
+      "material": "labelWhite",
+      "when": "side == 1"
+    },
+    {
+      "position": [
+        "150 - lead",
+        -250,
+        3.5
+      ],
+      "geometry": {
+        "type": "BoxGeometry",
+        "width": 300,
+        "height": 180,
+        "depth": 3
+      },
+      "material": "labelWhite",
+      "when": "side == -1"
+    }
+  ]
+}

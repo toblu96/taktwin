@@ -1,9 +1,9 @@
 {
   "format": 3,
   "id": "pallet-conveyor",
-  "version": 1,
+  "version": 2,
   "name": "Pallet conveyor",
-  "description": "A roller conveyor for pallets of 1200 x 800 mm, lengthwise, driven by a gear motor at its end. Its motor runs both ways. It comes with three light barriers, at its start, in front of its stop and at its end, a pallet stop between its rollers with a clamp that holds the pallet in front of it, and an I/O block on its front frame. A bumper at its end holds pallets back.",
+  "description": "A roller conveyor for pallets of 1200 x 800 mm, lengthwise, driven by a gear motor at its end. Its motor runs both ways. It comes with three light barriers, at its start, in front of its stop and at its end, a pallet stop between its rollers with a clamp that holds the pallet in front of it, and an I/O block on its front frame. A bumper at its end holds pallets back, unless its end is open, where it hands them on.",
   "parameters": [
     {
       "id": "length",
@@ -37,6 +37,20 @@
       "min": 50,
       "max": 600,
       "step": 10
+    },
+    {
+      "id": "open",
+      "default": false,
+      "label": "Open end",
+      "kind": "build",
+      "description": "It has no bumper at its end, and hands what it carries on to whatever stands there, such as the rollers of a shuttle."
+    },
+    {
+      "id": "takeAway",
+      "default": false,
+      "label": "Taken away",
+      "kind": "build",
+      "description": "Someone takes away each load that reaches its end, and counts them."
     },
     {
       "id": "legs",
@@ -77,18 +91,42 @@
     {
       "id": "floor",
       "type": "floor-rail",
-      "at": [0, 0, 0],
+      "at": [
+        0,
+        0,
+        0
+      ],
       "screws": [
-        [100, -600, 0],
-        [100, 600, 0],
-        ["length - 100", -600, 0],
-        ["length - 100", 600, 0]
+        [
+          100,
+          -600,
+          0
+        ],
+        [
+          100,
+          600,
+          0
+        ],
+        [
+          "length - 100",
+          -600,
+          0
+        ],
+        [
+          "length - 100",
+          600,
+          0
+        ]
       ]
     }
   ],
   "model": [
     {
-      "position": ["length / 2", -574, "height - 95"],
+      "position": [
+        "length / 2",
+        -574,
+        "height - 95"
+      ],
       "geometry": {
         "type": "BoxGeometry",
         "width": "length",
@@ -98,7 +136,11 @@
       "material": "frameGrey"
     },
     {
-      "position": ["length / 2", -604, "height - 14"],
+      "position": [
+        "length / 2",
+        -604,
+        "height - 14"
+      ],
       "geometry": {
         "type": "BoxGeometry",
         "width": "length",
@@ -108,7 +150,11 @@
       "material": "frameGrey"
     },
     {
-      "position": ["length / 2", -604, "height - 176"],
+      "position": [
+        "length / 2",
+        -604,
+        "height - 176"
+      ],
       "geometry": {
         "type": "BoxGeometry",
         "width": "length",
@@ -118,7 +164,11 @@
       "material": "frameGrey"
     },
     {
-      "position": ["(guideFrom + length - 20) / 2", -445, "height + 54"],
+      "position": [
+        "(guideFrom + length - 20) / 2",
+        -445,
+        "height + 54"
+      ],
       "geometry": {
         "type": "BoxGeometry",
         "width": "length - 20 - guideFrom",
@@ -128,10 +178,18 @@
       "material": "steelZinc"
     },
     {
-      "position": ["guideFrom + 280", 0, 0],
+      "position": [
+        "guideFrom + 280",
+        0,
+        0
+      ],
       "children": [
         {
-          "position": [0, -509, "height - 6"],
+          "position": [
+            0,
+            -509,
+            "height - 6"
+          ],
           "geometry": {
             "type": "BoxGeometry",
             "width": 40,
@@ -141,7 +199,11 @@
           "material": "steelZinc"
         },
         {
-          "position": [0, -448, "height + 32"],
+          "position": [
+            0,
+            -448,
+            "height + 32"
+          ],
           "geometry": {
             "type": "BoxGeometry",
             "width": 40,
@@ -153,11 +215,19 @@
       ],
       "repeat": {
         "count": "guides",
-        "step": ["(length - 600 - guideFrom) / (guides - 1)", 0, 0]
+        "step": [
+          "(length - 600 - guideFrom) / (guides - 1)",
+          0,
+          0
+        ]
       }
     },
     {
-      "position": ["length / 2", 574, "height - 95"],
+      "position": [
+        "length / 2",
+        574,
+        "height - 95"
+      ],
       "geometry": {
         "type": "BoxGeometry",
         "width": "length",
@@ -167,7 +237,11 @@
       "material": "frameGrey"
     },
     {
-      "position": ["length / 2", 604, "height - 14"],
+      "position": [
+        "length / 2",
+        604,
+        "height - 14"
+      ],
       "geometry": {
         "type": "BoxGeometry",
         "width": "length",
@@ -177,7 +251,11 @@
       "material": "frameGrey"
     },
     {
-      "position": ["length / 2", 604, "height - 176"],
+      "position": [
+        "length / 2",
+        604,
+        "height - 176"
+      ],
       "geometry": {
         "type": "BoxGeometry",
         "width": "length",
@@ -187,7 +265,11 @@
       "material": "frameGrey"
     },
     {
-      "position": ["(20 + length - 20) / 2", 445, "height + 54"],
+      "position": [
+        "(20 + length - 20) / 2",
+        445,
+        "height + 54"
+      ],
       "geometry": {
         "type": "BoxGeometry",
         "width": "length - 20 - 20",
@@ -197,10 +279,18 @@
       "material": "steelZinc"
     },
     {
-      "position": ["20 + 280", 0, 0],
+      "position": [
+        "20 + 280",
+        0,
+        0
+      ],
       "children": [
         {
-          "position": [0, 509, "height - 6"],
+          "position": [
+            0,
+            509,
+            "height - 6"
+          ],
           "geometry": {
             "type": "BoxGeometry",
             "width": 40,
@@ -210,7 +300,11 @@
           "material": "steelZinc"
         },
         {
-          "position": [0, 448, "height + 32"],
+          "position": [
+            0,
+            448,
+            "height + 32"
+          ],
           "geometry": {
             "type": "BoxGeometry",
             "width": 40,
@@ -222,18 +316,34 @@
       ],
       "repeat": {
         "count": "guides",
-        "step": ["(length - 600 - 20) / (guides - 1)", 0, 0]
+        "step": [
+          "(length - 600 - 20) / (guides - 1)",
+          0,
+          0
+        ]
       }
     },
     {
-      "position": [75, 0, "height - 30"],
+      "position": [
+        75,
+        0,
+        "height - 30"
+      ],
       "children": [
         {
           "geometry": {
             "type": "CylinderGeometry",
             "radius": 30,
-            "from": [0, -570, 0],
-            "to": [0, 570, 0],
+            "from": [
+              0,
+              -570,
+              0
+            ],
+            "to": [
+              0,
+              570,
+              0
+            ],
             "radialSegments": 18
           },
           "material": "steelZinc"
@@ -242,8 +352,16 @@
           "geometry": {
             "type": "CylinderGeometry",
             "radius": 8,
-            "from": [0, -576, 0],
-            "to": [0, 576, 0],
+            "from": [
+              0,
+              -576,
+              0
+            ],
+            "to": [
+              0,
+              576,
+              0
+            ],
             "radialSegments": 8
           },
           "material": "steelBright"
@@ -251,14 +369,26 @@
       ],
       "repeat": {
         "count": "length / 150",
-        "step": [150, 0, 0]
+        "step": [
+          150,
+          0,
+          0
+        ]
       }
     },
     {
-      "position": [100, 0, 0],
+      "position": [
+        100,
+        0,
+        0
+      ],
       "children": [
         {
-          "position": [0, -610, "(height - 180) / 2 + 30"],
+          "position": [
+            0,
+            -610,
+            "(height - 180) / 2 + 30"
+          ],
           "geometry": {
             "type": "BoxGeometry",
             "width": 80,
@@ -268,7 +398,11 @@
           "material": "frameGrey"
         },
         {
-          "position": [0, 610, "(height - 180) / 2 + 30"],
+          "position": [
+            0,
+            610,
+            "(height - 180) / 2 + 30"
+          ],
           "geometry": {
             "type": "BoxGeometry",
             "width": 80,
@@ -278,7 +412,11 @@
           "material": "frameGrey"
         },
         {
-          "position": [0, -610, 26],
+          "position": [
+            0,
+            -610,
+            26
+          ],
           "geometry": {
             "type": "BoxGeometry",
             "width": 130,
@@ -288,7 +426,11 @@
           "material": "frameDark"
         },
         {
-          "position": [0, 610, 26],
+          "position": [
+            0,
+            610,
+            26
+          ],
           "geometry": {
             "type": "BoxGeometry",
             "width": 130,
@@ -299,14 +441,26 @@
         },
         {
           "part": "leveling-foot",
-          "position": [0, -610, 0]
+          "position": [
+            0,
+            -610,
+            0
+          ]
         },
         {
           "part": "leveling-foot",
-          "position": [0, 610, 0]
+          "position": [
+            0,
+            610,
+            0
+          ]
         },
         {
-          "position": [0, 0, 200],
+          "position": [
+            0,
+            0,
+            200
+          ],
           "geometry": {
             "type": "BoxGeometry",
             "width": 60,
@@ -318,35 +472,57 @@
       ],
       "repeat": {
         "count": "legs",
-        "step": ["(length - 200) / (legs - 1)", 0, 0]
+        "step": [
+          "(length - 200) / (legs - 1)",
+          0,
+          0
+        ]
       }
     },
     {
-      "position": ["length - 15", 0, "height + 50"],
+      "position": [
+        "length - 15",
+        0,
+        "height + 50"
+      ],
       "geometry": {
         "type": "BoxGeometry",
         "width": 30,
         "height": 1120,
         "depth": 120
       },
-      "material": "guardYellow"
+      "material": "guardYellow",
+      "when": "1 - open"
     },
     {
-      "position": ["length - 32", 0, "height + 50"],
+      "position": [
+        "length - 32",
+        0,
+        "height + 50"
+      ],
       "geometry": {
         "type": "BoxGeometry",
         "width": 4,
         "height": 900,
         "depth": 80
       },
-      "material": "plasticBlack"
+      "material": "plasticBlack",
+      "when": "1 - open"
     },
     {
       "name": "motor",
-      "position": ["length - 250", -740, "height - 240"],
+      "position": [
+        "length - 250",
+        -740,
+        "height - 240"
+      ],
       "children": [
         {
-          "position": [0, 0, 0],
+          "position": [
+            0,
+            0,
+            0
+          ],
           "geometry": {
             "type": "BoxGeometry",
             "width": 230,
@@ -359,8 +535,16 @@
           "geometry": {
             "type": "CylinderGeometry",
             "radius": 85,
-            "from": [0, -80, 0],
-            "to": [0, -340, 0],
+            "from": [
+              0,
+              -80,
+              0
+            ],
+            "to": [
+              0,
+              -340,
+              0
+            ],
             "radialSegments": 24
           },
           "material": "motorGrey"
@@ -369,17 +553,33 @@
           "geometry": {
             "type": "CylinderGeometry",
             "radius": 70,
-            "from": [0, -340, 0],
-            "to": [0, -360, 0],
+            "from": [
+              0,
+              -340,
+              0
+            ],
+            "to": [
+              0,
+              -360,
+              0
+            ],
             "radialSegments": 24
           },
           "material": "motorGrey"
         },
         {
-          "position": [0, -100, -80],
+          "position": [
+            0,
+            -100,
+            -80
+          ],
           "children": [
             {
-              "position": [0, 0, 0],
+              "position": [
+                0,
+                0,
+                0
+              ],
               "geometry": {
                 "type": "BoxGeometry",
                 "width": 174,
@@ -391,12 +591,20 @@
           ],
           "repeat": {
             "count": 9,
-            "step": [0, -24, 0]
+            "step": [
+              0,
+              -24,
+              0
+            ]
           },
           "noPick": true
         },
         {
-          "position": [0, -200, 105],
+          "position": [
+            0,
+            -200,
+            105
+          ],
           "geometry": {
             "type": "BoxGeometry",
             "width": 110,
@@ -408,7 +616,11 @@
       ]
     },
     {
-      "position": ["length - 250", -642, "height - 110"],
+      "position": [
+        "length - 250",
+        -642,
+        "height - 110"
+      ],
       "geometry": {
         "type": "BoxGeometry",
         "width": 420,
@@ -427,10 +639,36 @@
       "type": "solid",
       "id": "bumper",
       "box": {
-        "from": ["length - 34", -570, "height - 10"],
-        "to": ["length", 570, "height + 110"]
+        "from": [
+          "length - 34",
+          -570,
+          "height - 10"
+        ],
+        "to": [
+          "length",
+          570,
+          "height + 110"
+        ]
       },
-      "label": "The end bumper"
+      "label": "The end bumper",
+      "when": "1 - open"
+    },
+    {
+      "type": "sink",
+      "id": "taken",
+      "when": "takeAway",
+      "box": {
+        "from": [
+          "length - 700",
+          -570,
+          "height"
+        ],
+        "to": [
+          "length",
+          570,
+          "height + 1200"
+        ]
+      }
     }
   ],
   "transport": [
@@ -444,10 +682,44 @@
       "speed": "speed",
       "path": {
         "line": {
-          "from": [0, 0, "height"],
-          "to": ["length", 0, "height"]
+          "from": [
+            0,
+            0,
+            "height"
+          ],
+          "to": [
+            "length",
+            0,
+            "height"
+          ]
         }
-      }
+      },
+      "when": "1 - open"
+    },
+    {
+      "id": "surface",
+      "label": "rollers",
+      "width": 1140,
+      "drive": "drive.forward",
+      "reverse": "drive.backward",
+      "factor": "drive.factor",
+      "speed": "speed",
+      "path": {
+        "line": {
+          "from": [
+            0,
+            0,
+            "height"
+          ],
+          "to": [
+            "length",
+            0,
+            "height"
+          ]
+        }
+      },
+      "when": "open",
+      "open": true
     }
   ],
   "modules": [
@@ -588,21 +860,42 @@
     {
       "id": "front",
       "type": "frame-side",
-      "from": [0, -578, "height - 60"],
-      "range": ["guideFrom", "length - 500"]
+      "from": [
+        0,
+        -578,
+        "height - 60"
+      ],
+      "range": [
+        "guideFrom",
+        "length - 500"
+      ]
     },
     {
       "id": "rear",
       "type": "frame-side",
-      "from": [0, 578, "height - 60"],
-      "range": [150, "length - 150"],
+      "from": [
+        0,
+        578,
+        "height - 60"
+      ],
+      "range": [
+        150,
+        "length - 150"
+      ],
       "turn": 180
     },
     {
       "id": "bed",
       "type": "roller-bed",
-      "from": [0, 0, "height - 30"],
-      "range": [300, "length - 300"]
+      "from": [
+        0,
+        0,
+        "height - 30"
+      ],
+      "range": [
+        300,
+        "length - 300"
+      ]
     }
   ],
   "actions": [
@@ -617,13 +910,21 @@
       "id": "takeAway",
       "type": "clearTransport",
       "label": "Take the pallet away",
-      "over": ["length - 650", 0, "height"]
+      "over": [
+        "length - 650",
+        0,
+        "height"
+      ]
     },
     {
       "id": "takeAtStop",
       "type": "clearTransport",
       "label": "Take the pallet at the stop away",
-      "over": ["stopAt - 600", 0, "height"]
+      "over": [
+        "stopAt - 600",
+        0,
+        "height"
+      ]
     }
   ]
 }

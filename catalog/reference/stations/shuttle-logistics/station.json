@@ -1,0 +1,692 @@
+{
+  "format": 6,
+  "id": "shuttle-logistics",
+  "name": "Shuttle logistics",
+  "description": "Three roller shuttles carry the loads that come in through the wall on the infeed: empty pallets to the pallet dock P and boxes to the box dock A. The PLC drives each shuttle over a radio link. A long load at the infeed's stop is a pallet, and its shuttle takes the branch to the outer straight, where the pallet dock is. The two back straights meet again before the near curve, and the PLC lets only one shuttle at a time into that zone, between the markers at its entries and its exit. Each shuttle's own scanner stops it while another is near ahead.",
+  "workpieces": "pallet-loads",
+  "modules": [
+    {
+      "id": "floor",
+      "module": "track-loop",
+      "params": {
+        "length": 6000,
+        "radius": 1700,
+        "bypass": 1600,
+        "front": 4500,
+        "rear": 3000
+      }
+    },
+    {
+      "id": "cabinet",
+      "module": "control-cabinet",
+      "at": [
+        1500,
+        2400,
+        0
+      ],
+      "rotateZ": 90
+    },
+    {
+      "id": "gateway",
+      "module": "radio-gateway",
+      "name": "Radio gateway",
+      "at": [
+        1500,
+        3500,
+        0
+      ],
+      "rotateZ": 90
+    },
+    {
+      "id": "console",
+      "module": "operator-console",
+      "at": [
+        5000,
+        3000,
+        0
+      ]
+    },
+    {
+      "id": "infeed",
+      "module": "pallet-conveyor",
+      "name": "Infeed",
+      "at": [
+        6500,
+        835,
+        0
+      ],
+      "rotateZ": 90,
+      "params": {
+        "length": 3000,
+        "height": 540,
+        "speed": 300,
+        "open": true,
+        "stopAt": 2550
+      },
+      "parts": {
+        "clamp": {
+          "removed": true
+        },
+        "end": {
+          "removed": true
+        },
+        "start": {
+          "removed": true
+        }
+      }
+    },
+    {
+      "id": "long",
+      "module": "photo-sensor",
+      "name": "B3 Long load: a pallet",
+      "place": {
+        "on": "infeed.front",
+        "at": 1650
+      }
+    },
+    {
+      "id": "feeder",
+      "module": "carton-feeder",
+      "name": "Load feeder",
+      "at": [
+        6500,
+        1535,
+        0
+      ],
+      "rotateZ": 90,
+      "params": {
+        "loads": 2,
+        "width": 1200,
+        "height": 540,
+        "every": 12
+      }
+    },
+    {
+      "id": "dockA",
+      "module": "pallet-conveyor",
+      "name": "A Box dock",
+      "at": [
+        7200,
+        7235,
+        0
+      ],
+      "rotateZ": -90,
+      "params": {
+        "length": 1800,
+        "height": 540,
+        "speed": 300,
+        "takeAway": true,
+        "startAt": 300,
+        "ioAt": 1150
+      },
+      "parts": {
+        "clamp": {
+          "removed": true
+        },
+        "stop": {
+          "removed": true
+        },
+        "start": {
+          "removed": true
+        },
+        "atStop": {
+          "removed": true
+        },
+        "end": {
+          "removed": true
+        }
+      }
+    },
+    {
+      "id": "dockP",
+      "module": "pallet-conveyor",
+      "name": "P Pallet dock",
+      "at": [
+        6700,
+        10165,
+        0
+      ],
+      "rotateZ": 90,
+      "params": {
+        "length": 2400,
+        "height": 540,
+        "speed": 300,
+        "takeAway": true,
+        "startAt": 300,
+        "ioAt": 1700
+      },
+      "parts": {
+        "clamp": {
+          "removed": true
+        },
+        "stop": {
+          "removed": true
+        },
+        "start": {
+          "removed": true
+        },
+        "atStop": {
+          "removed": true
+        },
+        "end": {
+          "removed": true
+        }
+      }
+    },
+    {
+      "id": "mPick",
+      "module": "floor-marker",
+      "name": "Pick-up marker",
+      "place": {
+        "on": "floor.out",
+        "at": 3600
+      }
+    },
+    {
+      "id": "mDockA",
+      "module": "floor-marker",
+      "name": "A Dock marker",
+      "place": {
+        "on": "floor.back",
+        "at": 1700
+      }
+    },
+    {
+      "id": "mDockP",
+      "module": "floor-marker",
+      "name": "P Dock marker",
+      "place": {
+        "on": "floor.outer",
+        "at": 3113
+      }
+    },
+    {
+      "id": "mZoneA",
+      "module": "floor-marker",
+      "name": "Zone entry from A",
+      "place": {
+        "on": "floor.back",
+        "at": 3900
+      },
+      "params": {
+        "side": 1
+      }
+    },
+    {
+      "id": "mZoneP",
+      "module": "floor-marker",
+      "name": "Zone entry from P",
+      "place": {
+        "on": "floor.outer",
+        "at": 5113
+      },
+      "params": {
+        "side": 1
+      }
+    },
+    {
+      "id": "mZoneExit",
+      "module": "floor-marker",
+      "name": "Zone exit",
+      "place": {
+        "on": "floor.return",
+        "at": 1500
+      },
+      "params": {
+        "side": -1
+      }
+    },
+    {
+      "id": "cart1",
+      "module": "shuttle-cart",
+      "name": "Shuttle 1",
+      "place": {
+        "on": "floor.out",
+        "at": 3600
+      },
+      "params": {
+        "deck": 540
+      }
+    },
+    {
+      "id": "cart2",
+      "module": "shuttle-cart",
+      "name": "Shuttle 2",
+      "place": {
+        "on": "floor.out",
+        "at": 1800
+      },
+      "params": {
+        "deck": 540
+      }
+    },
+    {
+      "id": "cart3",
+      "module": "shuttle-cart",
+      "name": "Shuttle 3",
+      "place": {
+        "on": "floor.out",
+        "at": 0
+      },
+      "params": {
+        "deck": 540
+      }
+    }
+  ],
+  "cables": [
+    {
+      "from": "infeed.X1",
+      "to": "cabinet.X1"
+    },
+    {
+      "from": "dockA.X1",
+      "to": "cabinet.X2"
+    },
+    {
+      "from": "dockP.X1",
+      "to": "cabinet.X3"
+    },
+    {
+      "from": "gateway.X1",
+      "to": "cabinet.X4"
+    },
+    {
+      "from": "gateway.X2",
+      "to": "cabinet.X5"
+    },
+    {
+      "from": "gateway.X3",
+      "to": "cabinet.X6"
+    },
+    {
+      "from": "console.X1",
+      "to": "cabinet.X7"
+    },
+    {
+      "from": "cart1.R",
+      "to": "gateway.R1"
+    },
+    {
+      "from": "cart2.R",
+      "to": "gateway.R2"
+    },
+    {
+      "from": "cart3.R",
+      "to": "gateway.R3"
+    }
+  ],
+  "wires": [
+    {
+      "from": "infeed/io.T.I2",
+      "to": "long.W.out"
+    }
+  ],
+  "actions": [
+    {
+      "id": "put",
+      "type": "placeWorkpiece",
+      "transport": "infeed.surface",
+      "at": 700
+    }
+  ],
+  "placing": [
+    {
+      "action": "put",
+      "label": "Infeed",
+      "offer": [
+        {
+          "kind": "pallet"
+        },
+        {
+          "kind": "carton-large"
+        },
+        {
+          "kind": "carton-small"
+        }
+      ]
+    }
+  ],
+  "docks": [
+    {
+      "place": "bottom",
+      "widgets": [
+        {
+          "type": "group",
+          "label": "Feeder",
+          "widgets": [
+            {
+              "type": "switch",
+              "device": "feeder.run",
+              "label": "Feeder",
+              "labels": [
+                "Off",
+                "On"
+              ]
+            }
+          ]
+        },
+        {
+          "type": "group",
+          "label": "Delivered",
+          "widgets": [
+            {
+              "type": "value",
+              "label": "Boxes at A",
+              "state": "dockA.taken.count"
+            },
+            {
+              "type": "value",
+              "label": "Pallets at P",
+              "state": "dockP.taken.count"
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "plc": {
+    "module": "cabinet",
+    "signals": [
+      {
+        "address": "%IX0.1",
+        "name": "B2",
+        "variable": "loadAtStop",
+        "description": "Infeed: a load at the stop"
+      },
+      {
+        "address": "%IX0.2",
+        "name": "B3",
+        "variable": "longLoad",
+        "description": "Infeed: a long load at the stop, a pallet"
+      },
+      {
+        "address": "%IX0.3",
+        "name": "S1",
+        "variable": "stopDown",
+        "description": "Infeed: the stop is lowered"
+      },
+      {
+        "address": "%QX0.0",
+        "name": "M1",
+        "variable": "infeedRun",
+        "description": "Run the infeed"
+      },
+      {
+        "address": "%QX0.1",
+        "name": "Y1",
+        "variable": "releaseStop",
+        "description": "Lower the infeed's stop"
+      },
+      {
+        "address": "%QX0.3",
+        "name": "M1_R",
+        "variable": "infeedBack",
+        "description": "Run the infeed backwards"
+      },
+      {
+        "address": "%QX1.0",
+        "name": "M2",
+        "variable": "dockARun",
+        "description": "Run the box dock A"
+      },
+      {
+        "address": "%QX1.3",
+        "name": "M2_R",
+        "variable": "dockABack",
+        "description": "Run the box dock A backwards"
+      },
+      {
+        "address": "%QX2.0",
+        "name": "M3",
+        "variable": "dockPRun",
+        "description": "Run the pallet dock P"
+      },
+      {
+        "address": "%QX2.3",
+        "name": "M3_R",
+        "variable": "dockPBack",
+        "description": "Run the pallet dock P backwards"
+      },
+      {
+        "address": "%IX3.0",
+        "name": "C1_B1",
+        "variable": "s1MarkL",
+        "description": "Shuttle 1: floor marker at the left"
+      },
+      {
+        "address": "%IX3.1",
+        "name": "C1_B2",
+        "variable": "s1MarkR",
+        "description": "Shuttle 1: floor marker at the right"
+      },
+      {
+        "address": "%IX3.2",
+        "name": "C1_B3",
+        "variable": "s1LoadL",
+        "description": "Shuttle 1: load at the left end of the deck"
+      },
+      {
+        "address": "%IX3.3",
+        "name": "C1_B4",
+        "variable": "s1LoadR",
+        "description": "Shuttle 1: load at the right end of the deck"
+      },
+      {
+        "address": "%IX3.4",
+        "name": "C1_B5",
+        "variable": "s1Near",
+        "description": "Shuttle 1: something near ahead, it stops by itself"
+      },
+      {
+        "address": "%IX3.5",
+        "name": "C1_K1",
+        "variable": "s1Moving",
+        "description": "Shuttle 1: moving"
+      },
+      {
+        "address": "%QX3.0",
+        "name": "C1_M1",
+        "variable": "s1Drive",
+        "description": "Shuttle 1: drive"
+      },
+      {
+        "address": "%QX3.1",
+        "name": "C1_Y1",
+        "variable": "s1Branch",
+        "description": "Shuttle 1: take the branch to the pallet dock"
+      },
+      {
+        "address": "%QX3.2",
+        "name": "C1_M2",
+        "variable": "s1RollL",
+        "description": "Shuttle 1: rollers to the left"
+      },
+      {
+        "address": "%QX3.3",
+        "name": "C1_M2_R",
+        "variable": "s1RollR",
+        "description": "Shuttle 1: rollers to the right"
+      },
+      {
+        "address": "%IX4.0",
+        "name": "C2_B1",
+        "variable": "s2MarkL",
+        "description": "Shuttle 2: floor marker at the left"
+      },
+      {
+        "address": "%IX4.1",
+        "name": "C2_B2",
+        "variable": "s2MarkR",
+        "description": "Shuttle 2: floor marker at the right"
+      },
+      {
+        "address": "%IX4.2",
+        "name": "C2_B3",
+        "variable": "s2LoadL",
+        "description": "Shuttle 2: load at the left end of the deck"
+      },
+      {
+        "address": "%IX4.3",
+        "name": "C2_B4",
+        "variable": "s2LoadR",
+        "description": "Shuttle 2: load at the right end of the deck"
+      },
+      {
+        "address": "%IX4.4",
+        "name": "C2_B5",
+        "variable": "s2Near",
+        "description": "Shuttle 2: something near ahead, it stops by itself"
+      },
+      {
+        "address": "%IX4.5",
+        "name": "C2_K1",
+        "variable": "s2Moving",
+        "description": "Shuttle 2: moving"
+      },
+      {
+        "address": "%QX4.0",
+        "name": "C2_M1",
+        "variable": "s2Drive",
+        "description": "Shuttle 2: drive"
+      },
+      {
+        "address": "%QX4.1",
+        "name": "C2_Y1",
+        "variable": "s2Branch",
+        "description": "Shuttle 2: take the branch to the pallet dock"
+      },
+      {
+        "address": "%QX4.2",
+        "name": "C2_M2",
+        "variable": "s2RollL",
+        "description": "Shuttle 2: rollers to the left"
+      },
+      {
+        "address": "%QX4.3",
+        "name": "C2_M2_R",
+        "variable": "s2RollR",
+        "description": "Shuttle 2: rollers to the right"
+      },
+      {
+        "address": "%IX5.0",
+        "name": "C3_B1",
+        "variable": "s3MarkL",
+        "description": "Shuttle 3: floor marker at the left"
+      },
+      {
+        "address": "%IX5.1",
+        "name": "C3_B2",
+        "variable": "s3MarkR",
+        "description": "Shuttle 3: floor marker at the right"
+      },
+      {
+        "address": "%IX5.2",
+        "name": "C3_B3",
+        "variable": "s3LoadL",
+        "description": "Shuttle 3: load at the left end of the deck"
+      },
+      {
+        "address": "%IX5.3",
+        "name": "C3_B4",
+        "variable": "s3LoadR",
+        "description": "Shuttle 3: load at the right end of the deck"
+      },
+      {
+        "address": "%IX5.4",
+        "name": "C3_B5",
+        "variable": "s3Near",
+        "description": "Shuttle 3: something near ahead, it stops by itself"
+      },
+      {
+        "address": "%IX5.5",
+        "name": "C3_K1",
+        "variable": "s3Moving",
+        "description": "Shuttle 3: moving"
+      },
+      {
+        "address": "%QX5.0",
+        "name": "C3_M1",
+        "variable": "s3Drive",
+        "description": "Shuttle 3: drive"
+      },
+      {
+        "address": "%QX5.1",
+        "name": "C3_Y1",
+        "variable": "s3Branch",
+        "description": "Shuttle 3: take the branch to the pallet dock"
+      },
+      {
+        "address": "%QX5.2",
+        "name": "C3_M2",
+        "variable": "s3RollL",
+        "description": "Shuttle 3: rollers to the left"
+      },
+      {
+        "address": "%QX5.3",
+        "name": "C3_M2_R",
+        "variable": "s3RollR",
+        "description": "Shuttle 3: rollers to the right"
+      },
+      {
+        "address": "%IX6.0",
+        "name": "S10",
+        "variable": "start",
+        "description": "Start button"
+      },
+      {
+        "address": "%IX6.1",
+        "name": "S11",
+        "variable": "stop",
+        "description": "Stop button (normally closed)"
+      },
+      {
+        "address": "%IX6.2",
+        "name": "S12",
+        "variable": "man",
+        "description": "Key switch, 1 = manual"
+      },
+      {
+        "address": "%IX6.3",
+        "name": "S13",
+        "variable": "reset",
+        "description": "Reset button"
+      },
+      {
+        "address": "%IX6.4",
+        "name": "S0",
+        "variable": "eStopOk",
+        "description": "Emergency stop released (normally closed)"
+      },
+      {
+        "address": "%IX6.5",
+        "name": "K1",
+        "variable": "powerOk",
+        "description": "Actuator power on: the safety relay is closed"
+      },
+      {
+        "address": "%QX6.0",
+        "name": "P1",
+        "variable": "lStart",
+        "description": "Start lamp"
+      },
+      {
+        "address": "%QX6.1",
+        "name": "P2",
+        "variable": "lReset",
+        "description": "Reset lamp"
+      },
+      {
+        "address": "%QX6.2",
+        "name": "P3",
+        "variable": "lGreen",
+        "description": "Stack light green"
+      },
+      {
+        "address": "%QX6.3",
+        "name": "P4",
+        "variable": "lAmber",
+        "description": "Stack light amber"
+      }
+    ]
+  }
+}

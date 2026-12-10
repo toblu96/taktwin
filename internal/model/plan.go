@@ -142,14 +142,15 @@ type ProcessPlan struct {
 
 // SourcePlan puts new workpieces with their base at Origin, at the end of Chain: one each
 // time Put comes on, and with Every one each that many seconds. It puts Kinds in turn, or
-// picks one at random, and Max of them at most, without a limit for 0.
+// picks one at random, and Max of them at most, without a limit for 0. It waits until a new
+// one would be Gap mm from the others.
 type SourcePlan struct {
 	Name                       string
 	Chain                      Chain
 	Origin, Heading            Point
 	Kinds                      []string
 	Random                     bool
-	Every                      float64
+	Every, Gap                 float64
 	Max                        int
 	Put, Count, Waiting, Empty int
 }
@@ -2267,11 +2268,11 @@ func (r *resolver) devicesOf(in *instance) {
 			}
 			sp := SourcePlan{
 				Name: name, Chain: *chain, Origin: r.vec(d.Origin), Heading: r.vec(d.Direction), Kinds: kinds, Random: d.Pick == "random",
-				Every: r.num(d.Every), Max: int(math.Round(r.num(d.Max))),
+				Every: r.num(d.Every), Gap: r.num(d.Gap), Max: int(math.Round(r.num(d.Max))),
 				Put: r.state(name + ".put"), Count: r.state(name + ".count"), Waiting: r.state(name + ".waiting"), Empty: r.state(name + ".empty"),
 			}
-			if sp.Every < 0 || sp.Max < 0 {
-				r.fail("source %s needs an every and a max that are not negative", d.ID)
+			if sp.Every < 0 || sp.Gap < 0 || sp.Max < 0 {
+				r.fail("source %s needs an every, a gap and a max that are not negative", d.ID)
 			}
 			r.plan.Sources = append(r.plan.Sources, sp)
 		case "vehicle":

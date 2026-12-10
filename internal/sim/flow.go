@@ -2,6 +2,7 @@ package sim
 
 import (
 	"maps"
+	"math"
 
 	"github.com/toblu96/taktwin/internal/model"
 )
@@ -48,7 +49,7 @@ func (p *Plant) updateSources(dt float64) {
 }
 
 // feed puts the next workpiece of a source with its base at its origin, unless another one is
-// in the way. It falls from there, and so lands on the transport right under it at once, or
+// in the way or nearer than the source's gap. It falls from there, and so lands on the transport right under it at once, or
 // on what it meets on its way down.
 func (p *Plant) feed(s *model.SourcePlan, f *feed) bool {
 	at := s.Chain.Apply(s.Origin, p.v)
@@ -69,8 +70,9 @@ func (p *Plant) feed(s *model.SourcePlan, f *feed) bool {
 	if w.dir == (model.Point{}) {
 		w.dir = model.Point{X: 1}
 	}
+	room := math.Max(placeRoom, s.Gap)
 	for i := range p.parts {
-		if !p.parts[i].gone && p.partsGap(&w, &p.parts[i]) < placeRoom {
+		if !p.parts[i].gone && p.partsGap(&w, &p.parts[i]) < room {
 			return false
 		}
 	}

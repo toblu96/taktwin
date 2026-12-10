@@ -14,7 +14,18 @@
     "label": "M12 sockets, 4 analogue inputs, 0 to 10 V",
     "inputs": 0,
     "outputs": 0,
-    "analog": ["UE1", "UE2", "UE3", "UE4"],
+    "analog": [
+      "UE1",
+      "UE2",
+      "UE3",
+      "UE4"
+    ],
     "color": "#6b7279"
+  },
+  "radio-io": {
+    "label": "Radio link, 8 in / 8 out",
+    "inputs": 8,
+    "outputs": 8,
+    "color": "#3d7fc4"
   }
 }

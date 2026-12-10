@@ -3,7 +3,7 @@
   "id": "carton-feeder",
   "version": 3,
   "name": "Carton feeder",
-  "description": "A wall across the start of a belt, with a doorway hung with a strip curtain: cartons come through it from the hall behind, large and small ones picked at random, or parcels for a sorter. While the key switch beside the doorway is on, it puts one each few seconds, as soon as there is room on the belt, and its lamp is lit.",
+  "description": "A wall across the start of a belt, with a doorway hung with a strip curtain, through which loads come in from the hall behind, picked at random: cartons, parcels for a sorter, or pallets and boxes. While the key switch beside the doorway is on, it puts one each few seconds, as soon as there is room on the belt, and its lamp is lit.",
   "parameters": [
     {
       "id": "width",
@@ -39,11 +39,21 @@
       "step": 0.5
     },
     {
-      "id": "parcels",
-      "default": false,
-      "label": "Parcels",
+      "id": "loads",
+      "default": 0,
+      "label": "Loads",
       "kind": "build",
-      "description": "It puts parcels for a sorter, labelled A, B and C and now and then one with a torn label, instead of large and small cartons."
+      "description": "What it puts on: large and small cartons; parcels for a sorter, labelled A, B and C and now and then one with a torn label; or empty pallets and boxes, for shuttles to take away.",
+      "options": [0, 1, 2],
+      "names": ["Cartons", "Parcels", "Pallets and boxes"]
+    },
+    {
+      "id": "room",
+      "default": "300 + 350 * (loads == 2)"
+    },
+    {
+      "id": "gap",
+      "default": "1000 * (loads == 2)"
     }
   ],
   "mounts": [
@@ -56,7 +66,7 @@
   ],
   "model": [
     {
-      "position": [330, "-(width + 560) / 2", "(height + 1200) / 2"],
+      "position": ["room + 30", "-(width + 560) / 2", "(height + 1200) / 2"],
       "geometry": {
         "type": "BoxGeometry",
         "width": 60,
@@ -66,7 +76,7 @@
       "material": "cabinet"
     },
     {
-      "position": [330, "(width + 560) / 2", "(height + 1200) / 2"],
+      "position": ["room + 30", "(width + 560) / 2", "(height + 1200) / 2"],
       "geometry": {
         "type": "BoxGeometry",
         "width": 60,
@@ -76,7 +86,7 @@
       "material": "cabinet"
     },
     {
-      "position": [330, 0, "height + 840"],
+      "position": ["room + 30", 0, "height + 840"],
       "geometry": {
         "type": "BoxGeometry",
         "width": 60,
@@ -86,7 +96,7 @@
       "material": "cabinet"
     },
     {
-      "position": [364, "-(width / 2 + 80)", "(height + 480) / 2"],
+      "position": ["room + 64", "-(width / 2 + 80)", "(height + 480) / 2"],
       "geometry": {
         "type": "BoxGeometry",
         "width": 8,
@@ -96,7 +106,7 @@
       "material": "frameDark"
     },
     {
-      "position": [364, "width / 2 + 80", "(height + 480) / 2"],
+      "position": ["room + 64", "width / 2 + 80", "(height + 480) / 2"],
       "geometry": {
         "type": "BoxGeometry",
         "width": 8,
@@ -106,7 +116,7 @@
       "material": "frameDark"
     },
     {
-      "position": [364, 0, "height + 500"],
+      "position": ["room + 64", 0, "height + 500"],
       "geometry": {
         "type": "BoxGeometry",
         "width": 8,
@@ -116,7 +126,7 @@
       "material": "frameDark"
     },
     {
-      "position": [330, 0, "height + 470"],
+      "position": ["room + 30", 0, "height + 470"],
       "geometry": {
         "type": "BoxGeometry",
         "width": 30,
@@ -126,87 +136,92 @@
       "material": "steelZinc"
     },
     {
-      "position": [326, "(width + 120) * -0.4", "height + 237.5"],
+      "position": ["room + 26", "(width + 120) * -0.4", "height + 237.5"],
       "geometry": {
         "type": "BoxGeometry",
         "width": 4,
         "height": "(width + 120) / 5 + 16",
         "depth": 445
       },
-      "material": "stripCurtain"
+      "material": "stripCurtain",
+      "noPick": true
     },
     {
-      "position": [334, "(width + 120) * -0.2", "height + 237.5"],
+      "position": ["room + 34", "(width + 120) * -0.2", "height + 237.5"],
       "geometry": {
         "type": "BoxGeometry",
         "width": 4,
         "height": "(width + 120) / 5 + 16",
         "depth": 445
       },
-      "material": "stripCurtain"
+      "material": "stripCurtain",
+      "noPick": true
     },
     {
-      "position": [326, "(width + 120) * 0", "height + 237.5"],
+      "position": ["room + 26", "(width + 120) * 0", "height + 237.5"],
       "geometry": {
         "type": "BoxGeometry",
         "width": 4,
         "height": "(width + 120) / 5 + 16",
         "depth": 445
       },
-      "material": "stripCurtain"
+      "material": "stripCurtain",
+      "noPick": true
     },
     {
-      "position": [334, "(width + 120) * 0.2", "height + 237.5"],
+      "position": ["room + 34", "(width + 120) * 0.2", "height + 237.5"],
       "geometry": {
         "type": "BoxGeometry",
         "width": 4,
         "height": "(width + 120) / 5 + 16",
         "depth": 445
       },
-      "material": "stripCurtain"
+      "material": "stripCurtain",
+      "noPick": true
     },
     {
-      "position": [326, "(width + 120) * 0.4", "height + 237.5"],
+      "position": ["room + 26", "(width + 120) * 0.4", "height + 237.5"],
       "geometry": {
         "type": "BoxGeometry",
         "width": 4,
         "height": "(width + 120) / 5 + 16",
         "depth": 445
       },
-      "material": "stripCurtain"
+      "material": "stripCurtain",
+      "noPick": true
     },
     {
-      "position": [-85, "-(width / 2 + 70)", "height + 205"],
+      "position": ["-85", "-(width / 2 + 70)", "height + 205"],
       "geometry": {
         "type": "BoxGeometry",
-        "width": 770,
+        "width": "2 * room + 170",
         "height": 20,
         "depth": 710
       },
       "material": "frameGrey"
     },
     {
-      "position": [-85, "width / 2 + 70", "height + 205"],
+      "position": ["-85", "width / 2 + 70", "height + 205"],
       "geometry": {
         "type": "BoxGeometry",
-        "width": 770,
+        "width": "2 * room + 170",
         "height": 20,
         "depth": 710
       },
       "material": "frameGrey"
     },
     {
-      "position": [-85, 0, "height + 570"],
+      "position": ["-85", 0, "height + 570"],
       "geometry": {
         "type": "BoxGeometry",
-        "width": 770,
+        "width": "2 * room + 170",
         "height": "width + 160",
         "depth": 20
       },
       "material": "frameGrey"
     },
     {
-      "position": [-480, 0, "height + 215"],
+      "position": ["-room - 180", 0, "height + 215"],
       "geometry": {
         "type": "BoxGeometry",
         "width": 20,
@@ -216,7 +231,7 @@
       "material": "frameGrey"
     },
     {
-      "position": [-480, "-(width / 2 + 60)", "(height - 150) / 2"],
+      "position": ["-room - 180", "-(width / 2 + 60)", "(height - 150) / 2"],
       "geometry": {
         "type": "BoxGeometry",
         "width": 40,
@@ -226,7 +241,7 @@
       "material": "steelZinc"
     },
     {
-      "position": [-480, "width / 2 + 60", "(height - 150) / 2"],
+      "position": ["-room - 180", "width / 2 + 60", "(height - 150) / 2"],
       "geometry": {
         "type": "BoxGeometry",
         "width": 40,
@@ -236,7 +251,7 @@
       "material": "steelZinc"
     },
     {
-      "position": [390, "-(width / 2 + 200)", "height + 300"],
+      "position": ["room + 90", "-(width / 2 + 200)", "height + 300"],
       "geometry": {
         "type": "BoxGeometry",
         "width": 60,
@@ -247,7 +262,7 @@
     },
     {
       "name": "runKey",
-      "position": [424, "-(width / 2 + 200)", "height + 280"],
+      "position": ["room + 124", "-(width / 2 + 200)", "height + 280"],
       "geometry": {
         "type": "BoxGeometry",
         "width": 8,
@@ -258,7 +273,7 @@
     },
     {
       "name": "runLed",
-      "position": [420, "-(width / 2 + 200)", "height + 335"],
+      "position": ["room + 120", "-(width / 2 + 200)", "height + 335"],
       "geometry": {
         "type": "CylinderGeometry",
         "radius": 10,
@@ -297,7 +312,7 @@
       "origin": [0, 0, "height"],
       "kinds": ["carton-large", "carton-small"],
       "pick": "random",
-      "when": "1 - parcels"
+      "when": "loads == 0"
     },
     {
       "type": "source",
@@ -305,7 +320,16 @@
       "origin": [0, 0, "height"],
       "kinds": ["parcel-a", "parcel-b", "parcel-c", "parcel-a", "parcel-b", "parcel-c", "parcel-x"],
       "pick": "random",
-      "when": "parcels"
+      "when": "loads == 1"
+    },
+    {
+      "type": "source",
+      "id": "src",
+      "origin": [0, 0, "height"],
+      "kinds": ["pallet", "carton-large", "carton-small"],
+      "pick": "random",
+      "gap": "gap",
+      "when": "loads == 2"
     }
   ],
   "controls": [
