@@ -390,7 +390,7 @@ A station file says its `format`, which is 6. Modules, parts and workpiece sets 
 | `actions` | Station-wide functions, in the same form as a module's |
 | `placing` | Where people put workpieces in while it runs, in the order shown at the bottom: each place names a placeWorkpiece `action`, a `label`, the workpieces it `offer`s, each a `kind` and `upsideDown`, and an `empty` action for a button that empties it. A button shows a picture of its workpiece. One action has one place, and a place that offers nothing is not shown |
 | `docks` | Station-wide widgets, at `bottom` or `side`, after the places: switches, values and gauges such as how full a slide is |
-| `plc.signals` | Names for the signals of the PLC image, by address, such as `%IX0.0`. A signal the station does not name takes the `symbol` of a pin on its way, or else the name `instance.pin` |
+| `plc.signals` | Names for the signals of the PLC image, by address, such as `%IX0.0`. A signal the station does not name takes the `symbol` of a pin on its way, or else the name `instance.pin`. A name used for two inputs, two outputs or two analogue channels shows under **Problems**, as `in.B1` could mean either; a digital and an analogue signal of one sensor may share one |
 | `plc.maps` | No longer used: read and left out. A PLC program written for another wiring gets its bindings in the project's connection, of the kind CODESYS |
 | `plcs` | The PLCs besides the first one, of stations side by side, each with its `module` and `signals`. Every PLC has an image of its own, its own program or OPC UA connection, and its own I/O test |
 

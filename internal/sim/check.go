@@ -30,9 +30,77 @@ const overlapTolerance = 1.0
 
 // CheckLayout is the quick part of Check, for each step of building a station: modules
 // standing in each other, a transport that should hand workpieces on and leads nowhere, and
-// a magazine or a gripper that puts them down over nothing.
+// a magazine or a gripper that puts them down over nothing, and a name a PLC gives two
+// signals.
 func CheckLayout(plan *model.Plan) []model.SceneCheck {
-	return append(append(append(Overlaps(plan), handovers(plan)...), missing(plan)...), unwired(plan)...)
+	return append(append(append(append(Overlaps(plan), handovers(plan)...), missing(plan)...), unwired(plan)...), doubleNames(plan)...)
+}
+
+// doubleNames finds a name that a PLC gives two of its inputs, or two of its outputs, two
+// analogue inputs or two analogue outputs: an exercise or a program that uses it cannot tell
+// which one it means. A digital and an analogue signal may share one, as a sensor that
+// switches and measures gives both.
+func doubleNames(plan *model.Plan) []model.SceneCheck {
+	out := []model.SceneCheck{}
+	for _, plc := range plan.Scene.PLCs {
+		of := ""
+		if len(plan.Scene.PLCs) > 1 {
+			of = " of " + cmp.Or(instanceName(plan, plc.Module), "the first PLC")
+		}
+		type named struct{ name, address string }
+		lists := []struct {
+			what  string
+			names []named
+		}{{what: "inputs"}, {what: "outputs"}, {what: "analogue inputs"}, {what: "analogue outputs"}}
+		for _, s := range plc.Inputs {
+			lists[0].names = append(lists[0].names, named{s.Name, s.Address})
+		}
+		for _, s := range plc.Outputs {
+			lists[1].names = append(lists[1].names, named{s.Name, s.Address})
+		}
+		for _, s := range plc.Analog {
+			lists[2].names = append(lists[2].names, named{s.Name, s.Address})
+		}
+		for _, s := range plc.AnalogOutputs {
+			lists[3].names = append(lists[3].names, named{s.Name, s.Address})
+		}
+		for _, l := range lists {
+			at := map[string][]string{}
+			var order []string
+			for _, n := range l.names {
+				if n.name == "" {
+					continue
+				}
+				if at[n.name] == nil {
+					order = append(order, n.name)
+				}
+				at[n.name] = append(at[n.name], n.address)
+			}
+			for _, name := range order {
+				if len(at[name]) > 1 {
+					all := "all"
+					if len(at[name]) == 2 {
+						all = "both"
+					}
+					out = append(out, model.SceneCheck{
+						Text:      fmt.Sprintf("The %s%s %s are %s called %s: give each its own name", l.what, of, strings.Join(at[name], ", "), all, name),
+						Instances: []string{},
+					})
+				}
+			}
+		}
+	}
+	return out
+}
+
+// instanceName is how people call a module of the station, by its id.
+func instanceName(plan *model.Plan, id string) string {
+	for _, in := range plan.Scene.Instances {
+		if in.ID == id {
+			return cmp.Or(in.Name, in.Module)
+		}
+	}
+	return ""
 }
 
 // missing lists the parts that modules need and lack, such as a conveyor without its motor
