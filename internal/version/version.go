@@ -9,7 +9,7 @@ import (
 )
 
 // Version is the app's semantic version, without the v.
-const Version = "0.4.0"
+const Version = "0.5.0"
 
 // Newer says whether version a is newer than b, comparing their numbers one by one, such as
 // 1.10.0 after 1.9.2. One without a version is not newer.
