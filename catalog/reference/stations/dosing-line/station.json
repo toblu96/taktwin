@@ -518,98 +518,48 @@
       "to": "cabinet.X9.UE1"
     }
   ],
+  "placing": [
+    {
+      "action": "infeed.put",
+      "label": "Cups",
+      "offer": [
+        {
+          "kind": "cup"
+        }
+      ],
+      "empty": "infeed.clear"
+    },
+    {
+      "action": "placer.fill",
+      "label": "Lid magazine",
+      "offer": [
+        {
+          "kind": "lid-white"
+        },
+        {
+          "kind": "lid-red"
+        },
+        {
+          "kind": "lid-blue"
+        }
+      ],
+      "empty": "placer.empty"
+    },
+    {
+      "action": "doser.fill",
+      "label": "Tablets",
+      "offer": [
+        {
+          "kind": "tablet"
+        }
+      ],
+      "empty": "doser.empty"
+    }
+  ],
   "docks": [
     {
       "place": "bottom",
       "widgets": [
-        {
-          "type": "group",
-          "label": "Cups",
-          "widgets": [
-            {
-              "type": "button",
-              "label": "Cup",
-              "action": "infeed.put",
-              "args": {
-                "kind": "cup"
-              },
-              "swatch": "#f3f1ea"
-            },
-            {
-              "type": "button",
-              "label": "Clear",
-              "action": "infeed.clear"
-            }
-          ]
-        },
-        {
-          "type": "group",
-          "label": "Lid magazine",
-          "widgets": [
-            {
-              "type": "button",
-              "label": "White",
-              "action": "placer.fill",
-              "args": {
-                "kind": "lid-white"
-              },
-              "swatch": "#eeeee8"
-            },
-            {
-              "type": "button",
-              "label": "Red",
-              "action": "placer.fill",
-              "args": {
-                "kind": "lid-red"
-              },
-              "swatch": "#c62f2a"
-            },
-            {
-              "type": "button",
-              "label": "Blue",
-              "action": "placer.fill",
-              "args": {
-                "kind": "lid-blue"
-              },
-              "swatch": "#2f62b0"
-            },
-            {
-              "type": "fill",
-              "transport": "placer.stack",
-              "capacity": 20
-            },
-            {
-              "type": "button",
-              "label": "Empty",
-              "action": "placer.empty"
-            }
-          ]
-        },
-        {
-          "type": "group",
-          "label": "Tablets",
-          "widgets": [
-            {
-              "type": "button",
-              "label": "Tablet",
-              "action": "doser.fill",
-              "args": {
-                "kind": "tablet"
-              },
-              "swatch": "#f4f2ec"
-            },
-            {
-              "type": "fill",
-              "transport": "doser.stack",
-              "capacity": 30
-            },
-            {
-              "type": "button",
-              "label": "Empty",
-              "action": "doser.empty"
-            }
-          ]
-        },
         {
           "type": "group",
           "label": "Line",
