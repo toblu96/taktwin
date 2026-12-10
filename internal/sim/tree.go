@@ -369,7 +369,7 @@ func (p *Plant) spill(i int, dir, velocity model.Point) {
 				}
 				o.marks[m.ID] += w.marks[m.ID]
 				p.overflow(o, m.ID)
-			} else {
+			} else if !p.drains(rim) {
 				spilt = true
 			}
 			w.marks = maps.Clone(w.marks)
@@ -398,6 +398,20 @@ func (p *Plant) spill(i int, dir, velocity model.Point) {
 	if spilt {
 		p.note(p.label(p.parts[i].kind) + " spills what was in it")
 	}
+}
+
+// drains says whether what pours out at a point goes into a sink under it, as into the drain
+// of a bin a station empties cups over, rather than being lost.
+func (p *Plant) drains(at model.Point) bool {
+	for k := range p.plan.Sinks {
+		s := &p.plan.Sinks[k]
+		b := chainBox(&s.Chain, s.Min, s.Max, p.v)
+		lo, hi := b.bounds()
+		if lo.Z <= at.Z && b.has(model.Point{X: at.X, Y: at.Y, Z: (lo.Z + hi.Z) / 2}) {
+			return true
+		}
+	}
+	return false
 }
 
 // pourInto finds the highest cup-shaped workpiece, other than from, whose opening is up and

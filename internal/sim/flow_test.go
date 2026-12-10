@@ -196,3 +196,44 @@ func TestASinkTakesWhatAGripperDrops(t *testing.T) {
 		t.Errorf("the bin took the blank: %+v", p.Workpieces())
 	}
 }
+
+// A light grid across the way a part falls sees it pass, as one that counts the tablets a
+// feeder drops into a cup, also when it falls through within one step (K33, K38).
+func TestALightGridSeesAPartFallPast(t *testing.T) {
+	bundle, err := model.NewLibrary(fstest.MapFS{
+		"stations/s/station.json": {Data: []byte(`{"format":6,"id":"s","name":"S","workpieces":"test-flow","modules":[{"id":"t","module":"table"},{"id":"d","module":"dropper"},{"id":"g","module":"grid"}]}`)},
+		"modules/table/module.json": {Data: []byte(`{"format":3,"id":"table","version":1,"name":"Table",
+			"transport":[{"id":"top","static":true,"width":60,"path":{"line":{"from":[0,0,100],"to":[400,0,100]}}}],
+			"actions":[{"id":"put","type":"placeWorkpiece","transport":"top","at":300}]}`)},
+		"modules/dropper/module.json": {Data: []byte(`{"format":3,"id":"dropper","version":1,"name":"Dropper",
+			"devices":[{"type":"source","id":"src","origin":[300,0,400],"kinds":["coin"]}]}`)},
+		"modules/grid/module.json": {Data: []byte(`{"format":3,"id":"grid","version":1,"name":"Grid",
+			"devices":[{"type":"lightGrid","id":"lg","beams":4,"origin":[288,-40,250],"direction":[0,1,0],"reach":80,"pitch":[8,0,0]}]}`)},
+	}, testLayer, flowParts, catalog.Base).Load("s")
+	if err != nil {
+		t.Fatal(err)
+	}
+	plan, err := bundle.Resolve(nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	p := New(plan)
+	put(t, p, "t.put", "cup")
+	detected, put := plan.State("g.lg.detected"), plan.State("d.src.put")
+	seen := 0
+	was := false
+	for i := 0; i < int(1.5/dt); i++ {
+		p.v[put] = b2f(i == 0)
+		p.Step(dt, plcio.Image{})
+		if now := p.v[detected] >= 0.5; now && !was {
+			seen++
+		}
+		was = p.v[detected] >= 0.5
+	}
+	if seen != 1 {
+		t.Errorf("the grid saw the coin pass %d times, want once", seen)
+	}
+	if len(p.parts) != 1 || len(p.parts[0].loads) != 1 {
+		t.Errorf("the coin fell into the cup: %+v", p.parts)
+	}
+}
