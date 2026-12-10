@@ -791,25 +791,5 @@
         ]
       }
     ]
-  },
-  "controls": [
-    {
-      "type": "lamp",
-      "label": "Holds a part",
-      "state": "cup.holding",
-      "when": "!turn"
-    },
-    {
-      "type": "lamp",
-      "label": "Holds a part",
-      "state": "grip.holding",
-      "when": "turn"
-    },
-    {
-      "type": "lamp",
-      "label": "Turned over",
-      "state": "turned.on",
-      "when": "turn"
-    }
-  ]
+  }
 }

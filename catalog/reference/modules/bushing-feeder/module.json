@@ -407,11 +407,6 @@
   ],
   "controls": [
     {
-      "type": "lamp",
-      "label": "Bushing at the end",
-      "state": "pick.detected"
-    },
-    {
       "type": "button",
       "label": "Empty the track",
       "action": "clear"

@@ -201,7 +201,7 @@ Every module declares its connectors, and every pin is fixed. Pins named `I<n>` 
 
 An action is a function of the model, and it runs in the simulation. `clearTransport` removes the workpieces on a transport. `placeWorkpiece` adds one `at` a distance, of the given `family` if it has one, refused while `blockedBy` is on, with a message that fits what it names: a belt that runs, or a sensor that still sees a workpiece. Either can name a point of the module with `over` instead of a transport: a workpiece put there goes into a nest at that point first, else onto the transport right under it. A `placeWorkpiece` can say with `capacity` how many workpieces its transport holds, as a magazine's stack, and a place for it then shows how full it is. With `dock`, the builder offers it in each station it adds the module to: a `placeWorkpiece` as a place with every kind it takes, the right way up, and a `clearTransport` as a button at the bottom, as emptying a feeder's track.
 
-A control is a widget. It opens in a popup on the module when clicked, or in the right-hand panel with `"show": "panel"`.
+A control is a widget. It opens in a popup on the module when clicked, or in the right-hand panel with `"show": "panel"`. Clicking a module also shows its pins live in the right-hand panel, so a control is for what the pins do not give: something to do, such as a button or a switch, or a state no pin reads, such as how full a magazine is. Leave out a lamp that only repeats a pin. The popup leaves out what is shown elsewhere while the station runs, a pin's state or a widget of the station's places and `docks`, and opens only when something is left.
 
 | `type` | Shows |
 |---|---|
