@@ -128,7 +128,7 @@ const startProject = () => current.value && newProject({ station: current.value.
 
     <div v-if="current" class="min-h-0 flex-1 overflow-y-auto">
       <p v-if="entry?.error" class="t-section m-0 flex items-start gap-2 text-danger"><IconWarning class="mt-0.5 size-4 shrink-0" />{{ entry.error }}</p>
-      <p v-if="actionMessage" class="t-section m-0 text-danger" role="status">{{ actionMessage }}</p>
+      <p v-if="actionMessage" class="t-section m-0 text-danger first-letter:uppercase" role="status">{{ actionMessage }}</p>
 
       <section v-if="shown?.behaviour?.length" class="t-section">
         <h3 class="t-section-title">How it behaves</h3>
