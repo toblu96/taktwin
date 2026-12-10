@@ -3,9 +3,11 @@ package model
 import (
 	"archive/zip"
 	"bytes"
+	"cmp"
 	"encoding/json"
 	"errors"
 	"fmt"
+	"github.com/toblu96/taktwin/internal/version"
 	"github.com/toblu96/taktwin/st"
 	"io"
 	"io/fs"
@@ -38,6 +40,18 @@ type CollectionDef struct {
 	// Workpieces are what a new station and a module tried out on its own work with, if
 	// this is the first collection to name them.
 	Workpieces string `json:"workpieces,omitempty"`
+	// App is the oldest version of Taktwin that reads the collection, such as 0.5.0. An
+	// older app refuses it; one from before this field refuses it as a field it does not know.
+	App string `json:"app,omitempty"`
+}
+
+// NewerAppError says that a collection needs a newer version of Taktwin than this one.
+type NewerAppError struct {
+	Collection, App string
+}
+
+func (e *NewerAppError) Error() string {
+	return fmt.Sprintf("the collection %s needs Taktwin %s or newer, and this is %s", e.Collection, e.App, version.Version)
 }
 
 // ReadCollection reads the manifest of a layer; ok is false for a layer without one.
@@ -48,6 +62,11 @@ func ReadCollection(layer fs.FS) (c CollectionDef, ok bool, err error) {
 	}
 	if err != nil {
 		return c, false, err
+	}
+	// Which app it needs comes first, as a newer collection may have fields this one does not know.
+	var head CollectionDef
+	if json.Unmarshal(data, &head) == nil && version.Newer(head.App, version.Version) {
+		return head, false, &NewerAppError{Collection: cmp.Or(head.Name, head.ID), App: head.App}
 	}
 	dec := json.NewDecoder(bytes.NewReader(data))
 	dec.DisallowUnknownFields()
@@ -261,7 +280,9 @@ func (l *Library) read(name string, into any) error {
 	return decodeFile(l.layers[i], name, into)
 }
 
-// decodeFile reads a JSON file of a layer, refusing fields it does not know.
+// decodeFile reads a JSON file of a layer, refusing fields it does not know. A file it
+// cannot read that is of a newer format than this build reads is refused as such, rather
+// than for a field that format added.
 func decodeFile(layer fs.FS, name string, into any) error {
 	data, err := fs.ReadFile(layer, name)
 	if err != nil {
@@ -270,9 +291,58 @@ func decodeFile(layer fs.FS, name string, into any) error {
 	dec := json.NewDecoder(bytes.NewReader(data))
 	dec.DisallowUnknownFields()
 	if err := dec.Decode(into); err != nil {
+		var head struct {
+			Format int `json:"format"`
+		}
+		if newest := newestFormat(name); json.Unmarshal(data, &head) == nil && head.Format > newest {
+			return checkFormat(name, head.Format, 0, newest)
+		}
 		return fmt.Errorf("%s: %w", name, err)
 	}
 	return nil
+}
+
+// Formats are the newest formats of the files a layer holds, by kind: station, exercise,
+// and module for modules, accessories, parts and workpieces, which share theirs.
+func Formats(layer fs.FS) map[string]int {
+	out := map[string]int{}
+	note := func(kind, name string) {
+		var head struct {
+			Format int `json:"format"`
+		}
+		if data, err := fs.ReadFile(layer, name); err == nil && json.Unmarshal(data, &head) == nil {
+			out[kind] = max(out[kind], head.Format)
+		}
+	}
+	for kind, pattern := range map[string]string{
+		"station":  "stations/*/station.json",
+		"exercise": "exercises/*/exercise.json",
+		"module":   "modules/*/module.json",
+	} {
+		names, _ := fs.Glob(layer, pattern)
+		for _, name := range names {
+			note(kind, name)
+		}
+	}
+	for _, pattern := range []string{"accessories/*/module.json", "parts/*.json", "workpieces/*.json"} {
+		names, _ := fs.Glob(layer, pattern)
+		for _, name := range names {
+			note("module", name)
+		}
+	}
+	return out
+}
+
+// newestFormat is the newest format this build reads of a file, by its name: a station's,
+// an exercise's, or that of modules, parts and workpieces.
+func newestFormat(name string) int {
+	switch path.Base(name) {
+	case "station.json":
+		return StationFormat
+	case "exercise.json":
+		return ExerciseFormat
+	}
+	return FormatVersion
 }
 
 // readMerged reads a JSON object of entries from every layer that has the file, an earlier

@@ -13,7 +13,6 @@ import (
 	"path"
 	"path/filepath"
 	"slices"
-	"strconv"
 	"strings"
 
 	"github.com/wailsapp/wails/v3/pkg/application"
@@ -88,6 +87,11 @@ func readProjectFile(from string) (*projectFile, error) {
 	}
 	if pf.def, err = parseProject(raw); err != nil {
 		return nil, fmt.Errorf("%s: %w", filepath.Base(from), err)
+	}
+	for _, data := range pf.collections {
+		if _, err := collectionOf(data); errors.As(err, new(*model.NewerAppError)) {
+			return nil, fmt.Errorf("%s: %w", filepath.Base(from), err)
+		}
 	}
 	return pf, nil
 }
@@ -239,28 +243,6 @@ func collectionOf(data []byte) (model.CollectionDef, error) {
 		err = errors.New("no collection")
 	}
 	return c, err
-}
-
-// newer says whether version a is newer than b, comparing their numbers one by one, such as
-// 1.10.0 after 1.9.2. One without a version is not newer.
-func newer(a, b string) bool {
-	if a == "" {
-		return false
-	}
-	pa, pb := strings.Split(a, "."), strings.Split(b, ".")
-	for i := range max(len(pa), len(pb)) {
-		var x, y int
-		if i < len(pa) {
-			x, _ = strconv.Atoi(pa[i])
-		}
-		if i < len(pb) {
-			y, _ = strconv.Atoi(pb[i])
-		}
-		if x != y {
-			return x > y
-		}
-	}
-	return false
 }
 
 // freeFileName makes a name fit for a file, or "" if nothing of it is.

@@ -11,6 +11,7 @@ import (
 	"slices"
 
 	"github.com/toblu96/taktwin/internal/plcio"
+	"github.com/toblu96/taktwin/internal/version"
 	"github.com/toblu96/taktwin/st"
 )
 
@@ -34,7 +35,7 @@ const (
 func checkFormat(what string, got, oldest, newest int) error {
 	switch {
 	case got > newest:
-		return fmt.Errorf("%s is of format %d, from a newer version of Taktwin: this version reads up to %d", what, got, newest)
+		return fmt.Errorf("%s is of format %d, from a newer version of Taktwin: this one, %s, reads up to %d", what, got, version.Version, newest)
 	case got < oldest:
 		return fmt.Errorf("%s: format %d is not supported, this version reads %d to %d", what, got, oldest, newest)
 	}

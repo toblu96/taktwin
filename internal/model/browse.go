@@ -372,7 +372,11 @@ func (r *resolver) addPreviewTests() {
 		r.plan.Actions[name+".testClear"] = ActionPlan{Type: "clearTransport", Segment: seg, BlockedBy: -1}
 		r.tests[instance] = append(r.tests[instance], SceneTest{Label: label, Place: name + ".test", Clear: name + ".testClear", Holds: holds, Kinds: kinds})
 	}
+	where := r.where
+	defer func() { r.where = where }()
 	for _, in := range r.order {
+		// What a module's transports take may depend on its own settings.
+		r.enter(in)
 		for i := range in.mod.Transport {
 			name := in.def.ID + "." + in.mod.Transport[i].ID
 			if seg, ok := r.segs[name]; ok && !in.mod.Transport[i].Shared {

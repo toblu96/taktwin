@@ -1,6 +1,8 @@
 package model
 
 import (
+	"encoding/json"
+	"io/fs"
 	"slices"
 	"testing"
 	"testing/fstest"
@@ -135,5 +137,33 @@ func TestWhatAPusherFillsTakesWhatItTakesFrom(t *testing.T) {
 	}
 	if n != 2 {
 		t.Errorf("the housing magazine offers %d places, not its stack and the place it pushes onto", n)
+	}
+}
+
+// A module whose pusher is there only by a setting of its own is tried out on its own like
+// any other, although it contains another module, whose settings are not its.
+func TestAModuleWithAnOptionalPusherIsTriedOut(t *testing.T) {
+	data, err := fs.ReadFile(catalog.Reference, "modules/pallet-magazine/module.json")
+	if err != nil {
+		t.Fatal(err)
+	}
+	var m map[string]any
+	if err := json.Unmarshal(data, &m); err != nil {
+		t.Fatal(err)
+	}
+	m["parameters"] = append(m["parameters"].([]any), map[string]any{"id": "pushes", "default": true, "label": "Pusher", "kind": "build"})
+	for _, d := range m["devices"].([]any) {
+		if d := d.(map[string]any); d["type"] == "pusher" {
+			d["when"] = "pushes"
+		}
+	}
+	data, _ = json.Marshal(m)
+	lib := NewLibrary(fstest.MapFS{"modules/pallet-magazine/module.json": {Data: data}}, catalog.Reference, catalog.Base)
+	b, err := lib.Preview(LevelModule, "pallet-magazine")
+	if err == nil {
+		_, err = b.Resolve(nil)
+	}
+	if err != nil {
+		t.Error(err)
 	}
 }
