@@ -24,13 +24,13 @@ func upOf(s *model.SegmentPlan) model.Point {
 func (p *Plant) takeSegments(plan *model.Plan) {
 	p.sensors, p.dists, p.grids = slices.Clone(plan.Sensors), slices.Clone(plan.Distances), slices.Clone(plan.LightGrids)
 	p.readers, p.writing = slices.Clone(plan.Readers), make([]bool, len(plan.Readers))
-	p.rides = p.rides[:0]
+	p.rides, p.rideYaw = p.rides[:0], p.rideYaw[:0]
 	for i := range plan.Segments {
 		s := &plan.Segments[i]
 		if s.Rides != nil {
 			own := *s
 			s = &own
-			p.rides = append(p.rides, i)
+			p.rides, p.rideYaw = append(p.rides, i), append(p.rideYaw, math.NaN())
 		}
 		p.segments[i] = segment{SegmentPlan: s, up: upOf(s)}
 		p.wide = p.wide || s.Width > 0
@@ -71,11 +71,37 @@ func (p *Plant) refreshRides() {
 			r.Dir = model.Point{X: along.X - r.Origin.X, Y: along.Y - r.Origin.Y, Z: along.Z - r.Origin.Z}
 		}
 	}
-	for _, i := range p.rides {
+	for k, i := range p.rides {
 		s := &p.segments[i]
 		s.Follow(p.v)
 		s.up = upOf(s.SegmentPlan)
+		// What lies on it turns with it, as a pallet on a shuttle that takes a bend.
+		yaw, ok := yawOf(s.Rides, p.v)
+		if !ok {
+			continue
+		}
+		if was := p.rideYaw[k]; !math.IsNaN(was) && yaw != was {
+			for j := range p.parts {
+				if w := &p.parts[j]; w.seg == i && w.fall == nil {
+					w.dir = turned(w.dir, yaw-was)
+				}
+			}
+		}
+		p.rideYaw[k] = yaw
 	}
+}
+
+// yawOf is which way the frame at the end of a chain faces about the vertical, in radians:
+// where its x points, or its y less a quarter turn where its x points up or down.
+func yawOf(c *model.Chain, v []float64) (float64, bool) {
+	o := c.Apply(model.Point{}, v)
+	for k, e := range []model.Point{{X: 1}, {Y: 1}} {
+		a := c.Apply(e, v)
+		if d := level(model.Point{X: a.X - o.X, Y: a.Y - o.Y}); d != (model.Point{}) {
+			return math.Atan2(d.Y, d.X) - float64(k)*math.Pi/2, true
+		}
+	}
+	return 0, false
 }
 
 // join is the transport that the end of segment i meets now, where one of the two rides on

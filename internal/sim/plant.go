@@ -150,6 +150,7 @@ type Plant struct {
 	nextID   int
 	hold     []float64 // remaining off-delay per sensor
 	rides    []int     // segments that ride on moving nodes
+	rideYaw  []float64 // which way the node of each of rides faced, NaN before it is known
 	sensors  []model.SensorPlan
 	dists    []model.DistancePlan  // the plan's, moved along where they ride on nodes
 	grids    []model.LightGridPlan // the same for light grids

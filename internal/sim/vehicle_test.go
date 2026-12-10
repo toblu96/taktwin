@@ -155,6 +155,28 @@ func TestAVehicleCarriesItsLoad(t *testing.T) {
 	}
 }
 
+// What a cart carries turns with it: a crate on its deck that points along x on a, at the
+// start of the half circle b, points along y half way round it and along -x at its end.
+func TestAVehicleTurnsItsLoadWithIt(t *testing.T) {
+	p, plan := hall(t, `{"id":"cart","module":"cart","place":{"on":"floor.b","at":0},"params":{"auto":0}}`)
+	put(t, p, "cart.load", "crate")
+	p.Step(dt, plcio.Image{})
+	for _, c := range []struct {
+		along float64
+		want  model.Point
+	}{{0, model.Point{X: 1}}, {500 * math.Pi / 2, model.Point{Y: 1}}, {500 * math.Pi, model.Point{X: -1}}} {
+		set(t, p, plan, "cart.drive.value", c.along)
+		p.Step(dt, plcio.Image{})
+		w := p.Workpieces()
+		if len(w) != 1 || w[0].On != "cart.deck" {
+			t.Fatalf("%.0f mm round b, the crate is on the deck: %+v", c.along, w)
+		}
+		if h := w[0].Heading; math.Abs(h.X-c.want.X) > 1e-6 || math.Abs(h.Y-c.want.Y) > 1e-6 {
+			t.Errorf("%.0f mm round b, the crate points along %+v: %+v", c.along, c.want, h)
+		}
+	}
+}
+
 // Tracks turn with the floor they are on: with the floor turned by 90°, the half circle b runs
 // round from y 1000, and a cart half way round it points along -x.
 func TestTracksTurnWithTheirModule(t *testing.T) {
