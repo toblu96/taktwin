@@ -508,6 +508,7 @@
       "transport": "stack",
       "at": 0,
       "family": "tablet",
+      "capacity": 30,
       "dock": true
     },
     {

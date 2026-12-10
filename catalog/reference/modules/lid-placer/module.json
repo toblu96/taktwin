@@ -747,6 +747,7 @@
       "transport": "stack",
       "at": 0,
       "family": "lid",
+      "capacity": 20,
       "dock": true
     },
     {

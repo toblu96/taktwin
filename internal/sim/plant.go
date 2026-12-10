@@ -23,6 +23,16 @@ var (
 	ErrNothingThere = errors.New("there is nothing to put a workpiece on there")
 )
 
+// ErrFull is returned by Place where the transport holds as many workpieces as it takes.
+// It is a kind of ErrOccupied, which errors.Is finds in it.
+var ErrFull error = full{}
+
+// full is the error of a transport that holds as many workpieces as it takes.
+type full struct{}
+
+func (full) Error() string        { return "that is full: it holds no more workpieces" }
+func (full) Is(target error) bool { return target == ErrOccupied }
+
 type part struct {
 	id   int
 	kind string
@@ -528,7 +538,8 @@ func (p *Plant) RunAction(name string, args map[string]string) error {
 }
 
 // place puts a new workpiece on a transport. As on a real station, this is
-// refused while it is blocked or the position is occupied.
+// refused while it is blocked or the position is occupied, and once the
+// transport holds as many as the action says it takes.
 func (p *Plant) place(a *model.ActionPlan, kind string, upsideDown bool) error {
 	k, ok := p.kinds[kind]
 	if !ok {
@@ -539,6 +550,17 @@ func (p *Plant) place(a *model.ActionPlan, kind string, upsideDown bool) error {
 	}
 	if a.BlockedBy >= 0 && p.v[a.BlockedBy] >= 0.5 {
 		return p.blockedBy(a.BlockedBy)
+	}
+	if a.Capacity > 0 && a.Segment >= 0 && a.Over == nil {
+		n := 0
+		for i := range p.parts {
+			if p.parts[i].seg == a.Segment {
+				n++
+			}
+		}
+		if n >= a.Capacity {
+			return ErrFull
+		}
 	}
 	w := part{kind: kind, seg: a.Segment, s: a.At, upsideDown: upsideDown}
 	if a.Over != nil {

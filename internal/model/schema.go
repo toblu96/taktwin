@@ -669,7 +669,8 @@ type ActionDef struct {
 	// coordinates, as a pallet put into a magazine. Without it, it points along the transport.
 	Heading Vec3 `json:"heading"`
 	// Capacity is how many workpieces a placeWorkpiece's transport holds, as a magazine's
-	// stack. A place for it then shows how full it is.
+	// stack. A place for it then shows how full it is, and it takes no more once
+	// the transport holds that many.
 	Capacity Num `json:"capacity"`
 }
 

@@ -2,6 +2,7 @@ package sim
 
 import (
 	"encoding/json"
+	"errors"
 	"io/fs"
 	"math"
 	"testing"
@@ -315,4 +316,36 @@ func TestTheDosingLineDosesFillsAndSendsRejectsRound(t *testing.T) {
 		t.Errorf("the cup stands on the infeed belt: %+v", w)
 	}
 	until("the cup waits at the separator again", 10, func() bool { return get("B1") == 1 })
+}
+
+// A magazine takes no more workpieces than its place says it holds, though its tube would
+// have room for one more: the doser's tube takes 30 tablets and the 31st is refused, and
+// once it is emptied there is room again.
+func TestAMagazineTakesNoMoreThanItHolds(t *testing.T) {
+	p, plan, _ := dosingLine(t)
+	// fill puts a tablet in at the top and lets it fall down the tube.
+	fill := func() error {
+		err := p.RunAction("doser.fill", map[string]string{"kind": "tablet"})
+		for range 50 {
+			p.Step(0.01, plcio.Image{})
+		}
+		return err
+	}
+	for i := range 30 {
+		if err := fill(); err != nil {
+			t.Fatalf("tablet %d: %v", i+1, err)
+		}
+	}
+	if err := fill(); err != ErrFull || !errors.Is(err, ErrOccupied) {
+		t.Fatalf("the 31st tablet: got %v, want %v", err, ErrFull)
+	}
+	if err := p.RunAction("doser.empty", nil); err != nil {
+		t.Fatal(err)
+	}
+	if err := fill(); err != nil {
+		t.Fatalf("a tablet into the empty tube: %v", err)
+	}
+	if got := plan.Actions["doser.fill"].Capacity; got != 30 {
+		t.Fatalf("the tube holds %d, want 30", got)
+	}
 }
