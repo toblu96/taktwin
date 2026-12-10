@@ -261,3 +261,17 @@ func TestPlacingSaysWhatIsInTheWay(t *testing.T) {
 		t.Errorf("a workpiece under the sensor is in the way: %v", err)
 	}
 }
+
+// A collision reads as a sentence, whichever way the labels are written: what hits starts
+// it with a capital, and what is hit keeps a leading article in lower case.
+func TestACollisionReadsAsASentence(t *testing.T) {
+	for _, c := range [][3]string{
+		{"the dial", "The index bolt", "The dial hits the index bolt"},
+		{"The pusher's blade", "Pallet conveyor", "The pusher's blade hits Pallet conveyor"},
+		{"A suction cup", "a workpiece", "A suction cup hits a workpiece"},
+	} {
+		if got := sentence(c[0]) + " hits " + midSentence(c[1]); got != c[2] {
+			t.Errorf("got %q, want %q", got, c[2])
+		}
+	}
+}

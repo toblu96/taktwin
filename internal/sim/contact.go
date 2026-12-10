@@ -4,6 +4,9 @@ import (
 	"cmp"
 	"math"
 	"slices"
+	"strings"
+	"unicode"
+	"unicode/utf8"
 
 	"github.com/toblu96/taktwin/internal/model"
 )
@@ -608,7 +611,7 @@ func (p *Plant) report(c contact) {
 	case c.solid >= 0 || c.cup >= 0:
 		what = "a workpiece"
 	}
-	text := who + " hits " + what
+	text := sentence(who) + " hits " + midSentence(what)
 	p.note(text)
 	if c.obstacle >= 0 && !slices.ContainsFunc(p.struck, func(s struck) bool { return s.text == text }) {
 		roots := []string{p.plan.Obstacles[c.obstacle].Root}
@@ -617,6 +620,23 @@ func (p *Plant) report(c contact) {
 		}
 		p.struck = append(p.struck, struck{text, roots})
 	}
+}
+
+// sentence starts a label as a sentence, such as "the dial" as "The dial".
+func sentence(label string) string {
+	r, size := utf8.DecodeRuneInString(label)
+	return string(unicode.ToUpper(r)) + label[size:]
+}
+
+// midSentence puts a label that starts with an article after a verb, such as "The index
+// bolt" as "the index bolt". Any other, such as a module's name, stays as it is.
+func midSentence(label string) string {
+	for _, article := range []string{"The ", "A ", "An "} {
+		if strings.HasPrefix(label, article) {
+			return strings.ToLower(article) + label[len(article):]
+		}
+	}
+	return label
 }
 
 // struck is a fixed part something ran into, and the top-level modules of both.
