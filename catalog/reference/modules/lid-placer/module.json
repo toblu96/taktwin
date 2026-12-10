@@ -1,0 +1,784 @@
+{
+  "format": 3,
+  "id": "lid-placer",
+  "version": 1,
+  "name": "Lid placer",
+  "description": "Puts a lid onto each cup that waits under it. A slider under a stack of lids pushes the lowest one out onto a pick plate and holds up the rest. A rotary lift unit beside it carries a suction cup on an arm: it lifts and lowers it with one cylinder and swings it through 180° with a rotary drive, between the pick plate and the cup on the belt in front. Set down over the middle of a cup, a lid snaps onto its rim. A light barrier across the bottom of the stack sees whether a lid is left, and a sensor under the pick plate whether one waits there.",
+  "workpieces": "filling-parts",
+  "parameters": [
+    {
+      "id": "reach",
+      "default": 150,
+      "label": "Arm",
+      "unit": "mm",
+      "kind": "build",
+      "description": "How far the suction cup is from the axis it swings about: half the way from the pick plate to the cup.",
+      "min": 130,
+      "max": 220,
+      "step": 5
+    },
+    {
+      "id": "swing",
+      "default": 360,
+      "label": "Swing speed",
+      "unit": "°/s",
+      "kind": "physics",
+      "description": "How fast the arm swings, as the throttles of the rotary drive are set.",
+      "min": 90,
+      "max": 900,
+      "step": 10
+    },
+    {
+      "id": "zSpeed",
+      "default": 150,
+      "label": "Lift speed",
+      "unit": "mm/s",
+      "kind": "physics",
+      "description": "How fast the cup comes down. It goes up half as fast again.",
+      "min": 50,
+      "max": 500,
+      "step": 10
+    },
+    {
+      "id": "buildUp",
+      "default": 0.15,
+      "label": "Vacuum time",
+      "unit": "s",
+      "kind": "physics",
+      "description": "How long the vacuum takes to hold once the cup lies on a lid.",
+      "min": 0,
+      "max": 1,
+      "step": 0.05
+    },
+    {
+      "id": "speed",
+      "default": 200,
+      "label": "Slider speed",
+      "unit": "mm/s",
+      "kind": "physics",
+      "description": "How fast the slider moves.",
+      "min": 50,
+      "max": 600,
+      "step": 10
+    }
+  ],
+  "mounts": [
+    {
+      "id": "table",
+      "type": "table-top",
+      "at": [0, 0, 0],
+      "screws": [[0, 0, 0], [0, "reach + 100", 0]]
+    }
+  ],
+  "model": [
+    {
+      "position": [0, 0, 6],
+      "geometry": {
+        "type": "BoxGeometry",
+        "width": 120,
+        "height": 120,
+        "depth": 12
+      },
+      "material": "frameDark"
+    },
+    {
+      "position": [0, 0, 112.5],
+      "geometry": {
+        "type": "BoxGeometry",
+        "width": 70,
+        "height": 70,
+        "depth": 225
+      },
+      "material": "frameGrey"
+    },
+    {
+      "position": [0, -36, 175],
+      "geometry": {
+        "type": "BoxGeometry",
+        "width": 40,
+        "height": 2,
+        "depth": 30
+      },
+      "material": "plasticBlack"
+    },
+    {
+      "name": "lift",
+      "position": [0, 0, 0],
+      "children": [
+        {
+          "geometry": {
+            "type": "CylinderGeometry",
+            "radius": 6,
+            "from": [25, 0, 175],
+            "to": [25, 0, 310],
+            "radialSegments": 12
+          },
+          "material": "steelBright"
+        },
+        {
+          "geometry": {
+            "type": "CylinderGeometry",
+            "radius": 6,
+            "from": [-25, 0, 175],
+            "to": [-25, 0, 310],
+            "radialSegments": 12
+          },
+          "material": "steelBright"
+        },
+        {
+          "position": [0, 0, 330],
+          "geometry": {
+            "type": "BoxGeometry",
+            "width": 90,
+            "height": 90,
+            "depth": 50
+          },
+          "material": "aluminium"
+        },
+        {
+          "position": [0, -46, 335],
+          "geometry": {
+            "type": "BoxGeometry",
+            "width": 40,
+            "height": 2,
+            "depth": 20
+          },
+          "material": "plasticBlack"
+        },
+        {
+          "name": "arm",
+          "position": [0, 0, 0],
+          "children": [
+            {
+              "geometry": {
+                "type": "CylinderGeometry",
+                "radius": 28,
+                "from": [0, 0, 291],
+                "to": [0, 0, 305],
+                "radialSegments": 24
+              },
+              "material": "frameGrey"
+            },
+            {
+              "position": [0, "reach / 2", 284],
+              "geometry": {
+                "type": "BoxGeometry",
+                "width": 40,
+                "height": "reach + 40",
+                "depth": 14
+              },
+              "material": "moveYellow"
+            },
+            {
+              "position": [0, "reach", 265],
+              "geometry": {
+                "type": "BoxGeometry",
+                "width": 30,
+                "height": 30,
+                "depth": 24
+              },
+              "material": "frameGrey"
+            },
+            {
+              "name": "vacLed",
+              "position": [0, "reach + 15.5", 265],
+              "geometry": {
+                "type": "BoxGeometry",
+                "width": 6,
+                "height": 1.5,
+                "depth": 4
+              },
+              "material": "plasticGrey"
+            },
+            {
+              "geometry": {
+                "type": "CylinderGeometry",
+                "radius": 8,
+                "from": [0, "reach", 243],
+                "to": [0, "reach", 253],
+                "radialSegments": 16
+              },
+              "material": "steelZinc"
+            },
+            {
+              "geometry": {
+                "type": "CylinderGeometry",
+                "radius": 11,
+                "from": [0, "reach", 238],
+                "to": [0, "reach", 243],
+                "radialSegments": 20
+              },
+              "material": "suctionRubber"
+            },
+            {
+              "geometry": {
+                "type": "CylinderGeometry",
+                "radius": 15,
+                "from": [0, "reach", 235],
+                "to": [0, "reach", 238],
+                "radialSegments": 24
+              },
+              "material": "suctionRubber"
+            },
+            {
+              "name": "tip",
+              "position": [0, "reach", 235],
+              "children": []
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "position": [0, "reach + 90", 90],
+      "geometry": {
+        "type": "BoxGeometry",
+        "width": 60,
+        "height": 60,
+        "depth": 180
+      },
+      "material": "frameDark"
+    },
+    {
+      "position": [0, "reach + 330", 90],
+      "geometry": {
+        "type": "BoxGeometry",
+        "width": 60,
+        "height": 60,
+        "depth": 180
+      },
+      "material": "frameDark"
+    },
+    {
+      "position": [0, "reach + 2.5", 185],
+      "geometry": {
+        "type": "BoxGeometry",
+        "width": 90,
+        "height": 95,
+        "depth": 10
+      },
+      "material": "stainless"
+    },
+    {
+      "position": [0, "reach + 220", 185],
+      "geometry": {
+        "type": "BoxGeometry",
+        "width": 110,
+        "height": 340,
+        "depth": 10
+      },
+      "material": "stainless"
+    },
+    {
+      "position": [0, "reach", 176],
+      "geometry": {
+        "type": "BoxGeometry",
+        "width": 30,
+        "height": 30,
+        "depth": 8
+      },
+      "material": "sensorBody"
+    },
+    {
+      "name": "pickLed",
+      "position": [15.5, "reach", 176],
+      "geometry": {
+        "type": "BoxGeometry",
+        "width": 1.5,
+        "height": 6,
+        "depth": 4
+      },
+      "material": "plasticGrey"
+    },
+    {
+      "geometry": {
+        "type": "CylinderGeometry",
+        "radius": 4,
+        "from": [-32, "reach + 95 + -32", 206],
+        "to": [-32, "reach + 95 + -32", 393],
+        "radialSegments": 12
+      },
+      "material": "steelBright"
+    },
+    {
+      "geometry": {
+        "type": "CylinderGeometry",
+        "radius": 4,
+        "from": [-32, "reach + 95 + 32", 206],
+        "to": [-32, "reach + 95 + 32", 393],
+        "radialSegments": 12
+      },
+      "material": "steelBright"
+    },
+    {
+      "geometry": {
+        "type": "CylinderGeometry",
+        "radius": 4,
+        "from": [32, "reach + 95 + -32", 206],
+        "to": [32, "reach + 95 + -32", 393],
+        "radialSegments": 12
+      },
+      "material": "steelBright"
+    },
+    {
+      "geometry": {
+        "type": "CylinderGeometry",
+        "radius": 4,
+        "from": [32, "reach + 95 + 32", 206],
+        "to": [32, "reach + 95 + 32", 393],
+        "radialSegments": 12
+      },
+      "material": "steelBright"
+    },
+    {
+      "position": [0, "reach + 95", 200],
+      "geometry": {
+        "type": "SectorGeometry",
+        "center": [0, 0],
+        "inner": 44,
+        "outer": 50,
+        "start": 0,
+        "end": 360,
+        "height": 6
+      },
+      "material": "stainless"
+    },
+    {
+      "geometry": {
+        "type": "CylinderGeometry",
+        "radius": 3,
+        "from": [-47, "reach + 95", 190],
+        "to": [-47, "reach + 95", 200],
+        "radialSegments": 10
+      },
+      "material": "steelBright"
+    },
+    {
+      "geometry": {
+        "type": "CylinderGeometry",
+        "radius": 3,
+        "from": [47, "reach + 95", 190],
+        "to": [47, "reach + 95", 200],
+        "radialSegments": 10
+      },
+      "material": "steelBright"
+    },
+    {
+      "position": [0, "reach + 95", 390],
+      "geometry": {
+        "type": "SectorGeometry",
+        "center": [0, 0],
+        "inner": 44,
+        "outer": 50,
+        "start": 0,
+        "end": 360,
+        "height": 6
+      },
+      "material": "stainless"
+    },
+    {
+      "position": [-58, "reach + 95", 196],
+      "geometry": {
+        "type": "BoxGeometry",
+        "width": 10,
+        "height": 20,
+        "depth": 24
+      },
+      "material": "sensorBody"
+    },
+    {
+      "position": [58, "reach + 95", 196],
+      "geometry": {
+        "type": "BoxGeometry",
+        "width": 10,
+        "height": 20,
+        "depth": 24
+      },
+      "material": "reflectorRed"
+    },
+    {
+      "name": "emptyLed",
+      "position": [-63.5, "reach + 95", 204],
+      "geometry": {
+        "type": "BoxGeometry",
+        "width": 1.5,
+        "height": 6,
+        "depth": 4
+      },
+      "material": "plasticGrey"
+    },
+    {
+      "geometry": {
+        "type": "CylinderGeometry",
+        "radius": 12,
+        "from": [0, "reach + 280", 208],
+        "to": [0, "reach + 380", 208],
+        "radialSegments": 16
+      },
+      "material": "aluminium"
+    },
+    {
+      "position": [0, "reach + 370", 193],
+      "geometry": {
+        "type": "BoxGeometry",
+        "width": 30,
+        "height": 20,
+        "depth": 6
+      },
+      "material": "aluminium"
+    },
+    {
+      "position": [0, "reach + 284", 193],
+      "geometry": {
+        "type": "BoxGeometry",
+        "width": 30,
+        "height": 8,
+        "depth": 6
+      },
+      "material": "aluminium"
+    },
+    {
+      "name": "slider",
+      "position": [0, 0, 0],
+      "children": [
+        {
+          "position": [0, "reach + 195", 194],
+          "geometry": {
+            "type": "BoxGeometry",
+            "width": 70,
+            "height": 120,
+            "depth": 7
+          },
+          "material": "moveYellow"
+        },
+        {
+          "position": [0, "reach + 250", 205],
+          "geometry": {
+            "type": "BoxGeometry",
+            "width": 24,
+            "height": 10,
+            "depth": 22
+          },
+          "material": "moveYellow"
+        },
+        {
+          "geometry": {
+            "type": "CylinderGeometry",
+            "radius": 5,
+            "from": [0, "reach + 255", 208],
+            "to": [0, "reach + 280", 208],
+            "radialSegments": 10
+          },
+          "material": "steelBright"
+        }
+      ]
+    }
+  ],
+  "joints": [
+    {
+      "node": "lift",
+      "type": "prismatic",
+      "axis": [0, 0, -1],
+      "range": [0, 42],
+      "driver": "z.position"
+    },
+    {
+      "node": "arm",
+      "type": "revolute",
+      "axis": [0, 0, 1],
+      "origin": [0, 0, 0],
+      "range": [0, 180],
+      "driver": "swing.position"
+    },
+    {
+      "node": "slider",
+      "type": "prismatic",
+      "axis": [0, -1, 0],
+      "range": [0, 95],
+      "driver": "push.position"
+    }
+  ],
+  "devices": [
+    {
+      "type": "cylinder",
+      "id": "swing",
+      "valve": "bistable",
+      "rest": "retracted",
+      "stroke": 180,
+      "speed": "swing",
+      "retractSpeed": "swing"
+    },
+    {
+      "type": "cylinder",
+      "id": "z",
+      "valve": "monostable",
+      "rest": "retracted",
+      "stroke": 42,
+      "speed": "zSpeed",
+      "retractSpeed": "zSpeed * 1.5",
+      "limited": true
+    },
+    {
+      "type": "gripper",
+      "id": "cup",
+      "tip": "tip",
+      "reach": 3,
+      "cup": 30,
+      "buildUp": "buildUp"
+    },
+    {
+      "type": "reedSwitch",
+      "id": "atMagazine",
+      "cylinder": "swing",
+      "at": "retracted"
+    },
+    {
+      "type": "reedSwitch",
+      "id": "atBelt",
+      "cylinder": "swing",
+      "at": "extended"
+    },
+    {
+      "type": "reedSwitch",
+      "id": "up",
+      "cylinder": "z",
+      "at": "retracted"
+    },
+    {
+      "type": "cylinder",
+      "id": "push",
+      "valve": "monostable",
+      "rest": "retracted",
+      "stroke": 95,
+      "speed": "speed"
+    },
+    {
+      "type": "reedSwitch",
+      "id": "back",
+      "cylinder": "push",
+      "at": "retracted"
+    },
+    {
+      "type": "reedSwitch",
+      "id": "out",
+      "cylinder": "push",
+      "at": "extended"
+    },
+    {
+      "type": "pusher",
+      "id": "pusher",
+      "cylinder": "push",
+      "from": "stack",
+      "to": "chute"
+    },
+    {
+      "type": "solid",
+      "id": "keeper",
+      "node": "slider",
+      "label": "The slider of the lid magazine",
+      "box": {
+        "from": [-35, "reach + 135", 190.5],
+        "to": [35, "reach + 255", 197.5]
+      }
+    },
+    {
+      "type": "sensor",
+      "id": "stack",
+      "detect": "beam",
+      "threshold": 50,
+      "origin": [-53, "reach + 95", 194],
+      "direction": [1, 0, 0],
+      "reach": 106
+    },
+    {
+      "type": "sensor",
+      "id": "pick",
+      "detect": "reflection",
+      "threshold": 20,
+      "origin": [0, "reach", 180],
+      "direction": [0, 0, 1],
+      "reach": 20
+    },
+    {
+      "type": "lamp",
+      "id": "vacLamp",
+      "node": "vacLed",
+      "on": "#5dff8f",
+      "off": "#1f4a2e",
+      "state": "cup.holding",
+      "glow": 10
+    },
+    {
+      "type": "lamp",
+      "id": "pickLamp",
+      "node": "pickLed",
+      "on": "#ffc04d",
+      "off": "#4d3a2a",
+      "state": "pick.detected",
+      "glow": 10
+    },
+    {
+      "type": "lamp",
+      "id": "stackLamp",
+      "node": "emptyLed",
+      "on": "#ffc04d",
+      "off": "#4d3a2a",
+      "state": "stack.detected",
+      "glow": 10
+    },
+    {
+      "type": "point",
+      "id": "pickLid",
+      "kind": "pick",
+      "label": "Where it takes a lid",
+      "origin": [0, "reach", 190]
+    },
+    {
+      "type": "point",
+      "id": "setLid",
+      "kind": "setDown",
+      "label": "Where it puts the lid onto a cup",
+      "origin": [0, "-reach", 110]
+    }
+  ],
+  "transport": [
+    {
+      "id": "stack",
+      "label": "stack",
+      "speed": 2000,
+      "path": {
+        "line": {
+          "from": [0, "reach + 95", 390],
+          "to": [0, "reach + 95", 190]
+        }
+      }
+    },
+    {
+      "id": "chute",
+      "static": true,
+      "path": {
+        "line": {
+          "from": [0, "reach + 95", 190],
+          "to": [0, "reach", 190]
+        }
+      }
+    }
+  ],
+  "terminal": {
+    "connectors": [
+      {
+        "id": "W",
+        "type": "wires",
+        "pins": [
+          {
+            "pin": "toBelt",
+            "function": "Swing the arm over the belt",
+            "drives": "swing.extend"
+          },
+          {
+            "pin": "toMagazine",
+            "function": "Swing the arm over the magazine",
+            "drives": "swing.retract"
+          },
+          {
+            "pin": "down",
+            "function": "Cup down",
+            "drives": "z.extend"
+          },
+          {
+            "pin": "vacuum",
+            "function": "Vacuum on",
+            "drives": "cup.on"
+          },
+          {
+            "pin": "push",
+            "function": "Push a lid out of the magazine",
+            "drives": "push.extend"
+          },
+          {
+            "pin": "atBelt",
+            "function": "Arm over the belt",
+            "reads": "atBelt.on"
+          },
+          {
+            "pin": "atMagazine",
+            "function": "Arm over the magazine",
+            "reads": "atMagazine.on"
+          },
+          {
+            "pin": "up",
+            "function": "Cup up",
+            "reads": "up.on"
+          },
+          {
+            "pin": "holding",
+            "function": "Vacuum switch: the cup holds a lid",
+            "reads": "cup.holding"
+          },
+          {
+            "pin": "back",
+            "function": "Slider back",
+            "reads": "back.on"
+          },
+          {
+            "pin": "out",
+            "function": "Slider out",
+            "reads": "out.on"
+          },
+          {
+            "pin": "ready",
+            "function": "A lid waits on the pick plate",
+            "reads": "pick.detected"
+          },
+          {
+            "pin": "empty",
+            "function": "Lid magazine empty",
+            "reads": "stack.detected",
+            "invert": true
+          }
+        ]
+      }
+    ]
+  },
+  "actions": [
+    {
+      "id": "fill",
+      "type": "placeWorkpiece",
+      "transport": "stack",
+      "at": 0,
+      "family": "lid",
+      "capacity": 20,
+      "dock": true
+    },
+    {
+      "id": "empty",
+      "type": "clearTransport",
+      "transport": "stack",
+      "label": "Empty"
+    },
+    {
+      "id": "clearPick",
+      "type": "clearTransport",
+      "transport": "chute",
+      "label": "Take the lid off the pick plate"
+    }
+  ],
+  "controls": [
+    {
+      "type": "fill",
+      "label": "Lids",
+      "transport": "stack",
+      "capacity": 20
+    },
+    {
+      "type": "button",
+      "label": "Empty",
+      "action": "empty"
+    },
+    {
+      "type": "lamp",
+      "label": "Holds a lid",
+      "state": "cup.holding"
+    }
+  ]
+}

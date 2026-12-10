@@ -1,0 +1,534 @@
+{
+  "format": 3,
+  "id": "tablet-doser",
+  "version": 1,
+  "group": "Mechanical",
+  "name": "Tablet doser",
+  "description": "A tube magazine of tablets over a cup belt, on an arm from a bracket in the slot of the belt's side profile. A slider pushes the lowest tablet off the plate under the tube, and it drops into the cup that waits below. On its way it falls through a small light grid, which gives a short pulse for each tablet that passes, so the PLC can count what went in rather than what it pushed. A sensor across the bottom of the tube says when it is empty, and a slider that pushes from an empty tube doses nothing.",
+  "workpieces": "filling-parts",
+  "parameters": [
+    {
+      "id": "speed",
+      "default": 120,
+      "label": "Slider speed",
+      "unit": "mm/s",
+      "kind": "physics",
+      "description": "How fast the slider pushes a tablet out.",
+      "min": 40,
+      "max": 300,
+      "step": 10
+    },
+    {
+      "id": "pulse",
+      "default": 0.05,
+      "label": "Pulse",
+      "unit": "s",
+      "kind": "build",
+      "description": "How long the light grid's output stays on for each tablet, so that a PLC with a slow cycle still sees it.",
+      "min": 0.01,
+      "max": 0.2,
+      "step": 0.01
+    }
+  ],
+  "mounts": [
+    {
+      "id": "side",
+      "type": "cup-belt-side",
+      "at": [0, 0, 0],
+      "screws": [[0, 0, 0]]
+    }
+  ],
+  "model": [
+    {
+      "position": [0, -3, -24],
+      "geometry": {
+        "type": "BoxGeometry",
+        "width": 50,
+        "height": 6,
+        "depth": 40
+      },
+      "material": "steelZinc"
+    },
+    {
+      "geometry": {
+        "type": "CylinderGeometry",
+        "radius": 5,
+        "from": [-15, -6, -25],
+        "to": [-15, -10, -25],
+        "radialSegments": 12
+      },
+      "material": "blackOxide"
+    },
+    {
+      "geometry": {
+        "type": "CylinderGeometry",
+        "radius": 5,
+        "from": [15, -6, -25],
+        "to": [15, -10, -25],
+        "radialSegments": 12
+      },
+      "material": "blackOxide"
+    },
+    {
+      "position": [0, -12, 83.0],
+      "geometry": {
+        "type": "BoxGeometry",
+        "width": 30,
+        "height": 12,
+        "depth": 254
+      },
+      "material": "aluminium"
+    },
+    {
+      "position": [0, 77.0, 210],
+      "geometry": {
+        "type": "BoxGeometry",
+        "width": 30,
+        "height": 190,
+        "depth": 12
+      },
+      "material": "aluminium"
+    },
+    {
+      "position": [0, 160, 170],
+      "geometry": {
+        "type": "BoxGeometry",
+        "width": 40,
+        "height": 8,
+        "depth": 80
+      },
+      "material": "aluminium"
+    },
+    {
+      "position": [0, 121.0, 147],
+      "geometry": {
+        "type": "BoxGeometry",
+        "width": 40,
+        "height": 70,
+        "depth": 6
+      },
+      "material": "stainless"
+    },
+    {
+      "geometry": {
+        "type": "CylinderGeometry",
+        "radius": 1.2,
+        "from": [5, 117, 155],
+        "to": [5, 117, 280],
+        "radialSegments": 8
+      },
+      "material": "steelBright"
+    },
+    {
+      "geometry": {
+        "type": "CylinderGeometry",
+        "radius": 1.2,
+        "from": [-5, 117, 155],
+        "to": [-5, 117, 280],
+        "radialSegments": 8
+      },
+      "material": "steelBright"
+    },
+    {
+      "geometry": {
+        "type": "CylinderGeometry",
+        "radius": 1.2,
+        "from": [5, 107, 155],
+        "to": [5, 107, 280],
+        "radialSegments": 8
+      },
+      "material": "steelBright"
+    },
+    {
+      "geometry": {
+        "type": "CylinderGeometry",
+        "radius": 1.2,
+        "from": [-5, 107, 155],
+        "to": [-5, 107, 280],
+        "radialSegments": 8
+      },
+      "material": "steelBright"
+    },
+    {
+      "position": [0, 112, 278],
+      "geometry": {
+        "type": "SectorGeometry",
+        "center": [0, 0],
+        "inner": 8.5,
+        "outer": 12,
+        "start": 0,
+        "end": 360,
+        "height": 4
+      },
+      "material": "stainless"
+    },
+    {
+      "position": [0, 112, 206],
+      "geometry": {
+        "type": "SectorGeometry",
+        "center": [0, 0],
+        "inner": 8.5,
+        "outer": 12,
+        "start": 0,
+        "end": 360,
+        "height": 4
+      },
+      "material": "stainless"
+    },
+    {
+      "geometry": {
+        "type": "CylinderGeometry",
+        "radius": 2,
+        "from": [0, 124, 208],
+        "to": [0, 156, 208],
+        "radialSegments": 8
+      },
+      "material": "aluminium"
+    },
+    {
+      "geometry": {
+        "type": "CylinderGeometry",
+        "radius": 2,
+        "from": [0, 124, 280],
+        "to": [0, 156, 280],
+        "radialSegments": 8
+      },
+      "material": "aluminium"
+    },
+    {
+      "geometry": {
+        "type": "CylinderGeometry",
+        "radius": 9,
+        "from": [0, 164, 152],
+        "to": [0, 232, 152],
+        "radialSegments": 20
+      },
+      "material": "aluminium"
+    },
+    {
+      "geometry": {
+        "type": "CylinderGeometry",
+        "radius": 10,
+        "from": [0, 232, 152],
+        "to": [0, 238, 152],
+        "radialSegments": 20
+      },
+      "material": "plasticBlack"
+    },
+    {
+      "position": [-16, 112, 154],
+      "geometry": {
+        "type": "BoxGeometry",
+        "width": 8,
+        "height": 14,
+        "depth": 12
+      },
+      "material": "sensorBody"
+    },
+    {
+      "position": [16, 112, 154],
+      "geometry": {
+        "type": "BoxGeometry",
+        "width": 4,
+        "height": 12,
+        "depth": 10
+      },
+      "material": "reflectorRed"
+    },
+    {
+      "name": "emptyLed",
+      "position": [-20.75, 112, 162],
+      "geometry": {
+        "type": "BoxGeometry",
+        "width": 1.5,
+        "height": 6,
+        "depth": 4
+      },
+      "material": "plasticGrey"
+    },
+    {
+      "position": [-36, 80, 112],
+      "geometry": {
+        "type": "BoxGeometry",
+        "width": 10,
+        "height": 40,
+        "depth": 24
+      },
+      "material": "sensorBody"
+    },
+    {
+      "position": [36, 80, 112],
+      "geometry": {
+        "type": "BoxGeometry",
+        "width": 10,
+        "height": 40,
+        "depth": 24
+      },
+      "material": "sensorBody"
+    },
+    {
+      "position": [-31, 80, 112],
+      "geometry": {
+        "type": "BoxGeometry",
+        "width": 0.6,
+        "height": 34,
+        "depth": 6
+      },
+      "material": "plasticBlack"
+    },
+    {
+      "position": [31, 80, 112],
+      "geometry": {
+        "type": "BoxGeometry",
+        "width": 0.6,
+        "height": 34,
+        "depth": 6
+      },
+      "material": "plasticBlack"
+    },
+    {
+      "position": [0, 102, 126],
+      "geometry": {
+        "type": "BoxGeometry",
+        "width": 82,
+        "height": 6,
+        "depth": 6
+      },
+      "material": "aluminium"
+    },
+    {
+      "position": [0, 131.0, 128],
+      "geometry": {
+        "type": "BoxGeometry",
+        "width": 6,
+        "height": 62,
+        "depth": 10
+      },
+      "material": "aluminium"
+    },
+    {
+      "name": "gridLed",
+      "position": [-36, 60.25, 124],
+      "geometry": {
+        "type": "BoxGeometry",
+        "width": 6,
+        "height": 1.5,
+        "depth": 4
+      },
+      "material": "plasticGrey"
+    },
+    {
+      "name": "slider",
+      "position": [0, 0, 0],
+      "children": [
+        {
+          "position": [0, 140.5, 152],
+          "geometry": {
+            "type": "BoxGeometry",
+            "width": 12,
+            "height": 47,
+            "depth": 3
+          },
+          "material": "steelBright"
+        },
+        {
+          "geometry": {
+            "type": "CylinderGeometry",
+            "radius": 3,
+            "from": [0, 164, 152],
+            "to": [0, 152, 152],
+            "radialSegments": 10
+          },
+          "material": "steelBright"
+        }
+      ]
+    }
+  ],
+  "joints": [
+    {
+      "node": "slider",
+      "type": "prismatic",
+      "axis": [0, -1, 0],
+      "range": [0, 32],
+      "driver": "push.position"
+    }
+  ],
+  "devices": [
+    {
+      "type": "cylinder",
+      "id": "push",
+      "valve": "monostable",
+      "rest": "retracted",
+      "stroke": 32,
+      "speed": "speed"
+    },
+    {
+      "type": "reedSwitch",
+      "id": "back",
+      "cylinder": "push",
+      "at": "retracted"
+    },
+    {
+      "type": "reedSwitch",
+      "id": "out",
+      "cylinder": "push",
+      "at": "extended"
+    },
+    {
+      "type": "pusher",
+      "id": "pusher",
+      "cylinder": "push",
+      "from": "stack",
+      "to": "plate"
+    },
+    {
+      "type": "solid",
+      "id": "keeper",
+      "node": "slider",
+      "label": "The slider of the tablet doser",
+      "box": {
+        "from": [-6, 117, 150.5],
+        "to": [6, 152, 153.5]
+      }
+    },
+    {
+      "type": "sensor",
+      "id": "stack",
+      "detect": "beam",
+      "threshold": 50,
+      "origin": [-12, 112, 152],
+      "direction": [1, 0, 0],
+      "reach": 24
+    },
+    {
+      "type": "lamp",
+      "id": "emptyLamp",
+      "node": "emptyLed",
+      "on": "#ffc04d",
+      "off": "#4d3a2a",
+      "state": "stack.detected",
+      "glow": 8
+    },
+    {
+      "type": "lightGrid",
+      "id": "grid",
+      "beams": 5,
+      "origin": [-31, 70, 112],
+      "direction": [1, 0, 0],
+      "reach": 62,
+      "pitch": [0, 5, 0]
+    },
+    {
+      "type": "logic",
+      "id": "tablet",
+      "expr": "grid.detected",
+      "offDelay": "pulse"
+    },
+    {
+      "type": "lamp",
+      "id": "gridLamp",
+      "node": "gridLed",
+      "on": "#ffc04d",
+      "off": "#4d3a2a",
+      "state": "tablet.on",
+      "glow": 8
+    },
+    {
+      "type": "point",
+      "id": "drop",
+      "kind": "work",
+      "label": "Where a tablet drops into the cup",
+      "origin": [0, 80, 0]
+    }
+  ],
+  "transport": [
+    {
+      "id": "stack",
+      "label": "the tube",
+      "speed": 2000,
+      "path": {
+        "line": {
+          "from": [0, 112, 274],
+          "to": [0, 112, 150]
+        }
+      }
+    },
+    {
+      "id": "plate",
+      "static": true,
+      "open": true,
+      "path": {
+        "line": {
+          "from": [0, 112, 150],
+          "to": [0, 80, 150]
+        }
+      }
+    }
+  ],
+  "terminal": {
+    "connectors": [
+      {
+        "id": "W",
+        "type": "wires",
+        "pins": [
+          {
+            "pin": "push",
+            "function": "Push a tablet off the plate",
+            "drives": "push.extend"
+          },
+          {
+            "pin": "back",
+            "function": "Slider back",
+            "reads": "back.on"
+          },
+          {
+            "pin": "out",
+            "function": "Slider out",
+            "reads": "out.on"
+          },
+          {
+            "pin": "tablet",
+            "function": "Light grid: a tablet falls through (a short pulse each)",
+            "reads": "tablet.on"
+          },
+          {
+            "pin": "empty",
+            "function": "Tablet tube empty",
+            "reads": "stack.detected",
+            "invert": true
+          }
+        ]
+      }
+    ]
+  },
+  "actions": [
+    {
+      "id": "fill",
+      "type": "placeWorkpiece",
+      "transport": "stack",
+      "at": 0,
+      "family": "tablet",
+      "capacity": 30,
+      "dock": true
+    },
+    {
+      "id": "empty",
+      "type": "clearTransport",
+      "transport": "stack",
+      "label": "Empty"
+    }
+  ],
+  "controls": [
+    {
+      "type": "fill",
+      "label": "Tablets",
+      "transport": "stack",
+      "capacity": 30
+    },
+    {
+      "type": "button",
+      "label": "Empty",
+      "action": "empty"
+    }
+  ]
+}

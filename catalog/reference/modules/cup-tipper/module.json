@@ -1,0 +1,783 @@
+{
+  "format": 3,
+  "id": "cup-tipper",
+  "version": 1,
+  "name": "Cup tipper",
+  "description": "Brings rejected cups back to the start of a line. A carriage on a beam between two posts goes to three taught places: over the end of a return chute, over a bin, and over the start of the infeed belt. A cylinder lowers a gripper whose pads take a cup by its sides; over the bin, a rotary actuator turns the cup over between the pads, so that its lid, what lies in it and what was filled into it go into the bin, the liquid down its drain, and the empty cup is set back onto the belt. One sensor sees a cup waiting at the end of the chute, another whether the start of the belt is free.",
+  "workpieces": "filling-parts",
+  "parameters": [
+    {
+      "id": "stroke",
+      "default": 900
+    },
+    {
+      "id": "atChute",
+      "default": 0
+    },
+    {
+      "id": "binAt",
+      "default": 360,
+      "label": "Bin",
+      "unit": "mm",
+      "kind": "build",
+      "description": "How far along its travel the bin stands, where it turns a cup over.",
+      "min": 200,
+      "max": 500,
+      "step": 10
+    },
+    {
+      "id": "speed",
+      "default": 400,
+      "label": "Travel speed",
+      "unit": "mm/s",
+      "kind": "physics",
+      "description": "How fast the carriage travels.",
+      "min": 100,
+      "max": 1000,
+      "step": 50
+    },
+    {
+      "id": "zSpeed",
+      "default": 250,
+      "label": "Lift speed",
+      "unit": "mm/s",
+      "kind": "physics",
+      "description": "How fast the gripper comes down. It goes up half as fast again.",
+      "min": 50,
+      "max": 500,
+      "step": 10
+    }
+  ],
+  "mounts": [
+    {
+      "id": "table",
+      "type": "table-top",
+      "at": [0, 0, 0],
+      "screws": [[-100, -80, 0], ["stroke + 100", -80, 0]]
+    }
+  ],
+  "model": [
+    {
+      "position": [-100, -80, 215],
+      "geometry": {
+        "type": "BoxGeometry",
+        "width": 40,
+        "height": 40,
+        "depth": 410
+      },
+      "material": "frameGrey"
+    },
+    {
+      "position": [-100, -80, 4],
+      "geometry": {
+        "type": "BoxGeometry",
+        "width": 70,
+        "height": 40,
+        "depth": 8
+      },
+      "material": "frameDark"
+    },
+    {
+      "position": ["stroke + 100", -80, 215],
+      "geometry": {
+        "type": "BoxGeometry",
+        "width": 40,
+        "height": 40,
+        "depth": 410
+      },
+      "material": "frameGrey"
+    },
+    {
+      "position": ["stroke + 100", -80, 4],
+      "geometry": {
+        "type": "BoxGeometry",
+        "width": 70,
+        "height": 40,
+        "depth": 8
+      },
+      "material": "frameDark"
+    },
+    {
+      "position": ["stroke / 2", -80, 440],
+      "geometry": {
+        "type": "BoxGeometry",
+        "width": "stroke + 280",
+        "height": 40,
+        "depth": 40
+      },
+      "material": "frameGrey"
+    },
+    {
+      "position": ["stroke / 2", -58, 440],
+      "geometry": {
+        "type": "BoxGeometry",
+        "width": "stroke + 220",
+        "height": 4,
+        "depth": 16
+      },
+      "material": "steelBright"
+    },
+    {
+      "position": ["stroke + 160", -80, 440],
+      "geometry": {
+        "type": "BoxGeometry",
+        "width": 60,
+        "height": 70,
+        "depth": 70
+      },
+      "material": "motorGrey"
+    },
+    {
+      "geometry": {
+        "type": "CylinderGeometry",
+        "radius": 26,
+        "from": ["stroke + 190", -90, 440],
+        "to": ["stroke + 260", -90, 440],
+        "radialSegments": 20
+      },
+      "material": "motorGrey"
+    },
+    {
+      "position": ["binAt", 0, 4],
+      "geometry": {
+        "type": "BoxGeometry",
+        "width": 200,
+        "height": 200,
+        "depth": 8
+      },
+      "material": "plasticGrey"
+    },
+    {
+      "position": ["binAt - 97.5", 0, 60],
+      "geometry": {
+        "type": "BoxGeometry",
+        "width": 5,
+        "height": 200,
+        "depth": 112
+      },
+      "material": "plasticGrey"
+    },
+    {
+      "position": ["binAt + 97.5", 0, 60],
+      "geometry": {
+        "type": "BoxGeometry",
+        "width": 5,
+        "height": 200,
+        "depth": 112
+      },
+      "material": "plasticGrey"
+    },
+    {
+      "position": ["binAt", -97.5, 60],
+      "geometry": {
+        "type": "BoxGeometry",
+        "width": 190,
+        "height": 5,
+        "depth": 112
+      },
+      "material": "plasticGrey"
+    },
+    {
+      "position": ["binAt", 97.5, 60],
+      "geometry": {
+        "type": "BoxGeometry",
+        "width": 190,
+        "height": 5,
+        "depth": 112
+      },
+      "material": "plasticGrey"
+    },
+    {
+      "geometry": {
+        "type": "CylinderGeometry",
+        "radius": 22,
+        "from": ["binAt", 0, 8],
+        "to": ["binAt", 0, 9],
+        "radialSegments": 20
+      },
+      "material": "blackOxide"
+    },
+    {
+      "position": [-100, -40, 165],
+      "geometry": {
+        "type": "BoxGeometry",
+        "width": 12,
+        "height": 80,
+        "depth": 10
+      },
+      "material": "steelZinc"
+    },
+    {
+      "position": [-84, 0, 165],
+      "geometry": {
+        "type": "BoxGeometry",
+        "width": 20,
+        "height": 12,
+        "depth": 10
+      },
+      "material": "steelZinc"
+    },
+    {
+      "position": [-84, 0, 130],
+      "geometry": {
+        "type": "BoxGeometry",
+        "width": 6,
+        "height": 6,
+        "depth": 60
+      },
+      "material": "steelZinc"
+    },
+    {
+      "position": [-80, 0, 85],
+      "geometry": {
+        "type": "BoxGeometry",
+        "width": 16,
+        "height": 22,
+        "depth": 30
+      },
+      "material": "sensorBody"
+    },
+    {
+      "name": "waitLed",
+      "position": [-80, 0, 100.75],
+      "geometry": {
+        "type": "BoxGeometry",
+        "width": 8,
+        "height": 6,
+        "depth": 1.5
+      },
+      "material": "plasticGrey"
+    },
+    {
+      "position": ["stroke + 50", -80, 135],
+      "geometry": {
+        "type": "BoxGeometry",
+        "width": 100,
+        "height": 12,
+        "depth": 10
+      },
+      "material": "steelZinc"
+    },
+    {
+      "position": ["stroke", -80, 135],
+      "geometry": {
+        "type": "BoxGeometry",
+        "width": 12,
+        "height": 12,
+        "depth": 10
+      },
+      "material": "steelZinc"
+    },
+    {
+      "position": ["stroke", -66, 135],
+      "geometry": {
+        "type": "BoxGeometry",
+        "width": 22,
+        "height": 16,
+        "depth": 30
+      },
+      "material": "sensorBody"
+    },
+    {
+      "name": "freeLed",
+      "position": ["stroke", -66, 150.75],
+      "geometry": {
+        "type": "BoxGeometry",
+        "width": 8,
+        "height": 6,
+        "depth": 1.5
+      },
+      "material": "plasticGrey"
+    },
+    {
+      "name": "carriage",
+      "position": [0, 0, 0],
+      "children": [
+        {
+          "position": [0, -62, 440],
+          "geometry": {
+            "type": "BoxGeometry",
+            "width": 100,
+            "height": 12,
+            "depth": 80
+          },
+          "material": "moveYellow"
+        },
+        {
+          "position": [0, -36, 405],
+          "geometry": {
+            "type": "BoxGeometry",
+            "width": 70,
+            "height": 52,
+            "depth": 22
+          },
+          "material": "moveYellow"
+        },
+        {
+          "geometry": {
+            "type": "CylinderGeometry",
+            "radius": 18,
+            "from": [0, 0, 330],
+            "to": [0, 0, 460],
+            "radialSegments": 20
+          },
+          "material": "aluminium"
+        },
+        {
+          "geometry": {
+            "type": "CylinderGeometry",
+            "radius": 19,
+            "from": [0, 0, 460],
+            "to": [0, 0, 468],
+            "radialSegments": 20
+          },
+          "material": "plasticBlack"
+        },
+        {
+          "position": [0, -30, 380],
+          "geometry": {
+            "type": "BoxGeometry",
+            "width": 12,
+            "height": 40,
+            "depth": 60
+          },
+          "material": "frameDark"
+        },
+        {
+          "name": "lift",
+          "position": [0, 0, 0],
+          "children": [
+            {
+              "geometry": {
+                "type": "CylinderGeometry",
+                "radius": 6,
+                "from": [0, 0, 262],
+                "to": [0, 0, 450],
+                "radialSegments": 12
+              },
+              "material": "steelBright"
+            },
+            {
+              "position": [0, 0, 256],
+              "geometry": {
+                "type": "BoxGeometry",
+                "width": 124,
+                "height": 70,
+                "depth": 12
+              },
+              "material": "aluminium"
+            },
+            {
+              "position": [0, 0, 244],
+              "geometry": {
+                "type": "BoxGeometry",
+                "width": 90,
+                "height": 40,
+                "depth": 12
+              },
+              "material": "frameDark"
+            },
+            {
+              "name": "jawA",
+              "position": [0, 0, 0],
+              "children": [
+                {
+                  "position": [38, 0, 224],
+                  "geometry": {
+                    "type": "BoxGeometry",
+                    "width": 8,
+                    "height": 24,
+                    "depth": 52
+                  },
+                  "material": "steelZinc"
+                },
+                {
+                  "position": [50, 0, 200],
+                  "geometry": {
+                    "type": "BoxGeometry",
+                    "width": 16,
+                    "height": 34,
+                    "depth": 34
+                  },
+                  "material": "plasticBlack"
+                },
+                {
+                  "name": "gripLed",
+                  "position": [58.75, 0, 210],
+                  "geometry": {
+                    "type": "BoxGeometry",
+                    "width": 1.5,
+                    "height": 6,
+                    "depth": 4
+                  },
+                  "material": "plasticGrey"
+                },
+                {
+                  "name": "padA",
+                  "position": [0, 0, 0],
+                  "children": [
+                    {
+                      "geometry": {
+                        "type": "CylinderGeometry",
+                        "radius": 12,
+                        "from": [34, 0, 200],
+                        "to": [26, 0, 200],
+                        "radialSegments": 20
+                      },
+                      "material": "suctionRubber"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "name": "jawB",
+              "position": [0, 0, 0],
+              "children": [
+                {
+                  "position": [-38, 0, 224],
+                  "geometry": {
+                    "type": "BoxGeometry",
+                    "width": 8,
+                    "height": 24,
+                    "depth": 52
+                  },
+                  "material": "steelZinc"
+                },
+                {
+                  "name": "padB",
+                  "position": [0, 0, 0],
+                  "children": [
+                    {
+                      "geometry": {
+                        "type": "CylinderGeometry",
+                        "radius": 12,
+                        "from": [-34, 0, 200],
+                        "to": [-26, 0, 200],
+                        "radialSegments": 20
+                      },
+                      "material": "suctionRubber"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "name": "wrist",
+              "position": [0, 0, 0],
+              "children": [
+                {
+                  "name": "turnTip",
+                  "position": [0, 0, 200]
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "joints": [
+    {
+      "node": "carriage",
+      "type": "prismatic",
+      "axis": [1, 0, 0],
+      "range": [0, "stroke"],
+      "driver": "travel.position"
+    },
+    {
+      "node": "lift",
+      "type": "prismatic",
+      "axis": [0, 0, -1],
+      "range": [0, 115],
+      "driver": "z.position"
+    },
+    {
+      "node": "jawA",
+      "type": "prismatic",
+      "axis": [1, 0, 0],
+      "range": [0, 16],
+      "driver": "jaws.position"
+    },
+    {
+      "node": "jawB",
+      "type": "prismatic",
+      "axis": [-1, 0, 0],
+      "range": [0, 16],
+      "driver": "jaws.position"
+    },
+    {
+      "node": "padA",
+      "type": "revolute",
+      "axis": [1, 0, 0],
+      "origin": [0, 0, 200],
+      "range": [0, 180],
+      "driver": "turn.position"
+    },
+    {
+      "node": "padB",
+      "type": "revolute",
+      "axis": [1, 0, 0],
+      "origin": [0, 0, 200],
+      "range": [0, 180],
+      "driver": "turn.position"
+    },
+    {
+      "node": "wrist",
+      "type": "revolute",
+      "axis": [1, 0, 0],
+      "origin": [0, 0, 200],
+      "range": [0, 180],
+      "driver": "turn.position"
+    }
+  ],
+  "devices": [
+    {
+      "type": "axis",
+      "id": "travel",
+      "stroke": "stroke",
+      "speed": "speed",
+      "targets": ["atChute", "binAt", "stroke"],
+      "ramp": 0.3
+    },
+    {
+      "type": "cylinder",
+      "id": "z",
+      "valve": "monostable",
+      "rest": "retracted",
+      "stroke": 115,
+      "speed": "zSpeed",
+      "retractSpeed": "zSpeed * 1.5",
+      "limited": true
+    },
+    {
+      "type": "reedSwitch",
+      "id": "up",
+      "cylinder": "z",
+      "at": "retracted"
+    },
+    {
+      "type": "reedSwitch",
+      "id": "down",
+      "cylinder": "z",
+      "at": "extended"
+    },
+    {
+      "type": "cylinder",
+      "id": "jaws",
+      "valve": "monostable",
+      "rest": "extended",
+      "stroke": 16,
+      "speed": 80
+    },
+    {
+      "type": "gripper",
+      "id": "grip",
+      "cylinder": "jaws",
+      "tip": "turnTip",
+      "reach": 8
+    },
+    {
+      "type": "solid",
+      "id": "fingerA",
+      "node": "jawA",
+      "label": "The gripper of the cup tipper",
+      "box": {
+        "from": [26, -12, 180],
+        "to": [34, 12, 222]
+      }
+    },
+    {
+      "type": "solid",
+      "id": "fingerB",
+      "node": "jawB",
+      "label": "The gripper of the cup tipper",
+      "box": {
+        "from": [-34, -12, 180],
+        "to": [-26, 12, 222]
+      }
+    },
+    {
+      "type": "cylinder",
+      "id": "turn",
+      "valve": "monostable",
+      "rest": "retracted",
+      "stroke": 180,
+      "speed": 240
+    },
+    {
+      "type": "reedSwitch",
+      "id": "turned",
+      "cylinder": "turn",
+      "at": "extended"
+    },
+    {
+      "type": "reedSwitch",
+      "id": "turnedBack",
+      "cylinder": "turn",
+      "at": "retracted"
+    },
+    {
+      "type": "lamp",
+      "id": "gripLamp",
+      "node": "gripLed",
+      "on": "#5dff8f",
+      "off": "#1f4a2e",
+      "state": "grip.holding",
+      "glow": 10
+    },
+    {
+      "type": "sensor",
+      "id": "waiting",
+      "detect": "reflection",
+      "threshold": 20,
+      "origin": [-72, 0, 85],
+      "direction": [1, 0, 0],
+      "reach": 50
+    },
+    {
+      "type": "lamp",
+      "id": "waitLamp",
+      "node": "waitLed",
+      "on": "#ffc04d",
+      "off": "#4d3a2a",
+      "state": "waiting.detected",
+      "glow": 8
+    },
+    {
+      "type": "sensor",
+      "id": "start",
+      "detect": "reflection",
+      "threshold": 20,
+      "origin": ["stroke", -58, 135],
+      "direction": [0, 1, 0],
+      "reach": 140
+    },
+    {
+      "type": "lamp",
+      "id": "freeLamp",
+      "node": "freeLed",
+      "on": "#ffc04d",
+      "off": "#4d3a2a",
+      "state": "start.detected",
+      "glow": 8
+    },
+    {
+      "type": "sink",
+      "id": "bin",
+      "box": {
+        "from": ["binAt - 95", -95, 8],
+        "to": ["binAt + 95", 95, 260]
+      }
+    },
+    {
+      "type": "point",
+      "id": "pick",
+      "kind": "pick",
+      "label": "Where it takes a cup off the chute",
+      "origin": [0, 0, 45]
+    },
+    {
+      "type": "point",
+      "id": "empty",
+      "kind": "work",
+      "label": "Where it turns a cup over the bin",
+      "origin": ["binAt", 0, 8]
+    },
+    {
+      "type": "point",
+      "id": "set",
+      "kind": "setDown",
+      "label": "Where it sets a cup onto the belt",
+      "origin": ["stroke", 0, 110]
+    }
+  ],
+  "terminal": {
+    "connectors": [
+      {
+        "id": "W",
+        "type": "wires",
+        "pins": [
+          {
+            "pin": "record0",
+            "function": "Place, bit 0: 0 the chute, 1 the bin, 2 the belt",
+            "drives": "travel.record0"
+          },
+          {
+            "pin": "record1",
+            "function": "Place, bit 1",
+            "drives": "travel.record1"
+          },
+          {
+            "pin": "go",
+            "function": "Go to the place",
+            "drives": "travel.go"
+          },
+          {
+            "pin": "down",
+            "function": "Gripper down",
+            "drives": "z.extend"
+          },
+          {
+            "pin": "grip",
+            "function": "Close the gripper",
+            "drives": "jaws.retract"
+          },
+          {
+            "pin": "tip",
+            "function": "Turn the cup over",
+            "drives": "turn.extend"
+          },
+          {
+            "pin": "done",
+            "function": "Carriage at the place",
+            "reads": "travel.done"
+          },
+          {
+            "pin": "up",
+            "function": "Gripper up",
+            "reads": "up.on"
+          },
+          {
+            "pin": "lowered",
+            "function": "Gripper all the way down",
+            "reads": "down.on"
+          },
+          {
+            "pin": "gripped",
+            "function": "The gripper holds a cup",
+            "reads": "grip.holding"
+          },
+          {
+            "pin": "tipped",
+            "function": "Turned over",
+            "reads": "turned.on"
+          },
+          {
+            "pin": "upright",
+            "function": "Turned back",
+            "reads": "turnedBack.on"
+          },
+          {
+            "pin": "waiting",
+            "function": "A cup waits at the end of the chute",
+            "reads": "waiting.detected"
+          },
+          {
+            "pin": "free",
+            "function": "The start of the belt is free",
+            "reads": "start.detected",
+            "invert": true
+          }
+        ]
+      }
+    ]
+  },
+  "controls": [
+    {
+      "type": "value",
+      "label": "Parts in the bin",
+      "state": "bin.count"
+    }
+  ]
+}

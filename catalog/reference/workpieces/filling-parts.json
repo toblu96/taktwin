@@ -1,0 +1,201 @@
+{
+  "format": 3,
+  "id": "filling-parts",
+  "diameter": 77,
+  "height": 80,
+  "points": [[0, 0], [28, 0], [37, 78], [38.5, 78], [38.5, 80], [36, 80], [27, 1.5], [0, 1.5]],
+  "marks": [
+    {
+      "id": "juice",
+      "label": "Juice",
+      "volume": 1,
+      "mass": 1.03,
+      "dielectric": 70,
+      "material": {
+        "type": "MeshPhongMaterial",
+        "color": "#f0a030",
+        "shininess": 60,
+        "specular": "#fff0c0",
+        "opacity": 0.9
+      }
+    }
+  ],
+  "kinds": [
+    {
+      "id": "cup",
+      "label": "Cup",
+      "family": "cup",
+      "height": 80,
+      "points": [[0, 0], [28, 0], [37, 78], [38.5, 78], [38.5, 80], [36, 80], [27, 1.5], [0, 1.5]],
+      "material": {
+        "type": "MeshPhongMaterial",
+        "color": "#f3f1ea",
+        "shininess": 50,
+        "specular": "#ffffff"
+      },
+      "reflectivity": 70,
+      "dielectric": 2.3,
+      "mass": 9
+    },
+    {
+      "id": "lid-white",
+      "label": "White lid",
+      "family": "lid",
+      "height": 8,
+      "points": [[0, 0], [39.5, 0], [39.5, 8], [0, 8]],
+      "material": {
+        "type": "MeshPhongMaterial",
+        "color": "#eeeee8",
+        "shininess": 40,
+        "specular": "#444444"
+      },
+      "reflectivity": 85,
+      "dielectric": 2.3,
+      "mass": 3,
+      "onto": {
+        "family": "cup",
+        "depth": 5,
+        "bond": "rests",
+        "tolerance": 3
+      },
+      "model": [
+        {
+          "geometry": {
+            "type": "CylinderGeometry",
+            "radius": 39.5,
+            "from": [0, 0, 0],
+            "to": [0, 0, 8],
+            "radialSegments": 40
+          },
+          "material": "lidWhite"
+        },
+        {
+          "position": [0, 0, 8],
+          "geometry": {
+            "type": "SectorGeometry",
+            "center": [0, 0],
+            "inner": 30,
+            "outer": 33,
+            "start": 0,
+            "end": 360,
+            "height": 0.4
+          },
+          "material": "lidWhite"
+        }
+      ]
+    },
+    {
+      "id": "lid-red",
+      "label": "Red lid",
+      "family": "lid",
+      "height": 8,
+      "points": [[0, 0], [39.5, 0], [39.5, 8], [0, 8]],
+      "material": {
+        "type": "MeshPhongMaterial",
+        "color": "#c62f2a",
+        "shininess": 40,
+        "specular": "#444444"
+      },
+      "reflectivity": 40,
+      "dielectric": 2.3,
+      "mass": 3,
+      "onto": {
+        "family": "cup",
+        "depth": 5,
+        "bond": "rests",
+        "tolerance": 3
+      },
+      "model": [
+        {
+          "geometry": {
+            "type": "CylinderGeometry",
+            "radius": 39.5,
+            "from": [0, 0, 0],
+            "to": [0, 0, 8],
+            "radialSegments": 40
+          },
+          "material": "lidRed"
+        },
+        {
+          "position": [0, 0, 8],
+          "geometry": {
+            "type": "SectorGeometry",
+            "center": [0, 0],
+            "inner": 30,
+            "outer": 33,
+            "start": 0,
+            "end": 360,
+            "height": 0.4
+          },
+          "material": "lidRed"
+        }
+      ]
+    },
+    {
+      "id": "lid-blue",
+      "label": "Blue lid",
+      "family": "lid",
+      "height": 8,
+      "points": [[0, 0], [39.5, 0], [39.5, 8], [0, 8]],
+      "material": {
+        "type": "MeshPhongMaterial",
+        "color": "#2f62b0",
+        "shininess": 40,
+        "specular": "#444444"
+      },
+      "reflectivity": 30,
+      "dielectric": 2.3,
+      "mass": 3,
+      "onto": {
+        "family": "cup",
+        "depth": 5,
+        "bond": "rests",
+        "tolerance": 3
+      },
+      "model": [
+        {
+          "geometry": {
+            "type": "CylinderGeometry",
+            "radius": 39.5,
+            "from": [0, 0, 0],
+            "to": [0, 0, 8],
+            "radialSegments": 40
+          },
+          "material": "lidBlue"
+        },
+        {
+          "position": [0, 0, 8],
+          "geometry": {
+            "type": "SectorGeometry",
+            "center": [0, 0],
+            "inner": 30,
+            "outer": 33,
+            "start": 0,
+            "end": 360,
+            "height": 0.4
+          },
+          "material": "lidBlue"
+        }
+      ]
+    },
+    {
+      "id": "tablet",
+      "label": "Tablet",
+      "family": "tablet",
+      "height": 4,
+      "points": [[0, 0], [4.5, 0], [4.5, 4], [0, 4]],
+      "material": {
+        "type": "MeshPhongMaterial",
+        "color": "#f4f2ec",
+        "shininess": 20,
+        "specular": "#333333"
+      },
+      "reflectivity": 80,
+      "dielectric": 3,
+      "mass": 0.5,
+      "onto": {
+        "family": "cup"
+      }
+    }
+  ]
+}

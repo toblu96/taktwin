@@ -260,7 +260,8 @@ func handovers(plan *model.Plan) []model.SceneCheck {
 	for _, push := range plan.Pushers {
 		to := &plan.Segments[push.To]
 		end := model.PointOn(to, to.Length)
-		over := p.over(end, stackReach, push.To) || slices.ContainsFunc(picked, func(at model.Point) bool {
+		// One that pushes off an open end drops what it pushes, wherever that lands.
+		over := to.Open || p.over(end, stackReach, push.To) || slices.ContainsFunc(picked, func(at model.Point) bool {
 			return math.Hypot(at.X-end.X, at.Y-end.Y) <= stackReach && at.Z > end.Z
 		})
 		// One that rides on a lift pushes out wherever the lift stops, at either end.
@@ -288,7 +289,7 @@ func handovers(plan *model.Plan) []model.SceneCheck {
 			continue
 		}
 		for _, at := range lowered(&g.Tip, len(plan.States)) {
-			if !p.over(at, gripReach, -1) {
+			if !p.reachesDown(at) {
 				name, _ := named(g.Name)
 				out = append(out, model.SceneCheck{Text: fmt.Sprintf("%s: its gripper comes down where no transport is", name), Instances: []string{root(g.Name)}, At: &at})
 			}
@@ -362,6 +363,23 @@ func (p *Plant) over(c model.Point, reach float64, except int) bool {
 			continue
 		}
 		if gap := c.Z - s.From.Z; math.Hypot(c.X-s.From.X, c.Y-s.From.Y) <= reach+s.Capture && gap > -4 && gap < 40 {
+			return true
+		}
+	}
+	return false
+}
+
+// reachesDown reports whether a gripper that comes down to c works there: over a transport
+// within 40 mm below it, or one that a workpiece stands on which reaches up to it, as a cup
+// that it puts a lid onto, so as far down as the tallest kind and 40 mm more.
+func (p *Plant) reachesDown(c model.Point) bool {
+	tallest := 0.0
+	for id := range p.kinds {
+		tallest = math.Max(tallest, p.kindHeight(id))
+	}
+	// over looks from 4 mm above to 40 mm below, so steps of 30 mm leave no gap between.
+	for drop := 0.0; drop < tallest+30; drop += 30 {
+		if p.over(model.Point{X: c.X, Y: c.Y, Z: c.Z - drop}, gripReach, -1) {
 			return true
 		}
 	}

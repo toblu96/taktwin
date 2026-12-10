@@ -169,7 +169,8 @@ func (s *segment) speed(p *Plant) float64 {
 }
 
 // updatePushers takes the lowest workpiece of a stack along with a cylinder, and leaves it
-// on what lies below at the end of the stroke. Without anything there, it stays out there.
+// on what lies below at the end of the stroke. Without anything there, it stays out there,
+// or past the open end of the slide it drops, as a tablet pushed off a plate into a cup.
 func (p *Plant) updatePushers() {
 	for k := range p.plan.Pushers {
 		push := &p.plan.Pushers[k]
@@ -201,6 +202,10 @@ func (p *Plant) updatePushers() {
 					w.seg, w.s, w.across = at.seg, at.s, at.across
 				} else if seg, s, ok := p.surfaceBelow(c, stackReach, push.To); ok {
 					w.seg, w.s, w.across = seg, s, 0
+				} else if to.Open {
+					// Its middle just past the end, so that it does not land on the slide again.
+					d := unitOf(to.From, to.To)
+					w.fall = &fall{at: model.Point{X: c.X + d.X, Y: c.Y + d.Y, Z: c.Z}}
 				}
 			}
 		}

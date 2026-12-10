@@ -408,3 +408,91 @@ func TestACupThatTipsOverSpills(t *testing.T) {
 		t.Errorf("the top bar says it spilt: %v", hits)
 	}
 }
+
+// A cup that tips over a sink, as over the drain of a bin, pours what was in it into the sink
+// rather than losing it, and what lay in it falls in there too, so the top bar has nothing to
+// say (K25).
+func TestACupTippedOverASinkPoursIntoIt(t *testing.T) {
+	bundle, err := model.NewLibrary(fstest.MapFS{
+		"stations/s/station.json": {Data: []byte(`{"format":6,"id":"s","name":"S","workpieces":"test-stacks","modules":[{"id":"m","module":"bin"}]}`)},
+		"modules/bin/module.json": {Data: []byte(`{"format":3,"id":"bin","version":1,"name":"Bin",
+			"devices":[{"type":"sink","id":"drain","box":{"from":[150,-200,-400],"to":[600,200,-1]}}],
+			"transport":[{"id":"table","static":true,"path":{"line":{"from":[0,0,0],"to":[200,0,0]}}}],
+			"actions":[{"id":"put","type":"placeWorkpiece","transport":"table","at":150}]}`)},
+	}, testLayer, stacks, catalog.Base).Load("s")
+	if err != nil {
+		t.Fatal(err)
+	}
+	plan, err := bundle.Resolve(nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	p := New(plan)
+	put(t, p, "m.put", "cup")
+	setDown(t, p, "coin", 0)
+	w := &p.parts[0]
+	w.marks = map[string]float64{"grain": 5}
+	at := p.world(w)
+	at.Z = 400
+	w.fall = &fall{at: at, dir: model.Point{X: 1}}
+	run(p, 0.7, plcio.Image{})
+	if p.parts[0].marks["grain"] != 0 {
+		t.Errorf("the granulate poured out: %v", p.parts[0].marks)
+	}
+	if len(p.parts[0].loads) != 0 || len(p.parts) != 2 {
+		t.Errorf("the coin fell out: %+v", p.parts)
+	}
+	if hits := p.Hits(); len(hits) != 0 {
+		t.Errorf("nothing is lost: %v", hits)
+	}
+}
+
+// A process with a rate fills a cup for as long as it is on, as a valve while it is open: it
+// is busy while it fills, keeps what is in the cup when it goes off, does nothing without a
+// cup under it, and stops at the rim, beyond which the rest overflows (K41).
+func TestAValveFillsACupForAsLongAsItIsOpen(t *testing.T) {
+	bundle, err := model.NewLibrary(fstest.MapFS{
+		"stations/s/station.json": {Data: []byte(`{"format":5,"id":"s","name":"S","workpieces":"test-stacks","modules":[{"id":"m","module":"filler"}]}`)},
+		"modules/filler/module.json": {Data: []byte(`{"format":3,"id":"filler","version":1,"name":"Filler",
+			"devices":[{"type":"process","id":"valve","origin":[150,0,40],"reach":30,"mark":"grain","rate":2}],
+			"transport":[{"id":"table","static":true,"path":{"line":{"from":[0,0,0],"to":[200,0,0]}}}],
+			"actions":[{"id":"put","type":"placeWorkpiece","transport":"table","at":150}]}`)},
+	}, testLayer, stacks, catalog.Base).Load("s")
+	if err != nil {
+		t.Fatal(err)
+	}
+	plan, err := bundle.Resolve(nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	p := New(plan)
+	open, busy := plan.State("m.valve.on"), plan.State("m.valve.busy")
+	fill := func(seconds float64, on bool) {
+		for i := 0; i < int(math.Round(seconds/dt)); i++ {
+			p.v[open] = b2f(on)
+			p.Step(dt, plcio.Image{})
+		}
+	}
+	fill(0.5, true)
+	if p.v[busy] != 0 {
+		t.Error("without a cup under it, it fills nothing")
+	}
+	put(t, p, "m.put", "cup")
+	fill(1, true)
+	w := &p.parts[0]
+	if math.Abs(w.marks["grain"]-2) > 0.02 || p.v[busy] != 1 {
+		t.Errorf("open for a second, it filled 2 cm³ and is busy: %v, %v", w.marks["grain"], p.v[busy])
+	}
+	fill(1, false)
+	if math.Abs(w.marks["grain"]-2) > 0.02 || p.v[busy] != 0 {
+		t.Errorf("closed, the cup keeps what is in it: %v, %v", w.marks["grain"], p.v[busy])
+	}
+	fill(0.5, true)
+	if math.Abs(w.marks["grain"]-3) > 0.02 {
+		t.Errorf("opened again, it fills on: %v", w.marks["grain"])
+	}
+	fill(20, true)
+	if holds := 21.5 * math.Pi * 17.5 * 17.5 / 1000; math.Abs(w.marks["grain"]-holds) > 0.01 {
+		t.Errorf("it holds %.2f cm³ up to just below its rim, and the rest overflows: %v", holds, w.marks["grain"])
+	}
+}

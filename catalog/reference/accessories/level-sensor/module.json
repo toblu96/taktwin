@@ -1,0 +1,221 @@
+{
+  "format": 3,
+  "id": "level-sensor",
+  "version": 1,
+  "group": "Sensors",
+  "name": "Level sensor",
+  "description": "A capacitive sensor, M18, in a clamp on a bracket in the slot of a cup belt's side profile, at the height a full cup is filled to at least. It sees the juice through the wall of the cup, but not the empty plastic, so it switches only while a cup that is filled high enough passes it. A diffuse sensor lower down sees that a cup passes at all.",
+  "workpieces": "filling-parts",
+  "parameters": [
+    {
+      "id": "level",
+      "default": 60,
+      "label": "Height",
+      "unit": "mm",
+      "kind": "build",
+      "description": "How high above the belt the capacitive sensor looks.",
+      "min": 45,
+      "max": 66,
+      "step": 1
+    }
+  ],
+  "mounts": [
+    {
+      "id": "side",
+      "type": "cup-belt-side",
+      "at": [0, 0, 0],
+      "screws": [[0, 0, 0]]
+    }
+  ],
+  "model": [
+    {
+      "position": [0, -3, "(level + 14 - 45) / 2"],
+      "geometry": {
+        "type": "BoxGeometry",
+        "width": 40,
+        "height": 6,
+        "depth": "level + 14 + 45"
+      },
+      "material": "steelZinc"
+    },
+    {
+      "geometry": {
+        "type": "CylinderGeometry",
+        "radius": 5,
+        "from": [-10, -6, -25],
+        "to": [-10, -10, -25],
+        "radialSegments": 12
+      },
+      "material": "blackOxide"
+    },
+    {
+      "geometry": {
+        "type": "CylinderGeometry",
+        "radius": 5,
+        "from": [10, -6, -25],
+        "to": [10, -10, -25],
+        "radialSegments": 12
+      },
+      "material": "blackOxide"
+    },
+    {
+      "position": [0, 7, "level"],
+      "geometry": {
+        "type": "BoxGeometry",
+        "width": 30,
+        "height": 14,
+        "depth": 26
+      },
+      "material": "aluminium"
+    },
+    {
+      "geometry": {
+        "type": "CylinderGeometry",
+        "radius": 9,
+        "from": [0, -2, "level"],
+        "to": [0, 36, "level"],
+        "radialSegments": 20
+      },
+      "material": "sensorBody"
+    },
+    {
+      "geometry": {
+        "type": "CylinderGeometry",
+        "radius": 8,
+        "from": [0, 36, "level"],
+        "to": [0, 38, "level"],
+        "radialSegments": 20
+      },
+      "material": "plasticBlack"
+    },
+    {
+      "geometry": {
+        "type": "CylinderGeometry",
+        "radius": 7,
+        "from": [0, -2, "level"],
+        "to": [0, -14, "level"],
+        "radialSegments": 16
+      },
+      "material": "plasticBlack"
+    },
+    {
+      "name": "levelLed",
+      "position": [0, 7, "level + 13.75"],
+      "geometry": {
+        "type": "BoxGeometry",
+        "width": 6,
+        "height": 4,
+        "depth": 1.5
+      },
+      "material": "plasticGrey"
+    },
+    {
+      "position": [0, 7, 20],
+      "geometry": {
+        "type": "BoxGeometry",
+        "width": 26,
+        "height": 14,
+        "depth": 24
+      },
+      "material": "sensorBody"
+    },
+    {
+      "geometry": {
+        "type": "CylinderGeometry",
+        "radius": 5,
+        "from": [0, 14, 20],
+        "to": [0, 14.5, 20],
+        "radialSegments": 16
+      },
+      "material": "glassDark"
+    },
+    {
+      "name": "cupLed",
+      "position": [7, 4, 32.75],
+      "geometry": {
+        "type": "BoxGeometry",
+        "width": 6,
+        "height": 4,
+        "depth": 1.5
+      },
+      "material": "plasticGrey"
+    }
+  ],
+  "devices": [
+    {
+      "type": "sensor",
+      "id": "level",
+      "detect": "capacitive",
+      "threshold": 20,
+      "origin": [0, 38, "level"],
+      "direction": [0, 1, 0],
+      "reach": 30
+    },
+    {
+      "type": "sensor",
+      "id": "cup",
+      "detect": "reflection",
+      "threshold": 20,
+      "origin": [0, 14.5, 20],
+      "direction": [0, 1, 0],
+      "reach": 45
+    },
+    {
+      "type": "lamp",
+      "id": "levelLamp",
+      "node": "levelLed",
+      "on": "#ffc04d",
+      "off": "#4d3a2a",
+      "state": "level.detected",
+      "glow": 10
+    },
+    {
+      "type": "lamp",
+      "id": "cupLamp",
+      "node": "cupLed",
+      "on": "#ffc04d",
+      "off": "#4d3a2a",
+      "state": "cup.detected",
+      "glow": 10
+    },
+    {
+      "type": "point",
+      "id": "sense",
+      "kind": "sense",
+      "label": "Where it checks the level",
+      "origin": [0, 77, 0]
+    }
+  ],
+  "terminal": {
+    "connectors": [
+      {
+        "id": "W",
+        "type": "wires",
+        "pins": [
+          {
+            "pin": "cup",
+            "function": "A cup passes",
+            "reads": "cup.detected"
+          },
+          {
+            "pin": "full",
+            "function": "Capacitive: juice at its height",
+            "reads": "level.detected"
+          }
+        ]
+      }
+    ]
+  },
+  "controls": [
+    {
+      "type": "lamp",
+      "label": "Cup",
+      "state": "cup.detected"
+    },
+    {
+      "type": "lamp",
+      "label": "Filled",
+      "state": "level.detected"
+    }
+  ]
+}
