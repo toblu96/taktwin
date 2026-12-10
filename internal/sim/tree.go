@@ -43,8 +43,11 @@ func (p *Plant) joinOnto(i int, c model.Point, above float64) bool {
 			continue
 		}
 		p.attach(o, w, l)
-		if l.bond == jammed {
+		switch l.bond {
+		case jammed:
 			p.note(p.label(w.kind) + " jams on " + p.label(p.body(o, p.world(o), l.on+1).kind))
+		case lies:
+			p.note(p.label(w.kind) + " lies on " + p.label(p.body(o, p.world(o), l.on+1).kind) + " the wrong way round and does not go on")
 		}
 		w.gone = true
 		if w.fall == nil {
@@ -109,7 +112,9 @@ func (p *Plant) restOn(o, w *part, c model.Point, above float64) (load, bool) {
 // middle yet, under c, whose top is no more than above mm below c, or that w already sinks
 // into. Within its tolerance of that body's middle, it sinks its depth into it, centred on
 // it. Further off, it jams: it stays where it was set down, on that body's top, tilted away
-// from its middle (K21).
+// from its middle (K21). Where that body lies upside down or on its side, or w itself is
+// upside down, it goes on only the right way round: it lies flat on top where it was set
+// down (K20).
 func (p *Plant) seatOn(o, w *part, c model.Point, above float64) (load, bool) {
 	onto := p.kinds[w.kind].Onto
 	oc, of := p.world(o), p.footOf(o)
@@ -120,7 +125,11 @@ func (p *Plant) seatOn(o, w *part, c model.Point, above float64) (load, bool) {
 			continue
 		}
 		top := b.z + b.height
+		wrongWay := b.upsideDown || k < 0 && o.side || w.upsideDown
 		bottom := top - onto.Depth - 2
+		if wrongWay {
+			bottom = top - 2
+		}
 		if cv, ok := p.cavityIn(o, k); ok {
 			bottom = math.Min(bottom, b.z+cv.floor-2)
 		}
@@ -137,6 +146,11 @@ func (p *Plant) seatOn(o, w *part, c model.Point, above float64) (load, bool) {
 		}
 		if in, ok := p.into(o, w, k, b, c); ok {
 			best, found = in, true
+			continue
+		}
+		if wrongWay {
+			lx, ly := of.local(c.X, c.Y)
+			best, found = load{kind: w.kind, on: k, off: model.Point{X: lx, Y: ly, Z: top - oc.Z}, dir: dir, bond: lies}, true
 			continue
 		}
 		if seated {
@@ -217,8 +231,8 @@ func (p *Plant) into(o, w *part, k int, b body, c model.Point) (load, bool) {
 // attach makes workpiece w the load l of carrier o, with what w carries on it in turn. A
 // load that jammed stays so; any other holds on as its kind does.
 func (p *Plant) attach(o, w *part, l load) {
-	l.id, l.marks, l.data = w.id, w.marks, w.data
-	if l.bond != jammed && l.bond != inside {
+	l.id, l.marks, l.data, l.upsideDown = w.id, w.marks, w.data, w.upsideDown
+	if l.bond != jammed && l.bond != inside && l.bond != lies {
 		l.bond = p.bondOf(w.kind)
 	}
 	at := len(o.loads)
@@ -268,7 +282,7 @@ func (p *Plant) detach(i, base int, with []bool) (int, model.Point, model.Point)
 	at := model.Point{X: lf.x, Y: lf.y, Z: c.Z + l.off.Z}
 	heading := level(model.Point{X: l.dir.X*of.ux - l.dir.Y*of.uy, Y: l.dir.X*of.uy + l.dir.Y*of.ux})
 	turn := -math.Atan2(l.dir.Y, l.dir.X)
-	n := part{id: l.id, kind: l.kind, marks: l.marks, data: l.data, seg: w.seg, s: w.s, across: w.across, dir: heading}
+	n := part{id: l.id, kind: l.kind, marks: l.marks, data: l.data, seg: w.seg, s: w.s, across: w.across, dir: heading, upsideDown: l.upsideDown}
 	// Where each load that stays or goes is now, by its index before.
 	kept, taken := map[int]int{}, map[int]int{base: -1}
 	var stays []load

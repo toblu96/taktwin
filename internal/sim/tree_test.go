@@ -255,6 +255,60 @@ func TestAPartSetDownOffItsPlaceJams(t *testing.T) {
 	}
 }
 
+// A part goes onto a body only the right way round (K20). Onto a ring that lies upside down,
+// a top does not sink in: it lies flat on the ring's closed side, the top bar says so, a press
+// does not fix it, and a cup lifts it off on its own.
+func TestAPartGoesOnOnlyOntoTheOpenSide(t *testing.T) {
+	p, plan := pressCell(t)
+	put(t, p, "m.put", "ring!")
+	setDown(t, p, "top", 0)
+	if got := loadsOf(&p.parts[0]); len(got) != 1 || got[0] != "top on it lies" || p.parts[0].loads[0].off.Z != 6 {
+		t.Fatalf("the top lies on the ring's closed side, 6 mm up, not 2 mm into it: %v %+v", got, p.parts[0].loads)
+	}
+	if h := p.heightOf(&p.parts[0]); h != 12 {
+		t.Errorf("lying on top, the two stand 12 mm high: %v", h)
+	}
+	if hits := p.Collisions(); len(hits) != 1 || hits[0] != "Top lies on Ring the wrong way round and does not go on" {
+		t.Errorf("the top bar says it does not go on: %v", hits)
+	}
+	run(p, 0.3, outputs(t, plan, "press"))
+	if got := loadsOf(&p.parts[0]); !input(t, p, plan, "pressed") || len(got) != 1 || got[0] != "top on it lies" {
+		t.Fatalf("the press is done, and the top still only lies there: %v", got)
+	}
+	run(p, 0.5, outputs(t, plan, "down", "suck"))
+	run(p, 0.5, outputs(t, plan, "suck"))
+	if len(p.parts) != 2 || p.parts[1].kind != "top" || len(p.parts[0].loads) != 0 || !p.parts[0].upsideDown {
+		t.Errorf("the cup lifts the top off, and the ring stays upside down: %+v", p.parts)
+	}
+}
+
+// A part that is itself upside down does not go on either: it lies on top, turned over, is
+// drawn so, and is still upside down when a tool lifts it off again (K20).
+func TestAPartUpsideDownDoesNotGoOn(t *testing.T) {
+	p, plan := pressCell(t)
+	put(t, p, "m.put", "ring")
+	c := p.world(&p.parts[0])
+	c.Z += 6
+	p.nextID++
+	p.parts = append(p.parts, part{id: p.nextID, kind: "top", seg: p.parts[0].seg, dir: model.Point{X: 1}, upsideDown: true})
+	if !p.joinOnto(1, c, 1) {
+		t.Fatal("the top comes to lie on the ring")
+	}
+	p.sweep()
+	l := p.parts[0].loads[0]
+	if l.bond != lies || l.off.Z != 6 || !l.upsideDown {
+		t.Fatalf("it lies upside down on the ring's top, not 2 mm into it: %+v", l)
+	}
+	if v := p.Workpieces()[0].Loads[0]; v.Bond != "lies" || v.Up == nil || v.Up.Z != -1 || v.At.Z != 12 {
+		t.Errorf("the view draws it turned over, from its base on top: %+v", v)
+	}
+	run(p, 0.5, outputs(t, plan, "down", "suck"))
+	run(p, 0.5, outputs(t, plan, "suck"))
+	if len(p.parts) != 2 || p.parts[1].kind != "top" || !p.parts[1].upsideDown {
+		t.Errorf("lifted off, the top is still upside down: %+v", p.parts)
+	}
+}
+
 // A kind with a tolerance goes on within it, and jams beyond it.
 func TestATolerance(t *testing.T) {
 	for _, c := range []struct {
