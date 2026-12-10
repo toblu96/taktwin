@@ -237,6 +237,14 @@ func TestAnyServerByNamespaceURI(t *testing.T) {
 		v, _ := ns.GetValue("Task 2.B1.state_man").(bool)
 		return l.Scan(in) != (plcio.Image{1}) && v
 	})
+	// FluidSIM starting its simulation over forgets what it was sent: the link sends it again,
+	// though nothing changed in the station.
+	ns.SetValue("Task 2.B1.state_man", false)
+	until(t, "B1 on the server again", func() bool {
+		l.Scan(in)
+		v, _ := ns.GetValue("Task 2.B1.state_man").(bool)
+		return v
+	})
 	ns.SetValue("Task 2.MB3.state", int32(1))
 	until(t, "MB3 in the station", func() bool { return l.Scan(in).Get(plcio.Addr{Bit: 2}) })
 	ns.SetValue("Task 2.MB3.state", int32(0))

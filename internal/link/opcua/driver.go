@@ -25,6 +25,10 @@ import (
 
 const timeout = 3 * time.Second
 
+// resend is how often every input is written again, changed or not: a server that started
+// over, as FluidSIM does each time its simulation starts, has lost what it was sent.
+const resend = time.Second
+
 func init() { link.Register(Driver{}) }
 
 // Driver is the OPC UA driver.
@@ -129,6 +133,8 @@ type session struct {
 	c        *opcua.Client
 	// nodes holds the node of each binding that can be exchanged, nil for the others.
 	nodes []*node
+	// resent is when every input was last written.
+	resent time.Time
 }
 
 func (s *session) Endpoint() string { return s.settings.Endpoint }
@@ -467,8 +473,9 @@ func (s *session) Run(ctx context.Context, x link.Exchange) error {
 	}
 }
 
-// write sends the inputs that changed.
+// write sends the inputs that changed, and every input once in a while.
 func (s *session) write(ctx context.Context, inputs []float64) error {
+	all := time.Since(s.resent) >= resend
 	req := &ua.WriteRequest{}
 	var changed []int
 	var sent []float64
@@ -478,7 +485,7 @@ func (s *session) write(ctx context.Context, inputs []float64) error {
 			continue
 		}
 		v := b.Outward(inputs[i], n.kind)
-		if n.written && math.Abs(v-n.sent) < 1e-6 {
+		if !all && n.written && math.Abs(v-n.sent) < 1e-6 {
 			continue
 		}
 		value, err := variant(v, n.typ)
@@ -491,6 +498,9 @@ func (s *session) write(ctx context.Context, inputs []float64) error {
 		})
 		changed = append(changed, i)
 		sent = append(sent, v)
+	}
+	if all {
+		s.resent = time.Now()
 	}
 	if len(changed) == 0 {
 		return nil
