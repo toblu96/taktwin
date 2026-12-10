@@ -68,6 +68,8 @@ type load struct {
 	// up is which way its top points in the frame of the workpiece at the bottom, for one
 	// that leans, or zero for one that stands straight.
 	up model.Point
+	// upsideDown is a load that lies with its top down.
+	upsideDown bool
 	// data are the words written to its RFID tag.
 	data []float64
 }
@@ -86,6 +88,10 @@ const (
 	// inside: put into the cavity of a cup-shaped body, it lies on the floor or on what is in
 	// there already, as a coin.
 	inside
+	// lies: set onto a body the wrong way round, onto its closed bottom or its side or itself
+	// upside down, it lies flat on top and goes along, until a tool lifts it off. A process
+	// does not fix it.
+	lies
 )
 
 // jamTilt is how far a jammed load leans.
@@ -775,8 +781,8 @@ type WorkpieceView struct {
 // LoadView is a workpiece set onto another one, or onto one of its loads: its id and kind,
 // where its base is from the base of the workpiece at the bottom, along that one's heading, to
 // its left and up, and the way it points in that frame. On is the load it is on, or -1 for
-// the workpiece itself, and Bond how it holds on there: "rests", "fixed", "jammed", or
-// "inside" the cavity of what it is on.
+// the workpiece itself, and Bond how it holds on there: "rests", "fixed", "jammed", "inside"
+// the cavity of what it is on, or "lies" on it the wrong way round.
 type LoadView struct {
 	ID      int                `json:"id"`
 	Kind    string             `json:"kind"`
@@ -785,7 +791,8 @@ type LoadView struct {
 	On      int                `json:"on"`
 	Bond    string             `json:"bond"`
 	Marks   map[string]float64 `json:"marks,omitempty"`
-	// Up is which way its top points in that frame, for one that leans as it jammed.
+	// Up is which way its top points in that frame, for one that leans as it jammed or lies
+	// upside down.
 	Up *model.Point `json:"up,omitempty"`
 	// Data are the words written to its RFID tag.
 	Data []float64 `json:"data,omitempty"`
@@ -793,7 +800,7 @@ type LoadView struct {
 
 // String is how a bond is named in a view.
 func (b bond) String() string {
-	return [...]string{"rests", "fixed", "jammed", "inside"}[b]
+	return [...]string{"rests", "fixed", "jammed", "inside", "lies"}[b]
 }
 
 // Workpieces returns all workpieces for rendering.
@@ -810,6 +817,11 @@ func (p *Plant) Workpieces() []WorkpieceView {
 			lv := LoadView{ID: l.id, Kind: l.kind, At: l.off, Heading: l.dir, On: l.on, Bond: l.bond.String(), Marks: l.marks, Data: l.data}
 			if l.up != (model.Point{}) {
 				lv.Up = &l.up
+			}
+			if l.upsideDown {
+				// Turned over about its middle: the base it is drawn from is on top.
+				lv.At.Z += p.kindHeight(l.kind)
+				lv.Up = &model.Point{Z: -1}
 			}
 			view.Loads = append(view.Loads, lv)
 		}

@@ -1,9 +1,9 @@
 {
   "format": 3,
   "id": "bushing-feeder",
-  "version": 2,
+  "version": 3,
   "name": "Bushing feeder",
-  "description": "A vibrating bowl that sorts bushings upright onto a linear track, and the track that carries them in a row to the place where a pick and place unit takes the first one. Both run while the feeder is switched on, and the bowl hands on a bushing whenever there is room on the track. A diffuse sensor at the end of the track sees whether a bushing waits there.",
+  "description": "A vibrating bowl that sorts bushings upright onto a linear track, and the track that carries them in a row to the place where a pick and place unit takes the first one. Both run while the feeder is switched on, and the bowl hands on a bushing whenever there is room on the track. An inductive sensor in the side rail at the end of the track sees whether a bushing waits there: brass, which it sees at less than a third of its range, so it sits right against the bushing.",
   "workpieces": "assembly-parts",
   "parameters": [
     {
@@ -278,33 +278,53 @@
       "material": "brass"
     },
     {
-      "position": [-60, 0, 172],
       "geometry": {
-        "type": "BoxGeometry",
-        "width": 20,
-        "height": 26,
-        "depth": 30
+        "type": "CylinderGeometry",
+        "radius": 6,
+        "from": [-17.2, 0, 168],
+        "to": [-48, 0, 168],
+        "radialSegments": 20
+      },
+      "material": "steelZinc"
+    },
+    {
+      "geometry": {
+        "type": "CylinderGeometry",
+        "radius": 9,
+        "from": [-22, 0, 168],
+        "to": [-26, 0, 168],
+        "radialSegments": 6
+      },
+      "material": "steelZinc"
+    },
+    {
+      "geometry": {
+        "type": "CylinderGeometry",
+        "radius": 6,
+        "from": [-48, 0, 168],
+        "to": [-62, 0, 168],
+        "radialSegments": 20
       },
       "material": "sensorBody"
     },
     {
-      "position": [-57.5, 0, 159],
       "geometry": {
-        "type": "BoxGeometry",
-        "width": 55,
-        "height": 40,
-        "depth": 6
+        "type": "CylinderGeometry",
+        "radius": 2.5,
+        "from": [-62, 0, 168],
+        "to": [-80, 0, 168],
+        "radialSegments": 8
       },
-      "material": "frameDark"
+      "material": "cableBlack"
     },
     {
       "name": "pickLed",
-      "position": [-60, -13.5, 182],
+      "position": [-56, 0, 174.3],
       "geometry": {
         "type": "BoxGeometry",
-        "width": 6,
-        "height": 1.5,
-        "depth": 4
+        "width": 4,
+        "height": 4,
+        "depth": 1
       },
       "material": "plasticGrey"
     }
@@ -320,11 +340,10 @@
     {
       "type": "sensor",
       "id": "pick",
-      "detect": "reflection",
-      "threshold": 20,
-      "origin": [-50, 0, 172],
+      "detect": "metal",
+      "origin": [-17.2, 0, 168],
       "direction": [1, 0, 0],
-      "reach": 45
+      "reach": 8
     },
     {
       "type": "lamp",
@@ -387,11 +406,6 @@
     }
   ],
   "controls": [
-    {
-      "type": "lamp",
-      "label": "Bushing at the end",
-      "state": "pick.detected"
-    },
     {
       "type": "button",
       "label": "Empty the track",

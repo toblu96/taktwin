@@ -1,7 +1,7 @@
 {
   "format": 3,
   "id": "marking-laser",
-  "version": 1,
+  "version": 2,
   "name": "Marking laser",
   "description": "A fibre laser with a scanner head over a nest of an index table. Started, it writes a code round the rim of the housing under it, which takes a moment, and says when it is busy and when it is done; a code reader can read the code later. A tube round the beam keeps the light in, with a hose that takes the fumes away. A diffuse sensor on the column sees whether a housing stands in the nest.",
   "workpieces": "assembly-parts",
@@ -276,17 +276,5 @@
         ]
       }
     ]
-  },
-  "controls": [
-    {
-      "type": "lamp",
-      "label": "Housing in the nest",
-      "state": "present.detected"
-    },
-    {
-      "type": "lamp",
-      "label": "Marking",
-      "state": "mark.busy"
-    }
-  ]
+  }
 }

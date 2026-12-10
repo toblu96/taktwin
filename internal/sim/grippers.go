@@ -218,13 +218,31 @@ func (p *Plant) reaches(w *part, tip model.Point, reach float64) bool {
 // solidOf returns a solid moved by a gripper's jaws, to name it in a report.
 func (p *Plant) solidOf(grip *model.GripperPlan) int {
 	for s := range p.plan.Solids {
-		for _, l := range p.plan.Solids[s].Chain.Joints() {
-			if l.State == grip.Position {
-				return s
-			}
+		if jaw(grip, &p.plan.Solids[s]) {
+			return s
 		}
 	}
 	return 0
+}
+
+// jawOf tells whether solid s moves with the jaws of gripper g. They touch what the gripper
+// holds, as that is how they hold it, so what it carries does not hit them, also as it is
+// turned between them.
+func (p *Plant) jawOf(g, s int) bool {
+	return jaw(&p.plan.Grippers[g], &p.plan.Solids[s])
+}
+
+// jaw tells whether a solid moves with the jaws of a gripper.
+func jaw(grip *model.GripperPlan, s *model.SolidPlan) bool {
+	if grip.Position < 0 {
+		return false
+	}
+	for _, l := range s.Chain.Joints() {
+		if l.State == grip.Position {
+			return true
+		}
+	}
+	return false
 }
 
 // release sets a held workpiece down: into a nest under it, onto a workpiece it goes onto, or

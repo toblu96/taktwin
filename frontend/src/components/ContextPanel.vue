@@ -10,7 +10,7 @@ import IconBack from '~icons/fluent/arrow-left-16-regular'
 
 // The side bar on the right of a running station: the station's inputs and outputs, or what was
 // clicked in the 3D view or in the side bar on the left: a workpiece, to take it off the station,
-// or a module, with what can be done with it while it runs: its controls, and its I/O connectors
+// or a module, with what can be done with it while it runs: its controls, and its signals and I/O connectors
 // with their live pins, or for a PLC how it is connected and its program. The arrow in its header,
 // or clicking beside it in the 3D view, goes back to the inputs and outputs; how the station is
 // built and wired is for the other views.
@@ -50,7 +50,7 @@ const panelWidgets = computed(() => (selected.value?.controls ?? []).filter((w) 
           <WidgetList :widgets="panelWidgets" />
         </section>
         <PlcSection v-if="selected.isPlc" :signals="false" />
-        <ConnectorsSection v-else :connectors="(selected.connectors ?? []).filter((c) => c.type !== 'wires')" />
+        <ConnectorsSection v-else :connectors="selected.connectors ?? []" />
       </div>
     </template>
     <template v-else>

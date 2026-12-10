@@ -1,7 +1,7 @@
 {
   "format": 3,
   "id": "index-table",
-  "version": 1,
+  "version": 2,
   "name": "Index table",
   "description": "A round steel dial, 800 mm across, with eight nests that carry the parts from station to station, 45° apart. A gear motor under it turns it on, at creep speed as its controller says, and an encoder on the motor counts how far. Under each nest a steel flag tells an inductive sensor that the dial is in position, its leading edge a few millimetres ahead, so that a dial stopped at creep speed as the sensor switches comes to rest with the nest at the station, and nest 1 has a second flag for a home sensor. A notch beside the flag takes the locking bolt. The stations stand on the table around it, and on the fixed column in its middle.",
   "workpieces": "assembly-parts",
@@ -2114,18 +2114,6 @@
       "type": "clearTransport",
       "over": [0, -320, 160],
       "label": "Take out at station 7"
-    }
-  ],
-  "controls": [
-    {
-      "type": "lamp",
-      "label": "In position",
-      "state": "index.detected"
-    },
-    {
-      "type": "lamp",
-      "label": "Nest 1 at station 1",
-      "state": "home.detected"
     }
   ],
   "sites": [

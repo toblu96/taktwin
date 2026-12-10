@@ -1,7 +1,7 @@
 {
   "format": 3,
   "id": "press",
-  "version": 3,
+  "version": 4,
   "name": "Press",
   "description": "A pneumatic press in a C-frame over a nest of an index table, with a support under the dial that takes the force. Its cylinder runs on a 5/3-way valve with a closed centre, so it stops and holds wherever it is when neither coil is on, as for an emergency stop. A pressure regulator limits its force, so the ram stops on what it presses on. A bushing that only rests in its housing is pressed in for good once the ram has pressed on it for the dwell time. A pressure switch says when the ram presses, and a linear transducer how far it has come down, 0 to 10 V over its stroke.",
   "workpieces": "assembly-parts",
@@ -406,17 +406,5 @@
         ]
       }
     ]
-  },
-  "controls": [
-    {
-      "type": "lamp",
-      "label": "Ram up",
-      "state": "top.on"
-    },
-    {
-      "type": "lamp",
-      "label": "Presses",
-      "state": "force.on"
-    }
-  ]
+  }
 }

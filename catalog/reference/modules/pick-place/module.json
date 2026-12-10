@@ -1,9 +1,9 @@
 {
   "format": 3,
   "id": "pick-place",
-  "version": 2,
+  "version": 3,
   "name": "Pick and place",
-  "description": "A pneumatic pick and place unit beside an index table. A slide on a pillar carries a vertical cylinder with a suction cup between a nest of the dial and a place outside it. The cup sits on a spring, so it stops gently on what it comes down on. Its vacuum switch says when it holds a part, a moment after the cup lies flat on one.",
+  "description": "A pneumatic pick and place unit beside an index table. A slide on a pillar carries a vertical cylinder with a suction cup between a nest of the dial and a place outside it. The cup sits on a spring, so it stops gently on what it comes down on. Its vacuum switch says when it holds a part, a moment after the cup lies flat on one. With turn, it has a gripper instead: two jaws take the part by its sides, and the pads on them turn it over between them, so that it is set down the other way up.",
   "workpieces": "assembly-parts",
   "parameters": [
     {
@@ -67,6 +67,13 @@
       "label": "Unloads",
       "kind": "build",
       "description": "Takes parts out of the nest and sets them down outside, instead of the other way round."
+    },
+    {
+      "id": "turn",
+      "default": false,
+      "label": "Turns parts over",
+      "kind": "build",
+      "description": "A gripper with jaws instead of the suction cup, whose pads turn a part 40 mm high over between them. Its pads come down to the middle of such a part with a lift of 40 mm."
     },
     {
       "id": "back",
@@ -330,7 +337,8 @@
                 "to": [0, 0, 269],
                 "radialSegments": 16
               },
-              "material": "steelZinc"
+              "material": "steelZinc",
+              "when": "!turn"
             },
             {
               "geometry": {
@@ -340,7 +348,8 @@
                 "to": [0, 0, 262],
                 "radialSegments": 20
               },
-              "material": "suctionRubber"
+              "material": "suctionRubber",
+              "when": "!turn"
             },
             {
               "geometry": {
@@ -350,12 +359,134 @@
                 "to": [0, 0, 258],
                 "radialSegments": 24
               },
-              "material": "suctionRubber"
+              "material": "suctionRubber",
+              "when": "!turn"
             },
             {
               "name": "tip",
               "position": [0, 0, 255],
-              "children": []
+              "children": [],
+              "when": "!turn"
+            },
+            {
+              "position": [0, 0, 263.5],
+              "geometry": {
+                "type": "BoxGeometry",
+                "width": 104,
+                "height": 40,
+                "depth": 11
+              },
+              "material": "frameGrey",
+              "when": "turn"
+            },
+            {
+              "position": [0, 26, 263.5],
+              "geometry": {
+                "type": "BoxGeometry",
+                "width": 50,
+                "height": 12,
+                "depth": 9
+              },
+              "material": "plasticBlack",
+              "when": "turn"
+            },
+            {
+              "name": "jawA",
+              "position": [0, 0, 0],
+              "when": "turn",
+              "children": [
+                {
+                  "position": [32, 0, 234.5],
+                  "geometry": {
+                    "type": "BoxGeometry",
+                    "width": 8,
+                    "height": 20,
+                    "depth": 47
+                  },
+                  "material": "steelZinc"
+                },
+                {
+                  "name": "padA",
+                  "position": [0, 0, 0],
+                  "children": [
+                    {
+                      "geometry": {
+                        "type": "CylinderGeometry",
+                        "radius": 9,
+                        "from": [24, 0, 220],
+                        "to": [28, 0, 220],
+                        "radialSegments": 20
+                      },
+                      "material": "suctionRubber"
+                    },
+                    {
+                      "geometry": {
+                        "type": "CylinderGeometry",
+                        "radius": 2,
+                        "from": [23.6, 0, 225],
+                        "to": [24, 0, 225],
+                        "radialSegments": 8
+                      },
+                      "material": "steelBright"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "name": "jawB",
+              "position": [0, 0, 0],
+              "when": "turn",
+              "children": [
+                {
+                  "position": [-32, 0, 234.5],
+                  "geometry": {
+                    "type": "BoxGeometry",
+                    "width": 8,
+                    "height": 20,
+                    "depth": 47
+                  },
+                  "material": "steelZinc"
+                },
+                {
+                  "name": "padB",
+                  "position": [0, 0, 0],
+                  "children": [
+                    {
+                      "geometry": {
+                        "type": "CylinderGeometry",
+                        "radius": 9,
+                        "from": [-24, 0, 220],
+                        "to": [-28, 0, 220],
+                        "radialSegments": 20
+                      },
+                      "material": "suctionRubber"
+                    },
+                    {
+                      "geometry": {
+                        "type": "CylinderGeometry",
+                        "radius": 2,
+                        "from": [-23.6, 0, 225],
+                        "to": [-24, 0, 225],
+                        "radialSegments": 8
+                      },
+                      "material": "steelBright"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "name": "wrist",
+              "position": [0, 0, 0],
+              "when": "turn",
+              "children": [
+                {
+                  "name": "turnTip",
+                  "position": [0, 0, 220],
+                  "children": []
+                }
+              ]
             }
           ]
         }
@@ -376,6 +507,49 @@
       "axis": [0, 0, -1],
       "range": [0, "zStroke"],
       "driver": "z.position"
+    },
+    {
+      "node": "jawA",
+      "type": "prismatic",
+      "axis": [1, 0, 0],
+      "range": [0, 14],
+      "driver": "jaws.position",
+      "when": "turn"
+    },
+    {
+      "node": "jawB",
+      "type": "prismatic",
+      "axis": [-1, 0, 0],
+      "range": [0, 14],
+      "driver": "jaws.position",
+      "when": "turn"
+    },
+    {
+      "node": "padA",
+      "type": "revolute",
+      "axis": [1, 0, 0],
+      "origin": [0, 0, 220],
+      "range": [0, 180],
+      "driver": "turn.position",
+      "when": "turn"
+    },
+    {
+      "node": "padB",
+      "type": "revolute",
+      "axis": [1, 0, 0],
+      "origin": [0, 0, 220],
+      "range": [0, 180],
+      "driver": "turn.position",
+      "when": "turn"
+    },
+    {
+      "node": "wrist",
+      "type": "revolute",
+      "axis": [1, 0, 0],
+      "origin": [0, 0, 220],
+      "range": [0, 180],
+      "driver": "turn.position",
+      "when": "turn"
     }
   ],
   "devices": [
@@ -404,7 +578,8 @@
       "tip": "tip",
       "reach": 3,
       "cup": 40,
-      "buildUp": "buildUp"
+      "buildUp": "buildUp",
+      "when": "!turn"
     },
     {
       "type": "reedSwitch",
@@ -431,7 +606,80 @@
       "on": "#5dff8f",
       "off": "#1f4a2e",
       "state": "cup.holding",
-      "glow": 10
+      "glow": 10,
+      "when": "!turn"
+    },
+    {
+      "type": "cylinder",
+      "id": "jaws",
+      "valve": "monostable",
+      "rest": "extended",
+      "stroke": 14,
+      "speed": 70,
+      "when": "turn"
+    },
+    {
+      "type": "cylinder",
+      "id": "turn",
+      "valve": "monostable",
+      "rest": "retracted",
+      "stroke": 180,
+      "speed": 360,
+      "when": "turn"
+    },
+    {
+      "type": "gripper",
+      "id": "grip",
+      "cylinder": "jaws",
+      "tip": "turnTip",
+      "reach": 8,
+      "when": "turn"
+    },
+    {
+      "type": "solid",
+      "id": "fingerA",
+      "node": "jawA",
+      "label": "The gripper of the pick and place unit",
+      "box": {
+        "from": [24, -10, 211],
+        "to": [36, 10, 258]
+      },
+      "when": "turn"
+    },
+    {
+      "type": "solid",
+      "id": "fingerB",
+      "node": "jawB",
+      "label": "The gripper of the pick and place unit",
+      "box": {
+        "from": [-36, -10, 211],
+        "to": [-24, 10, 258]
+      },
+      "when": "turn"
+    },
+    {
+      "type": "reedSwitch",
+      "id": "turned",
+      "cylinder": "turn",
+      "at": "extended",
+      "when": "turn"
+    },
+    {
+      "type": "reedSwitch",
+      "id": "turnedBack",
+      "cylinder": "turn",
+      "at": "retracted",
+      "when": "turn"
+    },
+    {
+      "type": "lamp",
+      "id": "gripLamp",
+      "node": "vacLed",
+      "on": "#5dff8f",
+      "off": "#1f4a2e",
+      "state": "grip.holding",
+      "glow": 10,
+      "when": "turn"
     },
     {
       "type": "point",
@@ -480,13 +728,26 @@
           },
           {
             "pin": "down",
-            "function": "Cup down",
+            "function": "Cup or gripper down",
             "drives": "z.extend"
           },
           {
             "pin": "vacuum",
             "function": "Vacuum on",
-            "drives": "cup.on"
+            "drives": "cup.on",
+            "when": "!turn"
+          },
+          {
+            "pin": "grip",
+            "function": "Close the gripper",
+            "drives": "jaws.retract",
+            "when": "turn"
+          },
+          {
+            "pin": "turn",
+            "function": "Turn the part over",
+            "drives": "turn.extend",
+            "when": "turn"
           },
           {
             "pin": "atDial",
@@ -500,23 +761,35 @@
           },
           {
             "pin": "up",
-            "function": "Cup up",
+            "function": "Cup or gripper up",
             "reads": "up.on"
           },
           {
             "pin": "holding",
             "function": "Vacuum switch: the cup holds a part",
-            "reads": "cup.holding"
+            "reads": "cup.holding",
+            "when": "!turn"
+          },
+          {
+            "pin": "gripped",
+            "function": "The gripper holds a part",
+            "reads": "grip.holding",
+            "when": "turn"
+          },
+          {
+            "pin": "turned",
+            "function": "Turned over",
+            "reads": "turned.on",
+            "when": "turn"
+          },
+          {
+            "pin": "turnedBack",
+            "function": "Turned back",
+            "reads": "turnedBack.on",
+            "when": "turn"
           }
         ]
       }
     ]
-  },
-  "controls": [
-    {
-      "type": "lamp",
-      "label": "Holds a part",
-      "state": "cup.holding"
-    }
-  ]
+  }
 }

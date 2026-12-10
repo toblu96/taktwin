@@ -52,7 +52,7 @@ IF NOT stop THEN
 	stopping := TRUE;
 END_IF
 
-base := loadUp AND loadAtOuter AND NOT loadHolding AND insUp AND insAtOuter AND NOT insHolding
+base := loadUp AND loadAtOuter AND NOT loadHolding AND loadTurnedBack AND insUp AND insAtOuter AND NOT insHolding
 	AND unlUp AND unlAtOuter AND NOT unlHolding AND pressTop AND ejectBack AND magBack
 	AND boltFree AND dialInPos;
 
@@ -191,13 +191,16 @@ CASE currentStep OF
 		END_IF
 END_CASE
 
-(* Station 1: a housing out of the magazine into the nest. *)
+(* Station 1: a housing out of the magazine into the nest, turned over on the way if it lies
+   upside down at the magazine. *)
 load(start := jobLoad = 1, intoNest := TRUE, canPick := magAtPick AND magBack, canPlace := TRUE,
-	atDial := loadAtDial, atOuter := loadAtOuter, up := loadUp, holding := loadHolding, reset := NOT powerOk);
+	atDial := loadAtDial, atOuter := loadAtOuter, up := loadUp, holding := loadHolding,
+	turnOver := NOT magUpright, turned := loadTurned, turnedBack := loadTurnedBack, reset := NOT powerOk);
 loadToDial := load.toDial;
 loadToOuter := load.toOuter;
 loadDown := load.down;
-loadVacuum := load.vacuum;
+loadGrip := load.hold;
+loadTurn := load.turn;
 IF jobLoad = 1 AND load.done THEN
 	IF NOT load.fault THEN
 		part[1] := 1;
@@ -205,7 +208,7 @@ IF jobLoad = 1 AND load.done THEN
 	jobLoad := 2;
 END_IF
 
-(* The magazine pushes the next housing out whenever none waits and the cup is up. *)
+(* The magazine pushes the next housing out whenever none waits and the gripper is up. *)
 CASE magStep OF
 	0:
 		IF running AND NOT magAtPick AND NOT magEmpty AND loadUp THEN
@@ -248,7 +251,7 @@ insert(start := jobInsert = 1 AND (bushingReady OR insert.busy), intoNest := TRU
 insToDial := insert.toDial;
 insToOuter := insert.toOuter;
 insDown := insert.down;
-insVacuum := insert.vacuum;
+insVacuum := insert.hold;
 IF jobInsert = 1 AND insert.done THEN
 	IF NOT insert.fault THEN
 		part[3] := 3;
@@ -326,7 +329,7 @@ unload(start := unloadStep = 10, intoNest := FALSE, canPick := TRUE, canPlace :=
 unlToDial := unload.toDial;
 unlToOuter := unload.toOuter;
 unlDown := unload.down;
-unlVacuum := unload.vacuum;
+unlVacuum := unload.hold;
 CASE unloadStep OF
 	0:
 		IF jobUnload = 1 THEN

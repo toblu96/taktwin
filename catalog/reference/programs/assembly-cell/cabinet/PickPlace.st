@@ -8,7 +8,11 @@
 
    The cup has no sensor down below: its cylinder stops on what it meets, so a transfer gives
    it time to get there. It comes down first and sucks only then, as a cup that sucks on its
-   way down takes the part along further down. *)
+   way down takes the part along further down.
+
+   A unit with a gripper that turns parts over holds with its jaws instead of a cup, which hold
+   gives the same way. With turnOver as it takes a part, it turns the part over once it is up,
+   and turns its empty pads back on the way up after setting it down. *)
 FUNCTION_BLOCK PickPlace
 VAR_INPUT
 	start : BOOL;        (* do one transfer *)
@@ -18,14 +22,18 @@ VAR_INPUT
 	atDial : BOOL;       (* slide over the nest *)
 	atOuter : BOOL;      (* slide out *)
 	up : BOOL;           (* cup up *)
-	holding : BOOL;      (* the vacuum switch: the cup holds a part *)
+	holding : BOOL;      (* the vacuum switch: the cup holds a part, or the gripper does *)
+	turnOver : BOOL;     (* turn the part over on the way: read as the unit takes it *)
+	turned : BOOL;       (* turned over *)
+	turnedBack : BOOL := TRUE; (* turned back, which a unit that does not turn always is *)
 	reset : BOOL;        (* back to rest, as after an emergency stop *)
 END_VAR
 VAR_OUTPUT
 	toDial : BOOL;
 	toOuter : BOOL;
 	down : BOOL;
-	vacuum : BOOL;
+	hold : BOOL;         (* vacuum on, or the gripper closed *)
+	turn : BOOL;
 	busy : BOOL;
 	done : BOOL;
 	fault : BOOL;        (* the cup did not hold the part: the transfer ended without it *)
@@ -35,6 +43,7 @@ VAR
 	last : INT;          (* the step of the last cycle, to start the timer afresh in each *)
 	timer : TON;
 	go : R_TRIG;
+	flip : BOOL;         (* this part is turned over *)
 END_VAR
 
 go(CLK := start);
@@ -44,7 +53,9 @@ toOuter := FALSE;
 IF reset THEN
 	step := 0;
 	down := FALSE;
-	vacuum := FALSE;
+	hold := FALSE;
+	turn := FALSE;
+	flip := FALSE;
 	done := FALSE;
 END_IF
 
@@ -79,19 +90,26 @@ CASE step OF
 			step := 30;
 		END_IF
 
-	30: (* Suck it on *)
-		vacuum := TRUE;
+	30: (* Take hold of it *)
+		hold := TRUE;
 		IF holding THEN
+			flip := turnOver;
 			step := 40;
 		ELSIF timer.Q THEN
 			fault := TRUE;
-			vacuum := FALSE;
+			hold := FALSE;
 			step := 80;
 		END_IF
 
 	40: (* Lift it *)
 		down := FALSE;
 		IF up THEN
+			step := SEL(flip, 50, 45);
+		END_IF
+
+	45: (* Turn it over *)
+		turn := TRUE;
+		IF turned THEN
 			step := 50;
 		END_IF
 
@@ -115,14 +133,15 @@ CASE step OF
 		END_IF
 
 	70: (* Let go *)
-		vacuum := FALSE;
+		hold := FALSE;
 		IF NOT holding AND timer.Q THEN
 			step := 80;
 		END_IF
 
-	80: (* Cup up *)
+	80: (* Up, turning the empty pads back *)
 		down := FALSE;
-		IF up THEN
+		turn := FALSE;
+		IF up AND turnedBack THEN
 			step := 90;
 		END_IF
 
@@ -134,7 +153,7 @@ CASE step OF
 		END_IF
 END_CASE
 
-(* The steps that wait a while: down for 0.7 s, the vacuum 1 s at most, letting go 0.2 s. *)
+(* The steps that wait a while: down for 0.7 s, taking hold 1 s at most, letting go 0.2 s. *)
 IF step <> last THEN
 	timer(IN := FALSE);
 	last := step;

@@ -3,7 +3,7 @@ import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import WidgetList from '../components/WidgetList.vue'
 import IconClose from '~icons/fluent/dismiss-16-regular'
 import { thumbnails, useSim } from '../sim'
-import type { SceneInstance } from '../../bindings/github.com/toblu96/taktwin/internal/model'
+import type { SceneInstance, SceneWidget } from '../../bindings/github.com/toblu96/taktwin/internal/model'
 import type { GhostPose, Handle, Overlay, SiteLine } from './build'
 import { StationScene, type CameraView } from './scene'
 import { borrowRenderer, giveBack } from './renderers'
@@ -50,8 +50,37 @@ const host = ref<HTMLDivElement>()
 const failed = ref(false)
 const popup = ref<HTMLDivElement>()
 
+// What a widget does or shows, so that two widgets for the same thing compare equal.
+function widgetKey(w: SceneWidget): string {
+  if (w.type === 'button') return `action ${w.action} ${JSON.stringify(w.args ?? {})}`
+  if (w.type === 'fill') return `fill ${w.fill}`
+  if (w.type === 'switch' || w.type === 'push') return `control ${w.control}`
+  return `state ${w.state}`
+}
+
+// What the station shows elsewhere while it runs: the widgets in its side bar, and the states of
+// the clicked module's pins, which the panel on the right shows live.
+const shownElsewhere = computed(() => {
+  const keys = new Set<string>()
+  const add = (w: SceneWidget) => {
+    if (w.type !== 'group') keys.add(widgetKey(w))
+    w.widgets?.forEach(add)
+  }
+  for (const d of sceneData.value?.docks ?? []) d.widgets?.forEach(add)
+  for (const c of selected.value?.connectors ?? []) for (const p of c.pins ?? []) if (p.function) keys.add(`state ${p.state}`)
+  return keys
+})
+
+// A module's popup holds only what is not shown elsewhere, and opens only when something is left.
 // The builder shows no controls: they are for running the station.
-const popupWidgets = computed(() => (props.building ? [] : (selected.value?.controls ?? []).filter((w) => w.show !== 'panel')))
+function unshown(widgets: SceneWidget[]): SceneWidget[] {
+  return widgets.flatMap((w) => {
+    if (w.type !== 'group') return shownElsewhere.value.has(widgetKey(w)) ? [] : [w]
+    const inner = unshown(w.widgets ?? [])
+    return inner.length ? [{ ...w, widgets: inner }] : []
+  })
+}
+const popupWidgets = computed(() => (props.building ? [] : unshown((selected.value?.controls ?? []).filter((w) => w.show !== 'panel'))))
 
 let scene: StationScene | undefined
 let observer: ResizeObserver | undefined

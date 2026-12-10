@@ -1,9 +1,9 @@
 {
   "format": 3,
   "id": "housing-magazine",
-  "version": 2,
+  "version": 3,
   "name": "Housing magazine",
-  "description": "A stack of up to six housings between four rods, beside the place where a pick and place unit takes them. A slider under the stack pushes the lowest housing out onto that place and holds up the rest while it is out. A light barrier across the bottom of the stack sees whether a housing is left, a sensor under the place whether one waits there, and an ultrasonic sensor above the stack measures how high it is.",
+  "description": "A stack of up to six housings between four rods, beside the place where a pick and place unit takes them. A slider under the stack pushes the lowest housing out onto that place and holds up the rest while it is out. A light barrier across the bottom of the stack sees whether a housing is left, and an ultrasonic sensor above the stack measures how high it is. Two sensors under the place look up: one under its rim whether a housing waits there, and one in its middle whether it stands with its opening up. That one sees the closed bottom of a housing that stands so, and looks into the bore of one that lies upside down.",
   "workpieces": "assembly-parts",
   "parameters": [
     {
@@ -204,7 +204,7 @@
       "material": "frameDark"
     },
     {
-      "position": [0, 0, 150],
+      "position": [-23, 0, 150],
       "geometry": {
         "type": "BoxGeometry",
         "width": 20,
@@ -215,6 +215,27 @@
     },
     {
       "name": "pickLed",
+      "position": [-23, 12, 150],
+      "geometry": {
+        "type": "BoxGeometry",
+        "width": 6,
+        "height": 1.5,
+        "depth": 4
+      },
+      "material": "plasticGrey"
+    },
+    {
+      "position": [0, 0, 150],
+      "geometry": {
+        "type": "BoxGeometry",
+        "width": 20,
+        "height": 20,
+        "depth": 10
+      },
+      "material": "sensorBody"
+    },
+    {
+      "name": "uprightLed",
       "position": [0, 12, 150],
       "geometry": {
         "type": "BoxGeometry",
@@ -343,9 +364,18 @@
       "id": "pick",
       "detect": "reflection",
       "threshold": 20,
-      "origin": [0, 0, 152],
+      "origin": [-23, 0, 152],
       "direction": [0, 0, 1],
       "reach": 25
+    },
+    {
+      "type": "sensor",
+      "id": "upright",
+      "detect": "reflection",
+      "threshold": 20,
+      "origin": [0, 0, 152],
+      "direction": [0, 0, 1],
+      "reach": 20
     },
     {
       "type": "distanceSensor",
@@ -363,6 +393,15 @@
       "on": "#ffc04d",
       "off": "#4d3a2a",
       "state": "pick.detected",
+      "glow": 10
+    },
+    {
+      "type": "lamp",
+      "id": "uprightLamp",
+      "node": "uprightLed",
+      "on": "#ffc04d",
+      "off": "#4d3a2a",
+      "state": "upright.detected",
       "glow": 10
     },
     {
@@ -430,6 +469,11 @@
             "pin": "atPick",
             "function": "A housing waits to be picked",
             "reads": "pick.detected"
+          },
+          {
+            "pin": "upright",
+            "function": "The housing at the pick place stands with its opening up",
+            "reads": "upright.detected"
           },
           {
             "pin": "empty",

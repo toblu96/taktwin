@@ -1,7 +1,7 @@
 {
   "format": 3,
   "id": "carrier-conveyor",
-  "version": 2,
+  "version": 3,
   "name": "Carrier conveyor",
   "description": "A conveyor of two flat belts between guide rails that carries round workpiece carriers through a cell. Carriers come in at its start from the line before, one every few seconds while its key switch is on. A stop that a spring holds up between the belts keeps a carrier where a machine loads it; a diffuse sensor sees it there, and an RFID head under the belts reads and writes the tag in it through its own small controller, with four bits of data each way. At the end the carriers leave for the next station.",
   "workpieces": "assembly-parts",
@@ -619,16 +619,6 @@
       "device": "supply",
       "label": "Carrier supply",
       "labels": ["Off", "On"]
-    },
-    {
-      "type": "lamp",
-      "label": "Carrier at the stop",
-      "state": "atStop.detected"
-    },
-    {
-      "type": "lamp",
-      "label": "Tag",
-      "state": "rfid.present"
     },
     {
       "type": "value",
