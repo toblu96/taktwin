@@ -163,6 +163,32 @@ func TestTheSpeedLeavesThePLCOnTheWallClock(t *testing.T) {
 	}
 }
 
+// While the speed is held, as during a check, the station stays at 1× whatever speed is set,
+// and keeps 1× once it is let go.
+func TestAHeldSpeedStaysAtOne(t *testing.T) {
+	e, err := New(mustLoad(t), &counter{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	e.SetSpeed(5)
+	e.HoldSpeed(true)
+	if s := e.Snapshot(); s.Speed != 1 || !s.SpeedHeld {
+		t.Fatalf("holding the speed left it at %v×, held %v", s.Speed, s.SpeedHeld)
+	}
+	e.SetSpeed(5)
+	if s := e.Snapshot(); s.Speed != 1 {
+		t.Fatalf("a held speed went to %v×", s.Speed)
+	}
+	e.HoldSpeed(false)
+	if s := e.Snapshot(); s.Speed != 1 || s.SpeedHeld {
+		t.Fatalf("letting go left it at %v×, held %v", s.Speed, s.SpeedHeld)
+	}
+	e.SetSpeed(2)
+	if s := e.Snapshot(); s.Speed != 2 {
+		t.Fatalf("after letting go the speed could not be set: %v×", s.Speed)
+	}
+}
+
 // looker is a PLC that notes on the wall clock each time it sees the station.
 type looker struct{ at []time.Time }
 

@@ -27,9 +27,11 @@ const maxFrame = 250 * time.Millisecond
 
 // Snapshot is one complete state of the simulation.
 type Snapshot struct {
-	Time       float64             `json:"time"`
-	Paused     bool                `json:"paused"`
-	Speed      float64             `json:"speed"`
+	Time   float64 `json:"time"`
+	Paused bool    `json:"paused"`
+	Speed  float64 `json:"speed"`
+	// SpeedHeld is set while the speed is held at 1×, as it is during a check.
+	SpeedHeld  bool                `json:"speedHeld"`
 	Plc        string              `json:"plc"`
 	Step       *plcio.StepInfo     `json:"step"`
 	Inputs     plcio.Image         `json:"inputs"`
@@ -103,6 +105,8 @@ type Engine struct {
 	plcNow time.Duration
 	paused bool
 	speed  float64
+	// held keeps the speed at 1× while a check times the station on the wall clock.
+	held bool
 	// ioTest is set while the outputs of every PLC are switched by hand.
 	ioTest bool
 	// check finds what is wrong with how the station is built.
@@ -247,6 +251,7 @@ func (e *Engine) snapshot() Snapshot {
 		Time:       e.now.Seconds(),
 		Paused:     e.paused,
 		Speed:      e.speed,
+		SpeedHeld:  e.held,
 		Plc:        first.ctl.Name(),
 		Inputs:     e.plant.Inputs(),
 		Outputs:    first.out,
@@ -328,8 +333,20 @@ func (e *Engine) SetPaused(paused bool) {
 func (e *Engine) SetSpeed(speed float64) {
 	e.mu.Lock()
 	defer e.mu.Unlock()
-	if speed > 0 {
+	if speed > 0 && !e.held {
 		e.speed = speed
+	}
+}
+
+// HoldSpeed holds the speed at 1× until it is let go, so that the station keeps time with the
+// wall clock, as a check needs: at a higher speed the station would run ahead of the check's
+// time limits and of a PLC's cycle. Letting go keeps 1× until the speed is set again.
+func (e *Engine) HoldSpeed(hold bool) {
+	e.mu.Lock()
+	defer e.mu.Unlock()
+	e.held = hold
+	if hold {
+		e.speed = 1
 	}
 }
 
