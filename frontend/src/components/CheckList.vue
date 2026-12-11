@@ -1,0 +1,67 @@
+<script setup lang="ts">
+import { onMounted, onUnmounted, ref, watch } from 'vue'
+import { Service } from '../../bindings/github.com/toblu96/taktwin/internal/simapp'
+import { loadLines, startCheck, stopCheck, unwatchCheck, useSheet, watchCheck } from '../check'
+import { simulation } from '../sim'
+import CheckIcon from './CheckIcon.vue'
+import CheckReasons from './CheckReasons.vue'
+import IconWarning from '~icons/fluent/warning-16-regular'
+
+// The check of an exercise as a grading sheet, with Check and Stop: every line it goes through
+// from the start, each with how it stands, and why one failed. The Exercise view has it beside
+// the task, and the simulation in its panel, to watch the station while it is checked.
+const props = defineProps<{ exercise: string; compact?: boolean }>()
+const { scene } = simulation
+const { result, lines, status } = useSheet(() => props.exercise)
+const error = ref('')
+
+onMounted(() => void watchCheck())
+onUnmounted(unwatchCheck)
+watch([() => props.exercise, () => scene.value?.id], () => void loadLines(props.exercise), { immediate: true })
+
+async function run(job: () => Promise<unknown>) {
+  error.value = ''
+  try {
+    await job()
+  } catch (e) {
+    error.value = (e as Error).message ?? String(e)
+  }
+}
+// A teacher's check may load the station as their collections have it: the view follows.
+async function check() {
+  await startCheck(props.exercise)
+  if ((await Service.Check()).note) scene.value = await Service.Scene()
+}
+</script>
+
+<template>
+  <div :class="compact ? 'flex h-full min-h-0 flex-col' : ''">
+    <div class="flex shrink-0 items-center gap-2">
+      <span class="font-semibold" :class="status.class" role="status">{{ status.text }}</span>
+      <span class="flex-1" />
+      <button v-if="result?.running" class="t-btn" @click="run(stopCheck)">Stop</button>
+      <button v-else class="t-btn t-btn-primary" title="Reset the station and check it line by line" @click="run(check)">
+        {{ result ? 'Check again' : 'Check' }}
+      </button>
+    </div>
+    <p v-if="result?.note" class="m-0 mt-2 flex items-start gap-1.5 text-xs text-muted" role="status">
+      <IconWarning class="mt-px size-4 shrink-0 text-accent-ink" />{{ result.note }}
+    </p>
+    <p v-if="!result && !compact" class="m-0 mt-2 text-xs text-muted">The check resets the station, runs it with your PLC, and goes through these lines in order.</p>
+    <p v-if="result?.error || error" class="m-0 mt-2 text-danger" role="alert">{{ result?.error || error }}</p>
+    <ol
+      class="m-0 mt-2 flex list-none flex-col gap-1 p-0"
+      :class="compact ? 'min-h-0 flex-1 overflow-auto focus-visible:outline-offset-[-2px]' : ''"
+      :tabindex="compact ? 0 : undefined"
+      aria-label="Lines of the check"
+    >
+      <li v-for="(line, i) in lines" :key="i" class="flex items-start gap-2">
+        <CheckIcon :state="line.state" class="mt-0.5" />
+        <span class="min-w-0 flex-1">
+          <span :class="line.state === 'pending' || line.state === 'passed' ? 'text-muted' : 'text-fg'">{{ line.line }}</span>
+          <CheckReasons v-if="line.state === 'failed' && (line.why || line.reasons?.length)" :line="line" />
+        </span>
+      </li>
+    </ol>
+  </div>
+</template>

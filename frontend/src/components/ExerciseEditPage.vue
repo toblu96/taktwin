@@ -12,7 +12,7 @@ import {
   loadProblem,
   makeOwn,
   name,
-  passed,
+  checkStatus,
   problems,
   result,
   rules,
@@ -33,6 +33,7 @@ import { project } from '../sim'
 import UiSash from '../ui/UiSash.vue'
 import MarkdownText from './MarkdownText.vue'
 import PagePanel from './PagePanel.vue'
+import CheckIcon from './CheckIcon.vue'
 import ExerciseConditions from './ExerciseConditions.vue'
 import ExerciseHelp from './ExerciseHelp.vue'
 import ExerciseRules from './ExerciseRules.vue'
@@ -43,8 +44,6 @@ import IconRules from '~icons/fluent/arrow-split-16-regular'
 import IconConditions from '~icons/fluent/braces-16-regular'
 import IconSteps from '~icons/fluent/text-number-list-ltr-16-regular'
 import IconWarning from '~icons/fluent/warning-16-regular'
-import IconPassed from '~icons/fluent/checkmark-circle-16-filled'
-import IconFailed from '~icons/fluent/dismiss-circle-16-filled'
 
 // The exercise view edited: writing the project's exercise. Its parts on the left, Task,
 // Instructions, Rules, Conditions and Steps, with the check below them; the part chosen in the
@@ -85,11 +84,7 @@ const saved = computed(() => {
 })
 
 const checkProblem = ref('')
-const status = computed(() => {
-  if (!result.value) return { text: 'Not checked yet', class: 'text-muted' }
-  if (result.value.running) return { text: 'Checking…', class: 'text-fg' }
-  return passed.value ? { text: 'Passed', class: 'text-ok' } : { text: 'Failed', class: 'text-danger' }
-})
+const status = checkStatus
 async function runCheck() {
   checkProblem.value = ''
   try {
@@ -146,7 +141,7 @@ async function reveal(p: Problem) {
           <component :is="s.icon" class="size-4 shrink-0 text-muted" />
           <span class="flex-1">{{ s.label }}</span>
           <IconWarning v-if="troubled(s.value)" class="size-4 shrink-0 text-danger" aria-label="Has problems" />
-          <span v-if="s.count !== undefined" class="text-xs text-muted">{{ s.count }}</span>
+          <span v-if="s.count !== undefined" class="text-xs" :class="section === s.value ? 'text-fg' : 'text-muted'">{{ s.count }}</span>
         </button>
       </nav>
 
@@ -162,9 +157,7 @@ async function reveal(p: Problem) {
         <p class="m-0 mt-2 text-xs text-muted">The check resets the station, runs it with the PLC as it is connected, and marks each step it goes through.</p>
         <p v-if="result?.error || checkProblem" class="m-0 mt-2 text-xs text-danger" role="alert">{{ result?.error || checkProblem }}</p>
         <ul v-if="loose.length" class="m-0 mt-2 list-none p-0 text-xs">
-          <li v-for="(l, i) in loose" :key="i" class="flex items-start gap-1.5">
-            <component :is="l.ok ? IconPassed : IconFailed" class="mt-px size-3.5 shrink-0" :class="l.ok ? 'text-ok' : 'text-danger'" />{{ l.line }}
-          </li>
+          <li v-for="(l, i) in loose" :key="i" class="flex items-start gap-1.5"><CheckIcon :state="l.ok ? 'passed' : 'failed'" small class="mt-px" />{{ l.line }}</li>
         </ul>
       </section>
 

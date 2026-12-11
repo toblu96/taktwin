@@ -1,12 +1,13 @@
 <script setup lang="ts">
 import { computed, defineAsyncComponent, onMounted, onUnmounted, ref } from 'vue'
 import { useRoute } from 'vue-router'
-import { editingConnection, programming, simulation } from '../sim'
+import { editingConnection, programming, project, simulation } from '../sim'
 import { detailsWidth as details, treeWidth as tree } from '../layout'
 import UiSash from '../ui/UiSash.vue'
 import StationViewer from '../viewer/StationViewer.vue'
 import PagePanel from './PagePanel.vue'
 import EventsPanel from './EventsPanel.vue'
+import CheckList from './CheckList.vue'
 import { events } from '../events'
 import ContextPanel from './ContextPanel.vue'
 import StageAlerts from './StageAlerts.vue'
@@ -30,6 +31,11 @@ const bindingsOf = computed(() => {
   return s?.instances?.find((m) => m.id === id)?.name ?? 'the PLC'
 })
 const active = () => route.name === 'simulate'
+// A project on an exercise has its check in the panel too, to watch the station while it runs.
+const panelTabs = computed(() => [
+  { value: 'events', label: 'Events', count: events.value.filter((e) => e.kind !== 'restart').length },
+  ...(project.value?.exercise ? [{ value: 'check', label: 'Check' }] : []),
+])
 
 // Delete or Backspace takes the picked workpiece off the station, unless a field is being typed
 // in. ⌘J or Ctrl+J for the panel is the app's (panel.ts).
@@ -57,8 +63,9 @@ onUnmounted(() => window.removeEventListener('keydown', key))
         <StationViewer :active="active()" />
         <StageAlerts />
       </div>
-      <PagePanel :tabs="[{ value: 'events', label: 'Events', count: events.filter((e) => e.kind !== 'restart').length }]" :covered="programming !== null">
+      <PagePanel :tabs="panelTabs" :covered="programming !== null">
         <template #events><EventsPanel /></template>
+        <template #check><CheckList v-if="project?.exercise" :exercise="project.exercise" compact class="max-w-3xl" /></template>
       </PagePanel>
       <ProgramIde v-if="programming !== null" :plc="programming" @close="programming = null" />
     </div>

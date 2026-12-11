@@ -1,8 +1,8 @@
 import { computed, ref, watch } from 'vue'
-import { Events } from '@wailsio/runtime'
-import { Service, type CheckState, type ExerciseDraft, type ExerciseNames } from '../bindings/github.com/toblu96/taktwin/internal/simapp'
+import { Service, type ExerciseDraft, type ExerciseNames } from '../bindings/github.com/toblu96/taktwin/internal/simapp'
 import type { ExerciseDef, RuleDef, StepDef } from '../bindings/github.com/toblu96/taktwin/internal/model'
-import type { Check, Problem } from '../bindings/github.com/toblu96/taktwin/internal/exercise'
+import type { Problem } from '../bindings/github.com/toblu96/taktwin/internal/exercise'
+import { startCheck as runCheck, useSheet, type LineState, type SheetLine } from './check'
 import { refreshProject } from './sim'
 import type { ExpressionName, ExpressionValue } from './ui/UiExpression.vue'
 
@@ -261,28 +261,31 @@ export async function makeOwn() {
 
 // --- The check, run from here on the exercise as it is saved. ---
 
-export const check = ref<CheckState | null>(null)
-let off: (() => void) | undefined
+export { stopCheck, unwatchCheck, watchCheck } from './check'
+const sheet = useSheet(() => draft.value?.exercise.id)
+export const result = sheet.result
+export const passed = sheet.passed
+export const checkStatus = sheet.status
 
-export async function watchCheck() {
-  off?.()
-  off = Events.On('sim:check', (event) => (check.value = event.data as CheckState))
-  check.value = await Service.Check()
+// The lines of the check a step gives, by its path, with how each stands, once a check has run:
+// a repeat's inner steps give one for each round.
+export const linesAt = (path: string): SheetLine[] => (sheet.result.value ? sheet.lines.value.filter((l) => l.step === path) : [])
+
+// How a step stands in the check, by its lines and those of the steps inside it, or null before
+// a check and for a step that gives no line.
+export function stateAt(path: string): LineState | null {
+  if (!sheet.result.value) return null
+  const lines = sheet.lines.value.filter((l) => l.step === path || l.step?.startsWith(`${path}.`))
+  if (!lines.length) return null
+  if (lines.some((l) => l.state === 'failed')) return 'failed'
+  if (lines.some((l) => l.state === 'running')) return 'running'
+  return lines.every((l) => l.state === 'passed') ? 'passed' : 'pending'
 }
-export const unwatchCheck = () => off?.()
-
-const ours = computed(() => (check.value && check.value.exercise === draft.value?.exercise.id ? check.value : null))
-export const result = ours
-export const passed = computed(() => !!ours.value && !ours.value.running && !ours.value.error && !!ours.value.lines?.length && ours.value.lines.every((l) => l.ok))
-
-// The lines a check gave for a step, by its path, in the order they came.
-export const linesAt = (path: string): Check[] => (ours.value?.lines ?? []).filter((l) => l.step === path)
 
 export async function startCheck() {
   if (!(await save())) throw new Error('Complete the exercise first: the check runs it as it is saved')
-  await Service.StartCheck(draft.value!.exercise.id)
+  await runCheck(draft.value!.exercise.id)
 }
-export const stopCheck = () => Service.StopCheck()
 
 // --- Expressions: the names they can use, and what one comes to now. ---
 

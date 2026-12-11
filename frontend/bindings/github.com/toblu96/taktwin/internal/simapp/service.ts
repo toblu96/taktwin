@@ -57,6 +57,14 @@ export function Check(): $CancellablePromise<$models.CheckState> {
 }
 
 /**
+ * CheckLines are the lines a check of an exercise goes through on the station as it runs, in
+ * order, before it runs, so the whole grading sheet shows from the start.
+ */
+export function CheckLines(id: string): $CancellablePromise<exercise$0.Check[] | null> {
+    return $Call.ByID(2674397509, id);
+}
+
+/**
  * ChooseConnection gives one of the station's PLCs, by its module, its connection of a kind:
  * the one the project kept of that kind, with its form and bindings, or else a new one. The
  * connection it had is kept among the others, so that choosing its kind again brings it back,

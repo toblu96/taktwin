@@ -128,3 +128,87 @@ func TestAnExpressionIsEvaluatedOnTheRunningStation(t *testing.T) {
 		t.Errorf("in.NOPE = %+v, want an error", got[3])
 	}
 }
+
+// The lines of a check are known before it runs, a repeat's once for each round, so the whole
+// grading sheet can show from the start; a check gives the same lines with their results.
+func TestTheLinesOfACheckAreKnownBeforeItRuns(t *testing.T) {
+	e := idlePallets(t)
+	ex := &model.ExerciseDef{ID: "try", Station: "pallet-loading", Steps: []model.StepDef{
+		{Place: "conveyor.put", Kind: "pallet", Line: "A pallet goes on"},
+		{Place: "cartons.put", Kind: "carton-small"},
+		{Repeat: []string{"carton-small", "carton-small"}, Steps: []model.StepDef{
+			{Wait: 0.1},
+			{Line: "A {kind} is seen", Holds: "!lost", For: 0.1},
+		}},
+		{Until: "lost == 0", Within: 1},
+	}}
+	plan := exercise.Lines(e.Plan(), ex)
+	want := []string{"A pallet goes on", "A carton-small is seen", "A carton-small is seen", "lost == 0"}
+	if len(plan) != len(want) {
+		t.Fatalf("plan = %+v", plan)
+	}
+	for i, l := range plan {
+		if l.Line != want[i] || l.Index != i {
+			t.Errorf("planned line %d = %+v, want %q", i, l, want[i])
+		}
+	}
+	if plan[1].Step != "3.2" || plan[1].Round != "carton-small" {
+		t.Errorf("a repeat's line = %+v", plan[1])
+	}
+	checks, err := exercise.Run(e, ex, exercise.Options{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(checks) != len(plan) {
+		t.Fatalf("checks = %+v", checks)
+	}
+	for i, c := range checks {
+		if c.Line != plan[i].Line || c.Step != plan[i].Step || c.Index != plan[i].Index || c.Extra {
+			t.Errorf("checked %+v, planned %+v", c, plan[i])
+		}
+	}
+}
+
+// A workpiece that cannot be put in by a step without a line of its own fails the check with
+// a line the plan does not have, standing before the planned line that would have come next.
+func TestALineThatWasNotPlannedSaysWhereItStands(t *testing.T) {
+	e := idlePallets(t)
+	ex := &model.ExerciseDef{ID: "try", Station: "pallet-loading", Steps: []model.StepDef{
+		{Line: "Nothing is lost", Until: "lost == 0", Within: 1},
+		{Place: "nowhere.put", Kind: "pallet"},
+		{Line: "Still nothing is lost", Until: "lost == 0", Within: 1},
+	}}
+	checks, err := exercise.Run(e, ex, exercise.Options{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(checks) != 2 || !checks[0].OK || checks[1].OK || !checks[1].Extra || checks[1].Index != 1 || checks[1].Step != "2" {
+		t.Fatalf("checks = %+v", checks)
+	}
+}
+
+// A failed line says in words what of the station was not as it should be, named as the
+// station names it: by the descriptions of the PLC's signals and the names of its modules,
+// through the conditions the line uses, to the part that failed.
+func TestAFailedLineSaysInWordsWhatWasWrong(t *testing.T) {
+	for _, c := range []struct{ until, want string }{
+		{"out.P1 && !lost", "Start lamp (out.P1) is off"},
+		{"base", "Start lamp (out.P1) is off"},
+		{`count("conveyor.surface", "pallet") == 1`, "The number of workpieces of kind Pallet on Pallet conveyor, surface is 0, but should be 1"},
+		{"!in.B4", "Magazine pusher back (in.B4) is on"},
+		{`at("conveyor.surface", 2400, 5)`, "No workpiece is at 2400 mm along Pallet conveyor, surface"},
+		{"lost > 0", "The number of workpieces lost is 0, but should be more than 0"},
+	} {
+		e := idlePallets(t)
+		ex := &model.ExerciseDef{ID: "try", Station: "pallet-loading",
+			Conditions: map[string]string{"base": "!out.M1 && !out.M2 && in.B4 && out.P1"},
+			Steps:      []model.StepDef{{Wait: 0.5}, {Line: "A line", Until: c.until, Within: 0.1}}}
+		checks, err := exercise.Run(e, ex, exercise.Options{})
+		if err != nil {
+			t.Fatal(err)
+		}
+		if got := checks[len(checks)-1].Reasons; len(got) != 1 || got[0] != c.want {
+			t.Errorf("%s: reasons %q, want %q", c.until, got, c.want)
+		}
+	}
+}

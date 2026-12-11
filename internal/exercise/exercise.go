@@ -33,6 +33,16 @@ type Check struct {
 	// Why says, of a line that failed, what each name and function its expression uses came
 	// to as it failed, such as "out.P1 = 0, in.B1 = 1".
 	Why string `json:"why,omitempty"`
+	// Reasons say the same in words, for students: what of the station was not as the line
+	// wants it, named as the station names it, such as "Start lamp (out.P1) is off".
+	Reasons []string `json:"reasons,omitempty"`
+	// Missed says what the line expected and did not get, as "It did not happen within 30 s".
+	Missed string `json:"missed,omitempty"`
+	// Index is the line's place among the lines Lines plans, from 0. Extra marks a line it
+	// does not plan, as a workpiece that could not be put in by a step without a line of its
+	// own: it stands before the planned line of its Index.
+	Index int  `json:"index"`
+	Extra bool `json:"extra,omitempty"`
 }
 
 // Passed reports whether every line passed.
@@ -55,6 +65,7 @@ type runner struct {
 	plan     *model.Plan
 	realTime bool
 	checks   []Check
+	next     int // the Index of the next planned line
 	placed   map[int]*placed
 	families map[string]string // kind to family
 	lengths  map[string]float64
@@ -111,6 +122,31 @@ func Run(e *engine.Engine, ex *model.ExerciseDef, opts Options) ([]Check, error)
 	}
 	r.steps(ex.Steps, nil, "")
 	return r.checks, nil
+}
+
+// Lines are the lines a check of an exercise goes through, in order, before it runs: those of
+// its steps, a repeat's once for each round, with {kind} and {place} filled in. A check that
+// runs gives the same lines with their results, in the same order and with the same Index.
+func Lines(plan *model.Plan, ex *model.ExerciseDef) []Check {
+	r := newRunner(plan, ex)
+	out := []Check{}
+	var walk func(steps []model.StepDef, round map[string]string, within string)
+	walk = func(steps []model.StepDef, round map[string]string, within string) {
+		for i, s := range steps {
+			at := stepPath(within, i)
+			switch {
+			case len(s.Repeat) > 0:
+				for _, kind := range s.Repeat {
+					walk(s.Steps, r.round(kind), at)
+				}
+			case s.Place != "" && s.Line != "", s.Until != "", s.Holds != "":
+				src := fill(cmpOr(s.Until, s.Holds), round)
+				out = append(out, Check{Line: cmpOr(fill(s.Line, round), src), Step: at, Round: round["kind"], Index: len(out)})
+			}
+		}
+	}
+	walk(ex.Steps, nil, "")
+	return out
 }
 
 func (r *runner) compileAll(steps []model.StepDef, round map[string]string) error {
@@ -201,11 +237,13 @@ func (r *runner) step(s model.StepDef, round map[string]string, at string) bool 
 		src := fill(s.Until, round)
 		f, _ := r.compile(src)
 		c.Line, c.OK = cmpOr(line, src), r.until(r.cond(f), seconds(s.Within))
+		c.Missed = fmt.Sprintf("It did not happen within %s s", number(s.Within))
 		return r.record(c, src)
 	case s.Holds != "":
 		src := fill(s.Holds, round)
 		f, _ := r.compile(src)
 		c.Line, c.OK = cmpOr(line, src), r.holds(r.cond(f), seconds(s.For))
+		c.Missed = fmt.Sprintf("It did not keep holding for %s s", number(s.For))
 		return r.record(c, src)
 	}
 	return true
@@ -226,7 +264,13 @@ func (r *runner) record(c Check, src string) bool {
 	stopped := r.ctx.Err() != nil
 	c.OK = c.OK && !stopped
 	if !c.OK && !stopped && src != "" {
-		c.Why = r.why(src)
+		c.Why, c.Reasons = r.why(src), r.explain(src)
+	} else {
+		c.Missed = ""
+	}
+	c.Index = r.next
+	if !c.Extra {
+		r.next++
 	}
 	r.checks = append(r.checks, c)
 	if r.progress != nil {
@@ -267,7 +311,7 @@ func (r *runner) put(action, kind string, upsideDown bool, line string, c Check)
 		args["upsideDown"] = "true"
 	}
 	if err := r.e.RunAction(action, args); err != nil {
-		c.Line = fmt.Sprintf("%s: %v", cmpOr(line, "Place "+kind), err)
+		c.Line, c.Extra = fmt.Sprintf("%s: %v", cmpOr(line, "Place "+kind), err), line == ""
 		return r.record(c, "")
 	}
 	for _, w := range r.e.Snapshot().Workpieces {

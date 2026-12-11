@@ -21,6 +21,25 @@ export interface Check {
      * to as it failed, such as "out.P1 = 0, in.B1 = 1".
      */
     "why"?: string;
+
+    /**
+     * Reasons say the same in words, for students: what of the station was not as the line
+     * wants it, named as the station names it, such as "Start lamp (out.P1) is off".
+     */
+    "reasons"?: string[] | null;
+
+    /**
+     * Missed says what the line expected and did not get, as "It did not happen within 30 s".
+     */
+    "missed"?: string;
+
+    /**
+     * Index is the line's place among the lines Lines plans, from 0. Extra marks a line it
+     * does not plan, as a workpiece that could not be put in by a step without a line of its
+     * own: it stands before the planned line of its Index.
+     */
+    "index": number;
+    "extra"?: boolean;
 }
 
 /**

@@ -211,6 +211,12 @@ export interface BuilderStation {
 export interface CheckState {
     "exercise": string;
     "running": boolean;
+
+    /**
+     * Planned are the lines the check goes through, as Lines gives them, and Lines those it
+     * has been through, with their results.
+     */
+    "planned": exercise$0.Check[] | null;
     "lines": exercise$0.Check[] | null;
     "error": string;
 

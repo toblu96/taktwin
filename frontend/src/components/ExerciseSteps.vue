@@ -1,6 +1,23 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
-import { blankStep, editable, evaluate, expressionNames, linesAt, names, pathOf, problemsAt, stepKinds, toRow, toStep, type StepKind, type StepRow } from '../exercise-edit'
+import {
+  blankStep,
+  editable,
+  evaluate,
+  expressionNames,
+  linesAt,
+  names,
+  pathOf,
+  problemsAt,
+  stateAt,
+  stepKinds,
+  toRow,
+  toStep,
+  type StepKind,
+  type StepRow,
+} from '../exercise-edit'
+import CheckIcon from './CheckIcon.vue'
+import CheckReasons from './CheckReasons.vue'
 import ExerciseExpressionHelp from './ExerciseExpressionHelp.vue'
 import ExerciseHelp from './ExerciseHelp.vue'
 import UiCheckbox from '../ui/UiCheckbox.vue'
@@ -9,13 +26,12 @@ import UiMenu, { type MenuEntry } from '../ui/UiMenu.vue'
 import UiSegmented from '../ui/UiSegmented.vue'
 import UiSelect from '../ui/UiSelect.vue'
 import IconAdd from '~icons/fluent/add-16-regular'
+import IconRemove from '~icons/fluent/dismiss-12-regular'
 import IconDrag from '~icons/fluent/re-order-dots-vertical-16-regular'
 import IconUp from '~icons/fluent/arrow-up-20-regular'
 import IconDown from '~icons/fluent/arrow-down-20-regular'
 import IconCopy from '~icons/fluent/copy-20-regular'
 import IconDelete from '~icons/fluent/delete-20-regular'
-import IconPassed from '~icons/fluent/checkmark-circle-16-filled'
-import IconFailed from '~icons/fluent/dismiss-circle-16-filled'
 import IconWarning from '~icons/fluent/warning-16-regular'
 
 // The steps of an exercise's check, or those inside a repeat, as rows: each its kind and the
@@ -87,8 +103,13 @@ function dragEnd() {
 }
 
 // How the last check went for a row: its lines, the last one first if it failed.
-const linesOf = (i: number) => linesAt(path(i))
-const failedAt = (i: number) => linesOf(i).find((l) => !l.ok)
+const linesOf = (i: number) => linesAt(path(i)).filter((l) => l.state !== 'pending')
+const stateOf = (i: number) => stateAt(path(i))
+
+// A repeat's rounds, in the order they run, each a kind of workpiece, the same one as often as
+// it should come: a round is added at the end, and removed wherever it is.
+const kindLabel = (kind: string) => kindsOf.value.find((k) => k.value === kind)?.label ?? kind
+const roundMenu = (row: StepRow): MenuEntry[] => kindsOf.value.map((k) => ({ label: k.label, run: () => (row.step.repeat = [...(row.step.repeat ?? []), k.value]) }))
 const numberOf = (v: unknown) => (typeof v === 'number' && !Number.isNaN(v) ? v : 0)
 </script>
 
@@ -263,19 +284,33 @@ const numberOf = (v: unknown) => (typeof v === 'number' && !Number.isNaN(v) ? v 
           </template>
           <span v-else-if="row.kind === 'take'" class="text-muted">What waits where its rule says is taken away by hand</span>
           <template v-else-if="row.kind === 'repeat'">
-            <span class="text-muted">for</span>
-            <UiCheckbox
-              v-for="k in kindsOf"
-              :key="k.value"
-              :model-value="(row.step.repeat ?? []).includes(k.value)"
-              :label="k.label"
-              @update:model-value="row.step.repeat = $event ? [...(row.step.repeat ?? []), k.value] : (row.step.repeat ?? []).filter((r) => r !== k.value)"
-            />
+            <span class="text-muted">rounds</span>
+            <ol v-if="row.step.repeat?.length" class="m-0 flex list-none flex-wrap items-center gap-1 p-0" :aria-label="`Rounds of step ${path(i)}, in order`">
+              <li
+                v-for="(k, r) in row.step.repeat"
+                :key="r"
+                class="flex h-7 items-center gap-1.5 rounded-control border border-solid border-line bg-s2 pl-2"
+                :class="editable ? 'pr-0.5' : 'pr-2'"
+              >
+                <span class="font-mono text-xs text-muted">{{ r + 1 }}</span>
+                <span>{{ kindLabel(k) }}</span>
+                <button
+                  v-if="editable"
+                  class="t-icon-btn size-6"
+                  :aria-label="`Remove round ${r + 1}, ${kindLabel(k)}`"
+                  title="Remove the round"
+                  @click="row.step.repeat!.splice(r, 1)"
+                >
+                  <IconRemove class="size-3" />
+                </button>
+              </li>
+            </ol>
+            <UiMenu v-if="editable" :items="roundMenu(row)" :label="`Add a round to step ${path(i)}`" button><IconAdd class="size-4" />Round</UiMenu>
           </template>
 
           <span class="flex-1" />
-          <span v-if="linesOf(i).length" class="flex shrink-0 items-center" :title="failedAt(i) ? 'Failed in the last check' : 'Passed in the last check'">
-            <component :is="failedAt(i) ? IconFailed : IconPassed" class="size-4" :class="failedAt(i) ? 'text-danger' : 'text-ok'" />
+          <span v-if="stateOf(i)" class="flex shrink-0 items-center">
+            <CheckIcon :state="stateOf(i)!" />
           </span>
           <UiMenu v-if="editable" :items="rowMenu(i)" :label="`More for step ${path(i)}, ${label(row.kind)}`" class="size-7 shrink-0" />
         </div>
@@ -335,10 +370,10 @@ const numberOf = (v: unknown) => (typeof v === 'number' && !Number.isNaN(v) ? v 
         </ul>
         <ul v-if="row.kind !== 'repeat' && linesOf(i).length" class="m-0 mt-1.5 flex list-none flex-col gap-0.5 pl-[3.25rem] text-xs">
           <li v-for="(l, j) in linesOf(i)" :key="j" class="flex items-start gap-1.5">
-            <component :is="l.ok ? IconPassed : IconFailed" class="mt-px size-3.5 shrink-0" :class="l.ok ? 'text-ok' : 'text-danger'" />
-            <span>
-              <span :class="l.ok ? 'text-muted' : 'text-fg'">{{ l.round ? `${l.round}: ` : '' }}{{ l.line }}</span>
-              <span v-if="l.why" class="block font-mono text-muted">{{ l.why }}</span>
+            <CheckIcon :state="l.state" small class="mt-px" />
+            <span class="min-w-0 flex-1">
+              <span :class="l.state === 'passed' ? 'text-muted' : 'text-fg'">{{ l.round ? `${l.round}: ` : '' }}{{ l.line }}</span>
+              <CheckReasons v-if="l.state === 'failed' && (l.why || l.reasons?.length)" :line="l" />
             </span>
           </li>
         </ul>
