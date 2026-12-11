@@ -3,13 +3,14 @@
 // it as it reaches any other controller, and any OPC UA client can watch it. Each signal of
 // the image is a node named by its address, as nsu=urn:taktwin:softplc;s=cabinet.%IX0.3: a
 // Boolean for a bit, an Int16 for a word such as an analogue channel's INT at %IW8, and a
-// Float for a double word, an analogue channel's REAL.
+// Float for a double word, an analogue channel's REAL, or an Int32 for a fast counter's DINT.
 package opcsim
 
 import (
 	"context"
 	"fmt"
 	"math"
+	"slices"
 	"sync"
 	"time"
 
@@ -37,6 +38,9 @@ type Space struct {
 	// a PLC module has without saying: each bit of 8 bytes of inputs and of outputs, and the 4
 	// words of each direction from byte 8 on.
 	Addresses []plcio.Address
+	// Counts are the double words that hold a fast counter's count, a DINT, which the server
+	// has as an Int32 rather than a Float.
+	Counts []plcio.Address
 }
 
 // addresses are those the server has a node for.
@@ -59,7 +63,10 @@ func (sp Space) addresses() []plcio.Address {
 }
 
 // value is the value of a node for a raw value of the image.
-func value(a plcio.Address, raw uint32) any {
+func (sp Space) value(a plcio.Address, raw uint32) any {
+	if slices.Contains(sp.Counts, a) {
+		return int32(raw)
+	}
 	switch a.Size {
 	case plcio.SizeByte:
 		return uint8(raw)
@@ -82,6 +89,8 @@ func raw(v any) uint32 {
 		return uint32(t)
 	case int16:
 		return uint32(uint16(t))
+	case int32:
+		return uint32(t)
 	case float32:
 		return math.Float32bits(t)
 	}
@@ -142,7 +151,7 @@ func Start(ctx context.Context, port int, ctl plcio.Controller, space Space) (*S
 	}
 	root.Objects().AddRef(s.ns.Objects(), id.HasComponent, true)
 	for _, a := range space.addresses() {
-		s.ns.SetValue(space.Key(a), value(a, 0))
+		s.ns.SetValue(space.Key(a), space.value(a, 0))
 	}
 
 	scan, stop := context.WithCancel(ctx)
@@ -188,7 +197,7 @@ func (s *Server) run(ctx context.Context) {
 		s.mu.Unlock()
 		for _, a := range addresses {
 			if !a.Input && out.Raw(a) != last.Raw(a) {
-				s.ns.SetValue(s.space.Key(a), value(a, out.Raw(a)))
+				s.ns.SetValue(s.space.Key(a), s.space.value(a, out.Raw(a)))
 			}
 		}
 		last = out
@@ -242,6 +251,8 @@ func (l lockedSpace) Attribute(n *ua.NodeID, a ua.AttributeID) *ua.DataValue {
 		switch l.Data[n.StringID()].(type) {
 		case int16:
 			dv.Value = ua.MustVariant(ua.NewNumericNodeID(0, id.Int16))
+		case int32:
+			dv.Value = ua.MustVariant(ua.NewNumericNodeID(0, id.Int32))
 		case uint8:
 			dv.Value = ua.MustVariant(ua.NewNumericNodeID(0, id.Byte))
 		}

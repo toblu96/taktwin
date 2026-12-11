@@ -179,6 +179,7 @@ type Plant struct {
 	speeds   []float64        // the same for each axis
 	counted  []float64        // how far each encoder has moved since its reset
 	last     []float64        // where what each encoder counts was in the last step
+	tracks   []int8           // where in a pulse each fast counter's tracks were, -1 before the first step
 	near     [][]int          // obstacles each solid can reach
 	nearTip  [][]int          // obstacles a workpiece in each gripper can reach
 	stalled  map[int]int      // cylinder position that a workpiece stopped this step, to the workpiece
@@ -437,6 +438,10 @@ func (p *Plant) Reset() {
 	p.runs = make([]float64, len(p.segments))
 	p.counted = make([]float64, len(p.plan.Encoders))
 	p.last = make([]float64, len(p.plan.Encoders))
+	p.tracks = make([]int8, len(p.plan.PLCCounters))
+	for i := range p.tracks {
+		p.tracks[i] = -1
+	}
 	p.startPrograms()
 	// The safety circuit is closed at power-on.
 	for i := range p.plan.Safety {
@@ -465,6 +470,8 @@ func (p *Plant) Reset() {
 	p.updateSensors(0)
 	p.updateLogic(0)
 	p.copyNets()
+	// The fast counters start at 0 from where the tracks stand.
+	p.updateCounters()
 }
 
 // SetControl presses or releases a button, or turns a key switch.
@@ -726,6 +733,39 @@ func (p *Plant) StepAll(dt float64, outs []plcio.Image) {
 	p.updateProcesses(dt)
 	p.updateLogic(dt)
 	p.copyNets()
+	p.updateCounters()
+}
+
+// counterCodes is where in a pulse two tracks a quarter of a pulse apart are, by A and B:
+// A on alone, then both, then B alone, then neither, as they come running forward.
+var counterCodes = [2][2]int8{{3, 2}, {0, 1}}
+
+// updateCounters counts, for each fast counter of a PLC, the pulses on its inputs since the
+// last step, as a PLC's high-speed counter does between two scans of its program.
+func (p *Plant) updateCounters() {
+	for i := range p.plan.PLCCounters {
+		c := &p.plan.PLCCounters[i]
+		a := p.v[c.A] >= 0.5
+		if c.B < 0 {
+			// One track: up at each rising edge.
+			now := int8(b2f(a))
+			if p.tracks[i] == 0 && now == 1 {
+				p.v[c.State]++
+			}
+			p.tracks[i] = now
+			continue
+		}
+		now := counterCodes[b2i(a)][b2i(p.v[c.B] >= 0.5)]
+		if last := p.tracks[i]; last >= 0 {
+			switch (now - last + 4) % 4 {
+			case 1:
+				p.v[c.State]++
+			case 3:
+				p.v[c.State]--
+			}
+		}
+		p.tracks[i] = now
+	}
 }
 
 // FellOff returns how many workpieces left the station without being taken off by hand,
@@ -758,6 +798,11 @@ func (p *Plant) InputsOf(k int) plcio.Image {
 			a.Scaling.Write(&in, a.Address, p.v[a.State])
 		}
 	}
+	for _, c := range p.plan.PLCCounters {
+		if c.PLC == k {
+			in.SetRaw(c.Address, uint32(int32(p.v[c.State])))
+		}
+	}
 	return in
 }
 
@@ -765,7 +810,7 @@ func (p *Plant) InputsOf(k int) plcio.Image {
 func (p *Plant) Analog() map[string]float64 { return p.AnalogOf(0) }
 
 // AnalogOf returns the values of the analogue inputs and outputs of PLC k, on the wire,
-// such as in volts, by address.
+// such as in volts, and the counts of its fast counters, by address.
 func (p *Plant) AnalogOf(k int) map[string]float64 {
 	out := map[string]float64{}
 	for _, list := range [][]model.PLCAnalogPlan{p.plan.PLCAnalog, p.plan.PLCAnalogOut} {
@@ -773,6 +818,11 @@ func (p *Plant) AnalogOf(k int) map[string]float64 {
 			if a.PLC == k {
 				out[a.Address.String()] = p.v[a.State]
 			}
+		}
+	}
+	for _, c := range p.plan.PLCCounters {
+		if c.PLC == k {
+			out[c.Address.String()] = p.v[c.State]
 		}
 	}
 	return out
@@ -918,4 +968,11 @@ func (p *Plant) holder(seg int) (int, bool) {
 		return -1, false
 	}
 	return p.carrier[seg], true
+}
+
+func b2i(b bool) int {
+	if b {
+		return 1
+	}
+	return 0
 }

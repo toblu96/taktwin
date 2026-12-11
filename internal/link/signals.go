@@ -5,8 +5,8 @@ import (
 	"github.com/toblu96/taktwin/internal/plcio"
 )
 
-// Signals are the signals of PLC k of a station: every bit its wiring reaches and every
-// analogue channel, with the symbols the station gives them.
+// Signals are the signals of PLC k of a station: every bit its wiring reaches, every
+// analogue channel and every fast counter, with the symbols the station gives them.
 func Signals(plan *model.Plan, k int) []Signal {
 	symbols := map[string]string{}
 	if k >= 0 && k < len(plan.Scene.PLCs) {
@@ -16,6 +16,9 @@ func Signals(plan *model.Plan, k int) []Signal {
 		}
 		for _, a := range append(append([]model.SceneAnalog{}, p.Analog...), p.AnalogOutputs...) {
 			symbols[a.Address] = a.Name
+		}
+		for _, c := range p.Counters {
+			symbols[c.Address] = c.Name
 		}
 	}
 	var out []Signal
@@ -39,6 +42,12 @@ func Signals(plan *model.Plan, k int) []Signal {
 	for i, a := range plan.PLCAnalog {
 		if a.PLC == k {
 			add(a.Address, &plan.PLCAnalog[i])
+		}
+	}
+	for _, c := range plan.PLCCounters {
+		if c.PLC == k && !seen[c.Address] {
+			seen[c.Address] = true
+			out = append(out, Signal{Address: c.Address, Symbol: symbols[c.Address.String()], Shown: plan.Show(k, c.Address), Scaling: &plcio.Scaling{Count: true}, Channel: c.Channel})
 		}
 	}
 	for _, b := range plan.PLCOut {

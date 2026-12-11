@@ -478,6 +478,21 @@ type PLCAnalogPlan struct {
 	Scaling plcio.Scaling
 }
 
+// PLCCounterPlan is a fast counter of a PLC: it counts the pulses on one of the PLC's inputs,
+// or the steps of two tracks a quarter of a pulse apart, in each step of the simulation, and
+// the PLC reads the count as a DINT at Address.
+type PLCCounterPlan struct {
+	PLC     int // index in Plan.PLCs
+	Channel int // its place among the PLC's counters, from 0
+	Address plcio.Address
+	// A and B are the states of the inputs it counts, B -1 for a single track, and InA and
+	// InB their addresses.
+	A, B     int
+	InA, InB plcio.Address
+	// State holds the count.
+	State int
+}
+
 // ImagePlan is the size of a PLC's image, in bytes.
 type ImagePlan struct {
 	Inputs, Outputs int
@@ -550,6 +565,8 @@ type Plan struct {
 	PLCAnalog []PLCAnalogPlan
 	// PLCAnalogOut are the analogue outputs of the PLCs.
 	PLCAnalogOut []PLCAnalogPlan
+	// PLCCounters are the fast counters of the PLCs.
+	PLCCounters []PLCCounterPlan
 	// Images is the size of the image of each PLC, in the order of PLCs.
 	Images []ImagePlan
 	// PLCs are the instances of the station's PLCs, the first one first: each has an image
@@ -663,6 +680,16 @@ func (p *Plan) AnalogAt(k int, a plcio.Address) (PLCAnalogPlan, bool) {
 		}
 	}
 	return PLCAnalogPlan{}, false
+}
+
+// CounterAt finds the fast counter of PLC k at an address.
+func (p *Plan) CounterAt(k int, a plcio.Address) (PLCCounterPlan, bool) {
+	for _, c := range p.PLCCounters {
+		if c.PLC == k && c.Address == a {
+			return c, true
+		}
+	}
+	return PLCCounterPlan{}, false
 }
 
 // Show writes an address of PLC k as its module shows them.
@@ -1102,6 +1129,7 @@ func (b *Bundle) resolveWith(values map[string]float64, cuts map[string][]gap) (
 	}
 	r.needs()
 	r.plcBits()
+	r.plcCounters(st)
 	r.pinDrivers()
 	r.pinsInUse()
 	if r.err != nil {
@@ -3251,6 +3279,99 @@ func (r *resolver) plcBits() {
 			}
 		}
 	}
+}
+
+// plcCounters resolves the fast counters of the station's PLCs, once their bits and analogue
+// channels are, as the station's plc and plcs set them up.
+func (r *resolver) plcCounters(st *StationDef) {
+	defs := append([]StationPLCDef{st.PLC}, st.PLCs...)
+	for n, def := range defs {
+		if len(def.Counters) == 0 {
+			continue
+		}
+		list, k := "plc", 0
+		if n > 0 {
+			list, k = "plcs "+def.Module, slices.Index(r.plan.PLCs, def.Module)
+		}
+		r.where = fmt.Sprintf("station %s, %s.counters", st.ID, list)
+		switch {
+		case st.Format < 7:
+			r.fail("fast counters need station format 7, but the station is of format %d", st.Format)
+			continue
+		case k < 0 || k >= len(r.plan.PLCs):
+			r.fail("the station has no PLC %s for its counters", def.Module)
+			continue
+		}
+		for i, c := range def.Counters {
+			r.where = fmt.Sprintf("station %s, %s.counters[%d]", st.ID, list, i)
+			r.plcCounter(c, k, i)
+		}
+	}
+	r.where = "station " + st.ID
+}
+
+// plcCounter resolves fast counter i of PLC k.
+func (r *resolver) plcCounter(c PLCCounterDef, k, i int) {
+	at, err := plcio.ParseAddress(c.Address)
+	if err != nil {
+		r.fail("%v", err)
+		return
+	}
+	if !at.Input || at.Size != plcio.SizeDouble {
+		r.fail("a counter's count is a DINT, which takes a double word of the inputs such as %%ID12, not %s", c.Address)
+		return
+	}
+	if size := r.plan.Images[k].Inputs; at.Byte+at.Bytes() > size {
+		r.fail("counter at %s is outside the image of %d bytes", at, size)
+		return
+	}
+	for _, b := range r.plan.PLCIn {
+		if b.PLC == k && int(b.Addr.Byte) >= at.Byte && int(b.Addr.Byte) < at.Byte+at.Bytes() {
+			r.fail("counter at %s takes byte %d, which a connector uses for bits", at, b.Addr.Byte)
+			return
+		}
+	}
+	for _, x := range r.plan.PLCAnalog {
+		if x.PLC == k && x.Address.Overlaps(at) {
+			r.fail("counter at %s overlaps the analogue channel at %s", at, x.Address)
+			return
+		}
+	}
+	for _, x := range r.plan.PLCCounters {
+		if x.PLC == k && x.Address.Overlaps(at) {
+			r.fail("counters at %s and %s overlap", x.Address, at)
+			return
+		}
+	}
+	track := func(s string) (int, plcio.Address) {
+		a, err := plcio.ParseAddress(s)
+		if err != nil {
+			r.fail("%v", err)
+			return -1, a
+		}
+		if !a.Input || !a.IsBit() {
+			r.fail("a counter counts an input bit such as %%IX0.5, not %s", s)
+			return -1, a
+		}
+		for _, b := range r.plan.PLCIn {
+			if b.PLC == k && plcio.BitAddress(true, b.Addr) == a {
+				return b.State, a
+			}
+		}
+		r.fail("counter at %s counts %s, which is on no PLC connector", at, a)
+		return -1, a
+	}
+	p := PLCCounterPlan{PLC: k, Channel: i, Address: at, B: -1}
+	if p.A, p.InA = track(c.A); p.A < 0 {
+		return
+	}
+	if c.B != "" {
+		if p.B, p.InB = track(c.B); p.B < 0 {
+			return
+		}
+	}
+	p.State = r.state(fmt.Sprintf("%s.counter%d", r.plan.PLCs[k], i+1))
+	r.plan.PLCCounters = append(r.plan.PLCCounters, p)
 }
 
 // defaultImageBytes is the size of each direction of a PLC's image whose module does not

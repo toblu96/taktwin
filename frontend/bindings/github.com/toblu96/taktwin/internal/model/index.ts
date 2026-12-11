@@ -26,6 +26,7 @@ export type {
     SceneAnalog,
     SceneCheck,
     SceneConnector,
+    SceneCounter,
     SceneDock,
     SceneFault,
     SceneGeometry,
