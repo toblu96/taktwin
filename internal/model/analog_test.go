@@ -51,14 +51,15 @@ func resolveWith(files fstest.MapFS) (*Plan, error) {
 	return b.Resolve(nil)
 }
 
-// Without saying, a PLC module has 16 bytes each way, and analogue channel n is an INT of 0
-// to 27648 for 0 to 10 V at the word at byte 8 + 2n.
+// The control cabinet's PLC has 20 bytes of inputs, with room for a fast counter after its
+// analogue inputs, and 16 of outputs. As its module does not place the analogue channels,
+// channel n is an INT of 0 to 27648 for 0 to 10 V at the word at byte 8 + 2n.
 func TestAnalogueChannelsHaveAPlaceInTheImage(t *testing.T) {
 	plan, err := resolveWith(analogFiles(t, nil))
 	if err != nil {
 		t.Fatal(err)
 	}
-	if got := plan.Images[0]; got != (ImagePlan{Inputs: 16, Outputs: 16}) {
+	if got := plan.Images[0]; got != (ImagePlan{Inputs: 20, Outputs: 16}) {
 		t.Errorf("image: %+v", got)
 	}
 	want := map[string]int{"%IW8": 0, "%IW10": 1, "%QW8": 0}

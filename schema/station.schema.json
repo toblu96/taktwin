@@ -221,6 +221,24 @@
       },
       "type": "object"
     },
+    "PLCCounterDef": {
+      "additionalProperties": false,
+      "description": "PLCCounterDef is a fast counter of a PLC. In each step of the simulation it counts the pulses on an input of the PLC, and the program reads the count, a DINT, from a double word of the inputs. With two tracks a quarter of a pulse apart, as an incremental encoder gives them, it counts each edge of both, four counts a pulse: up while A is ahead of B, and down while B is ahead of A. With A alone it counts up at each rising edge of A. Its name and variable come from the signal at its address, as for any other signal.",
+      "properties": {
+        "a": {
+          "description": "A is the input it counts, such as %IX0.5, and B the second track, if there is one.",
+          "type": "string"
+        },
+        "address": {
+          "description": "Address is where the PLC reads the count: a double word of the inputs, such as %ID12.",
+          "type": "string"
+        },
+        "b": {
+          "type": "string"
+        }
+      },
+      "type": "object"
+    },
     "PLCSignalDef": {
       "additionalProperties": false,
       "description": "PLCSignalDef names a bit of the PLC image for display.",
@@ -392,6 +410,13 @@
       "additionalProperties": false,
       "description": "StationPLCDef is a PLC of a station: the PLC module, such as the rack on a stand, and the names of its signals by address. Program is a built-in program, of the first PLC only.",
       "properties": {
+        "counters": {
+          "description": "Counters are the PLC's fast counters, which count the pulses on its inputs however seldom its program scans, as a PLC's high-speed counters do. Since station format 7.",
+          "items": {
+            "$ref": "#/$defs/PLCCounterDef"
+          },
+          "type": "array"
+        },
         "maps": {
           "description": "Maps were address maps for PLC programs written for another wiring. They are read and left out: such a program's mapping is the connection of a project, of the kind CODESYS."
         },

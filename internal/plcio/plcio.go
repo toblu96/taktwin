@@ -106,12 +106,14 @@ func (im *Image) SetRaw(a Address, v uint32) {
 
 // Scaling is how an analogue value appears in the image: as an INT in a word, whose Raw
 // range stands for the Range of the physical value, such as 0 to 27648 for 0 to 10 V; or,
-// with Real, as the physical value itself, a REAL in a double word.
+// with Real, as the physical value itself, a REAL in a double word. With Count, the value
+// is a fast counter's count, a DINT in a double word.
 type Scaling struct {
 	Range [2]float64
 	Raw   [2]float64
 	Unit  string
 	Real  bool
+	Count bool
 }
 
 // ToRaw gives the raw value of a physical one, as a number: the integer, rounded and held to
@@ -119,6 +121,9 @@ type Scaling struct {
 func (s Scaling) ToRaw(v float64) float64 {
 	if s.Real {
 		return v
+	}
+	if s.Count {
+		return math.Max(math.MinInt32, math.Min(math.MaxInt32, math.Round(v)))
 	}
 	span := s.Range[1] - s.Range[0]
 	raw := s.Raw[0]
@@ -130,7 +135,7 @@ func (s Scaling) ToRaw(v float64) float64 {
 
 // FromRaw gives the physical value of a raw one.
 func (s Scaling) FromRaw(raw float64) float64 {
-	if s.Real {
+	if s.Real || s.Count {
 		return raw
 	}
 	span := s.Raw[1] - s.Raw[0]
@@ -146,6 +151,10 @@ func (s Scaling) Write(im *Image, a Address, v float64) {
 		im.SetRaw(a, math.Float32bits(float32(v)))
 		return
 	}
+	if s.Count {
+		im.SetRaw(a, uint32(int32(s.ToRaw(v))))
+		return
+	}
 	im.SetRaw(a, uint32(uint16(int16(s.ToRaw(v)))))
 }
 
@@ -154,6 +163,9 @@ func (s Scaling) Read(im Image, a Address) float64 {
 	raw := im.Raw(a)
 	if s.Real {
 		return float64(math.Float32frombits(raw))
+	}
+	if s.Count {
+		return float64(int32(raw))
 	}
 	return s.FromRaw(float64(int16(uint16(raw))))
 }

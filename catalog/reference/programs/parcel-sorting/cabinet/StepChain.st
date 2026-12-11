@@ -57,7 +57,7 @@ CASE currentStep OF
 END_CASE
 
 sorter(
-	parcelIn := parcelIn, encA := encA, encB := encB,
+	parcelIn := parcelIn, encoder := encCount,
 	atScanner := atScanner, codeRead := codeRead, code1 := code1, code2 := code2,
 	deckUp := deckUp, pusherBack := pusherBack, pusherOut := pusherOut, armIn := armIn,
 	clear := currentStep = 0);

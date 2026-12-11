@@ -6,7 +6,7 @@ import UiLamp from '../ui/UiLamp.vue'
 import UiField from '../ui/UiField.vue'
 
 // The signals of the PLC that is shown, live: a lamp for each digital input and output, the
-// value of each analogue one. During an I/O test the outputs are switched here by hand, and a
+// value of each analogue one, and the count of each fast counter. During an I/O test the outputs are switched here by hand, and a
 // sensor's threshold sits next to its input, to teach it with a workpiece in front of it. Wide,
 // on a page of its own, inputs and outputs stand side by side with their addresses; narrow, as
 // in a side bar, each signal shows what it is for and its variable, its address in its tooltip.
@@ -55,6 +55,9 @@ const analogGroups = computed(() =>
     { title: 'Analogue outputs', list: plcScene.value?.analogOutputs ?? [], outputs: true },
   ].filter((g) => g.list.length),
 )
+
+const counters = computed(() => plcScene.value?.counters ?? [])
+const counts = (c: { a: string; b?: string }) => (c.b ? `Counts ${c.a} and ${c.b}, four counts a pulse` : `Counts ${c.a}`)
 
 const cell = 'border-0 border-b border-solid border-line py-1 pr-3 align-middle'
 const number = 't-input h-6 w-16 px-1.5 text-right font-mono text-xs'
@@ -146,6 +149,23 @@ const number = 't-input h-6 w-16 px-1.5 text-right font-mono text-xs'
             </td>
             <td :class="cell" class="pr-0 text-right font-mono text-xs whitespace-nowrap text-muted" :title="`${signal.address}, ${signal.type}`">
               {{ signal.shown || signal.address }}
+            </td>
+          </tr>
+        </tbody>
+      </table>
+    </section>
+    <section v-if="counters.length" class="min-w-0">
+      <h3 class="m-0 mb-1 text-xs font-semibold text-muted">Counters</h3>
+      <table class="w-full border-collapse">
+        <tbody>
+          <tr v-for="counter in counters" :key="counter.address" :title="[counter.description, counts(counter)].filter(Boolean).join('. ')">
+            <td :class="cell" class="w-24 font-mono text-xs whitespace-nowrap text-ok">{{ plcView?.analog?.[counter.address] ?? 0 }}</td>
+            <td :class="cell" class="w-16 font-semibold whitespace-nowrap">{{ counter.name }}</td>
+            <td v-if="wide" :class="cell" class="text-muted">
+              <span class="block truncate">{{ counter.description || counts(counter) }}</span>
+            </td>
+            <td :class="cell" class="pr-0 text-right font-mono text-xs whitespace-nowrap text-muted" :title="`${counter.address}, DINT`">
+              {{ counter.shown || counter.address }}
             </td>
           </tr>
         </tbody>

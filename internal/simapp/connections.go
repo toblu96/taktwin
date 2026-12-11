@@ -208,10 +208,13 @@ func (s *Service) signals(plc string) []link.Signal {
 // space is how the soft PLC of one of the station's PLCs names its nodes, under s.mu.
 func (s *Service) space(plc, id string) opcsim.Space {
 	labels := map[string]string{}
-	var addresses []plcio.Address
+	var addresses, counts []plcio.Address
 	for _, sig := range s.signals(plc) {
 		labels[sig.Address.String()] = strings.TrimSpace(sig.Shown + " " + sig.Symbol)
 		addresses = append(addresses, sig.Address)
+		if sig.Scaling != nil && sig.Scaling.Count {
+			counts = append(counts, sig.Address)
+		}
 	}
-	return opcsim.Space{PLC: id, Labels: labels, Addresses: addresses}
+	return opcsim.Space{PLC: id, Labels: labels, Addresses: addresses, Counts: counts}
 }

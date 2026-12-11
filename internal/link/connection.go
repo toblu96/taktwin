@@ -88,9 +88,10 @@ type Signal struct {
 	Symbol string
 	// Shown is its address as the PLC shows it, such as IB0Bit03.
 	Shown string
-	// Scaling is how an analogue channel's value appears in the image; nil for a bit.
+	// Scaling is how an analogue channel's value or a fast counter's count appears in the
+	// image; nil for a bit.
 	Scaling *plcio.Scaling
-	// Channel is that of an analogue channel, 0 for UE1 or UA1.
+	// Channel is that of an analogue channel, 0 for UE1 or UA1, or a counter's place.
 	Channel int
 }
 
