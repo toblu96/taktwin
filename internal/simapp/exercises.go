@@ -172,7 +172,7 @@ func (s *Service) StartCheck(id string) error {
 	run, stop := context.WithCancel(ctx)
 	s.check.state, s.check.stop = CheckState{Exercise: id, Running: true, Note: note, Planned: exercise.Lines(e.Plan(), ex)}, stop
 	s.check.mu.Unlock()
-	// A check times the station on the wall clock, so it runs at 1× until it ends.
+	// A check runs at 1× until it ends, as a PLC's timers run on the wall clock.
 	e.HoldSpeed(true)
 	e.Reset()
 	e.SetPaused(false)

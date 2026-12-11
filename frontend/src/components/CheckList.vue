@@ -77,6 +77,9 @@ async function check() {
     <p v-if="notSetUp && !result?.running" class="m-0 mt-2 text-xs text-muted">
       The check runs the station with its PLC: choose how it connects with <b>Set up…</b> on its card first.
     </p>
+    <p v-if="result?.running && snapshot?.paused" class="m-0 mt-2 flex items-start gap-1.5 text-xs text-muted" role="status">
+      <IconPause class="mt-px size-4 shrink-0" />The station is paused, and the check waits with it. Resume it in the top bar.
+    </p>
     <p v-if="result?.paused && !result.running && snapshot?.paused" class="m-0 mt-2 flex items-start gap-1.5 text-xs text-muted" role="status">
       <IconPause class="mt-px size-4 shrink-0" />The station is paused where the line failed. Look at it as it was, then resume it in the top bar.
     </p>

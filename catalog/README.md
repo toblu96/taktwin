@@ -407,7 +407,7 @@ Some things load but do not fit together. The app checks each station when it st
 
 ## exercise.json
 
-An exercise is a task on a station, and the check of a run of it, line by line as a grading sheet does. It has no program: the station runs with whatever PLC is connected. **Check** resets the station and goes through the steps on the wall clock, stopping at the first line that fails. An exercise file says its `format`, which is 2, with `changes.placing`; the app also reads format 1, whose `changes.docks` held everything put in.
+An exercise is a task on a station, and the check of a run of it, line by line as a grading sheet does. It has no program: the station runs with whatever PLC is connected. **Check** resets the station and goes through the steps as the station runs, stopping at the first line that fails. Its times (`wait`, `within`, `for`) are the station's time, which stands still while the station is paused. An exercise file says its `format`, which is 2, with `changes.placing`; the app also reads format 1, whose `changes.docks` held everything put in.
 
 | Field | Meaning |
 |---|---|
