@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { onMounted, onUnmounted, ref, watch } from 'vue'
+import { nextTick, onMounted, onUnmounted, ref, watch } from 'vue'
 import { Service } from '../../bindings/github.com/toblu96/taktwin/internal/simapp'
 import { loadLines, startCheck, stopCheck, unwatchCheck, useSheet, watchCheck } from '../check'
 import { simulation } from '../sim'
@@ -9,11 +9,22 @@ import IconWarning from '~icons/fluent/warning-16-regular'
 
 // The check of an exercise as a grading sheet, with Check and Stop: every line it goes through
 // from the start, each with how it stands, and why one failed. The Exercise view has it beside
-// the task, and the simulation in its panel, to watch the station while it is checked.
+// the task, and the simulation on its right side, to watch the station while it is checked.
+// Compact, as there, the list scrolls, and follows the line being checked or the one that failed.
 const props = defineProps<{ exercise: string; compact?: boolean }>()
 const { scene } = simulation
 const { result, lines, status } = useSheet(() => props.exercise)
 const error = ref('')
+const list = ref<HTMLOListElement | null>(null)
+
+watch(
+  () => lines.value.findIndex((l) => l.state === 'running' || l.state === 'failed'),
+  async (i) => {
+    if (!props.compact || i < 0) return
+    await nextTick()
+    list.value?.children[i]?.scrollIntoView({ block: 'nearest' })
+  },
+)
 
 onMounted(() => void watchCheck())
 onUnmounted(unwatchCheck)
@@ -50,6 +61,7 @@ async function check() {
     <p v-if="!result && !compact" class="m-0 mt-2 text-xs text-muted">The check resets the station, runs it with your PLC, and goes through these lines in order.</p>
     <p v-if="result?.error || error" class="m-0 mt-2 text-danger" role="alert">{{ result?.error || error }}</p>
     <ol
+      ref="list"
       class="m-0 mt-2 flex list-none flex-col gap-1 p-0"
       :class="compact ? 'min-h-0 flex-1 overflow-auto focus-visible:outline-offset-[-2px]' : ''"
       :tabindex="compact ? 0 : undefined"

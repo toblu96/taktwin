@@ -6,5 +6,8 @@ export const treeWidth = stored('layout.tree', 240)
 export const detailsWidth = stored('layout.details', 320)
 export const panelHeight = stored('layout.panel', 240)
 
+// What the right side of a running exercise shows: its check, or the inputs and outputs.
+export const exerciseSide = stored<'check' | 'io'>('layout.exerciseSide', 'check')
+
 // The wiring's details are wider: they hold a PLC's connection and a terminal's pins.
 export const wiringDetailsWidth = stored('layout.wiringDetails', 440)
