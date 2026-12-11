@@ -1,0 +1,274 @@
+<script setup lang="ts">
+import { computed, ref } from 'vue'
+import { blankStep, editable, evaluate, expressionNames, linesAt, names, pathOf, problemsAt, stepKinds, toRow, toStep, type StepKind, type StepRow } from '../exercise-edit'
+import UiCheckbox from '../ui/UiCheckbox.vue'
+import UiExpression from '../ui/UiExpression.vue'
+import UiMenu, { type MenuEntry } from '../ui/UiMenu.vue'
+import UiSegmented from '../ui/UiSegmented.vue'
+import UiSelect from '../ui/UiSelect.vue'
+import IconAdd from '~icons/fluent/add-16-regular'
+import IconDrag from '~icons/fluent/re-order-dots-vertical-16-regular'
+import IconUp from '~icons/fluent/arrow-up-20-regular'
+import IconDown from '~icons/fluent/arrow-down-20-regular'
+import IconCopy from '~icons/fluent/copy-20-regular'
+import IconDelete from '~icons/fluent/delete-20-regular'
+import IconPassed from '~icons/fluent/checkmark-circle-16-filled'
+import IconFailed from '~icons/fluent/dismiss-circle-16-filled'
+import IconWarning from '~icons/fluent/warning-16-regular'
+
+// The steps of an exercise's check, or those inside a repeat, as rows: each its kind and the
+// fields of that kind, in order. A row is dragged by its grip to another place in the same list,
+// or moved, copied and removed from its menu, which the keyboard reaches. Lines show how the last
+// check went for them, and why one failed; problems show under the row they are about.
+const props = defineProps<{ within?: string; inRepeat?: boolean }>()
+const rows = defineModel<StepRow[]>({ required: true })
+
+const kindOptions = stepKinds.filter((k) => !(props.inRepeat && k.value === 'repeat')).map((k) => ({ value: k.value, label: k.label, description: k.description }))
+const placeOptions = computed(() => (names.value?.places ?? []).map((p) => ({ value: p.name, label: p.name, hint: p.detail })))
+const kindsOf = computed(() => (names.value?.kinds ?? []).map((k) => ({ value: k.name, label: k.detail || k.name, hint: k.detail ? k.name : undefined })))
+const workpieceOptions = computed(() => [...(props.inRepeat ? [{ value: '{kind}', label: "The round's kind", hint: '{kind}' }] : []), ...kindsOf.value])
+const controlOptions = computed(() => (names.value?.controls ?? []).map((c) => ({ value: c, label: c })))
+const exprNames = computed(() => expressionNames(!!props.inRepeat))
+
+const path = (i: number) => pathOf(props.within ?? '', i)
+const label = (kind: StepKind) => stepKinds.find((k) => k.value === kind)?.label ?? kind
+
+function setKind(row: StepRow, kind: string | null) {
+  if (!kind || kind === row.kind) return
+  const next = blankStep(kind as StepKind, !!props.inRepeat, row.step.line ?? '')
+  row.kind = next.kind
+  row.step = next.step
+  row.rows = []
+}
+
+function add(kind: StepKind) {
+  rows.value.push(blankStep(kind, !!props.inRepeat))
+}
+const addMenu = computed<MenuEntry[]>(() => kindOptions.map((k) => ({ label: k.label, run: () => add(k.value) })))
+
+function move(from: number, to: number) {
+  if (to < 0 || to >= rows.value.length || from === to) return
+  const [row] = rows.value.splice(from, 1)
+  rows.value.splice(to, 0, row)
+}
+const rowMenu = (i: number): MenuEntry[] => [
+  { label: 'Move up', icon: IconUp, disabled: i === 0, run: () => move(i, i - 1) },
+  { label: 'Move down', icon: IconDown, disabled: i === rows.value.length - 1, run: () => move(i, i + 1) },
+  { label: 'Duplicate', icon: IconCopy, run: () => rows.value.splice(i + 1, 0, toRow(toStep(rows.value[i]))) },
+  {},
+  { label: 'Remove', icon: IconDelete, danger: true, run: () => rows.value.splice(i, 1) },
+]
+
+// --- Dragging a row by its grip, within this list. ---
+
+const grabbed = ref<number | null>(null)
+const dragged = ref<number | null>(null)
+const over = ref<number | null>(null)
+function dragStart(i: number, e: DragEvent) {
+  if (grabbed.value !== i) return e.preventDefault()
+  dragged.value = i
+  e.dataTransfer?.setData('text/plain', String(i))
+  if (e.dataTransfer) e.dataTransfer.effectAllowed = 'move'
+}
+function dragOver(i: number, e: DragEvent) {
+  if (dragged.value === null) return
+  e.preventDefault()
+  e.stopPropagation()
+  over.value = i
+}
+function drop(i: number) {
+  if (dragged.value !== null) move(dragged.value, i)
+  dragEnd()
+}
+function dragEnd() {
+  grabbed.value = dragged.value = over.value = null
+}
+
+// How the last check went for a row: its lines, the last one first if it failed.
+const linesOf = (i: number) => linesAt(path(i))
+const failedAt = (i: number) => linesOf(i).find((l) => !l.ok)
+const numberOf = (v: unknown) => (typeof v === 'number' && !Number.isNaN(v) ? v : 0)
+</script>
+
+<template>
+  <div>
+    <ol class="m-0 flex list-none flex-col gap-1.5 p-0" :aria-label="within ? `Steps inside step ${within}` : 'Steps'">
+      <li
+        v-for="(row, i) in rows"
+        :id="`exercise-steps-${path(i)}`"
+        :key="row.id"
+        class="rounded-card border border-solid bg-s1 px-2 py-1.5"
+        :class="[over === i && dragged !== i ? 'border-focus' : 'border-line', dragged === i ? 'opacity-50' : '']"
+        :draggable="grabbed === i"
+        @dragstart="dragStart(i, $event)"
+        @dragover="dragOver(i, $event)"
+        @dragleave="over = null"
+        @drop.prevent.stop="drop(i)"
+        @dragend="dragEnd"
+      >
+        <div class="flex flex-wrap items-center gap-2">
+          <span
+            v-if="editable"
+            class="-ml-0.5 flex h-7 w-4 shrink-0 cursor-grab items-center text-faint hover:text-muted"
+            title="Drag to move the step"
+            aria-hidden="true"
+            @pointerdown="grabbed = i"
+            @pointerup="grabbed = null"
+          >
+            <IconDrag class="size-4" />
+          </span>
+          <span class="w-7 shrink-0 font-mono text-xs text-muted">{{ path(i) }}</span>
+          <UiSelect :model-value="row.kind" :options="kindOptions" :label="`Kind of step ${path(i)}`" hide-label class="w-44 shrink-0" @update:model-value="setKind(row, $event)" />
+
+          <template v-if="row.kind === 'place'">
+            <UiSelect
+              :model-value="row.step.place ?? null"
+              @update:model-value="row.step.place = $event ?? ''"
+              :options="placeOptions"
+              :label="`Where step ${path(i)} puts it in`"
+              hide-label
+              placeholder="Place"
+              class="w-52"
+            />
+            <UiSelect
+              :model-value="row.step.kind ?? null"
+              @update:model-value="row.step.kind = $event ?? ''"
+              :options="workpieceOptions"
+              :label="`What step ${path(i)} puts in`"
+              hide-label
+              placeholder="Workpiece"
+              class="w-44"
+            />
+            <UiCheckbox :model-value="!!row.step.upsideDown" label="Upside down" @update:model-value="row.step.upsideDown = $event" />
+          </template>
+          <template v-else-if="row.kind === 'press'">
+            <UiSelect
+              :model-value="row.step.press ?? null"
+              @update:model-value="row.step.press = $event ?? ''"
+              :options="controlOptions"
+              :label="`What step ${path(i)} presses`"
+              hide-label
+              placeholder="Button"
+              class="w-52"
+            />
+          </template>
+          <template v-else-if="row.kind === 'set'">
+            <UiSelect
+              :model-value="row.step.set ?? null"
+              @update:model-value="row.step.set = $event ?? ''"
+              :options="controlOptions"
+              :label="`What step ${path(i)} switches`"
+              hide-label
+              placeholder="Switch"
+              class="w-52"
+            />
+            <UiSegmented
+              :model-value="row.step.on ? 'on' : 'off'"
+              :options="[
+                { value: 'on', label: 'On' },
+                { value: 'off', label: 'Off' },
+              ]"
+              :label="`Step ${path(i)} turns it`"
+              @update:model-value="row.step.on = $event === 'on'"
+            />
+          </template>
+          <template v-else-if="row.kind === 'wait'">
+            <label class="flex items-center gap-1.5">
+              <input v-model.number="row.step.wait" type="number" min="0" step="0.1" class="t-input w-20" :aria-label="`Seconds step ${path(i)} waits`" />
+              <span class="text-muted">s</span>
+            </label>
+          </template>
+          <span v-else-if="row.kind === 'take'" class="text-muted">What waits where its rule says is taken away by hand</span>
+          <template v-else-if="row.kind === 'repeat'">
+            <span class="text-muted">for</span>
+            <UiCheckbox
+              v-for="k in kindsOf"
+              :key="k.value"
+              :model-value="(row.step.repeat ?? []).includes(k.value)"
+              :label="k.label"
+              @update:model-value="row.step.repeat = $event ? [...(row.step.repeat ?? []), k.value] : (row.step.repeat ?? []).filter((r) => r !== k.value)"
+            />
+          </template>
+
+          <span class="flex-1" />
+          <span v-if="linesOf(i).length" class="flex shrink-0 items-center" :title="failedAt(i) ? 'Failed in the last check' : 'Passed in the last check'">
+            <component :is="failedAt(i) ? IconFailed : IconPassed" class="size-4" :class="failedAt(i) ? 'text-danger' : 'text-ok'" />
+          </span>
+          <UiMenu v-if="editable" :items="rowMenu(i)" :label="`More for step ${path(i)}, ${label(row.kind)}`" class="size-7 shrink-0" />
+        </div>
+
+        <div v-if="row.kind === 'until' || row.kind === 'holds' || row.kind === 'place'" class="mt-1.5 flex flex-col gap-1.5 pl-[3.25rem]">
+          <input
+            v-model="row.step.line"
+            class="t-input"
+            :placeholder="row.kind === 'place' ? 'Line on the sheet, to check that it went in (optional)' : 'Line on the sheet, such as: The conveyor starts'"
+            :aria-label="`Line of step ${path(i)}`"
+          />
+          <div v-if="row.kind !== 'place'" class="flex items-start gap-2">
+            <UiExpression
+              v-if="row.kind === 'until'"
+              v-model="row.step.until!"
+              class="flex-1"
+              :label="`What step ${path(i)} waits for`"
+              placeholder="Holds once it has happened, such as in.B1 && !out.M1"
+              :names="exprNames"
+              :evaluate="evaluate"
+              :disabled="!editable"
+            />
+            <UiExpression
+              v-else
+              v-model="row.step.holds!"
+              class="flex-1"
+              :label="`What step ${path(i)} expects to keep holding`"
+              placeholder="Keeps holding, such as !out.M1"
+              :names="exprNames"
+              :evaluate="evaluate"
+              :disabled="!editable"
+            />
+            <label class="flex h-7 shrink-0 items-center gap-1.5">
+              <span class="text-muted">{{ row.kind === 'until' ? 'within' : 'for' }}</span>
+              <input
+                :value="numberOf(row.kind === 'until' ? row.step.within : row.step.for)"
+                type="number"
+                min="0"
+                step="0.5"
+                class="t-input w-20"
+                :aria-label="row.kind === 'until' ? `Seconds step ${path(i)} waits at most` : `Seconds step ${path(i)} keeps holding`"
+                @input="row.step[row.kind === 'until' ? 'within' : 'for'] = Number(($event.target as HTMLInputElement).value)"
+              />
+              <span class="text-muted">s</span>
+            </label>
+          </div>
+        </div>
+
+        <div v-if="row.kind === 'repeat'" class="mt-1.5 pl-[3.25rem]">
+          <ExerciseSteps v-model="row.rows" :within="path(i)" in-repeat />
+        </div>
+
+        <ul v-if="problemsAt('steps', path(i)).length" class="m-0 mt-1.5 list-none pl-[3.25rem]">
+          <li v-for="(p, j) in problemsAt('steps', path(i))" :key="j" class="flex items-start gap-1.5 text-xs text-danger">
+            <IconWarning class="mt-px size-3.5 shrink-0" />{{ p.text }}
+          </li>
+        </ul>
+        <ul v-if="row.kind !== 'repeat' && linesOf(i).length" class="m-0 mt-1.5 flex list-none flex-col gap-0.5 pl-[3.25rem] text-xs">
+          <li v-for="(l, j) in linesOf(i)" :key="j" class="flex items-start gap-1.5">
+            <component :is="l.ok ? IconPassed : IconFailed" class="mt-px size-3.5 shrink-0" :class="l.ok ? 'text-ok' : 'text-danger'" />
+            <span>
+              <span :class="l.ok ? 'text-muted' : 'text-fg'">{{ l.round ? `${l.round}: ` : '' }}{{ l.line }}</span>
+              <span v-if="l.why" class="block font-mono text-muted">{{ l.why }}</span>
+            </span>
+          </li>
+        </ul>
+      </li>
+    </ol>
+
+    <p v-if="!rows.length" class="m-0 py-2 text-muted">
+      {{ within ? 'No steps inside yet.' : 'No steps yet. Put workpieces in, press buttons, and write the lines the check goes through.' }}
+    </p>
+    <div v-if="editable" class="mt-1.5">
+      <UiMenu :items="addMenu" :label="within ? `Add a step inside step ${within}` : 'Add a step'" button>
+        <IconAdd class="size-4" />{{ within ? 'Add a step inside' : 'Add step' }}
+      </UiMenu>
+    </div>
+  </div>
+</template>

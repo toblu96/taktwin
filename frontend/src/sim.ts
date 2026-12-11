@@ -249,7 +249,7 @@ export async function saveProjectAs() {
 }
 
 // Shows the station the simulation has after opening something, and its project.
-async function show(next: Promise<Scene>, to: 'simulate' | 'build' = 'simulate') {
+async function show(next: Promise<Scene>, to: 'simulate' | 'build' | 'write' = 'simulate') {
   programming.value = null
   editingConnection.value = null
   simulation.selection.value = null
@@ -261,6 +261,12 @@ async function show(next: Promise<Scene>, to: 'simulate' | 'build' = 'simulate')
 
 // Makes a project of a station or an exercise, named after it unless a name is given.
 export const newProject = (base: Base, name = '') => show(Service.NewProject(name, base))
+
+// Makes a new exercise of that name from the open station's project, as a project file of its
+// own, and opens it to be written.
+export async function newExercise(name: string) {
+  await show(Service.NewExercise(name), 'write')
+}
 
 // Makes a project with an empty station of its own, standing on what a collection has to
 // stand on, and opens it to be built on.

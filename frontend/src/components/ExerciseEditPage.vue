@@ -1,0 +1,255 @@
+<script setup lang="ts">
+import { computed, nextTick, onBeforeUnmount, onMounted, ref } from 'vue'
+import type { Problem } from '../../bindings/github.com/toblu96/taktwin/internal/exercise'
+import { ask } from '../ask'
+import {
+  conditions,
+  description,
+  draft,
+  editable,
+  instructions,
+  load,
+  loadProblem,
+  makeOwn,
+  name,
+  passed,
+  problems,
+  result,
+  rules,
+  save,
+  saveProblem,
+  saveState,
+  section,
+  startCheck,
+  steps,
+  stopCheck,
+  unwatchCheck,
+  watchCheck,
+  type Section,
+  type StepRow,
+} from '../exercise-edit'
+import { treeWidth } from '../layout'
+import { project } from '../sim'
+import UiSash from '../ui/UiSash.vue'
+import MarkdownText from './MarkdownText.vue'
+import PagePanel from './PagePanel.vue'
+import ExerciseConditions from './ExerciseConditions.vue'
+import ExerciseRules from './ExerciseRules.vue'
+import ExerciseSteps from './ExerciseSteps.vue'
+import IconTask from '~icons/fluent/clipboard-task-16-regular'
+import IconText from '~icons/fluent/text-description-16-regular'
+import IconRules from '~icons/fluent/arrow-split-16-regular'
+import IconConditions from '~icons/fluent/braces-16-regular'
+import IconSteps from '~icons/fluent/text-number-list-ltr-16-regular'
+import IconWarning from '~icons/fluent/warning-16-regular'
+import IconPassed from '~icons/fluent/checkmark-circle-16-filled'
+import IconFailed from '~icons/fluent/dismiss-circle-16-filled'
+
+// The exercise view edited: writing the project's exercise. Its parts on the left, Task,
+// Instructions, Rules, Conditions and Steps, with the check below them; the part chosen in the
+// middle; and what is not complete or does not fit the station in the panel below. Every change
+// is kept in the project shortly after it is made, and the check runs the exercise as kept,
+// against whatever PLC runs the station, marking the steps it went through.
+
+onMounted(() => {
+  void load()
+  void watchCheck()
+})
+onBeforeUnmount(() => {
+  unwatchCheck()
+  void save()
+})
+
+const countSteps = (rows: StepRow[]): number => rows.reduce((n, r) => n + 1 + countSteps(r.rows), 0)
+const sections = computed<{ value: Section; label: string; icon: unknown; count?: number }[]>(() => [
+  { value: 'task', label: 'Task', icon: IconTask },
+  { value: 'instructions', label: 'Instructions', icon: IconText },
+  { value: 'rules', label: 'Rules', icon: IconRules, count: rules.value.length },
+  { value: 'conditions', label: 'Conditions', icon: IconConditions, count: conditions.value.length },
+  { value: 'steps', label: 'Steps', icon: IconSteps, count: countSteps(steps.value) },
+])
+const troubled = (s: Section) => problems.value.some((p) => p.section === s)
+
+const saved = computed(() => {
+  switch (saveState.value) {
+    case 'pending':
+      return { text: 'Saving…', class: 'text-muted' }
+    case 'incomplete':
+      return { text: 'Not saved until it is complete', class: 'text-accent-ink' }
+    case 'refused':
+      return { text: `Not saved: ${saveProblem.value}`, class: 'text-danger' }
+    default:
+      return { text: 'Saved in the project', class: 'text-muted' }
+  }
+})
+
+const checkProblem = ref('')
+const status = computed(() => {
+  if (!result.value) return { text: 'Not checked yet', class: 'text-muted' }
+  if (result.value.running) return { text: 'Checking…', class: 'text-fg' }
+  return passed.value ? { text: 'Passed', class: 'text-ok' } : { text: 'Failed', class: 'text-danger' }
+})
+async function runCheck() {
+  checkProblem.value = ''
+  try {
+    section.value = 'steps'
+    await startCheck()
+  } catch (e) {
+    checkProblem.value = (e as Error).message ?? String(e)
+  }
+}
+// A line the check gave without a step, such as an exercise that does not fit the station.
+const loose = computed(() => (result.value?.lines ?? []).filter((l) => !l.step))
+
+async function own() {
+  const from = draft.value?.collection ?? 'a collection'
+  const yes = await ask(
+    `This exercise comes from ${from}. To change it, it becomes this project's own, with an id of its own; the collection's exercise stays as it is, and a check no longer uses it in its place.`,
+    'Make it my own',
+  )
+  if (yes) await makeOwn().catch((e: Error) => (checkProblem.value = e.message ?? String(e)))
+}
+
+// Where a problem is, in words, and showing it: its part, and the row it is about.
+function where(p: Problem) {
+  if (p.section === 'steps') return `Step ${p.path}`
+  if (p.section === 'rules') return `Rule ${p.path}`
+  if (p.section === 'conditions') return `Condition ${p.path}`
+  return 'Task'
+}
+async function reveal(p: Problem) {
+  section.value = p.section as Section
+  await nextTick()
+  const row = document.getElementById(`exercise-${p.section}-${p.path}`)
+  row?.scrollIntoView({ block: 'center' })
+  row?.querySelector<HTMLElement>('button, input, [contenteditable]')?.focus()
+}
+</script>
+
+<template>
+  <div class="flex h-full min-h-0">
+    <div class="relative flex shrink-0 flex-col border-0 border-r border-solid border-line bg-s1" :style="{ width: `${treeWidth}px` }">
+      <div class="px-3 pt-3 pb-2">
+        <h2 class="m-0 truncate text-[13px] font-semibold" :title="name">{{ name || 'Exercise' }}</h2>
+        <p class="m-0 mt-0.5 truncate text-xs text-muted">On {{ project?.stationName }}</p>
+      </div>
+      <nav class="flex flex-col gap-px px-1.5" aria-label="Parts of the exercise">
+        <button
+          v-for="s in sections"
+          :key="s.value"
+          class="t-item w-full border-0 text-left text-[13px] focus-visible:-outline-offset-2"
+          :class="section === s.value ? 'bg-highlight' : 'bg-transparent hover:bg-hover'"
+          :aria-current="section === s.value ? 'page' : undefined"
+          @click="section = s.value"
+        >
+          <component :is="s.icon" class="size-4 shrink-0 text-muted" />
+          <span class="flex-1">{{ s.label }}</span>
+          <IconWarning v-if="troubled(s.value)" class="size-4 shrink-0 text-danger" aria-label="Has problems" />
+          <span v-if="s.count !== undefined" class="text-xs text-muted">{{ s.count }}</span>
+        </button>
+      </nav>
+
+      <section class="mt-3 border-0 border-t border-solid border-line p-3" aria-label="Check">
+        <div class="flex items-center gap-2">
+          <span class="font-semibold" :class="status.class" role="status">{{ status.text }}</span>
+          <span class="flex-1" />
+          <button v-if="result?.running" class="t-btn" @click="stopCheck()">Stop</button>
+          <button v-else class="t-btn t-btn-primary" title="Reset the station and check it line by line, with the exercise as it is saved" :disabled="!draft" @click="runCheck">
+            {{ result ? 'Check again' : 'Check' }}
+          </button>
+        </div>
+        <p class="m-0 mt-2 text-xs text-muted">The check resets the station, runs it with the PLC as it is connected, and marks each step it goes through.</p>
+        <p v-if="result?.error || checkProblem" class="m-0 mt-2 text-xs text-danger" role="alert">{{ result?.error || checkProblem }}</p>
+        <ul v-if="loose.length" class="m-0 mt-2 list-none p-0 text-xs">
+          <li v-for="(l, i) in loose" :key="i" class="flex items-start gap-1.5">
+            <component :is="l.ok ? IconPassed : IconFailed" class="mt-px size-3.5 shrink-0" :class="l.ok ? 'text-ok' : 'text-danger'" />{{ l.line }}
+          </li>
+        </ul>
+      </section>
+
+      <span class="flex-1" />
+      <p class="m-0 border-0 border-t border-solid border-line px-3 py-2 text-xs" :class="saved.class" role="status">{{ saved.text }}</p>
+      <UiSash v-model="treeWidth" side="left" :min="200" :max="480" label="Width of the exercise's side bar" />
+    </div>
+
+    <div class="relative flex min-w-0 flex-1 flex-col">
+      <main class="min-h-0 flex-1 overflow-auto bg-s0">
+        <div class="mx-auto max-w-5xl px-8 py-6">
+          <p v-if="loadProblem" class="m-0 text-danger" role="alert">{{ loadProblem }}</p>
+          <template v-else-if="draft">
+            <div v-if="!draft.own" class="mb-4 flex max-w-[80ch] items-start gap-3 rounded-control border border-solid border-line bg-s1 px-3 py-2.5">
+              <IconWarning class="mt-0.5 size-4 shrink-0 text-accent-ink" />
+              <p class="m-0 flex-1">
+                This exercise comes from {{ draft.collection }}. To change it, make it this project's own: it gets an id of its own, and the collection's stays as it is.
+              </p>
+              <button class="t-btn shrink-0" @click="own">Make it my own…</button>
+            </div>
+
+            <fieldset :disabled="!editable" class="m-0 min-w-0 border-0 p-0">
+              <legend class="sr-only">{{ sections.find((s) => s.value === section)?.label }}</legend>
+
+              <div v-if="section === 'task'" class="flex max-w-[80ch] flex-col gap-3">
+                <label class="flex flex-col gap-1">
+                  <span class="t-label">Name</span>
+                  <input v-model="name" class="t-input" />
+                </label>
+                <label class="flex flex-col gap-1">
+                  <span class="t-label">What it asks for, in a sentence or two</span>
+                  <textarea v-model="description" rows="4" class="t-input h-auto py-1.5 leading-normal" />
+                </label>
+                <p class="m-0 text-xs text-muted">
+                  On the station {{ project?.stationName }}. To change the station for this exercise, switch to Simulation or Wiring while editing.
+                </p>
+                <div v-if="draft.changes?.length" class="text-xs text-muted">
+                  <span class="font-medium">Set up for this exercise, by its file</span>
+                  <ul class="m-0 mt-1 pl-4">
+                    <li v-for="c in draft.changes" :key="c">{{ c }}</li>
+                  </ul>
+                </div>
+              </div>
+
+              <div v-else-if="section === 'instructions'" class="grid gap-4 lg:grid-cols-2">
+                <label class="flex min-w-0 flex-col gap-1">
+                  <span class="t-label">The task in full, in Markdown</span>
+                  <textarea
+                    v-model="instructions"
+                    rows="24"
+                    spellcheck="true"
+                    class="t-input h-auto min-h-80 py-1.5 font-mono text-xs leading-normal"
+                    placeholder="# The task&#10;&#10;What to program, step by step. **Bold**, *italic*, `code` and lists work."
+                  />
+                </label>
+                <div class="min-w-0">
+                  <span class="t-label">As students see it</span>
+                  <MarkdownText v-if="instructions.trim()" class="mt-1" :source="instructions" />
+                  <p v-else class="m-0 mt-1 text-muted">No instructions: students see the description.</p>
+                </div>
+              </div>
+
+              <ExerciseRules v-else-if="section === 'rules'" />
+              <ExerciseConditions v-else-if="section === 'conditions'" />
+              <ExerciseSteps v-else v-model="steps" />
+            </fieldset>
+          </template>
+        </div>
+      </main>
+
+      <PagePanel :tabs="[{ value: 'problems', label: 'Problems', count: problems.length }]">
+        <template #problems>
+          <ul v-if="problems.length" class="m-0 flex list-none flex-col p-0">
+            <li v-for="(p, i) in problems" :key="i">
+              <button
+                class="flex w-full cursor-default items-start gap-2 rounded-[5px] border-0 bg-transparent px-2 py-1 text-left text-fg hover:bg-hover focus-visible:-outline-offset-2"
+                @click="reveal(p)"
+              >
+                <IconWarning class="mt-0.5 size-4 shrink-0 text-danger" />
+                <span><span class="font-medium">{{ where(p) }}</span>: {{ p.text }}</span>
+              </button>
+            </li>
+          </ul>
+          <p v-else class="m-0 text-muted">Nothing found: the exercise fits the station.</p>
+        </template>
+      </PagePanel>
+    </div>
+  </div>
+</template>
