@@ -1,6 +1,9 @@
 <script setup lang="ts">
 import { computed } from 'vue'
-import { useSim } from '../sim'
+import { project, simulation, useSim } from '../sim'
+import { exerciseSide } from '../layout'
+import UiTabs from '../ui/UiTabs.vue'
+import CheckList from './CheckList.vue'
 import ConnectorsSection from './ConnectorsSection.vue'
 import PlcSection from './PlcSection.vue'
 import WidgetList from './WidgetList.vue'
@@ -13,14 +16,18 @@ import IconBack from '~icons/fluent/arrow-left-16-regular'
 // or a module, with what can be done with it while it runs: its controls, and its signals and I/O connectors
 // with their live pins, or for a PLC how it is connected and its program. The arrow in its header,
 // or clicking beside it in the 3D view, goes back to the inputs and outputs; how the station is
-// built and wired is for the other views.
-const { pickWorkpiece, pickedWorkpiece, scene, selected, selection, takeWorkpiece } = useSim()
+// built and wired is for the other views. A project on an exercise has its check there too, in a
+// tab beside the inputs and outputs, to watch the station while it is checked.
+const sim = useSim()
+const { pickWorkpiece, pickedWorkpiece, scene, selected, selection, takeWorkpiece } = sim
 function back() {
   selection.value = null
   pickWorkpiece(null)
 }
 const kindName = (kind: string) => scene.value?.workpieces.kinds?.find((k) => k.id === kind)?.label ?? kind
 const panelWidgets = computed(() => (selected.value?.controls ?? []).filter((w) => w.show === 'panel'))
+// Only the running simulation has an exercise to check, not a module's preview in the library.
+const exercise = computed(() => (sim === simulation ? (project.value?.exercise ?? '') : ''))
 </script>
 
 <template>
@@ -53,6 +60,20 @@ const panelWidgets = computed(() => (selected.value?.controls ?? []).filter((w) 
         <ConnectorsSection v-else :connectors="selected.connectors ?? []" />
       </div>
     </template>
+    <UiTabs
+      v-else-if="exercise"
+      v-model="exerciseSide"
+      label="Beside the station"
+      flush
+      class="min-h-0 flex-1"
+      :tabs="[
+        { value: 'check', label: 'Check' },
+        { value: 'io', label: 'Inputs and outputs' },
+      ]"
+    >
+      <template #check><CheckList :exercise="exercise" compact class="p-3" /></template>
+      <template #io><IoPanel class="h-full overflow-y-auto" /></template>
+    </UiTabs>
     <template v-else>
       <header class="flex h-11 shrink-0 items-center border-b border-line px-3">
         <h2 class="m-0 truncate text-[15px] font-semibold">Inputs and outputs</h2>
