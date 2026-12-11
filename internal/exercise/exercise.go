@@ -103,9 +103,10 @@ func newRunner(plan *model.Plan, ex *model.ExerciseDef) *runner {
 	return r
 }
 
-// Options are how a check runs. With RealTime it waits on the wall clock, for a station
-// that runs on its own, as in the app or with a PLC over OPC UA, and the engine has to be
-// running; otherwise it advances the engine's own time. Progress hears of each line as it
+// Options are how a check runs. With RealTime it waits for a station that runs on its own, as
+// in the app or with a PLC over OPC UA, and the engine has to be running; otherwise it
+// advances the engine itself. Either way, its times are the station's: a line's limit stands
+// still while the station is paused, and passes faster at a higher speed. Progress hears of each line as it
 // is checked, and Context stops a run, as a line that fails.
 type Options struct {
 	RealTime bool
@@ -402,17 +403,22 @@ func (r *runner) rulesHold() bool {
 	return true
 }
 
-// until and advance take the engine's time, unless the run is on the wall clock.
+// until and advance take the station's time. On a station that runs on its own they wait for
+// it to have run that long, so a paused station holds them, rather than the wall clock.
 func (r *runner) until(cond func(engine.Snapshot) bool, timeout time.Duration) bool {
 	if !r.realTime {
 		return r.e.AdvanceUntil(cond, timeout)
 	}
-	deadline := time.Now().Add(timeout)
-	for time.Now().Before(deadline) && r.ctx.Err() == nil {
-		if cond(r.e.Snapshot()) {
+	deadline := r.e.Now() + timeout
+	for r.ctx.Err() == nil {
+		s := r.e.Snapshot()
+		if cond(s) {
 			return true
 		}
-		time.Sleep(5 * time.Millisecond)
+		if seconds(s.Time) >= deadline {
+			return false
+		}
+		r.sleep()
 	}
 	return cond(r.e.Snapshot())
 }
@@ -432,14 +438,21 @@ func (r *runner) holds(cond func(engine.Snapshot) bool, d time.Duration) bool {
 }
 
 func (r *runner) advance(d time.Duration) {
-	if r.realTime {
-		select {
-		case <-time.After(d):
-		case <-r.ctx.Done():
-		}
+	if !r.realTime {
+		r.e.Advance(d)
 		return
 	}
-	r.e.Advance(d)
+	for end := r.e.Now() + d; r.e.Now() < end && r.ctx.Err() == nil; {
+		r.sleep()
+	}
+}
+
+// sleep waits a little on a station that runs on its own, for it to move on.
+func (r *runner) sleep() {
+	select {
+	case <-time.After(2 * time.Millisecond):
+	case <-r.ctx.Done():
+	}
 }
 
 // compile compiles an expression against the current snapshot, and keeps the names and

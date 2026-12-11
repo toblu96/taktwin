@@ -105,7 +105,7 @@ type Engine struct {
 	plcNow time.Duration
 	paused bool
 	speed  float64
-	// held keeps the speed at 1× while a check times the station on the wall clock.
+	// held keeps the speed at 1× while a check runs, for the PLCs to keep up with the station.
 	held bool
 	// ioTest is set while the outputs of every PLC are switched by hand.
 	ioTest bool
@@ -238,6 +238,14 @@ func (e *Engine) AdvanceUntil(cond func(Snapshot) bool, timeout time.Duration) b
 	return cond(e.snapshot())
 }
 
+// Now is the station's time: how long it has run since it was reset, which stands still while
+// it is paused and runs faster at a higher speed.
+func (e *Engine) Now() time.Duration {
+	e.mu.Lock()
+	defer e.mu.Unlock()
+	return e.now
+}
+
 // Snapshot returns the current state.
 func (e *Engine) Snapshot() Snapshot {
 	e.mu.Lock()
@@ -339,8 +347,9 @@ func (e *Engine) SetSpeed(speed float64) {
 }
 
 // HoldSpeed holds the speed at 1× until it is let go, so that the station keeps time with the
-// wall clock, as a check needs: at a higher speed the station would run ahead of the check's
-// time limits and of a PLC's cycle. Letting go keeps 1× until the speed is set again.
+// wall clock, as a check needs: the check's time limits follow the station, but a PLC's timers
+// and cycle follow the wall clock, and at a higher speed the station would run ahead of them.
+// Letting go keeps 1× until the speed is set again.
 func (e *Engine) HoldSpeed(hold bool) {
 	e.mu.Lock()
 	defer e.mu.Unlock()
