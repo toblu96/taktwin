@@ -15,11 +15,7 @@ const model = defineModel<string | null>({ required: true })
   <div class="flex flex-col gap-1">
     <Select :value="model" :disabled="disabled" @value-change="(v: string | null) => (model = v)">
       <SelectLabel class="t-label" :class="hideLabel ? 'sr-only' : ''">{{ label }}</SelectLabel>
-      <SelectTrigger
-        class="t-input flex items-center justify-between gap-2 text-left"
-        :class="{ 'pointer-events-none border-line bg-s1 text-muted': disabled }"
-        :disabled="disabled"
-      >
+      <SelectTrigger class="t-input flex items-center justify-between gap-2 text-left" :class="{ 'border-line bg-s1 text-muted select-none': disabled }" :disabled="disabled">
         <SelectValue :placeholder="placeholder" class="truncate data-placeholder:text-faint" />
         <IconChevron class="size-4 shrink-0 text-muted" />
       </SelectTrigger>

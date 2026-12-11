@@ -236,11 +236,11 @@
     @apply flex h-7 cursor-default items-center gap-2 rounded-[5px] px-2 text-fg outline-none select-none data-highlighted:bg-highlight;
   }
   /*
-    A disabled field takes no clicks at all, so it cannot look focused or have its text picked,
-    and is greyed while what it holds stays readable.
+    A disabled field cannot be focused or have its text picked, and is greyed while what it holds
+    stays readable.
   */
   .t-input {
-    @apply h-7 w-full rounded-control border border-control bg-s0 px-2 text-[13px] text-fg placeholder:text-faint focus-visible:border-focus disabled:pointer-events-none disabled:border-line disabled:bg-s1 disabled:text-muted;
+    @apply h-7 w-full rounded-control border border-control bg-s0 px-2 text-[13px] text-fg placeholder:text-faint focus-visible:border-focus disabled:border-line disabled:bg-s1 disabled:text-muted disabled:select-none;
   }
   /* A part of a side bar's details, such as a module's settings, with its title. */
   .t-section {
@@ -257,4 +257,18 @@
   .t-label {
     @apply text-xs font-medium text-muted;
   }
+}
+
+/*
+  A control that cannot be used now says so as the pointer passes over it too, not only by its
+  greyed look: a disabled button, field, choice or menu item, what is inside it, and the label
+  round a disabled switch or checkbox. Outside the layers, this wins over a control's own cursor.
+*/
+:disabled,
+:disabled *,
+[aria-disabled='true'],
+[aria-disabled='true'] *,
+label:has(:disabled),
+label:has(:disabled) * {
+  cursor: not-allowed;
 }
