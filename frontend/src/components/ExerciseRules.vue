@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import { editable, names, problemsAt, rules, type RuleRow } from '../exercise-edit'
+import ExerciseHelp from './ExerciseHelp.vue'
 import UiMenu, { type MenuEntry } from '../ui/UiMenu.vue'
 import UiSegmented from '../ui/UiSegmented.vue'
 import UiSelect from '../ui/UiSelect.vue'
@@ -61,10 +62,42 @@ const menu = (i: number): MenuEntry[] => [
 
 <template>
   <div>
-    <p class="m-0 mb-3 max-w-[70ch] text-muted">
-      The first rule a workpiece matches says where it belongs. <code class="rounded-sm bg-s3 px-1 font-mono text-xs">rules()</code> in a line holds when every workpiece put in so
-      far is where its rule wants it, and Take away takes those that wait.
-    </p>
+    <ExerciseHelp :empty="!rules.length">
+      <p>
+        Where each workpiece should end up, for workpieces that stay on the station, such as a full pallet that waits to be taken away. Most exercises need none: workpieces that
+        leave the station, as down a chute, are counted in a line instead, such as <code>chute.taken.count == 2</code>.
+      </p>
+      <template #more>
+        <ul>
+          <li>The first rule a workpiece matches counts, so put the special ones first, such as red parts before any part.</li>
+          <li><strong>Ends on</strong>: it comes to rest on that transport, as on a slide.</li>
+          <li><strong>Waits at</strong>: it waits there, at its end or so many mm along it, to be taken away by hand.</li>
+          <li>A Check line with <code>rules()</code> holds when every workpiece put in so far is where its rule wants it. The step Take away takes those that wait.</li>
+          <li>The name of the place fills <code>{place}</code> in a line inside a Repeat, such as “The {kind} waits at {place}”.</li>
+        </ul>
+        <h4>Example, on a station that loads pallets</h4>
+        <table>
+          <thead>
+            <tr>
+              <th>Which</th>
+              <th>Where</th>
+              <th>Name of the place</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>Any pallet, either way up</td>
+              <td>Waits at <code>conveyor.surface</code>, at 4166 mm</td>
+              <td>the end of the conveyor</td>
+            </tr>
+          </tbody>
+        </table>
+        <p>
+          The steps then load the pallet and check “The full pallet runs to the end of the conveyor” with <code>rules()</code> within 40 s, and Take away takes it, so the next one
+          can come.
+        </p>
+      </template>
+    </ExerciseHelp>
     <ol class="m-0 flex list-none flex-col gap-1.5 p-0" aria-label="Rules">
       <li v-for="(r, i) in rules" :id="`exercise-rules-${i + 1}`" :key="r.id" class="rounded-card border border-solid border-line bg-s1 px-2 py-1.5">
         <div class="flex flex-wrap items-center gap-2">

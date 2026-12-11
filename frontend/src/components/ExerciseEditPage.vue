@@ -34,6 +34,7 @@ import UiSash from '../ui/UiSash.vue'
 import MarkdownText from './MarkdownText.vue'
 import PagePanel from './PagePanel.vue'
 import ExerciseConditions from './ExerciseConditions.vue'
+import ExerciseHelp from './ExerciseHelp.vue'
 import ExerciseRules from './ExerciseRules.vue'
 import ExerciseSteps from './ExerciseSteps.vue'
 import IconTask from '~icons/fluent/clipboard-task-16-regular'
@@ -189,6 +190,33 @@ async function reveal(p: Problem) {
               <legend class="sr-only">{{ sections.find((s) => s.value === section)?.label }}</legend>
 
               <div v-if="section === 'task'" class="flex max-w-[80ch] flex-col gap-3">
+                <ExerciseHelp :empty="!steps.length" class="mb-1">
+                  <p>
+                    An exercise is the marking sheet for a student's program. It does not say how to program the station; it says what the station must do. Check goes through it as
+                    a teacher at the station would: it puts workpieces in and presses buttons, and ticks off each line, stopping at the first that fails.
+                  </p>
+                  <template #more>
+                    <h4>Its parts</h4>
+                    <ul>
+                      <li><strong>Task</strong>: its name, and what it asks for in a sentence or two, as students see it in the list of exercises.</li>
+                      <li><strong>Instructions</strong>: the task in full, as students read it while they work.</li>
+                      <li><strong>Steps</strong>: the marking sheet itself, in order. This is where the exercise is written.</li>
+                      <li><strong>Conditions</strong>: short names for long expressions, so the lines stay readable. Optional.</li>
+                      <li><strong>Rules</strong>: where workpieces should end up, for those that stay on the station. Optional.</li>
+                    </ul>
+                    <h4>Example, on a sorting station</h4>
+                    <p>
+                      “Sort parcels: on Start, both belts run, and each parcel goes where the code on its label says: A onto the branch belt, B and C down their chutes, and one
+                      without a code to the reject chute.” Its steps press Start, put in one parcel of each code, and check after each that the right chute took it, with a line
+                      such as “Parcel B goes down the chute at the front”: <code>chuteB.taken.count == 1</code> within 30 s.
+                    </p>
+                    <h4>How to write one</h4>
+                    <p>
+                      Run the station with a program that does the task, watch what it does, and write down what a teacher would tick off, line by line, under Steps. Then press
+                      Check, at the left: each step shows whether it passed, and a failed line why. Students check the same way, with their own program.
+                    </p>
+                  </template>
+                </ExerciseHelp>
                 <label class="flex flex-col gap-1">
                   <span class="t-label">Name</span>
                   <input v-model="name" class="t-input" />
@@ -208,21 +236,47 @@ async function reveal(p: Problem) {
                 </div>
               </div>
 
-              <div v-else-if="section === 'instructions'" class="grid gap-4 lg:grid-cols-2">
-                <label class="flex min-w-0 flex-col gap-1">
-                  <span class="t-label">The task in full, in Markdown</span>
-                  <textarea
-                    v-model="instructions"
-                    rows="24"
-                    spellcheck="true"
-                    class="t-input h-auto min-h-80 py-1.5 font-mono text-xs leading-normal"
-                    placeholder="# The task&#10;&#10;What to program, step by step. **Bold**, *italic*, `code` and lists work."
-                  />
-                </label>
-                <div class="min-w-0">
-                  <span class="t-label">As students see it</span>
-                  <MarkdownText v-if="instructions.trim()" class="mt-1" :source="instructions" />
-                  <p v-else class="m-0 mt-1 text-muted">No instructions: students see the description.</p>
+              <div v-else-if="section === 'instructions'">
+                <ExerciseHelp :empty="!instructions.trim()">
+                  <p>
+                    What students read while they work: the task in full, with what to program and any hints, beside the station. Without instructions, they see the description of
+                    the task.
+                  </p>
+                  <template #more>
+                    <p>
+                      Write them in Markdown: <code># Heading</code>, <code>**bold**</code>, <code>*italic*</code>, <code>`code`</code>, and lists that start with <code>-</code> or
+                      <code>1.</code>. The preview shows them as students see them.
+                    </p>
+                    <h4>Example</h4>
+                    <pre class="m-0 mt-1 font-mono text-xs leading-normal whitespace-pre-wrap text-fg">
+# Sort parcels
+
+On **Start** (S10), both belts run. Each parcel goes where the code on its label says:
+
+- A onto the branch belt
+- B down the chute at the front
+- C down the chute at the rear
+- a parcel without a code to the reject chute
+
+The diverters have no sensors for the parcels: use the encoder to know where each one is.</pre>
+                  </template>
+                </ExerciseHelp>
+                <div class="grid gap-4 lg:grid-cols-2">
+                  <label class="flex min-w-0 flex-col gap-1">
+                    <span class="t-label">The task in full, in Markdown</span>
+                    <textarea
+                      v-model="instructions"
+                      rows="24"
+                      spellcheck="true"
+                      class="t-input h-auto min-h-80 py-1.5 font-mono text-xs leading-normal"
+                      placeholder="# The task&#10;&#10;What to program, step by step. **Bold**, *italic*, `code` and lists work."
+                    />
+                  </label>
+                  <div class="min-w-0">
+                    <span class="t-label">As students see it</span>
+                    <MarkdownText v-if="instructions.trim()" class="mt-1" :source="instructions" />
+                    <p v-else class="m-0 mt-1 text-muted">No instructions: students see the description.</p>
+                  </div>
                 </div>
               </div>
 

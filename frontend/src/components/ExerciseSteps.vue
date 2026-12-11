@@ -1,6 +1,8 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
 import { blankStep, editable, evaluate, expressionNames, linesAt, names, pathOf, problemsAt, stepKinds, toRow, toStep, type StepKind, type StepRow } from '../exercise-edit'
+import ExerciseExpressionHelp from './ExerciseExpressionHelp.vue'
+import ExerciseHelp from './ExerciseHelp.vue'
 import UiCheckbox from '../ui/UiCheckbox.vue'
 import UiExpression from '../ui/UiExpression.vue'
 import UiMenu, { type MenuEntry } from '../ui/UiMenu.vue'
@@ -92,6 +94,87 @@ const numberOf = (v: unknown) => (typeof v === 'number' && !Number.isNaN(v) ? v 
 
 <template>
   <div>
+    <ExerciseHelp v-if="!within" :empty="!rows.length">
+      <p>
+        The marking sheet, in order. Check goes through it from the top, as a teacher at the station would: the steps that do something put workpieces in and press buttons, and
+        each Check step is a line that is ticked off. The first line that fails ends the check.
+      </p>
+      <template #more>
+        <h4>Kinds of step</h4>
+        <ul>
+          <li><strong>Put in</strong> puts a workpiece in at one of the station's places, as students do by hand.</li>
+          <li><strong>Press</strong> presses a button for a moment; <strong>Switch</strong> turns a switch or key on or off.</li>
+          <li><strong>Wait</strong> lets time pass, such as to space workpieces out.</li>
+          <li><strong>Take away</strong> takes away by hand what waits where its rule says.</li>
+          <li><strong>Check: happens</strong> must come true within its seconds, or the line fails. Most lines are this one.</li>
+          <li><strong>Check: keeps holding</strong> must stay true all through its seconds, such as a belt that must not stop.</li>
+          <li>
+            <strong>Repeat</strong> goes through the steps inside once for each kind it lists. In them, <code>{kind}</code> is that round's kind, and <code>{place}</code> the place
+            its rule names.
+          </li>
+        </ul>
+        <h4>Example, on a sorting station</h4>
+        <table>
+          <thead>
+            <tr>
+              <th></th>
+              <th>Kind</th>
+              <th>Line or what</th>
+              <th>Expression</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>1</td>
+              <td>Check: happens</td>
+              <td>The start lamp asks for Start</td>
+              <td><code>out.P1</code> within 3 s</td>
+            </tr>
+            <tr>
+              <td>2</td>
+              <td>Press</td>
+              <td><code>console.start</code></td>
+              <td></td>
+            </tr>
+            <tr>
+              <td>3</td>
+              <td>Check: happens</td>
+              <td>Both belts run</td>
+              <td><code>out.M1 &amp;&amp; out.M2</code> within 2 s</td>
+            </tr>
+            <tr>
+              <td>4</td>
+              <td>Put in</td>
+              <td><code>infeed.put</code>, parcel A</td>
+              <td></td>
+            </tr>
+            <tr>
+              <td>5</td>
+              <td>Check: happens</td>
+              <td>Parcel A goes onto the branch belt</td>
+              <td><code>branch.taken.count == 1</code> within 30 s</td>
+            </tr>
+            <tr>
+              <td>6</td>
+              <td>Check: keeps holding</td>
+              <td>With no parcels, the belts keep running</td>
+              <td><code>out.M1 &amp;&amp; out.M2</code> for 5 s</td>
+            </tr>
+            <tr>
+              <td>7</td>
+              <td>Check: happens</td>
+              <td>Nothing is lost or hit</td>
+              <td><code>lost == 0 &amp;&amp; hits == 0</code> within 1 s</td>
+            </tr>
+          </tbody>
+        </table>
+        <p>
+          A good way to write them: run the station with a program that does the task, watch what it does, and write each thing a teacher would tick off as a line, with the signal
+          or count that shows it. Then press Check: each step shows whether it passed, and a failed line why.
+        </p>
+        <ExerciseExpressionHelp />
+      </template>
+    </ExerciseHelp>
     <ol class="m-0 flex list-none flex-col gap-1.5 p-0" :aria-label="within ? `Steps inside step ${within}` : 'Steps'">
       <li
         v-for="(row, i) in rows"
