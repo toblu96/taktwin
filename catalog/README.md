@@ -379,7 +379,7 @@ A round workpiece at least as long as its radius can lie on its side, its axis l
 
 ## station.json
 
-A station file says its `format`, which is 6. Modules, parts and workpiece sets are format 3. The app also reads the formats before, stations of format 5 and the others of format 2, which the newer ones only add to, and refuses a newer one, which it might misread. The builder saves a station in the newest.
+A station file says its `format`, which is 7. Modules, parts and workpiece sets are format 3. The app also reads the formats before, stations of format 5 and the others of format 2, which the newer ones only add to, and refuses a newer one, which it might misread. The builder saves a station in the newest.
 
 | Section | Defines |
 |---|---|
@@ -393,6 +393,7 @@ A station file says its `format`, which is 6. Modules, parts and workpiece sets 
 | `placing` | Where people put workpieces in while it runs, in the order shown at the bottom: each place names a placeWorkpiece `action`, a `label`, the workpieces it `offer`s, each a `kind` and `upsideDown`, and an `empty` action for a button that empties it. A button shows a picture of its workpiece. One action has one place, and a place that offers nothing is not shown |
 | `docks` | Station-wide widgets, at `bottom` or `side`, after the places: switches, values and gauges such as how full a slide is |
 | `plc.signals` | Names for the signals of the PLC image, by address, such as `%IX0.0`. A signal the station does not name takes the `symbol` of a pin on its way, or else the name `instance.pin`. A name used for two inputs, two outputs or two analogue channels shows under **Problems**, as `in.B1` could mean either; a digital and an analogue signal of one sensor may share one |
+| `plc.counters` | The PLC's fast counters, since format 7. Each counts the pulses on the inputs `a` and `b`, such as `%IX0.1` and `%IX0.2`, in every step of the simulation, however seldom the program scans, as a PLC's high-speed counter does, and the PLC reads the count as a DINT at `address`, a double word of its inputs such as `%ID16` that nothing else uses. With both tracks of an encoder, a quarter of a pulse apart, it counts each edge of both, four counts a pulse, up while `a` is ahead and down while `b` is; with `a` alone it counts up at each rising edge. The signal at its address in `plc.signals` gives it a name and a variable |
 | `plc.maps` | No longer used: read and left out. A PLC program written for another wiring gets its bindings in the project's connection, of the kind CODESYS |
 | `plcs` | The PLCs besides the first one, of stations side by side, each with its `module` and `signals`. Every PLC has an image of its own, its own program or OPC UA connection, and its own I/O test |
 

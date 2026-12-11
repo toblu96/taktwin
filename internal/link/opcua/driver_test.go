@@ -99,6 +99,27 @@ func TestTheSoftPLCExchangesItsImage(t *testing.T) {
 	})
 }
 
+// A fast counter's count reaches the soft PLC as the DINT it is, through a node of type
+// Int32, also when it counts below 0 or beyond what an INT holds.
+func TestACountReachesTheSoftPLCWhole(t *testing.T) {
+	at := plcio.Address{Input: true, Size: plcio.SizeDouble, Byte: 16}
+	s, err := opcsim.Start(context.Background(), freePort(t), echo{}, opcsim.Space{PLC: "cabinet", Addresses: []plcio.Address{at}, Counts: []plcio.Address{at}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(s.Close)
+	l := start(t, SoftPLC(s.Endpoint(), "cabinet"), []link.Signal{{Address: at, Scaling: &plcio.Scaling{Count: true}}}, nil)
+	until(t, "the connection", func() bool { return l.Link().State == plcio.LinkConnected })
+	for _, count := range []int32{123456, -42} {
+		var in plcio.Image
+		in.SetRaw(at, uint32(count))
+		until(t, fmt.Sprintf("the count %d", count), func() bool {
+			l.Scan(in)
+			return int32(s.Inputs().Raw(at)) == count
+		})
+	}
+}
+
 // A lost controller must not leave the station's outputs on, and the link comes back.
 func TestALinkDropsOutputsAndReconnects(t *testing.T) {
 	port := freePort(t)

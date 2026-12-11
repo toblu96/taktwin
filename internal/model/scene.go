@@ -238,6 +238,8 @@ type ScenePLC struct {
 	Analog  []SceneAnalog `json:"analog"`
 	// AnalogOutputs are the analogue outputs, as Analog the inputs.
 	AnalogOutputs []SceneAnalog `json:"analogOutputs"`
+	// Counters are the PLC's fast counters.
+	Counters []SceneCounter `json:"counters"`
 }
 
 // SceneAnalog is a named analogue input of the PLC.
@@ -253,6 +255,21 @@ type SceneAnalog struct {
 	Unit  string     `json:"unit"`
 	// Type is how the image holds it: INT, the raw value, or REAL, the value itself.
 	Type string `json:"type"`
+}
+
+// SceneCounter is a fast counter of a PLC, which counts the pulses on one or two of its
+// inputs, and which the PLC reads as a DINT.
+type SceneCounter struct {
+	Name string `json:"name"`
+	// Address is where the PLC reads the count, as %ID12, and Shown how the PLC shows it.
+	Address     string `json:"address"`
+	Shown       string `json:"shown"`
+	Variable    string `json:"variable,omitempty"`
+	Description string `json:"description,omitempty"`
+	Channel     int    `json:"channel"`
+	// A and B are the inputs it counts, as the PLC shows them, B empty for a single track.
+	A string `json:"a"`
+	B string `json:"b,omitempty"`
 }
 
 // SceneDock is a group of station-wide widgets.
@@ -797,7 +814,7 @@ func (r *resolver) binOf(transport string) int {
 
 // scenePLC is the I/O table of the station's PLC k, as def names its signals.
 func (r *resolver) scenePLC(st *StationDef, def StationPLCDef, k int) ScenePLC {
-	p := ScenePLC{Module: def.Module, Inputs: []SceneSignal{}, Outputs: []SceneSignal{}, Analog: []SceneAnalog{}, AnalogOutputs: []SceneAnalog{}}
+	p := ScenePLC{Module: def.Module, Inputs: []SceneSignal{}, Outputs: []SceneSignal{}, Analog: []SceneAnalog{}, AnalogOutputs: []SceneAnalog{}, Counters: []SceneCounter{}}
 	naming := plcio.Naming{}
 	if k < len(r.plan.Naming) {
 		naming = r.plan.Naming[k]
@@ -833,6 +850,10 @@ func (r *resolver) scenePLC(st *StationDef, def StationPLCDef, k int) ScenePLC {
 			continue
 		}
 		seen[address] = true
+		if c, ok := r.plan.CounterAt(k, at); ok {
+			r.addCounter(&p, k, c, s.Name, s.Variable, s.Description)
+			continue
+		}
 		if !at.IsBit() {
 			x, ok := r.plan.AnalogAt(k, at)
 			if !ok {
@@ -856,7 +877,23 @@ func (r *resolver) scenePLC(st *StationDef, def StationPLCDef, k int) ScenePLC {
 	}
 	r.where = "station " + st.ID
 	r.defaultSignals(&p, seen, k)
+	// A counter the station does not name is named by its place.
+	for _, c := range r.plan.PLCCounters {
+		if c.PLC == k && !seen[c.Address.String()] {
+			r.addCounter(&p, k, c, fmt.Sprintf("Counter%d", c.Channel+1), "", "")
+		}
+	}
+	slices.SortStableFunc(p.Counters, func(a, b SceneCounter) int { return cmp.Compare(a.Channel, b.Channel) })
 	return p
+}
+
+// addCounter lists a fast counter of PLC k under a name.
+func (r *resolver) addCounter(p *ScenePLC, k int, c PLCCounterPlan, name, variable, description string) {
+	sc := SceneCounter{Name: name, Address: c.Address.String(), Shown: r.plan.Show(k, c.Address), Variable: variable, Description: description, Channel: c.Channel, A: r.plan.Show(k, c.InA)}
+	if c.B >= 0 {
+		sc.B = r.plan.Show(k, c.InB)
+	}
+	p.Counters = append(p.Counters, sc)
 }
 
 // defaultSignals names the bits a station leaves unnamed, so that a station put together

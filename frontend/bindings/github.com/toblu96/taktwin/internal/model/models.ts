@@ -344,6 +344,29 @@ export interface SceneConnector {
 }
 
 /**
+ * SceneCounter is a fast counter of a PLC, which counts the pulses on one or two of its
+ * inputs, and which the PLC reads as a DINT.
+ */
+export interface SceneCounter {
+    "name": string;
+
+    /**
+     * Address is where the PLC reads the count, as %ID12, and Shown how the PLC shows it.
+     */
+    "address": string;
+    "shown": string;
+    "variable"?: string;
+    "description"?: string;
+    "channel": number;
+
+    /**
+     * A and B are the inputs it counts, as the PLC shows them, B empty for a single track.
+     */
+    "a": string;
+    "b"?: string;
+}
+
+/**
  * SceneDock is a group of station-wide widgets.
  */
 export interface SceneDock {
@@ -516,6 +539,11 @@ export interface ScenePLC {
      * AnalogOutputs are the analogue outputs, as Analog the inputs.
      */
     "analogOutputs": SceneAnalog[] | null;
+
+    /**
+     * Counters are the PLC's fast counters.
+     */
+    "counters": SceneCounter[] | null;
 }
 
 /**

@@ -31,9 +31,9 @@ func TestAnOlderFormatIsReadAndANewerOneRefused(t *testing.T) {
 		station, module int
 		want            string
 	}{
-		"newer station": {StationFormat + 1, FormatVersion, "station x is of format 7, from a newer version of Taktwin"},
+		"newer station": {StationFormat + 1, FormatVersion, "station x is of format 8, from a newer version of Taktwin"},
 		"newer module":  {StationFormat, FormatVersion + 1, "module m is of format 4, from a newer version of Taktwin"},
-		"older station": {OldestStationFormat - 1, FormatVersion, "station x: format 4 is not supported, this version reads 5 to 6"},
+		"older station": {OldestStationFormat - 1, FormatVersion, "station x: format 4 is not supported, this version reads 5 to 7"},
 		"older module":  {StationFormat, OldestFormat - 1, "module m: format 1 is not supported, this version reads 2 to 3"},
 	}
 	for name, c := range cases {

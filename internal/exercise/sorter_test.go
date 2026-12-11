@@ -28,18 +28,17 @@ type seldom struct {
 
 func (s *seldom) Cycle() time.Duration { return s.every }
 
-// The encoder's track B changes a quarter of a pulse after track A, 62 ms at the sorting
-// belt's speed, and the example program counts both edges of A: it still sorts every parcel
-// when the PLC sees the station only every 50 ms, as on a busy computer.
-func TestTheExampleProgramSortsParcelsWithASlowPLC(t *testing.T) {
+// At 5×, a PLC with a cycle of 20 ms sees the station only every 100 ms of its time, and its
+// timers run 20 ms a scan. The PLC's fast counter counts the encoder in every step of the
+// simulation all the same, so the example program still sorts every parcel.
+func TestTheExampleProgramSortsParcelsAtFiveTimesTheSpeed(t *testing.T) {
 	_, ex, soft := withProgram(t, "sort-parcels", "programs/parcel-sorting/cabinet")
 	bundle, _, err := model.NewLibrary(catalog.Reference, catalog.Base).LoadExercise("sort-parcels")
 	if err != nil {
 		t.Fatal(err)
 	}
-	every := 50 * time.Millisecond
-	soft.UseClock(func() time.Duration { return time.Duration(soft.scans) * every })
-	e, err := engine.New(bundle, &seldom{clocked: soft, every: every})
+	soft.UseClock(func() time.Duration { return time.Duration(soft.scans) * 20 * time.Millisecond })
+	e, err := engine.New(bundle, &seldom{clocked: soft, every: 100 * time.Millisecond})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -48,6 +47,6 @@ func TestTheExampleProgramSortsParcelsWithASlowPLC(t *testing.T) {
 		t.Fatal(err)
 	}
 	if !exercise.Passed(checks) {
-		t.Fatalf("with the PLC seeing the station every 50 ms: %+v", checks[len(checks)-1])
+		t.Fatalf("at 5×: %+v", checks[len(checks)-1])
 	}
 }

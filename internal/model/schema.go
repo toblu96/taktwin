@@ -20,7 +20,7 @@ import (
 const FormatVersion = 3
 
 // StationFormat is the format of station files this build writes, and the newest it reads.
-const StationFormat = 6
+const StationFormat = 7
 
 // OldestFormat and OldestStationFormat are the oldest formats this build still reads. Each
 // newer format only adds to the one before, so this build reads an older file as it is, and
@@ -1014,6 +1014,20 @@ type PLCSignalDef struct {
 	Description string `json:"description,omitempty"`
 }
 
+// PLCCounterDef is a fast counter of a PLC. In each step of the simulation it counts the
+// pulses on an input of the PLC, and the program reads the count, a DINT, from a double word
+// of the inputs. With two tracks a quarter of a pulse apart, as an incremental encoder gives
+// them, it counts each edge of both, four counts a pulse: up while A is ahead of B, and down
+// while B is ahead of A. With A alone it counts up at each rising edge of A. Its name and
+// variable come from the signal at its address, as for any other signal.
+type PLCCounterDef struct {
+	// Address is where the PLC reads the count: a double word of the inputs, such as %ID12.
+	Address string `json:"address"`
+	// A is the input it counts, such as %IX0.5, and B the second track, if there is one.
+	A string `json:"a"`
+	B string `json:"b,omitempty"`
+}
+
 // StationDef is the content of station.json.
 type StationDef struct {
 	Format      int    `json:"format"`
@@ -1048,6 +1062,9 @@ type StationPLCDef struct {
 	Program string         `json:"program,omitempty"`
 	Module  string         `json:"module,omitempty"`
 	Signals []PLCSignalDef `json:"signals,omitempty"`
+	// Counters are the PLC's fast counters, which count the pulses on its inputs however
+	// seldom its program scans, as a PLC's high-speed counters do. Since station format 7.
+	Counters []PLCCounterDef `json:"counters,omitempty"`
 	// Maps were address maps for PLC programs written for another wiring. They are read and
 	// left out: such a program's mapping is the connection of a project, of the kind CODESYS.
 	Maps json.RawMessage `json:"maps,omitempty"`

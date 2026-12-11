@@ -32,7 +32,7 @@ type Signal struct {
 	Name        string // such as B1
 	Address     string // such as IB0Bit00, as the PLC module names it
 	At          string // where it is in the image, such as %IX0.0
-	Type        string // BOOL, or INT or REAL for an analogue channel
+	Type        string // BOOL, INT or REAL for an analogue channel, or DINT for a fast counter
 	Variable    string // the name a program uses, such as band, if the station gives one
 	Description string
 	Input       bool
@@ -402,8 +402,9 @@ func cmpOr(a, b string) string {
 }
 
 // Signals is the I/O table of one of a station's PLCs, as the Bits list declares it: each
-// signal by the name the PLC module gives the variable at its address, and the analogue
-// channels by the name it gives analogue inputs (AI0 without one), and outputs as AQ0.
+// signal by the name the PLC module gives the variable at its address, the analogue
+// channels by the name it gives analogue inputs (AI0 without one) and outputs as AQ0, and
+// the fast counters as Counter1.
 func Signals(p model.ScenePLC) []Signal {
 	var out []Signal
 	for _, s := range p.Inputs {
@@ -412,6 +413,16 @@ func Signals(p model.ScenePLC) []Signal {
 	for _, a := range p.Analog {
 		name := cmpOr(p.Naming.AnalogInput(a.Channel), fmt.Sprintf("AI%d", a.Channel))
 		out = append(out, Signal{Name: a.Name, Address: name, At: a.Address, Type: a.Type, Description: analogDescription(a), Input: true})
+	}
+	for _, c := range p.Counters {
+		description := fmt.Sprintf("counts %s", c.A)
+		if c.B != "" {
+			description = fmt.Sprintf("counts %s and %s, four counts a pulse", c.A, c.B)
+		}
+		if c.Description != "" {
+			description = c.Description + " (" + description + ")"
+		}
+		out = append(out, Signal{Name: c.Name, Address: fmt.Sprintf("Counter%d", c.Channel+1), At: c.Address, Type: "DINT", Variable: c.Variable, Description: description, Input: true})
 	}
 	for _, s := range p.Outputs {
 		out = append(out, Signal{Name: s.Name, Address: p.Naming.Output(plcio.Addr{Byte: s.Byte, Bit: s.Bit}), At: s.Address, Type: "BOOL", Variable: s.Variable, Description: s.Description, Byte: int(s.Byte), Bit: int(s.Bit)})
