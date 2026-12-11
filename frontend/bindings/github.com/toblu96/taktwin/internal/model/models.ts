@@ -6,6 +6,14 @@
 import * as plcio$0 from "../plcio/models.js";
 
 /**
+ * DockDef places station-wide widgets. Place is bottom or side.
+ */
+export interface DockDef {
+    "place": string;
+    "widgets": WidgetDef[] | null;
+}
+
+/**
  * Entry is one thing in the catalog, for browsing. A file that cannot be read is
  * still listed, with the reason in Error, so that one broken import hides nothing.
  */
@@ -54,6 +62,40 @@ export interface EntryRef {
     "ref": string;
     "level": string;
     "name": string;
+}
+
+/**
+ * ExerciseDef is the content of exercise.json: a task on a station, and how a run of the
+ * station is checked against it, as the function check of a grading sheet does. It holds no
+ * program: the station runs with whatever PLC is connected.
+ */
+export interface ExerciseDef {
+    "format": number;
+    "id": string;
+    "name": string;
+    "description"?: string;
+    "station": string;
+
+    /**
+     * Rules say where each workpiece belongs, by its kind, family or orientation.
+     */
+    "rules"?: RuleDef[] | null;
+
+    /**
+     * Conditions are named expressions that steps and other conditions can use by name.
+     */
+    "conditions"?: { [_ in string]?: string } | null;
+
+    /**
+     * Steps run in order, as the lines of a grading sheet. The first that fails ends the run.
+     */
+    "steps": StepDef[] | null;
+
+    /**
+     * Changes set the station up for this exercise: settings of its modules, signals moved to
+     * other pins of a terminal, and the buttons of its dock.
+     */
+    "changes"?: StationChanges | null;
 }
 
 /**
@@ -229,6 +271,16 @@ export interface PathPiece {
 }
 
 /**
+ * PinSwap swaps what is wired to two pins of a terminal, such as Q0 and Q7 of "io.T" or of
+ * "belt/io.T", a part's terminal.
+ */
+export interface PinSwap {
+    "terminal": string;
+    "from": string;
+    "to": string;
+}
+
+/**
  * PlacingDef is a place where people put workpieces by hand while the station runs: a
  * placeWorkpiece action, with a button for each workpiece it offers. Label names the place,
  * and Empty is a clearTransport action for a button that empties it, as a magazine's.
@@ -262,6 +314,22 @@ export interface RepeatDef {
  */
 export interface Route {
     "tracks": Track[] | null;
+}
+
+/**
+ * RuleDef says where workpieces that match it belong: on the transport EndsOn when they
+ * come to rest, as a slide, or waiting on WaitsAt, At mm along it or without At at its end,
+ * up to a workpiece and a half short of it where an end stop holds it, to be taken away by hand. A workpiece matches by Kind, Family and UpsideDown, where
+ * they are given. Place is how a sheet names that place, for {place} in a line.
+ */
+export interface RuleDef {
+    "kind"?: string;
+    "family"?: string;
+    "upsideDown"?: boolean | null;
+    "endsOn"?: string;
+    "waitsAt"?: string;
+    "at"?: number | null;
+    "place"?: string;
 }
 
 /**
@@ -725,6 +793,77 @@ export interface SitePlan {
 }
 
 /**
+ * StationChanges set a station up for an exercise, as a teacher would on the real one: the
+ * settings of its modules, the wiring at the I/O terminals, and the workpieces people put in.
+ */
+export interface StationChanges {
+    /**
+     * Params sets settings, by instance: a module of the station such as "magazine", or a part
+     * of one such as "belt/mid", and by the setting's id.
+     */
+    "params"?: { [_ in string]?: { [_ in string]?: Num } | null } | null;
+
+    /**
+     * Pins swaps the wires at two pins of the same kind on a terminal, as the builder's
+     * wiring view does, so that a signal reaches the PLC at another address. The names of the
+     * PLC's signals follow their sensors and actuators.
+     */
+    "pins"?: PinSwap[] | null;
+
+    /**
+     * Placing, where given, replaces the station's places, as one that offers only housings
+     * with their opening up, and no caps.
+     */
+    "placing"?: PlacingDef[] | null;
+
+    /**
+     * Docks, where given, replace the station's docks.
+     */
+    "docks"?: DockDef[] | null;
+}
+
+/**
+ * StepDef is one step of an exercise's check: one of the things to do, or a check that
+ * becomes a Line of the result. In the steps of a Repeat, {kind} is the kind of that round
+ * and {place} the Place of the rule for it.
+ * 
+ *   - Place runs a placeWorkpiece action with Kind, and UpsideDown for one turned over.
+ *   - Press presses a button or key for a moment, and Set turns one to On.
+ *   - Wait lets that many seconds pass.
+ *   - Take takes away by hand every workpiece that waits where its rule wants it.
+ *   - Until checks that an expression holds within Within seconds, and Holds that one keeps
+ *     holding for For seconds.
+ *   - Repeat runs Steps once for each of its kinds.
+ * 
+ * Expressions know the names of the PLC's signals as out.P1 and in.B1, states such as
+ * gate1.solenoid.position, step (the PLC's step, or -1), lost (workpieces lost off the
+ * station), hits (how many different things ran into something since the start), the
+ * exercise's conditions by name, and the functions count("slide1.slide") and
+ * count("slide1.slide", "red") for how many workpieces, or of a kind, are on a transport,
+ * at("conveyor.surface", 65) for whether one is within a mm of that point of it,
+ * loads("conveyor.surface") and loads("conveyor.surface", "carton-large") for how much the
+ * workpieces on a transport carry, such as cartons on a pallet, and rules() for whether every
+ * workpiece placed so far is where its rule wants it.
+ */
+export interface StepDef {
+    "line"?: string;
+    "place"?: string;
+    "kind"?: string;
+    "upsideDown"?: boolean;
+    "press"?: string;
+    "set"?: string;
+    "on"?: boolean;
+    "wait"?: number;
+    "take"?: boolean;
+    "until"?: string;
+    "within"?: number;
+    "holds"?: string;
+    "for"?: number;
+    "repeat"?: string[] | null;
+    "steps"?: StepDef[] | null;
+}
+
+/**
  * Track is one track of a route: its path, how long it is, and the tracks it leads on to at
  * its end, by their index, or -1. Prev is the track that leads onto it, which a vehicle
  * going back goes onto at its start, and PrevBranch another one, which it goes onto instead
@@ -744,6 +883,54 @@ export interface Track {
  * Vec3 is a point or direction in a model file.
  */
 export type Vec3 = Num[];
+
+/**
+ * WidgetDef is a control shown when a module is clicked, or in a station dock.
+ * Type is push, switch, lamp, value, fill, button or group.
+ */
+export interface WidgetDef {
+    "type": string;
+    "when": Num;
+
+    /**
+     * popup (default) or panel, on modules
+     */
+    "show"?: string;
+    "label"?: string;
+    "tag"?: string;
+    "tone"?: string;
+    "labels"?: string[] | null;
+
+    /**
+     * push and switch
+     */
+    "device"?: string;
+
+    /**
+     * lamp, and the lamp of a push
+     */
+    "state"?: string;
+
+    /**
+     * button
+     */
+    "action"?: string;
+    "args"?: { [_ in string]?: string } | null;
+    "swatch"?: string;
+    "disabledWhen"?: string;
+
+    /**
+     * fill
+     */
+    "transport"?: string;
+    "capacity": Num;
+    "expects"?: string;
+
+    /**
+     * group
+     */
+    "widgets"?: WidgetDef[] | null;
+}
 
 /**
  * WorkpieceKind is one variant of a workpiece set.

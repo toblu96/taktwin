@@ -15,6 +15,9 @@ import { Call as $Call, CancellablePromise as $CancellablePromise } from "@wails
 import * as engine$0 from "../engine/models.js";
 // eslint-disable-next-line @typescript-eslint/ban-ts-comment
 // @ts-ignore: Unused imports
+import * as exercise$0 from "../exercise/models.js";
+// eslint-disable-next-line @typescript-eslint/ban-ts-comment
+// @ts-ignore: Unused imports
 import * as link$0 from "../link/models.js";
 // eslint-disable-next-line @typescript-eslint/ban-ts-comment
 // @ts-ignore: Unused imports
@@ -130,11 +133,34 @@ export function DisconnectPLCFor(plc: string): $CancellablePromise<void> {
 }
 
 /**
+ * EvaluateExpressions works expressions out on the running station as it is now, with the
+ * conditions and rules of an exercise as it is being written, for whoever writes it to see
+ * what they come to.
+ */
+export function EvaluateExpressions(def: model$0.ExerciseDef, exprs: string[] | null): $CancellablePromise<exercise$0.Value[] | null> {
+    return $Call.ByID(3719303648, def, exprs);
+}
+
+/**
  * Examples lists the stations the collections open with, those hidden in the settings left
  * out: the app's own reference station first.
  */
 export function Examples(): $CancellablePromise<$models.Example[] | null> {
     return $Call.ByID(4108967897);
+}
+
+/**
+ * ExerciseDraft gives the open project's exercise to write.
+ */
+export function ExerciseDraft(): $CancellablePromise<$models.ExerciseDraft> {
+    return $Call.ByID(2705851551);
+}
+
+/**
+ * ExerciseNames gives the names of the running station that an exercise can use.
+ */
+export function ExerciseNames(): $CancellablePromise<$models.ExerciseNames> {
+    return $Call.ByID(50330204);
 }
 
 /**
@@ -210,6 +236,15 @@ export function NewEmptyProject(name: string, collection: string): $CancellableP
 }
 
 /**
+ * NewExercise makes a new project file from the open project, which is on no exercise, and
+ * opens it: the same station, PLCs, connections and programs, and an empty exercise of that
+ * name on its station, with an id of its own. The project it is made from stays as it is.
+ */
+export function NewExercise(name: string): $CancellablePromise<model$0.Scene> {
+    return $Call.ByID(924546906, name);
+}
+
+/**
  * NewProject makes a project of a station or an exercise and opens it, as a programming tool
  * makes a new project from a device: the station's settings as it has them, no PLC
  * connected, and the template program once a PLC's program is opened. Without a name it is
@@ -250,6 +285,15 @@ export function Opened(file: string): $CancellablePromise<void> {
  */
 export function Original(): $CancellablePromise<$models.OriginalInfo> {
     return $Call.ByID(2511548629);
+}
+
+/**
+ * OwnExercise makes the open project's exercise, which a collection has, the project's own:
+ * it gets an id no exercise here has, made from its name, and the project keeps its own copy
+ * of it and its instructions. The collection's exercise stays as it is.
+ */
+export function OwnExercise(): $CancellablePromise<$models.ExerciseDraft> {
+    return $Call.ByID(3821094436);
 }
 
 /**
@@ -360,6 +404,16 @@ export function RunAction(name: string, args: { [_ in string]?: string } | null)
  */
 export function SaveConnection(plc: string, doc: string, values: { [_ in string]?: any } | null): $CancellablePromise<$models.PLCConfig> {
     return $Call.ByID(606904059, plc, doc, values);
+}
+
+/**
+ * SaveExercise writes the open project's exercise as Exercise › Edit has it, with its
+ * instructions, and gives it back with what does not fit the station. Its id, station and
+ * changes stay as the file has them. An exercise that could not be read again is refused, and
+ * one that a collection has must first be made the project's own.
+ */
+export function SaveExercise(def: model$0.ExerciseDef, instructions: string): $CancellablePromise<$models.ExerciseDraft> {
+    return $Call.ByID(1653598173, def, instructions);
 }
 
 /**

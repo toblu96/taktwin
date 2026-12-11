@@ -112,13 +112,22 @@ func (l *Library) Exercise(id string) (*ExerciseDef, error) {
 		// Before places, an exercise's docks held everything people put in.
 		ex.Changes.Placing = []PlacingDef{}
 	}
+	if err := ex.Validate(); err != nil {
+		return nil, fmt.Errorf("exercise %s: %w", id, err)
+	}
+	return ex, nil
+}
+
+// Validate says what keeps an exercise from being read: a station's id that cannot be one,
+// or a rule that does not say either where a workpiece ends or where it waits.
+func (ex *ExerciseDef) Validate() error {
 	if !safeID.MatchString(ex.Station) {
-		return nil, fmt.Errorf("exercise %s: invalid station %q", id, ex.Station)
+		return fmt.Errorf("invalid station %q", ex.Station)
 	}
 	for _, r := range ex.Rules {
 		if (r.EndsOn == "") == (r.WaitsAt == "") {
-			return nil, fmt.Errorf("exercise %s: a rule says either where a workpiece ends or where it waits", id)
+			return fmt.Errorf("a rule says either where a workpiece ends or where it waits")
 		}
 	}
-	return ex, nil
+	return nil
 }
