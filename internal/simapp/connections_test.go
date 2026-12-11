@@ -116,7 +116,8 @@ func TestThePLCOffersKindsOfConnection(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if planned.Mode != PLCNone || planned.External == nil || planned.External.Kind != "codesys" || len(planned.External.Connection.Generate) == 0 {
+	// Choosing a kind keeps the mode, the soft PLC of a new project.
+	if planned.Mode != PLCSoft || planned.External == nil || planned.External.Kind != "codesys" || len(planned.External.Connection.Generate) == 0 {
 		t.Errorf("planned: %+v", planned)
 	}
 	if _, err := s.SetConnectionValues("", map[string]any{"endpoint": "http://x"}); err != nil {

@@ -220,8 +220,15 @@ func TestATeacherChecksWithTheirOwnExercise(t *testing.T) {
 	if _, err := s.NewProject("", Base{Exercise: "load-a-pallet"}); err != nil {
 		t.Fatal(err)
 	}
+	t.Cleanup(softPLCs.Close)
+	if err := s.SetPLCFor("", PLCConfig{Mode: PLCSoft}); err != nil {
+		t.Fatal(err)
+	}
+	defer func() { _ = s.SetPLCFor("", PLCConfig{Mode: PLCNone}) }()
+	waitFor(t, "the connection", func() bool { l := linkOf(s); return l != nil && l.State == plcio.LinkConnected })
 	check := func() CheckState {
 		t.Helper()
+		waitFor(t, "the connection", func() bool { l := linkOf(s); return l != nil && l.State == plcio.LinkConnected })
 		if err := s.StartCheck("load-a-pallet"); err != nil {
 			t.Fatal(err)
 		}
@@ -277,4 +284,38 @@ func TestATeacherChecksWithTheirOwnExercise(t *testing.T) {
 	if got, _ := os.ReadFile(file); string(got) != easy {
 		t.Error("the hand-in's exercise was changed")
 	}
+}
+
+// A new project means its PLC to be the soft PLC, so that Connect is one click. A check needs
+// the PLC connected, as it runs the station with it, and says so rather than failing its first
+// line; once the soft PLC is connected, it runs.
+func TestACheckNeedsAConnectedPLC(t *testing.T) {
+	s, _ := newService(t)
+	if _, err := s.NewProject("", Base{Exercise: "load-a-pallet"}); err != nil {
+		t.Fatal(err)
+	}
+	if got := s.PlannedPLC(""); got.Mode != PLCSoft || got.AutoConnect {
+		t.Errorf("a new project means the soft PLC, connected on Connect: %+v", got)
+	}
+	if got := s.PLCFor(""); got.Mode != PLCNone {
+		t.Errorf("nothing connects before Connect: %+v", got)
+	}
+	err := s.StartCheck("load-a-pallet")
+	if err == nil || !strings.Contains(err.Error(), "is not connected: connect it, then check") {
+		t.Fatalf("a check without a PLC: %v", err)
+	}
+	if s.Check().Running {
+		t.Error("the refused check runs")
+	}
+	t.Cleanup(softPLCs.Close)
+	if err := s.SetPLCFor("", PLCConfig{Mode: PLCSoft}); err != nil {
+		t.Fatal(err)
+	}
+	defer func() { _ = s.SetPLCFor("", PLCConfig{Mode: PLCNone}) }()
+	waitFor(t, "the connection", func() bool { l := linkOf(s); return l != nil && l.State == plcio.LinkConnected })
+	if err := s.StartCheck("load-a-pallet"); err != nil {
+		t.Fatalf("with the soft PLC connected: %v", err)
+	}
+	s.StopCheck()
+	waitFor(t, "the check to stop", func() bool { return !s.Check().Running })
 }

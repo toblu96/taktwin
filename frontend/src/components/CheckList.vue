@@ -1,8 +1,8 @@
 <script setup lang="ts">
-import { nextTick, onMounted, onUnmounted, ref, watch } from 'vue'
+import { computed, nextTick, onMounted, onUnmounted, ref, watch } from 'vue'
 import { Service } from '../../bindings/github.com/toblu96/taktwin/internal/simapp'
 import { loadLines, startCheck, stopCheck, unwatchCheck, useSheet, watchCheck } from '../check'
-import { simulation } from '../sim'
+import { connectAsPlanned, plcStates, simulation } from '../sim'
 import CheckIcon from './CheckIcon.vue'
 import CheckReasons from './CheckReasons.vue'
 import IconWarning from '~icons/fluent/warning-16-regular'
@@ -38,8 +38,14 @@ async function run(job: () => Promise<unknown>) {
     error.value = (e as Error).message ?? String(e)
   }
 }
+// The check runs the station with its PLCs, so those not connected are connected first, as the
+// project means them to be. One the project has no way to connect yet is set up on its card.
+const unconnected = computed(() => Object.entries(plcStates.value).filter(([, st]) => st.running.mode === 'none'))
+const notSetUp = computed(() => unconnected.value.some(([, st]) => st.planned.mode === 'none'))
+
 // A teacher's check may load the station as their collections have it: the view follows.
 async function check() {
+  for (const [id] of unconnected.value) await connectAsPlanned(id)
   await startCheck(props.exercise)
   if ((await Service.Check()).note) scene.value = await Service.Scene()
 }
@@ -51,14 +57,25 @@ async function check() {
       <span class="font-semibold" :class="status.class" role="status">{{ status.text }}</span>
       <span class="flex-1" />
       <button v-if="result?.running" class="t-btn" @click="run(stopCheck)">Stop</button>
-      <button v-else class="t-btn t-btn-primary" title="Reset the station and check it line by line" @click="run(check)">
-        {{ result ? 'Check again' : 'Check' }}
+      <button
+        v-else
+        class="t-btn t-btn-primary"
+        :disabled="notSetUp"
+        :title="
+          notSetUp ? 'Set up the PLC first' : unconnected.length ? 'Connect the PLC, reset the station and check it line by line' : 'Reset the station and check it line by line'
+        "
+        @click="run(check)"
+      >
+        {{ unconnected.length ? 'Connect and check' : result ? 'Check again' : 'Check' }}
       </button>
     </div>
     <p v-if="result?.note" class="m-0 mt-2 flex items-start gap-1.5 text-xs text-muted" role="status">
       <IconWarning class="mt-px size-4 shrink-0 text-accent-ink" />{{ result.note }}
     </p>
     <p v-if="!result && !compact" class="m-0 mt-2 text-xs text-muted">The check resets the station, runs it with your PLC, and goes through these lines in order.</p>
+    <p v-if="notSetUp && !result?.running" class="m-0 mt-2 text-xs text-muted">
+      The check runs the station with its PLC: choose how it connects with <b>Set up…</b> on its card first.
+    </p>
     <p v-if="result?.error || error" class="m-0 mt-2 text-danger" role="alert">{{ result?.error || error }}</p>
     <ol
       ref="list"

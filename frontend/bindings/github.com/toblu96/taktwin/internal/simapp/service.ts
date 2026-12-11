@@ -254,8 +254,9 @@ export function NewExercise(name: string): $CancellablePromise<model$0.Scene> {
 
 /**
  * NewProject makes a project of a station or an exercise and opens it, as a programming tool
- * makes a new project from a device: the station's settings as it has them, no PLC
- * connected, and the template program once a PLC's program is opened. Without a name it is
+ * makes a new project from a device: the station's settings as it has them, and the template
+ * program once a PLC's program is opened. Its first PLC is meant to be the soft PLC, so that
+ * Connect runs the program at once; nothing connects before Connect. Without a name it is
  * named after the exercise or station, with a number where that is taken.
  */
 export function NewProject(name: string, base: $models.Base): $CancellablePromise<model$0.Scene> {

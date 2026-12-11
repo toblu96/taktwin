@@ -847,8 +847,8 @@ func TestAProjectKeepsItsOriginal(t *testing.T) {
 	if o, err := s.PutBack(PartConnection, ""); err != nil || len(o.Connections) != 0 || !o.Station {
 		t.Fatalf("connection: %+v %v", o, err)
 	}
-	if got := s.PlannedPLC(""); got.Mode != PLCNone {
-		t.Errorf("the connection is not back: %+v", got)
+	if got := s.PlannedPLC(""); got.Mode != PLCSoft || got.External != nil {
+		t.Errorf("the connection is not back to the new project's soft PLC: %+v", got)
 	}
 	if o, err := s.PutBack(PartPrograms, ""); err != nil || len(o.Programs) != 0 {
 		t.Fatalf("programs: %+v %v", o, err)
