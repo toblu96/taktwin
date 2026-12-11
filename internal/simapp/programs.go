@@ -74,13 +74,7 @@ func (p *ProgramService) project(plc string) (*plcprog.Project, string, string, 
 	scene := p.sim.engine.Plan().Scene
 	key, dir := p.sim.proj.key(), p.sim.proj.dir()
 	p.sim.mu.Unlock()
-	table := scene.PLC
-	for _, sp := range scene.PLCs {
-		if sp.Module == id {
-			table = sp
-		}
-	}
-	proj, err := plcprog.Open(filepath.Join(dir, "programs", id), plcprog.Signals(table))
+	proj, err := plcprog.Open(filepath.Join(dir, "programs", id), plcprog.Signals(signalTable(scene, id)))
 	return proj, key, station, id, err
 }
 

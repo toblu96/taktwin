@@ -7,6 +7,7 @@ import (
 	"errors"
 	"fmt"
 	"maps"
+	"path/filepath"
 	"slices"
 	"sync"
 	"time"
@@ -18,7 +19,9 @@ import (
 	"github.com/toblu96/taktwin/internal/link/opcua"
 	"github.com/toblu96/taktwin/internal/model"
 	"github.com/toblu96/taktwin/internal/plcio"
+	"github.com/toblu96/taktwin/internal/plcprog"
 	"github.com/toblu96/taktwin/internal/softplc"
+	"github.com/toblu96/taktwin/st"
 )
 
 // SnapshotEvent is emitted once per frame with an engine.Snapshot.
@@ -221,8 +224,66 @@ func (s *Service) ConnectPLCFor(plc string) error {
 	if planned.Mode == "" || planned.Mode == PLCNone {
 		return errors.New("choose how the PLC connects first")
 	}
-	_, err := s.connect(plc, PLCConfig{Mode: planned.Mode})
-	return err
+	if _, err := s.connect(plc, PLCConfig{Mode: planned.Mode}); err != nil {
+		return err
+	}
+	if planned.Mode == PLCSoft {
+		return s.readySoft(plc)
+	}
+	return nil
+}
+
+// readySoft makes the soft PLC of one of the station's PLCs run the station, under s.mu, so
+// that Connect leaves it ready to work: one with no program loaded, as after the project
+// opens, gets the project's program built and loaded, and one that is loaded but not running
+// is started, as a login with download and start does. The programming tool's own Connect
+// leaves the program as it is, as a download there loads it stopped.
+func (s *Service) readySoft(plc string) error {
+	_, id, err := s.plcOf(plc)
+	if err != nil {
+		return err
+	}
+	soft := softPLCs.Get(s.proj.key(), id)
+	if !soft.Status().Loaded {
+		proj, err := plcprog.Open(filepath.Join(s.proj.dir(), "programs", id), plcprog.Signals(signalTable(s.engine.Plan().Scene, id)))
+		if err != nil {
+			return err
+		}
+		prog, _, err := proj.Build()
+		if err != nil {
+			return err
+		}
+		if prog == nil {
+			return fmt.Errorf("the program of %s does not build: open it with Program to see why", s.plcName(id))
+		}
+		if err := soft.Download(prog, proj.Meta.Step); err != nil {
+			return err
+		}
+	}
+	if soft.Status().State == string(st.Running) {
+		return nil
+	}
+	return soft.Start()
+}
+
+// plcName is what a PLC of the station is called, by its module.
+func (s *Service) plcName(id string) string {
+	for _, m := range s.engine.Plan().Scene.Instances {
+		if m.ID == id && m.Name != "" {
+			return m.Name
+		}
+	}
+	return id
+}
+
+// signalTable is the signal table of one of a scene's PLCs, by its module.
+func signalTable(scene model.Scene, id string) model.ScenePLC {
+	for _, sp := range scene.PLCs {
+		if sp.Module == id {
+			return sp
+		}
+	}
+	return scene.PLC
 }
 
 // PlanPLCFor keeps how the project means one of the station's PLCs, by its module, to be
@@ -285,7 +346,9 @@ func (s *Service) autoConnect() {
 		if !c.AutoConnect || c.Mode == "" || c.Mode == PLCNone {
 			continue
 		}
-		_, _ = s.connect(key, PLCConfig{Mode: c.Mode})
+		if _, err := s.connect(key, PLCConfig{Mode: c.Mode}); err == nil && c.Mode == PLCSoft {
+			_ = s.readySoft(key)
+		}
 	}
 }
 
