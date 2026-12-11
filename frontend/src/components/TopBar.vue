@@ -2,7 +2,7 @@
 import { computed, ref, watch } from 'vue'
 import { Service as service } from '../../bindings/github.com/toblu96/taktwin/internal/simapp'
 import { useRoute } from 'vue-router'
-import { closeProject, project, saveProjectAs, saveState, simulation } from '../sim'
+import { closeProject, newExercise, project, saveProjectAs, saveState, simulation } from '../sim'
 import { expert } from '../expert'
 import { setEditing } from '../project-view'
 import { editing, viewProblem } from '../router'
@@ -22,6 +22,8 @@ import IconKeep from '~icons/fluent/bookmark-20-regular'
 import IconShare from '~icons/fluent/share-20-regular'
 import IconCopy from '~icons/fluent/copy-20-regular'
 import IconFolder from '~icons/fluent/folder-20-regular'
+import IconNewExercise from '~icons/fluent/clipboard-task-add-20-regular'
+import UiDialog from '../ui/UiDialog.vue'
 import UiMenu, { type MenuEntry } from '../ui/UiMenu.vue'
 import { handOut, keepAsOriginal, original, putBack, refreshOriginal } from '../original'
 
@@ -67,6 +69,7 @@ const projectMenu = computed<MenuEntry[]>(() => {
     ...back,
     {},
     ...(expert.value ? [{ label: 'Keep this as the original', icon: IconKeep, disabled: !o?.changed, run: run(keepAsOriginal) }] : []),
+    ...(expert.value && !p.exercise ? [{ label: 'New exercise…', icon: IconNewExercise, run: () => askExerciseName() }] : []),
     { label: 'Hand out…', icon: IconShare, run: run(() => handOut(p)) },
     { label: 'Save a copy…', icon: IconCopy, run: run(() => service.SaveProjectCopy(p.path)) },
     { label: 'Show in folder', icon: IconFolder, run: run(() => service.RevealProject(p.path)) },
@@ -76,12 +79,27 @@ const projectMenu = computed<MenuEntry[]>(() => {
 const route = useRoute()
 const running = computed(() => route.name === 'simulate')
 
-// Why the switch to editing is off, if it is: an exercise's station stays as the exercise has
-// it, and writing exercises comes later.
-const noEdit = computed(() =>
-  project.value?.exercise ? 'The station of an exercise stays as the exercise has it' : route.meta.view === 'exercise' ? 'Writing exercises comes in a later version' : '',
-)
-const edit = computed({ get: () => editing.value && !noEdit.value, set: (on: boolean) => void setEditing(on) })
+const edit = computed({ get: () => editing.value, set: (on: boolean) => void setEditing(on) })
+
+// A new exercise on the station of this project: a project file of its own, copied from this
+// one, with an empty exercise of the name given, which opens to be written.
+const naming = ref(false)
+const exerciseName = ref('')
+const namingProblem = ref('')
+function askExerciseName() {
+  exerciseName.value = ''
+  namingProblem.value = ''
+  naming.value = true
+}
+async function makeExercise() {
+  namingProblem.value = ''
+  try {
+    await newExercise(exerciseName.value.trim())
+    naming.value = false
+  } catch (e) {
+    namingProblem.value = (e as Error).message ?? String(e)
+  }
+}
 const paused = computed(() => snapshot.value?.paused ?? false)
 const time = computed(() => {
   const total = snapshot.value?.time ?? 0
@@ -148,14 +166,24 @@ const speeds = [1, 2, 5].map((s) => ({
     </template>
     <template v-if="expert">
       <span class="mx-1 h-4 w-px bg-line" />
-      <UiModeToggle
-        v-model="edit"
-        label="Edit"
-        :off="{ icon: IconRun, label: 'Running' }"
-        :on="{ icon: IconEdit, label: 'Editing' }"
-        :disabled="!!noEdit"
-        :title="noEdit || undefined"
-      />
+      <UiModeToggle v-model="edit" label="Edit" :off="{ icon: IconRun, label: 'Running' }" :on="{ icon: IconEdit, label: 'Editing' }" />
     </template>
+    <UiDialog
+      v-model:open="naming"
+      title="New exercise"
+      description="A project file of its own, copied from this one with its station, PLCs and programs, and an empty exercise to write. This project stays as it is."
+    >
+      <form id="new-exercise" class="flex flex-col gap-1" @submit.prevent="makeExercise">
+        <label class="flex flex-col gap-1">
+          <span class="t-label">Name of the exercise</span>
+          <input v-model="exerciseName" class="t-input" placeholder="Such as Sort by colour" autofocus />
+        </label>
+        <p v-if="namingProblem" class="m-0 mt-1 text-xs text-danger" role="alert">{{ namingProblem }}</p>
+      </form>
+      <template #footer>
+        <button class="t-btn" @click="naming = false">Cancel</button>
+        <button class="t-btn t-btn-primary" type="submit" form="new-exercise" :disabled="!exerciseName.trim()">Make exercise</button>
+      </template>
+    </UiDialog>
   </header>
 </template>

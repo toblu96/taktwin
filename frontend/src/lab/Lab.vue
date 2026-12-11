@@ -10,6 +10,7 @@ import UiSwitch from '../ui/UiSwitch.vue'
 import UiCheckbox from '../ui/UiCheckbox.vue'
 import UiModeToggle from '../ui/UiModeToggle.vue'
 import UiField from '../ui/UiField.vue'
+import UiExpression, { type ExpressionName } from '../ui/UiExpression.vue'
 import IconHand from '~icons/fluent/hand-point-16-filled'
 import IconRun from '~icons/fluent/play-16-regular'
 import IconEdit from '~icons/fluent/edit-16-regular'
@@ -61,6 +62,16 @@ const tree = computed<(TreeRow | TreeHeading)[]>(() => [
 ])
 const order = ref(signals.map((s) => s.key))
 const menu = [{ label: 'Rename', icon: IconRename, shortcut: 'F2' }, {}, { label: 'Delete…', icon: IconDelete, danger: true }]
+// An expression field, with names to complete and a value that flips each second while it has focus.
+const expr = ref('in.B1 && !out.M1')
+const exprNames: ExpressionName[] = [
+  { label: 'in.B1', type: 'signal', detail: 'Pallet at start' },
+  { label: 'in.B2', type: 'signal', detail: 'Pallet at the stop' },
+  { label: 'out.M1', type: 'signal', detail: 'Run the pallet conveyor' },
+  { label: 'count', type: 'function', detail: 'count("transport", "kind")', apply: 'count("' },
+  { label: 'conveyor.surface', type: 'transport', detail: 'transport' },
+]
+const evaluateLab = async (e: string) => (e.includes('nope') ? { value: 0, error: 'the PLC has no input nope' } : { value: Math.floor(Date.now() / 1000) % 2 })
 </script>
 
 <template>
@@ -129,6 +140,11 @@ const menu = [{ label: 'Rename', icon: IconRename, shortcut: 'F2' }, {}, { label
             <template #io><p class="text-muted">The inputs.</p></template>
             <template #output><p class="text-muted">The output.</p></template>
           </UiTabs>
+        </section>
+        <section class="flex max-w-2xl flex-col gap-3">
+          <UiExpression v-model="expr" label="An expression" placeholder="Such as in.B1 && !out.M1" :names="exprNames" :evaluate="evaluateLab" />
+          <UiExpression :model-value="'in.nope'" label="An expression with a problem" problem="The PLC has no input nope" :names="exprNames" />
+          <UiExpression :model-value="'out.M1'" label="A disabled expression" disabled />
         </section>
         <section class="max-w-2xl">
           <h3 class="t-label mb-2">I/O list: drag a row, or focus it and press Space, the arrows, Space</h3>

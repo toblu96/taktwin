@@ -10,6 +10,7 @@ import (
 	"fmt"
 	"math"
 	"slices"
+	"strconv"
 	"strings"
 	"time"
 
@@ -24,6 +25,24 @@ type engineWorkpiece = sim.WorkpieceView
 type Check struct {
 	Line string `json:"line"`
 	OK   bool   `json:"ok"`
+	// Step is the step that gave the line, by its place among the exercise's steps counted
+	// from 1, as "6.2" for the second step inside the sixth, and Round the kind of the round of
+	// a repeat it ran in, if it ran in one.
+	Step  string `json:"step,omitempty"`
+	Round string `json:"round,omitempty"`
+	// Why says, of a line that failed, what each name and function its expression uses came
+	// to as it failed, such as "out.P1 = 0, in.B1 = 1".
+	Why string `json:"why,omitempty"`
+	// Reasons say the same in words, for students: what of the station was not as the line
+	// wants it, named as the station names it, such as "Start lamp (out.P1) is off".
+	Reasons []string `json:"reasons,omitempty"`
+	// Missed says what the line expected and did not get, as "It did not happen within 30 s".
+	Missed string `json:"missed,omitempty"`
+	// Index is the line's place among the lines Lines plans, from 0. Extra marks a line it
+	// does not plan, as a workpiece that could not be put in by a step without a line of its
+	// own: it stands before the planned line of its Index.
+	Index int  `json:"index"`
+	Extra bool `json:"extra,omitempty"`
 }
 
 // Passed reports whether every line passed.
@@ -46,12 +65,38 @@ type runner struct {
 	plan     *model.Plan
 	realTime bool
 	checks   []Check
+	next     int // the Index of the next planned line
 	placed   map[int]*placed
 	families map[string]string // kind to family
 	lengths  map[string]float64
 	cur      engine.Snapshot
 	compiled map[string]model.Expr
 	using    []string // conditions being compiled, against a condition that uses itself
+	// terms are the names and functions each compiled expression uses, by its source, and
+	// collect where those of the expression being compiled go.
+	terms   map[string][]term
+	collect *[]term
+}
+
+// term is a name or function an expression uses, as it is written, and what it comes to.
+type term struct {
+	label string
+	f     model.Expr
+}
+
+// newRunner prepares a check of an exercise against a station's plan.
+func newRunner(plan *model.Plan, ex *model.ExerciseDef) *runner {
+	r := &runner{
+		ctx: context.Background(), ex: ex, plan: plan, placed: map[int]*placed{},
+		families: map[string]string{}, lengths: map[string]float64{}, compiled: map[string]model.Expr{}, terms: map[string][]term{},
+	}
+	for _, k := range plan.Scene.Workpieces.Kinds {
+		r.families[k.ID] = k.Family
+	}
+	for _, s := range plan.Segments {
+		r.lengths[s.Name] = s.Length
+	}
+	return r
 }
 
 // Options are how a check runs. With RealTime it waits on the wall clock, for a station
@@ -68,24 +113,40 @@ type Options struct {
 // stops at the first line that fails, as later lines would only repeat that. An error is an
 // exercise that does not fit the station, such as one naming a state it does not have.
 func Run(e *engine.Engine, ex *model.ExerciseDef, opts Options) ([]Check, error) {
-	r := &runner{
-		ctx: cmp.Or(opts.Context, context.Background()), progress: opts.Progress,
-		ex: ex, e: e, plan: e.Plan(), realTime: opts.RealTime, placed: map[int]*placed{},
-		families: map[string]string{}, lengths: map[string]float64{}, compiled: map[string]model.Expr{},
-	}
-	for _, k := range r.plan.Scene.Workpieces.Kinds {
-		r.families[k.ID] = k.Family
-	}
-	for _, s := range r.plan.Segments {
-		r.lengths[s.Name] = s.Length
-	}
+	r := newRunner(e.Plan(), ex)
+	r.ctx, r.progress, r.e, r.realTime = cmp.Or(opts.Context, context.Background()), opts.Progress, e, opts.RealTime
 	// Every expression is compiled before anything runs, so that a mistake in the exercise
 	// shows at once and not half way through.
 	if err := r.compileAll(ex.Steps, nil); err != nil {
-		return nil, err
+		return nil, fmt.Errorf("exercise %s: %w", ex.ID, err)
 	}
-	r.steps(ex.Steps, nil)
+	r.steps(ex.Steps, nil, "")
 	return r.checks, nil
+}
+
+// Lines are the lines a check of an exercise goes through, in order, before it runs: those of
+// its steps, a repeat's once for each round, with {kind} and {place} filled in. A check that
+// runs gives the same lines with their results, in the same order and with the same Index.
+func Lines(plan *model.Plan, ex *model.ExerciseDef) []Check {
+	r := newRunner(plan, ex)
+	out := []Check{}
+	var walk func(steps []model.StepDef, round map[string]string, within string)
+	walk = func(steps []model.StepDef, round map[string]string, within string) {
+		for i, s := range steps {
+			at := stepPath(within, i)
+			switch {
+			case len(s.Repeat) > 0:
+				for _, kind := range s.Repeat {
+					walk(s.Steps, r.round(kind), at)
+				}
+			case s.Place != "" && s.Line != "", s.Until != "", s.Holds != "":
+				src := fill(cmpOr(s.Until, s.Holds), round)
+				out = append(out, Check{Line: cmpOr(fill(s.Line, round), src), Step: at, Round: round["kind"], Index: len(out)})
+			}
+		}
+	}
+	walk(ex.Steps, nil, "")
+	return out
 }
 
 func (r *runner) compileAll(steps []model.StepDef, round map[string]string) error {
@@ -126,30 +187,40 @@ func fill(s string, round map[string]string) string {
 	return s
 }
 
-// steps runs steps and reports whether all passed.
-func (r *runner) steps(steps []model.StepDef, round map[string]string) bool {
-	for _, s := range steps {
-		if !r.step(s, round) {
+// steps runs steps and reports whether all passed. within is the path of the step they are
+// inside of, "" for the exercise's own.
+func (r *runner) steps(steps []model.StepDef, round map[string]string, within string) bool {
+	for i, s := range steps {
+		if !r.step(s, round, stepPath(within, i)) {
 			return false
 		}
 	}
 	return true
 }
 
-func (r *runner) step(s model.StepDef, round map[string]string) bool {
+// stepPath is the path of the i-th step inside the step at within, as Check.Step has it.
+func stepPath(within string, i int) string {
+	if within == "" {
+		return strconv.Itoa(i + 1)
+	}
+	return within + "." + strconv.Itoa(i+1)
+}
+
+func (r *runner) step(s model.StepDef, round map[string]string, at string) bool {
 	if r.ctx.Err() != nil {
 		return false
 	}
 	line := fill(s.Line, round)
+	c := Check{Step: at, Round: round["kind"]}
 	switch {
 	case len(s.Repeat) > 0:
 		for _, kind := range s.Repeat {
-			if !r.steps(s.Steps, r.round(kind)) {
+			if !r.steps(s.Steps, r.round(kind), at) {
 				return false
 			}
 		}
 	case s.Place != "":
-		return r.put(fill(s.Place, round), fill(s.Kind, round), s.UpsideDown, line)
+		return r.put(fill(s.Place, round), fill(s.Kind, round), s.UpsideDown, line, c)
 	case s.Press != "":
 		_ = r.e.SetControl(s.Press, true)
 		r.advance(100 * time.Millisecond)
@@ -163,11 +234,17 @@ func (r *runner) step(s model.StepDef, round map[string]string) bool {
 	case s.Take:
 		r.take()
 	case s.Until != "":
-		f, _ := r.compile(fill(s.Until, round))
-		return r.record(cmpOr(line, fill(s.Until, round)), r.until(r.cond(f), seconds(s.Within)))
+		src := fill(s.Until, round)
+		f, _ := r.compile(src)
+		c.Line, c.OK = cmpOr(line, src), r.until(r.cond(f), seconds(s.Within))
+		c.Missed = fmt.Sprintf("It did not happen within %s s", number(s.Within))
+		return r.record(c, src)
 	case s.Holds != "":
-		f, _ := r.compile(fill(s.Holds, round))
-		return r.record(cmpOr(line, fill(s.Holds, round)), r.holds(r.cond(f), seconds(s.For)))
+		src := fill(s.Holds, round)
+		f, _ := r.compile(src)
+		c.Line, c.OK = cmpOr(line, src), r.holds(r.cond(f), seconds(s.For))
+		c.Missed = fmt.Sprintf("It did not keep holding for %s s", number(s.For))
+		return r.record(c, src)
 	}
 	return true
 }
@@ -181,13 +258,39 @@ func cmpOr(a, b string) string {
 
 func seconds(s float64) time.Duration { return time.Duration(s * float64(time.Second)) }
 
-func (r *runner) record(line string, ok bool) bool {
-	ok = ok && r.ctx.Err() == nil
-	r.checks = append(r.checks, Check{Line: line, OK: ok})
-	if r.progress != nil {
-		r.progress(r.checks[len(r.checks)-1])
+// record keeps a line as checked. Of one that failed, not stopped, it says why, from what the
+// expression src used came to in the last snapshot it was tried on.
+func (r *runner) record(c Check, src string) bool {
+	stopped := r.ctx.Err() != nil
+	c.OK = c.OK && !stopped
+	if !c.OK && !stopped && src != "" {
+		c.Why, c.Reasons = r.why(src), r.explain(src)
+	} else {
+		c.Missed = ""
 	}
-	return ok
+	c.Index = r.next
+	if !c.Extra {
+		r.next++
+	}
+	r.checks = append(r.checks, c)
+	if r.progress != nil {
+		r.progress(c)
+	}
+	return c.OK
+}
+
+// why says what each name and function an expression uses comes to now.
+func (r *runner) why(src string) string {
+	parts := make([]string, 0, len(r.terms[src]))
+	for _, t := range r.terms[src] {
+		parts = append(parts, t.label+" = "+number(t.f(nil)))
+	}
+	return strings.Join(parts, ", ")
+}
+
+// number writes a value as people read it, to three decimals at most.
+func number(v float64) string {
+	return strconv.FormatFloat(math.Round(v*1000)/1000, 'f', -1, 64)
 }
 
 func (r *runner) cond(f model.Expr) func(engine.Snapshot) bool {
@@ -198,7 +301,7 @@ func (r *runner) cond(f model.Expr) func(engine.Snapshot) bool {
 }
 
 // put places a workpiece with an action, and remembers it.
-func (r *runner) put(action, kind string, upsideDown bool, line string) bool {
+func (r *runner) put(action, kind string, upsideDown bool, line string, c Check) bool {
 	before := map[int]bool{}
 	for _, w := range r.e.Snapshot().Workpieces {
 		before[w.ID] = true
@@ -208,7 +311,8 @@ func (r *runner) put(action, kind string, upsideDown bool, line string) bool {
 		args["upsideDown"] = "true"
 	}
 	if err := r.e.RunAction(action, args); err != nil {
-		return r.record(fmt.Sprintf("%s: %v", cmpOr(line, "Place "+kind), err), false)
+		c.Line, c.Extra = fmt.Sprintf("%s: %v", cmpOr(line, "Place "+kind), err), line == ""
+		return r.record(c, "")
 	}
 	for _, w := range r.e.Snapshot().Workpieces {
 		if !before[w.ID] {
@@ -216,7 +320,8 @@ func (r *runner) put(action, kind string, upsideDown bool, line string) bool {
 		}
 	}
 	if line != "" {
-		return r.record(line, true)
+		c.Line, c.OK = line, true
+		return r.record(c, "")
 	}
 	return true
 }
@@ -331,20 +436,51 @@ func (r *runner) advance(d time.Duration) {
 	r.e.Advance(d)
 }
 
-// compile compiles an expression against the current snapshot.
+// compile compiles an expression against the current snapshot, and keeps the names and
+// functions it uses.
 func (r *runner) compile(src string) (model.Expr, error) {
 	if f, ok := r.compiled[src]; ok {
 		return f, nil
 	}
+	var terms []term
+	outer := r.collect
+	r.collect = &terms
 	f, err := model.CompileExpr(src, model.ExprEnv{Name: r.name, Call: r.call})
+	r.collect = outer
 	if err != nil {
-		return nil, fmt.Errorf("exercise %s: %w", r.ex.ID, err)
+		return nil, err
 	}
-	r.compiled[src] = f
+	r.compiled[src], r.terms[src] = f, terms
 	return f, nil
 }
 
+// use keeps a name or function as one the expression being compiled uses, once.
+func (r *runner) use(label string, f model.Expr, err error) (model.Expr, error) {
+	if err == nil && r.collect != nil && !slices.ContainsFunc(*r.collect, func(t term) bool { return t.label == label }) {
+		*r.collect = append(*r.collect, term{label, f})
+	}
+	return f, err
+}
+
 func (r *runner) name(name string) (model.Expr, error) {
+	f, err := r.lookup(name)
+	return r.use(name, f, err)
+}
+
+func (r *runner) call(fn string, args []any) (model.Expr, error) {
+	f, err := r.function(fn, args)
+	parts := make([]string, len(args))
+	for i, a := range args {
+		if s, ok := a.(string); ok {
+			parts[i] = strconv.Quote(s)
+		} else {
+			parts[i] = fmt.Sprint(a)
+		}
+	}
+	return r.use(fn+"("+strings.Join(parts, ", ")+")", f, err)
+}
+
+func (r *runner) lookup(name string) (model.Expr, error) {
 	switch name {
 	case "step":
 		return func([]float64) float64 {
@@ -390,7 +526,7 @@ func (r *runner) name(name string) (model.Expr, error) {
 	return nil, fmt.Errorf("the station has no state, signal or condition %s", name)
 }
 
-func (r *runner) call(fn string, args []any) (model.Expr, error) {
+func (r *runner) function(fn string, args []any) (model.Expr, error) {
 	text := func(i int) (string, bool) {
 		if i >= len(args) {
 			return "", false

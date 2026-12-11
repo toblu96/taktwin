@@ -7,4 +7,63 @@
 export interface Check {
     "line": string;
     "ok": boolean;
+
+    /**
+     * Step is the step that gave the line, by its place among the exercise's steps counted
+     * from 1, as "6.2" for the second step inside the sixth, and Round the kind of the round of
+     * a repeat it ran in, if it ran in one.
+     */
+    "step"?: string;
+    "round"?: string;
+
+    /**
+     * Why says, of a line that failed, what each name and function its expression uses came
+     * to as it failed, such as "out.P1 = 0, in.B1 = 1".
+     */
+    "why"?: string;
+
+    /**
+     * Reasons say the same in words, for students: what of the station was not as the line
+     * wants it, named as the station names it, such as "Start lamp (out.P1) is off".
+     */
+    "reasons"?: string[] | null;
+
+    /**
+     * Missed says what the line expected and did not get, as "It did not happen within 30 s".
+     */
+    "missed"?: string;
+
+    /**
+     * Index is the line's place among the lines Lines plans, from 0. Extra marks a line it
+     * does not plan, as a workpiece that could not be put in by a step without a line of its
+     * own: it stands before the planned line of its Index.
+     */
+    "index": number;
+    "extra"?: boolean;
+}
+
+/**
+ * Problem is something in an exercise that does not fit its station, found before a check
+ * runs, for whoever writes the exercise to fix: a name the station lacks, or an expression
+ * that does not compile.
+ */
+export interface Problem {
+    /**
+     * Section is where it is: "steps", "rules" or "conditions".
+     */
+    "section": string;
+
+    /**
+     * Path is the step, as Check.Step has it, the rule, counted from 1, or the condition's name.
+     */
+    "path": string;
+    "text": string;
+}
+
+/**
+ * Value is what an expression comes to, or why it cannot be worked out.
+ */
+export interface Value {
+    "value": number;
+    "error"?: string;
 }

@@ -211,6 +211,12 @@ export interface BuilderStation {
 export interface CheckState {
     "exercise": string;
     "running": boolean;
+
+    /**
+     * Planned are the lines the check goes through, as Lines gives them, and Lines those it
+     * has been through, with their results.
+     */
+    "planned": exercise$0.Check[] | null;
     "lines": exercise$0.Check[] | null;
     "error": string;
 
@@ -319,6 +325,38 @@ export interface Example {
 }
 
 /**
+ * ExerciseDraft is the open project's exercise as Exercise › Edit writes it.
+ */
+export interface ExerciseDraft {
+    "exercise": model$0.ExerciseDef;
+    "instructions": string;
+
+    /**
+     * Own says that the exercise is the project's own, with an id no collection has. One that a
+     * collection has is made the project's own before it is changed, so that a teacher's check
+     * never puts the collection's in its place.
+     */
+    "own": boolean;
+
+    /**
+     * Collection says where an exercise that is not the project's own comes from, such as
+     * "the collection Taktwin".
+     */
+    "collection"?: string;
+
+    /**
+     * Changes say how the exercise sets the station up, one line each, which only its file
+     * changes.
+     */
+    "changes": string[] | null;
+
+    /**
+     * Problems are what in the exercise does not fit the station as it runs.
+     */
+    "problems": exercise$0.Problem[] | null;
+}
+
+/**
  * ExerciseInfo is an exercise and the station it is on.
  */
 export interface ExerciseInfo {
@@ -339,6 +377,47 @@ export interface ExerciseInfo {
      */
     "changes": string[] | null;
     "open": boolean;
+}
+
+/**
+ * ExerciseName is a name an exercise can use, with what it is to people.
+ */
+export interface ExerciseName {
+    "name": string;
+    "detail"?: string;
+}
+
+/**
+ * ExerciseNames are the names of the running station that an exercise's steps, rules and
+ * expressions can use, for pickers and completion.
+ */
+export interface ExerciseNames {
+    /**
+     * Signals are the PLC's inputs and outputs as expressions name them, in.B1 and out.M1.
+     */
+    "signals": ExerciseName[] | null;
+
+    /**
+     * States are the station's states, such as gate1.solenoid.position.
+     */
+    "states": string[] | null;
+
+    /**
+     * Transports are where workpieces travel, for rules and count, at and loads.
+     */
+    "transports": string[] | null;
+
+    /**
+     * Places are the actions that put a workpiece in, and Controls the buttons and switches.
+     */
+    "places": ExerciseName[] | null;
+    "controls": string[] | null;
+
+    /**
+     * Kinds are the workpieces of the station, and Families what they come in.
+     */
+    "kinds": ExerciseName[] | null;
+    "families": string[] | null;
 }
 
 /**

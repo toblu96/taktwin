@@ -293,19 +293,10 @@ func (s *Service) Instructions() string {
 	s.mu.Lock()
 	p := s.proj
 	s.mu.Unlock()
-	dir, b := p.dir(), p.def.Base
-	if dir == "" {
+	if p.dir() == "" {
 		return ""
 	}
-	if data, err := os.ReadFile(filepath.Join(dir, InstructionsFile)); err == nil {
-		return string(data)
-	}
-	if b.Exercise != "" {
-		if data, err := libraryOf(p).ReadFile(path.Join("exercises", b.Exercise, InstructionsFile)); err == nil {
-			return string(data)
-		}
-	}
-	return ""
+	return instructionsOf(p)
 }
 
 // Opened keeps a file the system asked the app to open, such as a project file that was

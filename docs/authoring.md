@@ -7,7 +7,7 @@ Everything Taktwin simulates is described in JSON files, so a new station or exe
 | Module or accessory: a machine or what goes onto one | an editor, as JSON | a collection's `modules/<id>/` or `accessories/<id>/` |
 | Workpieces, parts, materials, connector types | an editor, as JSON | a collection |
 | Station: modules placed, cabled and wired | the app's **Simulation** in expert mode, edited, or an editor | a project, or a collection's `stations/<id>/` |
-| Exercise: a task on a station and its check | an editor, as JSON | a collection's `exercises/<id>/`, or a project handed out as a file |
+| Exercise: a task on a station and its check | the app's **Exercise** view in expert mode, or an editor, as JSON | a project handed out as a file, or a collection's `exercises/<id>/` |
 
 ## A collection to work in
 
@@ -116,12 +116,14 @@ How a PLC is connected to a particular controller, such as the OPC UA variables 
 
 ## Exercises
 
-An exercise is a task on a station and the check of a run of it, line by line, as a grading sheet does. [exercises/load-a-pallet](../catalog/reference/exercises/load-a-pallet/exercise.json) is a complete example. Put an exercise into `exercises/<id>/exercise.json` of a collection, with:
+An exercise is a task on a station and the check of a run of it, line by line, as a grading sheet does. The quickest way to write one is in the app: switch on expert mode, open a project on the station, choose **New exercise…** in the menu beside its name, and write the task, instructions, rules, conditions and steps in **Exercise**, edited, with the station running beside it ([the user guide](user-guide.md#writing-an-exercise) goes through it). The project file is then the exercise, ready to hand out; its `exercise.json` and `instructions.md` are the same files a collection holds.
+
+[exercises/load-a-pallet](../catalog/reference/exercises/load-a-pallet/exercise.json) is a complete example. To put an exercise into a collection, write `exercises/<id>/exercise.json` with:
 
 - `station`, the station it is for;
 - `rules`, saying where each kind of workpiece belongs at the end;
 - `steps`, which place workpieces, press buttons, wait, and check expressions over the PLC's signals and the station's states, each check a line of the result;
-- `changes`, when the exercise sets the station up its own way, such as signals on other pins of a terminal, or `placing` with only the workpieces the task needs, as housings with their opening up and no caps;
+- `changes`, when the exercise sets the station up its own way, such as signals on other pins of a terminal, or `placing` with only the workpieces the task needs, as housings with their opening up and no caps. The app does not write them: an exercise written in the app changes its own copy of the station instead;
 - an `instructions.md` beside it: the task in Markdown, which the app shows under the exercise.
 
 Try it from the app: **New project › Exercise**, connect a PLC that solves it, such as the soft PLC with a program you trust, and press **Check**. A check runs on the wall clock and at 1×, so a check of a long cycle takes as long as the cycle. Make sure it passes with a good program and fails with a wrong one before you hand it out.

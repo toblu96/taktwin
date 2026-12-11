@@ -11,7 +11,7 @@ import { project, ready, reloadStation } from './sim'
 // An open project has three views: the simulation, the wiring and, on an exercise, the exercise,
 // which a project on none does not have. Each runs, as a
 // student uses it, or, in expert mode, is edited: the simulation's edit is the builder, the
-// wiring's is rewiring. Writing an exercise comes later, so the exercise only runs.
+// wiring's is rewiring, the exercise's is writing it.
 export type SettingsTab = 'general' | 'collections' | 'updates' | 'about'
 export type ProjectView = 'simulation' | 'wiring' | 'exercise'
 
@@ -34,6 +34,7 @@ export const router = createRouter({
     { path: '/project/wiring', name: 'wiring', component: () => import('./components/WiringPage.vue'), meta: { project: true, view: 'wiring' } },
     { path: '/project/wiring/edit', name: 'rewire', component: () => import('./components/WiringPage.vue'), meta: { project: true, view: 'wiring', edit: true } },
     { path: '/project/exercise', name: 'exercise', component: () => import('./components/ExercisePage.vue'), meta: { project: true, view: 'exercise' } },
+    { path: '/project/exercise/edit', name: 'write', component: () => import('./components/ExerciseEditPage.vue'), meta: { project: true, view: 'exercise', edit: true } },
     { path: '/library/:level(station|module|accessory|part)?/:id?', name: 'library', component: () => import('./components/LibraryPage.vue') },
     { path: '/settings/:tab(general|collections|updates|about)?', name: 'settings', component: () => import('./components/SettingsPage.vue') },
     { path: '/:rest(.*)*', redirect: '/' },
@@ -44,24 +45,23 @@ export const router = createRouter({
 export const viewProblem = ref('')
 
 // Whether the views are edited, which the switch in the top bar sets and the address shows. It
-// stays while going between views, so the simulation and the wiring are both edited until it is
-// switched off; the exercise only runs so far.
+// stays while going between views, so every view is edited until it is switched off.
 export const editing = ref(false)
 router.afterEach((to) => {
-  if (to.meta.project && to.meta.view !== 'exercise') editing.value = !!to.meta.edit
+  if (to.meta.project) editing.value = !!to.meta.edit
   if (!to.meta.project && to.name !== 'settings') editing.value = false
 })
 
 // The address of a view of the open project, run or edited.
 export function projectRoute(view: ProjectView, edit: boolean) {
-  if (view === 'exercise') return { name: 'exercise' }
+  if (view === 'exercise') return { name: edit ? 'write' : 'exercise' }
   if (view === 'wiring') return { name: edit ? 'rewire' : 'wiring' }
   return { name: edit ? 'build' : 'simulate' }
 }
 
 // The pages of a project need one open, and the projects page shows only while none is. Only
-// expert mode edits, never an exercise's station. After editing, the station loads again as it
-// was built.
+// expert mode edits, a teacher's, also an exercise and its station. After editing, the station
+// loads again as it was built.
 let built = false
 router.beforeEach(async (to, from) => {
   await Promise.all([ready, expertRead])
@@ -69,7 +69,7 @@ router.beforeEach(async (to, from) => {
   if (to.meta.project && !p) return { name: 'projects' }
   if (to.name === 'projects' && p) return { name: 'simulate' }
   if (to.meta.view === 'exercise' && !p?.exercise) return { name: 'simulate' }
-  if (to.meta.edit && (!expert.value || !p || p.exercise)) return projectRoute(to.meta.view ?? 'simulation', false)
+  if (to.meta.edit && (!expert.value || !p)) return projectRoute(to.meta.view ?? 'simulation', false)
   // Changes made while editing, also in one view and then another, load the station again
   // once it runs.
   if (from.meta.edit && edits.value) built = true

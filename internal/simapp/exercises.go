@@ -39,10 +39,13 @@ type ExerciseInfo struct {
 
 // CheckState is how far the check of an exercise is.
 type CheckState struct {
-	Exercise string           `json:"exercise"`
-	Running  bool             `json:"running"`
-	Lines    []exercise.Check `json:"lines"`
-	Error    string           `json:"error"`
+	Exercise string `json:"exercise"`
+	Running  bool   `json:"running"`
+	// Planned are the lines the check goes through, as Lines gives them, and Lines those it
+	// has been through, with their results.
+	Planned []exercise.Check `json:"planned"`
+	Lines   []exercise.Check `json:"lines"`
+	Error   string           `json:"error"`
 	// Note says that the check ran with the teacher's own exercise and station, and why.
 	Note string `json:"note,omitempty"`
 }
@@ -122,6 +125,9 @@ func (s *Service) checkState() CheckState {
 	if st.Lines == nil {
 		st.Lines = []exercise.Check{}
 	}
+	if st.Planned == nil {
+		st.Planned = []exercise.Check{}
+	}
 	return st
 }
 
@@ -157,7 +163,7 @@ func (s *Service) StartCheck(id string) error {
 		return errors.New("a check is running already")
 	}
 	run, stop := context.WithCancel(ctx)
-	s.check.state, s.check.stop = CheckState{Exercise: id, Running: true, Note: note}, stop
+	s.check.state, s.check.stop = CheckState{Exercise: id, Running: true, Note: note, Planned: exercise.Lines(e.Plan(), ex)}, stop
 	s.check.mu.Unlock()
 	// A check times the station on the wall clock, so it runs at 1×.
 	e.SetSpeed(1)
@@ -209,6 +215,21 @@ func (s *Service) keepCheck(project string, c LastCheck) {
 	}
 	s.proj.def.LastCheck = &c
 	_ = s.saveProject()
+}
+
+// CheckLines are the lines a check of an exercise goes through on the station as it runs, in
+// order, before it runs, so the whole grading sheet shows from the start.
+func (s *Service) CheckLines(id string) ([]exercise.Check, error) {
+	ex, err := s.library().Exercise(id)
+	if err != nil {
+		return nil, err
+	}
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if s.engine == nil {
+		return nil, errNoProject
+	}
+	return exercise.Lines(s.engine.Plan(), ex), nil
 }
 
 // StopCheck stops a running check.

@@ -934,7 +934,8 @@ func (s *Service) reload(keep bool) (model.Scene, error) {
 	return e.Scene(), problem
 }
 
-// editedStation gives the open project's own station, to build on, with the project's key.
+// editedStation gives the open project's own station, to build on, with the project's key. The
+// station of an exercise is built on only in expert mode, by its teacher.
 func (s *Service) editedStation() (string, []byte, error) {
 	s.mu.Lock()
 	key, dir, exercise := s.proj.key(), s.proj.dir(), s.proj.def.Base.Exercise
@@ -942,7 +943,7 @@ func (s *Service) editedStation() (string, []byte, error) {
 	switch {
 	case key == "":
 		return "", nil, errNoProject
-	case exercise != "":
+	case exercise != "" && !readSettings().Expert:
 		return "", nil, errors.New("the station of an exercise stays as the exercise has it")
 	}
 	data, err := os.ReadFile(filepath.Join(dir, StationFile))
@@ -974,7 +975,11 @@ func (s *Service) writeStation(project string, data []byte) error {
 	if s.proj.key() != project {
 		return fmt.Errorf("the project %s is no longer open", nameOf(project))
 	}
-	return writeIfChanged(filepath.Join(s.proj.dir(), StationFile), data)
+	if err := writeIfChanged(filepath.Join(s.proj.dir(), StationFile), data); err != nil {
+		return err
+	}
+	// Only a teacher changes the station of an exercise, whose original follows.
+	return s.followOriginal(StationFile)
 }
 
 // close leaves the project the simulation works in: a check stops, every PLC is
