@@ -19,6 +19,9 @@ import (
 // TickStep is the fixed simulation step.
 const TickStep = 2 * time.Millisecond
 
+// Slice is how often Run advances the station on the wall clock, a few steps at a time.
+const Slice = 4 * time.Millisecond
+
 // maxFrame caps how much time one frame may catch up after a stall.
 const maxFrame = 250 * time.Millisecond
 
@@ -275,11 +278,15 @@ func (e *Engine) snapshot() Snapshot {
 	return s
 }
 
-// Run advances in real time and calls emit once per frame until ctx ends.
+// Run advances in real time and calls emit once per frame until ctx ends. It advances in
+// slices much shorter than a frame, so that a PLC that runs on the wall clock, behind a link,
+// sees the station move in small steps: advanced a whole frame at once, the station would
+// jump by a frame's worth between two looks of the PLC, and a PLC counting an encoder's
+// edges could miss one.
 func (e *Engine) Run(ctx context.Context, frame time.Duration, emit func(Snapshot)) {
-	ticker := time.NewTicker(frame)
+	ticker := time.NewTicker(Slice)
 	defer ticker.Stop()
-	last := time.Now()
+	last, shown := time.Now(), time.Time{}
 	var debt time.Duration
 	for {
 		select {
@@ -296,6 +303,11 @@ func (e *Engine) Run(ctx context.Context, frame time.Duration, emit func(Snapsho
 				e.advance(whole, 1/e.speed)
 				debt -= whole
 			}
+			if now.Sub(shown) < frame-Slice/2 {
+				e.mu.Unlock()
+				continue
+			}
+			shown = now
 			snap := e.snapshot()
 			e.mu.Unlock()
 			emit(snap)
