@@ -17,6 +17,7 @@ import (
 
 	"github.com/toblu96/taktwin/internal/exercise"
 	"github.com/toblu96/taktwin/internal/model"
+	"github.com/toblu96/taktwin/internal/plcio"
 )
 
 // CheckEvent is emitted with the CheckState each time a line of a running check is done.
@@ -151,6 +152,9 @@ func (s *Service) StartCheck(id string) error {
 	}
 	e, station, ctx, open, project := s.engine, s.bundle.Station.ID, s.ctx, s.exercise, s.proj.key()
 	s.mu.Unlock()
+	if err := s.awaitPLCs(5 * time.Second); err != nil {
+		return err
+	}
 	if ex.Station != station {
 		return fmt.Errorf("%s is an exercise for the %s station", ex.Name, ex.Station)
 	}
@@ -192,6 +196,53 @@ func (s *Service) StartCheck(id string) error {
 		s.emitCheck()
 	}()
 	return nil
+}
+
+// awaitPLCs waits up to a while for the station's PLCs to be connected, as a check runs the
+// station with them: a connection still coming up, as just after Connect or a station that
+// loaded again, is waited for. It says why not.
+func (s *Service) awaitPLCs(within time.Duration) error {
+	deadline := time.Now().Add(within)
+	for {
+		s.mu.Lock()
+		if s.engine == nil {
+			s.mu.Unlock()
+			return errNoProject
+		}
+		coming, err := s.unready()
+		s.mu.Unlock()
+		if err == nil || !coming || time.Now().After(deadline) {
+			return err
+		}
+		time.Sleep(20 * time.Millisecond)
+	}
+}
+
+// unready says why the station cannot be checked yet: a PLC of it that is not connected, or
+// whose connection has not come up, and whether that connection is still coming up. Under s.mu.
+func (s *Service) unready() (bool, error) {
+	plan := s.engine.Plan()
+	for k, v := range s.engine.Snapshot().PLCs {
+		id := ""
+		if k < len(plan.PLCs) {
+			id = plan.PLCs[k]
+		}
+		name := s.plcName(id)
+		if name == "" {
+			name = "The PLC"
+		}
+		switch c := s.plcs[s.plcKey(id)]; {
+		case c.Mode == "" || c.Mode == PLCNone:
+			return false, fmt.Errorf("%s is not connected: connect it, then check, as the check runs the station with its PLC", name)
+		case v.Link != nil && v.Link.State != plcio.LinkConnected:
+			coming := v.Link.State == plcio.LinkConnecting
+			if v.Link.State == plcio.LinkFailed && v.Link.Detail != "" {
+				return coming, fmt.Errorf("%s is not connected: %s", name, v.Link.Detail)
+			}
+			return coming, fmt.Errorf("%s is not connected yet: check once its connection is up", name)
+		}
+	}
+	return false, nil
 }
 
 // passed says whether a check that ran to its end passed every line.
