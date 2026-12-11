@@ -253,6 +253,7 @@ Steps 1 to 6 are built. Where the app differs from the decision above:
 - **`plc.maps`** stay readable in station files, so that collections that have them still load, and are left out.
 - **A template's binding** for a signal with no symbol, whose node the controller lacks, is left out without being reported, so that a controller needs no item for signals the station does not use.
 - **The teacher's definition** is the exercise of the same id in the collections installed here. Handing out does not yet put the exercise into the teacher's own collection, which comes with expert mode's own collection.
-- **Unlocking parts of an exercise** waits for exercise editing; an exercise's station stays locked as a whole.
+- **Writing an exercise** is in the app, in expert mode: **New exercise…** makes a project file of its own from a station's project, and **Exercise**, edited, writes its `exercise.json` and `instructions.md`. The teacher may change the exercise's station too, in **Simulation** and **Wiring**; students cannot. What the teacher changes of the exercise, its instructions or its station goes into the original as well, with the hash, so the project never says that it is not as handed out to its own author. An exercise that a collection has is first made the project's own, with an id of its own, so that a teacher's check never puts the collection's in its place. `changes` are not written in the app.
+- **Unlocking parts of an exercise** waits; for students, an exercise's station stays locked as a whole.
 - **The user folder's `stations/`** is still read, until the teacher's own collection takes its place. `connections/` and `programs/` are no longer read.
 

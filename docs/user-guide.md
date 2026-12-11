@@ -14,7 +14,7 @@ The app also reads stations from a `Taktwin` folder in your documents folder, wh
 
 ## The builder
 
-**Expert mode**, for teachers, is switched on in **Settings › General › Experimental**. It adds a switch to the top bar of an open project between running its views and editing them: edited, **Simulation** builds the station and **Wiring** rewires it. It shows more, but locks nothing away from students. Building puts a station together without editing files. A project made from an empty station opens there. Every project builds on its own copy of its station. The station of an exercise stays as the exercise has it. Then:
+**Expert mode**, for teachers, is switched on in **Settings › General › Experimental**. It adds a switch to the top bar of an open project between running its views and editing them: edited, **Simulation** builds the station, **Wiring** rewires it and **Exercise** writes the exercise (see [Writing an exercise](#writing-an-exercise)). It shows more, but locks nothing away from students. Building puts a station together without editing files. A project made from an empty station opens there. Every project builds on its own copy of its station, an exercise's too, which only expert mode changes. Then:
 
 - The left side has the station's name and what it is about, then **Modules**, its modules as a tree, each stand with what stands on it, **Add**, what can be put in, from one collection at a time, with a search, and **Workpieces**.
 - **Workpieces** lists every place where workpieces can be put in while the station runs. Click a workpiece's picture, the right way up or upside down, to offer it there or not; a place that offers none is not shown. A place has the name it shows under, arrows to show it earlier or later, and, where it can be emptied, a box for an **Empty** button. A module put in offers every workpiece it takes, the right way up. An exercise can offer others.
@@ -66,6 +66,21 @@ In expert mode, **Keep this as the original** makes the project as it is now its
 
 **Hand out…**, in the same menu and in the card's, writes a copy of the project for others: as it is now, with its station, how its PLCs are connected and the collections it carries, and with this state as the copy's original. It asks whether the programs go along; by default they do not, so that a solution does not go out by mistake. How checks went stays behind. A station that uses modules from your own folder cannot be handed out: put them into a collection first.
 
+### Writing an exercise
+
+In expert mode, **New exercise…** in the menu beside a station's project name makes a new exercise on that station: a project file of its own, named after the exercise, copied from the project with its station, how its PLCs are connected and its programs, and an empty exercise. The project it is made from stays as it is. The new one opens in **Exercise**, edited:
+
+- The left side has the parts of the exercise: **Task**, its name and what it asks for in a sentence or two; **Instructions**, the task in full in Markdown, beside how students see it; **Rules**, where each workpiece belongs; **Conditions**, expressions with a name; and **Steps**, what the check does and checks, in order. A part with a problem has a warning sign. Below them is **Check**.
+- A step is a row of one kind: **Put in** a workpiece at a place, the right way up or upside down; **Press** a button; **Switch** a switch or key on or off; **Wait**; **Take away** what waits where its rule says; **Check: happens**, a line on the sheet that holds within so many seconds; **Check: keeps holding**, one that keeps holding for so many seconds; and **Repeat**, steps once for each kind of workpiece ticked, with `{kind}` and `{place}` for that round. **Add step** adds one at the end; a row's grip drags it to another place in its list, and its **⋯** moves it up or down, duplicates it or removes it.
+- An expression completes the names it can use as they are typed (Ctrl+Space shows them all): the PLC's signals as `in.B1` and `out.M1`, the conditions, states, transports and the functions `count`, `at`, `loads` and `rules()`. While it has the focus, what it comes to on the running station right now shows at its end: **true**, **false** or a number. The station keeps running while the exercise is written, so what was put in or switched in **Simulation** is what it is tried on.
+- A rule is for any workpiece, a kind or a family, either way up, upright or upside down, and says where it **ends on** or **waits at**, at so many mm or at the end, and what a line calls that place.
+- Every change is kept in the project shortly after it is made. A row that is not complete yet, such as a line without its expression, keeps the exercise from being saved until it is; the side bar says so, and **Problems** below lists it, with what does not fit the station, such as a signal it does not have. A click on a problem goes to its row.
+- **Check** resets the station and runs the exercise as it is saved, with the PLC as it is connected, as students do. Each row it went through gets a tick or a cross; a line that failed says what its names came to as it failed, such as `in.B2 = 0, lost = 0`.
+
+The station, its wiring and its workpieces are changed in **Simulation** and **Wiring** while editing, as for any project. What an exercise in a collection sets up with `changes` stays as its file says. Each change of the exercise or its station also goes into the project's original, so the project does not warn its author that it is not as handed out.
+
+An exercise from a collection, such as on a project made with **New project › Exercise**, is that collection's. **Make it my own…** gives it an id of its own, so the project's copy can be changed; the collection's stays as it is, and a teacher's check no longer uses it in its place.
+
 ### Exercises as one file
 
 A teacher hands an exercise out as one file with **Hand out…** on a project on the exercise: the copy has the station and the exercise, the instructions, how the PLCs are connected, so that students only change the address, and the collections the project carries. Students who get lost put back a part, or everything, as it was handed out.
@@ -76,7 +91,7 @@ Students open the file by double-clicking it, dropping it onto **Projects**, or 
 
 To hand in, students send that file, renamed if the teacher asks, such as `Anna.taktwin-project`. The teacher opens it and presses **Check**.
 
-The station of an exercise is locked: it cannot be built on, rewired or put back, as the check counts on it. A project file is a zip anyone can change, so an exercise keeps a sum of itself and its station as handed out: when they no longer match, **Exercise** says so, and putting everything back makes them as they were. This catches mistakes, not cheating. So in expert mode, a check of a project on an exercise your collections have runs with your exercise and its station when the project's differ from them, in memory only, with the PLC still connected, and the result says so. The hand-in's file stays as it was.
+For students, the station of an exercise is locked: it cannot be built on, rewired or put back, as the check counts on it; only expert mode changes it. A project file is a zip anyone can change, so an exercise keeps a sum of itself and its station as handed out: when they no longer match, **Exercise** says so, and putting everything back makes them as they were. This catches mistakes, not cheating. So in expert mode, a check of a project on an exercise your collections have runs with your exercise and its station when the project's differ from them, in memory only, with the PLC still connected, and the result says so. The hand-in's file stays as it was.
 
 ## Running a station
 
