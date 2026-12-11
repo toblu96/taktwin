@@ -29,6 +29,11 @@ export interface Check {
     "reasons"?: string[] | null;
 
     /**
+     * Instances are the modules the reasons name, by id, for the station to show them.
+     */
+    "instances"?: string[] | null;
+
+    /**
      * Missed says what the line expected and did not get, as "It did not happen within 30 s".
      */
     "missed"?: string;

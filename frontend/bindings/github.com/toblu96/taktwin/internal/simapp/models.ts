@@ -224,6 +224,12 @@ export interface CheckState {
      * Note says that the check ran with the teacher's own exercise and station, and why.
      */
     "note"?: string;
+
+    /**
+     * Paused says that the check paused the station where its line failed, for it to be
+     * looked at as it was.
+     */
+    "paused"?: boolean;
 }
 
 /**

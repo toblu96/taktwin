@@ -36,6 +36,8 @@ type Check struct {
 	// Reasons say the same in words, for students: what of the station was not as the line
 	// wants it, named as the station names it, such as "Start lamp (out.P1) is off".
 	Reasons []string `json:"reasons,omitempty"`
+	// Instances are the modules the reasons name, by id, for the station to show them.
+	Instances []string `json:"instances,omitempty"`
 	// Missed says what the line expected and did not get, as "It did not happen within 30 s".
 	Missed string `json:"missed,omitempty"`
 	// Index is the line's place among the lines Lines plans, from 0. Extra marks a line it
@@ -58,6 +60,8 @@ type placed struct {
 }
 
 type runner struct {
+	// about are the modules that explain named, in order, for the line it explains.
+	about    []string
 	ctx      context.Context
 	progress func(Check)
 	ex       *model.ExerciseDef
@@ -264,7 +268,9 @@ func (r *runner) record(c Check, src string) bool {
 	stopped := r.ctx.Err() != nil
 	c.OK = c.OK && !stopped
 	if !c.OK && !stopped && src != "" {
+		r.about = nil
 		c.Why, c.Reasons = r.why(src), r.explain(src)
+		c.Instances = r.about
 	} else {
 		c.Missed = ""
 	}

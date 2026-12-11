@@ -5,6 +5,7 @@ import (
 	"go/ast"
 	"go/parser"
 	"go/token"
+	"slices"
 	"strconv"
 	"strings"
 
@@ -16,7 +17,8 @@ import (
 // made it fail: of a && b the part that is false, of a || b each, of a comparison both sides, of
 // a condition the parts of its own expression. It names them as the station does, by the
 // descriptions of the PLC's signals, the names of its modules and of the kinds of workpiece, so
-// it needs nothing written for a station or an exercise. Nil when it cannot say more.
+// it needs nothing written for a station or an exercise. Nil when it cannot say more. The
+// modules it names are noted in r.about, for the station to show them.
 func (r *runner) explain(src string) []string {
 	return r.reasons(src, true, 0)
 }
@@ -204,7 +206,11 @@ func (r *runner) signal(name, src string, input bool) string {
 			list = p.Inputs
 		}
 		for _, s := range list {
-			if s.Name == name && s.Description != "" {
+			if s.Name != name {
+				continue
+			}
+			r.note(r.moduleAt(p.Module, s.Address))
+			if s.Description != "" {
 				return fmt.Sprintf("%s (%s)", s.Description, src)
 			}
 		}
@@ -212,10 +218,36 @@ func (r *runner) signal(name, src string, input bool) string {
 	return src
 }
 
+// moduleAt is the module whose own pins reach an address of a PLC, as the lamp or the sensor
+// a signal is of, or "". plc is the PLC's module, which pins name only where a station has
+// several PLCs.
+func (r *runner) moduleAt(plc, address string) string {
+	several := len(r.plan.Scene.PLCs) > 1
+	for _, m := range r.plan.Scene.Instances {
+		for _, c := range m.Connectors {
+			for _, p := range c.Pins {
+				// A terminal's pin names the module it passes on as its Source.
+				if p.Address == address && p.Source == "" && (!several || p.PLC == plc) {
+					return m.ID
+				}
+			}
+		}
+	}
+	return ""
+}
+
+// note keeps a module the explanation names, once.
+func (r *runner) note(id string) {
+	if id != "" && !slices.Contains(r.about, id) {
+		r.about = append(r.about, id)
+	}
+}
+
 // moduleName is what the station calls one of its modules, by its id, or "".
 func (r *runner) moduleName(id string) string {
 	for _, m := range r.plan.Scene.Instances {
 		if m.ID == id {
+			r.note(id)
 			return cmpOr(m.Name, id)
 		}
 	}

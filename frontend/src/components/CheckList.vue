@@ -5,6 +5,7 @@ import { loadLines, startCheck, stopCheck, unwatchCheck, useSheet, watchCheck } 
 import { connectAsPlanned, plcStates, simulation } from '../sim'
 import CheckIcon from './CheckIcon.vue'
 import CheckReasons from './CheckReasons.vue'
+import IconPause from '~icons/fluent/pause-16-regular'
 import IconWarning from '~icons/fluent/warning-16-regular'
 
 // The check of an exercise as a grading sheet, with Check and Stop: every line it goes through
@@ -12,7 +13,7 @@ import IconWarning from '~icons/fluent/warning-16-regular'
 // the task, and the simulation on its right side, to watch the station while it is checked.
 // Compact, as there, the list scrolls, and follows the line being checked or the one that failed.
 const props = defineProps<{ exercise: string; compact?: boolean }>()
-const { scene } = simulation
+const { scene, snapshot } = simulation
 const { result, lines, status } = useSheet(() => props.exercise)
 const error = ref('')
 const list = ref<HTMLOListElement | null>(null)
@@ -75,6 +76,9 @@ async function check() {
     <p v-if="!result && !compact" class="m-0 mt-2 text-xs text-muted">The check resets the station, runs it with your PLC, and goes through these lines in order.</p>
     <p v-if="notSetUp && !result?.running" class="m-0 mt-2 text-xs text-muted">
       The check runs the station with its PLC: choose how it connects with <b>Set up…</b> on its card first.
+    </p>
+    <p v-if="result?.paused && !result.running && snapshot?.paused" class="m-0 mt-2 flex items-start gap-1.5 text-xs text-muted" role="status">
+      <IconPause class="mt-px size-4 shrink-0" />The station is paused where the line failed. Look at it as it was, then resume it in the top bar.
     </p>
     <p v-if="result?.error || error" class="m-0 mt-2 text-danger" role="alert">{{ result?.error || error }}</p>
     <ol

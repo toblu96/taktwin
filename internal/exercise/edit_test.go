@@ -189,15 +189,16 @@ func TestALineThatWasNotPlannedSaysWhereItStands(t *testing.T) {
 
 // A failed line says in words what of the station was not as it should be, named as the
 // station names it: by the descriptions of the PLC's signals and the names of its modules,
-// through the conditions the line uses, to the part that failed.
+// through the conditions the line uses, to the part that failed. It also names the module
+// that part is of, the lamp's console or the sensor's magazine, for the station to show it.
 func TestAFailedLineSaysInWordsWhatWasWrong(t *testing.T) {
-	for _, c := range []struct{ until, want string }{
-		{"out.P1 && !lost", "Start lamp (out.P1) is off"},
-		{"base", "Start lamp (out.P1) is off"},
-		{`count("conveyor.surface", "pallet") == 1`, "The number of workpieces of kind Pallet on Pallet conveyor, surface is 0, but should be 1"},
-		{"!in.B4", "Magazine pusher back (in.B4) is on"},
-		{`at("conveyor.surface", 2400, 5)`, "No workpiece is at 2400 mm along Pallet conveyor, surface"},
-		{"lost > 0", "The number of workpieces lost is 0, but should be more than 0"},
+	for _, c := range []struct{ until, want, module string }{
+		{"out.P1 && !lost", "Start lamp (out.P1) is off", "console"},
+		{"base", "Start lamp (out.P1) is off", "console"},
+		{`count("conveyor.surface", "pallet") == 1`, "The number of workpieces of kind Pallet on Pallet conveyor, surface is 0, but should be 1", "conveyor"},
+		{"!in.B4", "Magazine pusher back (in.B4) is on", "magazine"},
+		{`at("conveyor.surface", 2400, 5)`, "No workpiece is at 2400 mm along Pallet conveyor, surface", "conveyor"},
+		{"lost > 0", "The number of workpieces lost is 0, but should be more than 0", ""},
 	} {
 		e := idlePallets(t)
 		ex := &model.ExerciseDef{ID: "try", Station: "pallet-loading",
@@ -207,8 +208,12 @@ func TestAFailedLineSaysInWordsWhatWasWrong(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		if got := checks[len(checks)-1].Reasons; len(got) != 1 || got[0] != c.want {
+		last := checks[len(checks)-1]
+		if got := last.Reasons; len(got) != 1 || got[0] != c.want {
 			t.Errorf("%s: reasons %q, want %q", c.until, got, c.want)
+		}
+		if got := strings.Join(last.Instances, ","); got != c.module {
+			t.Errorf("%s: modules %q, want %q", c.until, got, c.module)
 		}
 	}
 }
