@@ -130,9 +130,10 @@ const shown = computed(() => {
   <div class="min-w-0">
     <div
       class="flex min-w-0 items-center rounded-control border border-solid bg-s0 focus-within:border-focus focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-focus"
-      :class="[problem ? 'border-danger' : 'border-control', disabled ? 'pointer-events-none border-line bg-s1 text-muted' : '']"
+      :class="[problem ? 'border-danger' : 'border-control', disabled ? 'border-line bg-s1 text-muted' : '']"
+      :aria-disabled="disabled || undefined"
     >
-      <div ref="host" class="min-w-0 flex-1" />
+      <div ref="host" class="min-w-0 flex-1" :class="{ 'pointer-events-none': disabled }" />
       <span v-if="shown" class="shrink-0 pr-2 font-mono text-[11px]" :class="shown.class" :title="shown.title" role="status">= {{ shown.text }}</span>
     </div>
     <p v-if="problem" class="m-0 mt-1 text-xs text-danger">{{ problem }}</p>
