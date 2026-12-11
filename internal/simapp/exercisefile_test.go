@@ -319,3 +319,43 @@ func TestACheckNeedsAConnectedPLC(t *testing.T) {
 	s.StopCheck()
 	waitFor(t, "the check to stop", func() bool { return !s.Check().Running })
 }
+
+// A check whose line fails leaves the station paused where it failed, and names the module the
+// line was about, for the student to look at the station as it was. The next check runs again.
+func TestAFailedCheckPausesTheStationWhereItFailed(t *testing.T) {
+	s, _ := newService(t)
+	if _, err := s.NewProject("", Base{Exercise: "load-a-pallet"}); err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(softPLCs.Close)
+	if err := s.SetPLCFor("", PLCConfig{Mode: PLCSoft}); err != nil {
+		t.Fatal(err)
+	}
+	defer func() { _ = s.SetPLCFor("", PLCConfig{Mode: PLCNone}) }()
+	waitFor(t, "the connection", func() bool { l := linkOf(s); return l != nil && l.State == plcio.LinkConnected })
+	if err := s.StartCheck("load-a-pallet"); err != nil {
+		t.Fatal(err)
+	}
+	waitFor(t, "the check to fail", func() bool { return !s.Check().Running })
+	st := s.Check()
+	if len(st.Lines) == 0 || st.Lines[len(st.Lines)-1].OK {
+		t.Fatalf("a PLC with no program passes: %+v", st)
+	}
+	if !st.Paused || !s.engine.Snapshot().Paused {
+		t.Errorf("the station runs on after the failed line: %+v", st)
+	}
+	if got := st.Lines[len(st.Lines)-1].Instances; !slices.Contains(got, "console") {
+		t.Errorf("the failed line about the start lamp names %q, want the console", got)
+	}
+	if err := s.StartCheck("load-a-pallet"); err != nil {
+		t.Fatal(err)
+	}
+	if s.engine.Snapshot().Paused || s.Check().Paused {
+		t.Error("the next check starts paused")
+	}
+	s.StopCheck()
+	waitFor(t, "the check to stop", func() bool { return !s.Check().Running })
+	if s.Check().Paused || s.engine.Snapshot().Paused {
+		t.Error("a check that was stopped pauses the station")
+	}
+}

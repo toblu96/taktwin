@@ -2,6 +2,7 @@ import { Events } from '@wailsio/runtime'
 import { computed, ref } from 'vue'
 import { Service, type CheckState } from '../bindings/github.com/toblu96/taktwin/internal/simapp'
 import type { Check } from '../bindings/github.com/toblu96/taktwin/internal/exercise'
+import { simulation } from './sim'
 
 // The check of an exercise, as a grading sheet: every line it goes through shows from the start,
 // and only how each one stands changes as the check runs: not reached yet, being checked, passed
@@ -19,11 +20,34 @@ const planned = ref<{ exercise: string; lines: Check[] } | null>(null)
 let watching = 0
 let off: (() => void) | undefined
 export async function watchCheck() {
-  if (watching++ === 0) off = Events.On('sim:check', (event) => (checkState.value = event.data as CheckState))
+  if (watching++ === 0)
+    off = Events.On('sim:check', (event) => {
+      const st = event.data as CheckState
+      follow(checkState.value, st)
+      checkState.value = st
+    })
   checkState.value = await Service.Check()
 }
 export function unwatchCheck() {
   if (--watching === 0) off?.()
+}
+
+// A line that fails shows the modules it was about in the station, which the check paused as it
+// was then; the next check starts with none shown.
+function follow(was: CheckState | null, st: CheckState) {
+  const { highlight } = simulation
+  if (st.running && !was?.running) {
+    highlight.value = null
+    return
+  }
+  const last = st.lines?.at(-1)
+  if (was?.running && !st.running && st.paused && last?.instances?.length) highlight.value = { instances: last.instances, at: null }
+}
+
+// Whether the station shows the modules of a line, and showing them or not.
+export const showsLine = (line: Check) => !!line.instances?.length && simulation.highlight.value?.instances.join() === line.instances.join()
+export function showLine(line: Check) {
+  simulation.highlight.value = showsLine(line) ? null : { instances: line.instances ?? [], at: null }
 }
 
 // Reads the lines of an exercise as a check would go through them on the station as it is.

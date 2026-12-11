@@ -49,6 +49,9 @@ type CheckState struct {
 	Error   string           `json:"error"`
 	// Note says that the check ran with the teacher's own exercise and station, and why.
 	Note string `json:"note,omitempty"`
+	// Paused says that the check paused the station where its line failed, for it to be
+	// looked at as it was.
+	Paused bool `json:"paused,omitempty"`
 }
 
 // checking is the check that runs, if any.
@@ -172,6 +175,7 @@ func (s *Service) StartCheck(id string) error {
 	// A check times the station on the wall clock, so it runs at 1× until it ends.
 	e.HoldSpeed(true)
 	e.Reset()
+	e.SetPaused(false)
 	s.emitCheck()
 	go func() {
 		_, err := exercise.Run(e, ex, exercise.Options{RealTime: true, Context: run, Progress: func(c exercise.Check) {
@@ -186,6 +190,12 @@ func (s *Service) StartCheck(id string) error {
 			s.check.state.Error = err.Error()
 		}
 		passed := passed(s.check.state)
+		// A line that failed leaves the station paused as it was then, to be looked at.
+		lines := s.check.state.Lines
+		if run.Err() == nil && err == nil && len(lines) > 0 && !lines[len(lines)-1].OK {
+			e.SetPaused(true)
+			s.check.state.Paused = true
+		}
 		s.check.mu.Unlock()
 		// A check that was stopped says nothing about the program.
 		if run.Err() == nil {
