@@ -1,12 +1,13 @@
 {
   "format": 3,
   "id": "control-cabinet",
-  "version": 1,
+  "version": 2,
   "group": "PLC and I/O",
   "name": "Control cabinet",
   "role": "plc",
   "addresses": { "inputs": "IB{byte}Bit{bit:2}", "outputs": "QB{byte}Bit{bit:2}", "analog": "AI{channel}", "list": "Bits" },
-  "description": "A floor-standing cabinet with the PLC behind a window in its door. On its roof are eight M23 sockets, X1 to X8, one byte of the PLC image each, for the I/O blocks of the machines and the operator console, and four M12 sockets, X9, for analogue inputs of 0 to 10 V.",
+  "plc": { "image": { "inputs": 20, "outputs": 16 } },
+  "description": "A floor-standing cabinet with the PLC behind a window in its door. On its roof are eight M23 sockets, X1 to X8, one byte of the PLC image each, for the I/O blocks of the machines and the operator console, and four M12 sockets, X9, for analogue inputs of 0 to 10 V. After the analogue inputs, at %ID16, the PLC has room for the count of a fast counter, which the station sets up on two of its inputs to count an encoder.",
   "mounts": [
     {
       "id": "floor",

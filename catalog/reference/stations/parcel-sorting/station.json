@@ -1,8 +1,8 @@
 {
-  "format": 6,
+  "format": 7,
   "id": "parcel-sorting",
   "name": "Parcel sorting",
-  "description": "Sorts parcels by the code on their labels, as a sorter in a parcel centre does. The feeder puts parcels onto the infeed belt, which hands them on to the faster sorting belt, so that the gaps between them grow. A light barrier at its start sees each parcel come in, and an encoder on the belt says how far it has run since, so that the PLC knows where every parcel is. The scanner gate reads the code on each label: A, B or C. Parcel A is lifted off by the pop-up transfer onto the branch belt, B is pushed off onto the chute at the front, and the swing arm steers C onto the chute at the rear. A parcel whose label cannot be read runs on to the reject chute at the end. None of the diverters has a sensor of its own for the parcels: each has to act as the encoder says its parcel is there.",
+  "description": "Sorts parcels by the code on their labels, as a sorter in a parcel centre does. The feeder puts parcels onto the infeed belt, which hands them on to the faster sorting belt, so that the gaps between them grow. A light barrier at its start sees each parcel come in, and an encoder on the belt, which the PLC's fast counter counts, says how far it has run since, so that the PLC knows where every parcel is. The scanner gate reads the code on each label: A, B or C. Parcel A is lifted off by the pop-up transfer onto the branch belt, B is pushed off onto the chute at the front, and the swing arm steers C onto the chute at the rear. A parcel whose label cannot be read runs on to the reject chute at the end. None of the diverters has a sensor of its own for the parcels: each has to act as the encoder says its parcel is there.",
   "workpieces": "parcels",
   "modules": [
     {
@@ -385,6 +385,13 @@
   ],
   "plc": {
     "module": "cabinet",
+    "counters": [
+      {
+        "address": "%ID16",
+        "a": "%IX0.1",
+        "b": "%IX0.2"
+      }
+    ],
     "signals": [
       {
         "address": "%IX0.0",
@@ -403,6 +410,12 @@
         "name": "B2_B",
         "variable": "encB",
         "description": "Encoder of the sorting belt, track B"
+      },
+      {
+        "address": "%ID16",
+        "name": "B2",
+        "variable": "encCount",
+        "description": "Encoder of the sorting belt, counted by the PLC's fast counter"
       },
       {
         "address": "%IX0.3",
