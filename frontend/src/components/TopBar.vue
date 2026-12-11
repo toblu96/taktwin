@@ -119,11 +119,20 @@ watch(
 watch(speed, (v) => {
   if (Number(v) !== snapshot.value?.speed) void service.SetSpeed(Number(v))
 })
-const speeds = [1, 2, 5].map((s) => ({
-  value: String(s),
-  label: `${s}×`,
-  title: s === 1 ? 'The station moves in real time' : `The station moves ${s} times as fast; the PLC keeps its cycle and timers`,
-}))
+// A check holds the speed at 1×, as it times the station on the wall clock.
+const speeds = computed(() =>
+  [1, 2, 5].map((s) => ({
+    value: String(s),
+    label: `${s}×`,
+    disabled: s !== 1 && !!snapshot.value?.speedHeld,
+    title:
+      s === 1
+        ? 'The station moves in real time'
+        : snapshot.value?.speedHeld
+          ? 'A check runs the station in real time, as it times it on the wall clock'
+          : `The station moves ${s} times as fast; the PLC keeps its cycle and timers`,
+  })),
+)
 </script>
 
 <template>

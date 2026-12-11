@@ -19,14 +19,19 @@ import (
 // TickStep is the fixed simulation step.
 const TickStep = 2 * time.Millisecond
 
+// Slice is how often Run advances the station on the wall clock, a few steps at a time.
+const Slice = 4 * time.Millisecond
+
 // maxFrame caps how much time one frame may catch up after a stall.
 const maxFrame = 250 * time.Millisecond
 
 // Snapshot is one complete state of the simulation.
 type Snapshot struct {
-	Time       float64             `json:"time"`
-	Paused     bool                `json:"paused"`
-	Speed      float64             `json:"speed"`
+	Time   float64 `json:"time"`
+	Paused bool    `json:"paused"`
+	Speed  float64 `json:"speed"`
+	// SpeedHeld is set while the speed is held at 1×, as it is during a check.
+	SpeedHeld  bool                `json:"speedHeld"`
 	Plc        string              `json:"plc"`
 	Step       *plcio.StepInfo     `json:"step"`
 	Inputs     plcio.Image         `json:"inputs"`
@@ -100,6 +105,8 @@ type Engine struct {
 	plcNow time.Duration
 	paused bool
 	speed  float64
+	// held keeps the speed at 1× while a check times the station on the wall clock.
+	held bool
 	// ioTest is set while the outputs of every PLC are switched by hand.
 	ioTest bool
 	// check finds what is wrong with how the station is built.
@@ -244,6 +251,7 @@ func (e *Engine) snapshot() Snapshot {
 		Time:       e.now.Seconds(),
 		Paused:     e.paused,
 		Speed:      e.speed,
+		SpeedHeld:  e.held,
 		Plc:        first.ctl.Name(),
 		Inputs:     e.plant.Inputs(),
 		Outputs:    first.out,
@@ -275,11 +283,15 @@ func (e *Engine) snapshot() Snapshot {
 	return s
 }
 
-// Run advances in real time and calls emit once per frame until ctx ends.
+// Run advances in real time and calls emit once per frame until ctx ends. It advances in
+// slices much shorter than a frame, so that a PLC that runs on the wall clock, behind a link,
+// sees the station move in small steps: advanced a whole frame at once, the station would
+// jump by a frame's worth between two looks of the PLC, and a PLC counting an encoder's
+// edges could miss one.
 func (e *Engine) Run(ctx context.Context, frame time.Duration, emit func(Snapshot)) {
-	ticker := time.NewTicker(frame)
+	ticker := time.NewTicker(Slice)
 	defer ticker.Stop()
-	last := time.Now()
+	last, shown := time.Now(), time.Time{}
 	var debt time.Duration
 	for {
 		select {
@@ -296,6 +308,11 @@ func (e *Engine) Run(ctx context.Context, frame time.Duration, emit func(Snapsho
 				e.advance(whole, 1/e.speed)
 				debt -= whole
 			}
+			if now.Sub(shown) < frame-Slice/2 {
+				e.mu.Unlock()
+				continue
+			}
+			shown = now
 			snap := e.snapshot()
 			e.mu.Unlock()
 			emit(snap)
@@ -316,8 +333,20 @@ func (e *Engine) SetPaused(paused bool) {
 func (e *Engine) SetSpeed(speed float64) {
 	e.mu.Lock()
 	defer e.mu.Unlock()
-	if speed > 0 {
+	if speed > 0 && !e.held {
 		e.speed = speed
+	}
+}
+
+// HoldSpeed holds the speed at 1× until it is let go, so that the station keeps time with the
+// wall clock, as a check needs: at a higher speed the station would run ahead of the check's
+// time limits and of a PLC's cycle. Letting go keeps 1× until the speed is set again.
+func (e *Engine) HoldSpeed(hold bool) {
+	e.mu.Lock()
+	defer e.mu.Unlock()
+	e.held = hold
+	if hold {
+		e.speed = 1
 	}
 }
 

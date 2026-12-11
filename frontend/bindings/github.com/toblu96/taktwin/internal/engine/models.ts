@@ -28,6 +28,11 @@ export interface Snapshot {
     "time": number;
     "paused": boolean;
     "speed": number;
+
+    /**
+     * SpeedHeld is set while the speed is held at 1×, as it is during a check.
+     */
+    "speedHeld": boolean;
     "plc": string;
     "step": plcio$0.StepInfo | null;
     "inputs": plcio$0.Image;

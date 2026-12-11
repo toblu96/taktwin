@@ -74,7 +74,7 @@
         "speed": 400,
         "byPlc": true,
         "encoder": true,
-        "pulse": 50,
+        "pulse": 100,
         "strands": true,
         "strandsAt": 1500
       }

@@ -163,6 +163,68 @@ func TestTheSpeedLeavesThePLCOnTheWallClock(t *testing.T) {
 	}
 }
 
+// While the speed is held, as during a check, the station stays at 1× whatever speed is set,
+// and keeps 1× once it is let go.
+func TestAHeldSpeedStaysAtOne(t *testing.T) {
+	e, err := New(mustLoad(t), &counter{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	e.SetSpeed(5)
+	e.HoldSpeed(true)
+	if s := e.Snapshot(); s.Speed != 1 || !s.SpeedHeld {
+		t.Fatalf("holding the speed left it at %v×, held %v", s.Speed, s.SpeedHeld)
+	}
+	e.SetSpeed(5)
+	if s := e.Snapshot(); s.Speed != 1 {
+		t.Fatalf("a held speed went to %v×", s.Speed)
+	}
+	e.HoldSpeed(false)
+	if s := e.Snapshot(); s.Speed != 1 || s.SpeedHeld {
+		t.Fatalf("letting go left it at %v×, held %v", s.Speed, s.SpeedHeld)
+	}
+	e.SetSpeed(2)
+	if s := e.Snapshot(); s.Speed != 2 {
+		t.Fatalf("after letting go the speed could not be set: %v×", s.Speed)
+	}
+}
+
+// looker is a PLC that notes on the wall clock each time it sees the station.
+type looker struct{ at []time.Time }
+
+func (*looker) Name() string                   { return "Looker" }
+func (*looker) Cycle() time.Duration           { return TickStep }
+func (l *looker) Scan(plcio.Image) plcio.Image { l.at = append(l.at, time.Now()); return plcio.Image{} }
+func (*looker) Reset()                         {}
+
+// Run advances the station in slices much shorter than a frame, so that a PLC on the wall
+// clock sees it move in small steps rather than jump a frame's worth at a time, and emits a
+// snapshot only once a frame.
+func TestRunAdvancesInSlicesShorterThanAFrame(t *testing.T) {
+	plc := &looker{}
+	e, err := New(mustLoad(t), plc)
+	if err != nil {
+		t.Fatal(err)
+	}
+	ctx, cancel := context.WithTimeout(context.Background(), 330*time.Millisecond)
+	defer cancel()
+	frames := 0
+	e.Run(ctx, 33*time.Millisecond, func(Snapshot) { frames++ })
+	// The scans of one slice come at once: count the slices by the gaps between them.
+	slices := 0
+	for i := 1; i < len(plc.at); i++ {
+		if plc.at[i].Sub(plc.at[i-1]) > time.Millisecond {
+			slices++
+		}
+	}
+	if slices < 25 {
+		t.Errorf("the station moved in %d slices in 0.33 s, want many more than its 10 frames", slices)
+	}
+	if frames < 5 || frames > 12 {
+		t.Errorf("%d snapshots in 0.33 s, want about one each 33 ms", frames)
+	}
+}
+
 func TestPausedRunDoesNotAdvance(t *testing.T) {
 	e := newEngine(t)
 	e.SetPaused(true)

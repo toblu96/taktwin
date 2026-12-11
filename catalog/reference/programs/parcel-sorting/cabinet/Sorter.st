@@ -1,6 +1,7 @@
 (* Tracks each parcel on the sorting belt by the counts of its encoder, from where the light
    barrier B1 at the start of the belt sees it come in, and works the diverter of its
-   destination as the parcel gets there. One count is 50 mm of belt.
+   destination as the parcel gets there. The encoder gives a pulse each 100 mm of belt, and
+   each edge of its track A is a count: one count is 50 mm.
 
    The queue holds the parcels on the belt, the oldest first: the count at which each one's
    front and back passed B1, and where it goes. The scanner says where as a parcel leaves
@@ -48,7 +49,8 @@ VAR
 	code : INT;
 	read : BOOL;                     (* the scanner read a code for the parcel under it *)
 	wantPush, armWanted, armBlocked : BOOL;
-	pulse : R_TRIG;
+	rising : R_TRIG;
+	falling : F_TRIG;
 	comeIn : R_TRIG;
 	leftScanner : F_TRIG;
 	deckTimer : TON;
@@ -71,14 +73,24 @@ IF clear THEN
 	pushing := FALSE;
 END_IF
 
-(* The belt's position: a rising edge of track A is a count forward while track B is off,
-   which it is when the belt runs forward, and a count back while it is on. *)
-pulse(CLK := encA);
-IF pulse.Q THEN
+(* The belt's position: each edge of track A is a count. Track B is a quarter of a pulse
+   behind A, so as the belt runs forward it is off when A comes on and on when A goes off;
+   running back it is the other way round. Counting both edges of A gives B a quarter of a
+   pulse, 25 mm, to change after A, which leaves the PLC time to see each edge on its own. *)
+rising(CLK := encA);
+falling(CLK := encA);
+IF rising.Q THEN
 	IF encB THEN
 		pos := pos - 1;
 	ELSE
 		pos := pos + 1;
+	END_IF
+END_IF
+IF falling.Q THEN
+	IF encB THEN
+		pos := pos + 1;
+	ELSE
+		pos := pos - 1;
 	END_IF
 END_IF
 
