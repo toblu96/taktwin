@@ -11,7 +11,7 @@ import type { ExpressionName, ExpressionValue } from './ui/UiExpression.vue'
 // shortly after, as the builder keeps every change, unless a row is not complete yet; what does
 // not fit the station comes back with each save, and a check marks the rows it went through.
 
-export type Section = 'task' | 'instructions' | 'rules' | 'conditions' | 'steps'
+export type Section = 'task' | 'instructions' | 'rules' | 'conditions' | 'steps' | 'solution'
 export type StepKind = 'place' | 'press' | 'set' | 'wait' | 'take' | 'until' | 'holds' | 'repeat'
 
 // A step as a row: its kind, which the step's fields alone do not always tell while it is being

@@ -4,6 +4,7 @@ import { useRoute } from 'vue-router'
 import TopBar from './components/TopBar.vue'
 import StatusBar from './components/StatusBar.vue'
 import ActivityBar from './components/ActivityBar.vue'
+import HandOutDialog from './components/HandOutDialog.vue'
 import { connect, loadError } from './sim'
 import { connectUpdates } from './update'
 import { trackEvents } from './events'
@@ -36,5 +37,6 @@ onMounted(() => {
       </div>
     </div>
     <StatusBar />
+    <HandOutDialog />
   </div>
 </template>

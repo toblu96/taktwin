@@ -4,7 +4,7 @@ import IconChevron from '~icons/fluent/chevron-right-12-regular'
 
 // What a part of an exercise is for: a sentence or two always shown, and how it works with an
 // example behind a fold, open at first while the part is still empty.
-const props = defineProps<{ empty?: boolean }>()
+const props = defineProps<{ empty?: boolean; label?: string }>()
 const open = ref(!!props.empty)
 </script>
 
@@ -15,7 +15,7 @@ const open = ref(!!props.empty)
     <div class="text-muted"><slot /></div>
     <details class="group mt-2" :open="open" @toggle="open = ($event.target as HTMLDetailsElement).open">
       <summary class="inline-flex cursor-default list-none items-center gap-1 rounded-[3px] text-[13px] font-medium text-fg select-none [&::-webkit-details-marker]:hidden">
-        <IconChevron class="size-3 group-open:rotate-90" />How it works, with an example
+        <IconChevron class="size-3 group-open:rotate-90" />{{ label ?? 'How it works, with an example' }}
       </summary>
       <div class="mt-2 rounded-card border border-solid border-line bg-s1 px-4 py-3 select-text">
         <slot name="more" />

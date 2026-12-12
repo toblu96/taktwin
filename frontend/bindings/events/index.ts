@@ -48,3 +48,8 @@ export const SimCheck = "sim:check";
  */
 export const SimSnapshot = "sim:snapshot";
 
+/**
+ * Name of the custom event "solution:check".
+ */
+export const SolutionCheck = "solution:check";
+

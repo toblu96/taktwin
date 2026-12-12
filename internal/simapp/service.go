@@ -50,6 +50,8 @@ type Service struct {
 	opened string
 
 	check checking
+	// solution is the check of an exercise's solution, which runs on a station of its own.
+	solution checking
 }
 
 // The ways a station can get its PLC.

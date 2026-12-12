@@ -68,6 +68,7 @@ type runner struct {
 	e        *engine.Engine
 	plan     *model.Plan
 	realTime bool
+	started  func(Timing)
 	checks   []Check
 	next     int // the Index of the next planned line
 	placed   map[int]*placed
@@ -111,7 +112,20 @@ func newRunner(plan *model.Plan, ex *model.ExerciseDef) *runner {
 type Options struct {
 	RealTime bool
 	Progress func(Check)
-	Context  context.Context
+	// Started hears of each line that takes time as the check comes to it.
+	Started func(Timing)
+	Context context.Context
+}
+
+// Timing is how long the line being checked takes, for showing how far it is: it started at
+// Since of the station's time, in seconds, and has Limit seconds from then, for something to
+// happen or, with Holds, to keep holding.
+type Timing struct {
+	// Index is the line's, as Lines gives it.
+	Index int     `json:"index"`
+	Since float64 `json:"since"`
+	Limit float64 `json:"limit"`
+	Holds bool    `json:"holds,omitempty"`
 }
 
 // Run checks a station that runs in the engine against an exercise, from where it is now. It
@@ -120,6 +134,7 @@ type Options struct {
 func Run(e *engine.Engine, ex *model.ExerciseDef, opts Options) ([]Check, error) {
 	r := newRunner(e.Plan(), ex)
 	r.ctx, r.progress, r.e, r.realTime = cmp.Or(opts.Context, context.Background()), opts.Progress, e, opts.RealTime
+	r.started = opts.Started
 	// Every expression is compiled before anything runs, so that a mistake in the exercise
 	// shows at once and not half way through.
 	if err := r.compileAll(ex.Steps, nil); err != nil {
@@ -241,12 +256,14 @@ func (r *runner) step(s model.StepDef, round map[string]string, at string) bool 
 	case s.Until != "":
 		src := fill(s.Until, round)
 		f, _ := r.compile(src)
+		r.start(s.Within, false)
 		c.Line, c.OK = cmpOr(line, src), r.until(r.cond(f), seconds(s.Within))
 		c.Missed = fmt.Sprintf("It did not happen within %s s", number(s.Within))
 		return r.record(c, src)
 	case s.Holds != "":
 		src := fill(s.Holds, round)
 		f, _ := r.compile(src)
+		r.start(s.For, true)
 		c.Line, c.OK = cmpOr(line, src), r.holds(r.cond(f), seconds(s.For))
 		c.Missed = fmt.Sprintf("It did not keep holding for %s s", number(s.For))
 		return r.record(c, src)
@@ -262,6 +279,13 @@ func cmpOr(a, b string) string {
 }
 
 func seconds(s float64) time.Duration { return time.Duration(s * float64(time.Second)) }
+
+// start says that the next line is being checked from now on, and how long it has.
+func (r *runner) start(limit float64, holds bool) {
+	if r.started != nil && r.ctx.Err() == nil {
+		r.started(Timing{Index: r.next, Since: r.e.Now().Seconds(), Limit: limit, Holds: holds})
+	}
+}
 
 // record keeps a line as checked. Of one that failed, not stopped, it says why, from what the
 // expression src used came to in the last snapshot it was tried on.
@@ -403,11 +427,20 @@ func (r *runner) rulesHold() bool {
 	return true
 }
 
+// atOnce is how much of the station's time a check that advances the engine itself runs before
+// it looks again whether it was stopped.
+const atOnce = time.Second
+
 // until and advance take the station's time. On a station that runs on its own they wait for
 // it to have run that long, so a paused station holds them, rather than the wall clock.
 func (r *runner) until(cond func(engine.Snapshot) bool, timeout time.Duration) bool {
 	if !r.realTime {
-		return r.e.AdvanceUntil(cond, timeout)
+		for ; timeout > atOnce && r.ctx.Err() == nil; timeout -= atOnce {
+			if r.e.AdvanceUntil(cond, atOnce) {
+				return true
+			}
+		}
+		return r.ctx.Err() == nil && r.e.AdvanceUntil(cond, timeout)
 	}
 	deadline := r.e.Now() + timeout
 	for r.ctx.Err() == nil {
@@ -439,7 +472,12 @@ func (r *runner) holds(cond func(engine.Snapshot) bool, d time.Duration) bool {
 
 func (r *runner) advance(d time.Duration) {
 	if !r.realTime {
-		r.e.Advance(d)
+		for ; d > atOnce && r.ctx.Err() == nil; d -= atOnce {
+			r.e.Advance(atOnce)
+		}
+		if r.ctx.Err() == nil {
+			r.e.Advance(d)
+		}
 		return
 	}
 	for end := r.e.Now() + d; r.e.Now() < end && r.ctx.Err() == nil; {

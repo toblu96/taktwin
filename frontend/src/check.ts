@@ -1,7 +1,7 @@
 import { Events } from '@wailsio/runtime'
-import { computed, ref } from 'vue'
+import { computed, ref, type Ref } from 'vue'
 import { Service, type CheckState } from '../bindings/github.com/toblu96/taktwin/internal/simapp'
-import type { Check } from '../bindings/github.com/toblu96/taktwin/internal/exercise'
+import type { Check, Timing } from '../bindings/github.com/toblu96/taktwin/internal/exercise'
 import { simulation } from './sim'
 
 // The check of an exercise, as a grading sheet: every line it goes through shows from the start,
@@ -12,6 +12,8 @@ import { simulation } from './sim'
 export type LineState = 'pending' | 'running' | 'passed' | 'failed'
 export interface SheetLine extends Check {
   state: LineState
+  // How long the line being checked has, and since when, if it takes time.
+  timing?: Timing
 }
 
 export const checkState = ref<CheckState | null>(null)
@@ -61,9 +63,10 @@ export const startCheck = (exercise: string) => Service.StartCheck(exercise)
 export const stopCheck = () => Service.StopCheck()
 
 // The sheet of an exercise, by its id: its check, if one ran or runs, each line with how it
-// stands, whether it passed, and what to say about it.
-export function useSheet(exercise: () => string | undefined) {
-  const result = computed(() => (checkState.value && checkState.value.exercise === exercise() ? checkState.value : null))
+// stands, whether it passed, and what to say about it. The check is the station's, or another
+// given, such as that of the exercise's solution.
+export function useSheet(exercise: () => string | undefined, check: Ref<CheckState | null> = checkState) {
+  const result = computed(() => (check.value && check.value.exercise === exercise() ? check.value : null))
   const lines = computed<SheetLine[]>(() => {
     const r = result.value
     const done = r?.lines ?? []
@@ -79,7 +82,8 @@ export function useSheet(exercise: () => string | undefined) {
       extras(i)
       const c = checked.get(i)
       if (c) out.push({ ...c, state: c.ok ? 'passed' : 'failed' })
-      else out.push({ ...p, state: r?.running && !failed && i === next ? 'running' : 'pending' })
+      else if (r?.running && !failed && i === next) out.push({ ...p, state: 'running', timing: r.current?.index === i ? r.current : undefined })
+      else out.push({ ...p, state: 'pending' })
     })
     extras(plan.length)
     return out

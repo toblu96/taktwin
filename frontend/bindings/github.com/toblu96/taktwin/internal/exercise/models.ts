@@ -66,6 +66,21 @@ export interface Problem {
 }
 
 /**
+ * Timing is how long the line being checked takes, for showing how far it is: it started at
+ * Since of the station's time, in seconds, and has Limit seconds from then, for something to
+ * happen or, with Holds, to keep holding.
+ */
+export interface Timing {
+    /**
+     * Index is the line's, as Lines gives it.
+     */
+    "index": number;
+    "since": number;
+    "limit": number;
+    "holds"?: boolean;
+}
+
+/**
  * Value is what an expression comes to, or why it cannot be worked out.
  */
 export interface Value {

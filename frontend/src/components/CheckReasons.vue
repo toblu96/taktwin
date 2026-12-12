@@ -7,7 +7,8 @@ import IconEye from '~icons/fluent/eye-20-regular'
 // not get, what of the station was not as it should be, in words, and below that the values
 // the line's expression read, for those who want them as written. Where the line was about
 // modules of the station, they can be shown in it.
-defineProps<{ line: Check }>()
+// With words, only the reasons show, as for a check on a station that is not on the page.
+defineProps<{ line: Check; words?: boolean }>()
 </script>
 
 <template>
@@ -18,7 +19,7 @@ defineProps<{ line: Check }>()
     </ul>
     <p v-if="line.why" class="m-0 mt-1 font-mono text-muted">{{ line.why }}</p>
     <button
-      v-if="line.instances?.length"
+      v-if="line.instances?.length && !words"
       class="t-btn mt-1.5 gap-1.5 text-xs"
       :class="showsLine(line) ? 'bg-highlight' : ''"
       :aria-pressed="showsLine(line)"

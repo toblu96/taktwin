@@ -8,6 +8,7 @@ import UiSegmented from '../ui/UiSegmented.vue'
 import UiSelect from '../ui/UiSelect.vue'
 import UiSwitch from '../ui/UiSwitch.vue'
 import UiCheckbox from '../ui/UiCheckbox.vue'
+import UiProgress from '../ui/UiProgress.vue'
 import UiModeToggle from '../ui/UiModeToggle.vue'
 import UiField from '../ui/UiField.vue'
 import UiExpression, { type ExpressionName } from '../ui/UiExpression.vue'
@@ -107,6 +108,7 @@ const evaluateLab = async (e: string) => (e.includes('nope') ? { value: 0, error
           <UiSwitch v-model="testing" label="A switch with an icon" :icon="IconHand" hide-label />
           <UiSwitch v-model="testing" label="An amber switch with an icon" :icon="IconHand" hide-label accent />
           <UiCheckbox v-model="ticked" label="A checkbox" />
+          <UiProgress class="w-40" :value="tick % 100" :max="100" label="Progress" />
           <UiModeToggle v-model="editMode" label="Edit" :off="{ icon: IconRun, label: 'Running' }" :on="{ icon: IconEdit, label: 'Editing' }" />
         </section>
         <section class="w-72">

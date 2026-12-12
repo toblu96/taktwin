@@ -23,6 +23,7 @@ declare module "@wailsio/runtime" {
             "project:save": simapp$0.SaveState;
             "sim:check": simapp$0.CheckState;
             "sim:snapshot": engine$0.Snapshot;
+            "solution:check": simapp$0.CheckState;
         }
     }
 }

@@ -20,6 +20,7 @@ func init() {
 	application.RegisterEvent[engine.Snapshot](simapp.LibraryEvent)
 	application.RegisterEvent[engine.Snapshot](simapp.BuilderEvent)
 	application.RegisterEvent[simapp.CheckState](simapp.CheckEvent)
+	application.RegisterEvent[simapp.CheckState](simapp.SolutionCheckEvent)
 	application.RegisterEvent[string](simapp.MenuCommandEvent)
 	application.RegisterEvent[[]string](simapp.FilesDroppedEvent)
 	application.RegisterEvent[string](simapp.FileOpenedEvent)

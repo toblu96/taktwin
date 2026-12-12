@@ -17,6 +17,7 @@ import {
   type StepRow,
 } from '../exercise-edit'
 import CheckIcon from './CheckIcon.vue'
+import CheckProgress from './CheckProgress.vue'
 import CheckReasons from './CheckReasons.vue'
 import ExerciseExpressionHelp from './ExerciseExpressionHelp.vue'
 import ExerciseHelp from './ExerciseHelp.vue'
@@ -373,6 +374,7 @@ const numberOf = (v: unknown) => (typeof v === 'number' && !Number.isNaN(v) ? v 
             <CheckIcon :state="l.state" small class="mt-px" />
             <span class="min-w-0 flex-1">
               <span :class="l.state === 'passed' ? 'text-muted' : 'text-fg'">{{ l.round ? `${l.round}: ` : '' }}{{ l.line }}</span>
+              <CheckProgress v-if="l.timing" :timing="l.timing" />
               <CheckReasons v-if="l.state === 'failed' && (l.why || l.reasons?.length)" :line="l" />
             </span>
           </li>

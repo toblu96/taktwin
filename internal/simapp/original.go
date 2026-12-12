@@ -95,9 +95,9 @@ func keepOriginal(dir string, def ProjectDef) (ProjectDef, error) {
 }
 
 // originalDef is a project.json as the original keeps it: without how the project was last
-// checked.
+// checked, and without its exercise's solution, which has no original.
 func originalDef(def ProjectDef) ProjectDef {
-	def.LastCheck = nil
+	def.LastCheck, def.Solution = nil, nil
 	return def
 }
 
@@ -399,7 +399,8 @@ func replaceUnder(dir, folder string, files map[string][]byte) error {
 }
 
 // HandOut writes a copy of a project for others into a file the user picks: as it is now,
-// with an id of its own, the programs only when asked, and without the last check. The
+// with an id of its own, the programs only when asked, and without the last check or the
+// exercise's solution. The
 // copy's original is the state it is handed out in. Cancelling gives an empty path.
 func (s *Service) HandOut(file string, programs bool) (string, error) {
 	files, err := s.projectFiles(file)
@@ -448,13 +449,13 @@ func handOut(files map[string][]byte, to string, programs bool) error {
 	out := map[string][]byte{}
 	for name, data := range files {
 		switch {
-		case strings.HasPrefix(name, originalDir):
+		case strings.HasPrefix(name, originalDir), strings.HasPrefix(name, solutionDir):
 		case !programs && strings.HasPrefix(name, "programs/"):
 		default:
 			out[name] = data
 		}
 	}
-	def.ID, def.LastCheck = newID(), nil
+	def.ID, def.LastCheck, def.Solution = newID(), nil, nil
 	def.Original = time.Now().UTC().Format(time.RFC3339)
 	def.ExerciseHash = exerciseHash(mapReader(out))
 	if out[ProjectFile], err = projectJSON(def); err != nil {

@@ -35,8 +35,11 @@ const (
 	ProjectFile = "project.json"
 	// ProjectExtension is that of a project file: a zip of the project's files.
 	ProjectExtension = ".taktwin-project"
-	// ProjectFormat is the format of project files this build reads and writes.
-	ProjectFormat = 2
+	// ProjectFormat is the newest format of project files this build reads, which only a
+	// project with a solution has, as an older app refuses its files. Any other is written in
+	// OldestProjectFormat, which is the same without one, so that older apps open it.
+	ProjectFormat       = 3
+	OldestProjectFormat = 2
 	// StationFile is the project's own station, which it has once it is built or changed in
 	// the project. Without it, the project's station is that of a collection.
 	StationFile = "station.json"
@@ -68,6 +71,9 @@ type ProjectDef struct {
 	Parameters map[string]float64 `json:"parameters,omitempty"`
 	// LastCheck is how the last check of an exercise that ran to its end went.
 	LastCheck *LastCheck `json:"lastCheck,omitempty"`
+	// Solution is set for an exercise whose author keeps a solution in solution/, and says how
+	// its last check went. It is never handed out.
+	Solution *SolutionResult `json:"solution,omitempty"`
 	// Collections are those the project carries, each as a .taktwin file in collections/,
 	// in the version it was made with or last updated to: every collection its station,
 	// exercise and their example programs come from, the app's own among them.
@@ -428,7 +434,7 @@ func readProject(dir string) (ProjectDef, bool, error) {
 	return def, err == nil, err
 }
 
-// parseProject reads a project.json, refusing any format but this build's.
+// parseProject reads a project.json, refusing any format this build does not read.
 func parseProject(data []byte) (ProjectDef, error) {
 	var def ProjectDef
 	if err := json.Unmarshal(data, &def); err != nil {
@@ -437,7 +443,7 @@ func parseProject(data []byte) (ProjectDef, error) {
 	switch {
 	case def.Format > ProjectFormat:
 		return def, fmt.Errorf("the project is of a newer version of Taktwin (format %d)", def.Format)
-	case def.Format < ProjectFormat:
+	case def.Format < OldestProjectFormat:
 		return def, fmt.Errorf("the project was made by an earlier test version of Taktwin (format %d), which this version no longer opens", def.Format)
 	}
 	return def, nil
@@ -445,7 +451,10 @@ func parseProject(data []byte) (ProjectDef, error) {
 
 // projectJSON is a project.json as written.
 func projectJSON(def ProjectDef) ([]byte, error) {
-	def.Format = ProjectFormat
+	def.Format = OldestProjectFormat
+	if def.Solution != nil {
+		def.Format = ProjectFormat
+	}
 	data, err := json.MarshalIndent(def, "", "  ")
 	return append(data, '\n'), err
 }
@@ -990,6 +999,7 @@ func (s *Service) close() { s.closeProject(false) }
 
 func (s *Service) closeProject(discard bool) {
 	s.StopCheck()
+	s.StopSolutionCheck()
 	s.mu.Lock()
 	e, stop, doc := s.engine, s.stop, s.proj.doc
 	s.engine, s.bundle, s.stop, s.plcs, s.exercise, s.proj = nil, nil, nil, map[string]PLCConfig{}, "", project{}

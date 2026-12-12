@@ -37,16 +37,18 @@ import CheckIcon from './CheckIcon.vue'
 import ExerciseConditions from './ExerciseConditions.vue'
 import ExerciseHelp from './ExerciseHelp.vue'
 import ExerciseRules from './ExerciseRules.vue'
+import ExerciseSolution from './ExerciseSolution.vue'
 import ExerciseSteps from './ExerciseSteps.vue'
 import IconTask from '~icons/fluent/clipboard-task-16-regular'
 import IconText from '~icons/fluent/text-description-16-regular'
 import IconRules from '~icons/fluent/arrow-split-16-regular'
 import IconConditions from '~icons/fluent/braces-16-regular'
 import IconSteps from '~icons/fluent/text-number-list-ltr-16-regular'
+import IconSolution from '~icons/fluent/key-16-regular'
 import IconWarning from '~icons/fluent/warning-16-regular'
 
 // The exercise view edited: writing the project's exercise. Its parts on the left, Task,
-// Instructions, Rules, Conditions and Steps, with the check below them; the part chosen in the
+// Instructions, Rules, Conditions, Steps and its Solution, with the check below them; the part chosen in the
 // middle; and what is not complete or does not fit the station in the panel below. Every change
 // is kept in the project shortly after it is made, and the check runs the exercise as kept,
 // against whatever PLC runs the station, marking the steps it went through.
@@ -67,6 +69,7 @@ const sections = computed<{ value: Section; label: string; icon: unknown; count?
   { value: 'rules', label: 'Rules', icon: IconRules, count: rules.value.length },
   { value: 'conditions', label: 'Conditions', icon: IconConditions, count: conditions.value.length },
   { value: 'steps', label: 'Steps', icon: IconSteps, count: countSteps(steps.value) },
+  { value: 'solution', label: 'Solution', icon: IconSolution },
 ])
 const troubled = (s: Section) => problems.value.some((p) => p.section === s)
 
@@ -171,7 +174,7 @@ async function reveal(p: Problem) {
         <div class="mx-auto max-w-5xl px-8 py-6">
           <p v-if="loadProblem" class="m-0 text-danger" role="alert">{{ loadProblem }}</p>
           <template v-else-if="draft">
-            <div v-if="!draft.own" class="mb-4 flex max-w-[80ch] items-start gap-3 rounded-control border border-solid border-line bg-s1 px-3 py-2.5">
+            <div v-if="!draft.own && section !== 'solution'" class="mb-4 flex max-w-[80ch] items-start gap-3 rounded-control border border-solid border-line bg-s1 px-3 py-2.5">
               <IconWarning class="mt-0.5 size-4 shrink-0 text-accent-ink" />
               <p class="m-0 flex-1">
                 This exercise comes from {{ draft.collection }}. To change it, make it this project's own: it gets an id of its own, and the collection's stays as it is.
@@ -179,7 +182,8 @@ async function reveal(p: Problem) {
               <button class="t-btn shrink-0" @click="own">Make it my own…</button>
             </div>
 
-            <fieldset :disabled="!editable" class="m-0 min-w-0 border-0 p-0">
+            <ExerciseSolution v-if="section === 'solution'" />
+            <fieldset v-else :disabled="!editable" class="m-0 min-w-0 border-0 p-0">
               <legend class="sr-only">{{ sections.find((s) => s.value === section)?.label }}</legend>
 
               <div v-if="section === 'task'" class="flex max-w-[80ch] flex-col gap-3">

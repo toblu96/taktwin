@@ -65,6 +65,15 @@ export function CheckLines(id: string): $CancellablePromise<exercise$0.Check[] |
 }
 
 /**
+ * CheckSolution checks the exercise of a project, by its file, with its solution, and gives
+ * how it went once it is done; SolutionCheckEvent says how far it is. The open project keeps
+ * the result.
+ */
+export function CheckSolution(file: string): $CancellablePromise<$models.CheckState> {
+    return $Call.ByID(3292576869, file);
+}
+
+/**
  * ChooseConnection gives one of the station's PLCs, by its module, its connection of a kind:
  * the one the project kept of that kind, with its form and bindings, or else a new one. The
  * connection it had is kept among the others, so that choosing its kind again brings it back,
@@ -141,6 +150,13 @@ export function DisconnectPLCFor(plc: string): $CancellablePromise<void> {
 }
 
 /**
+ * DropSolution removes the solution of the open project's exercise.
+ */
+export function DropSolution(): $CancellablePromise<$models.SolutionInfo> {
+    return $Call.ByID(3936576380);
+}
+
+/**
  * EvaluateExpressions works expressions out on the running station as it is now, with the
  * conditions and rules of an exercise as it is being written, for whoever writes it to see
  * what they come to.
@@ -196,7 +212,8 @@ export function ForgetProject(file: string): $CancellablePromise<void> {
 
 /**
  * HandOut writes a copy of a project for others into a file the user picks: as it is now,
- * with an id of its own, the programs only when asked, and without the last check. The
+ * with an id of its own, the programs only when asked, and without the last check or the
+ * exercise's solution. The
  * copy's original is the state it is handed out in. Cancelling gives an empty path.
  */
 export function HandOut(file: string, programs: boolean): $CancellablePromise<string> {
@@ -232,6 +249,14 @@ export function KeepAsOriginal(): $CancellablePromise<$models.OriginalInfo> {
  */
 export function KeepMine(): $CancellablePromise<$models.SaveState> {
     return $Call.ByID(3676473216);
+}
+
+/**
+ * KeepSolution keeps the open project's programs, as they are saved, as the solution of its
+ * exercise, in place of the one it had.
+ */
+export function KeepSolution(): $CancellablePromise<$models.SolutionInfo> {
+    return $Call.ByID(1622958812);
 }
 
 /**
@@ -587,6 +612,21 @@ export function Snapshot(): $CancellablePromise<engine$0.Snapshot> {
 }
 
 /**
+ * Solution says what is known of the solution of a project, by its file: the open one or any
+ * other.
+ */
+export function Solution(file: string): $CancellablePromise<$models.SolutionInfo> {
+    return $Call.ByID(589548469, file);
+}
+
+/**
+ * SolutionCheck gives how far the check of a solution is, or how the last one went.
+ */
+export function SolutionCheck(): $CancellablePromise<$models.CheckState> {
+    return $Call.ByID(3863612023);
+}
+
+/**
  * StartCheck checks the station against an exercise, from its power-on state with the PLC
  * as it is, line by line on the wall clock, as someone with the grading sheet would. In expert
  * mode, a teacher's check of a project on an exercise their collections have runs with their
@@ -601,6 +641,13 @@ export function StartCheck(id: string): $CancellablePromise<void> {
  */
 export function StopCheck(): $CancellablePromise<void> {
     return $Call.ByID(2214853510);
+}
+
+/**
+ * StopSolutionCheck stops the check of a solution.
+ */
+export function StopSolutionCheck(): $CancellablePromise<void> {
+    return $Call.ByID(1893484303);
 }
 
 /**
@@ -626,4 +673,13 @@ export function TakeWorkpiece(id: number): $CancellablePromise<void> {
  */
 export function UpdateCollections(): $CancellablePromise<model$0.Scene> {
     return $Call.ByID(2469036780);
+}
+
+/**
+ * UseSolution puts the solution into the open project's programs, in place of what they were,
+ * to run it on the station or to go on writing it. A soft PLC that has a program loaded gets
+ * the solution's, and runs on if it ran.
+ */
+export function UseSolution(): $CancellablePromise<$models.SolutionInfo> {
+    return $Call.ByID(307853442);
 }

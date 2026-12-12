@@ -61,6 +61,7 @@ Sorting with FluidSIM.taktwin-project   (zip, data only)
   station.json            the project's station, always
   about.md                optional: how the station works, beside its station
   programs/<plc>/         the soft PLC's Structured Text
+  solution/<plc>/         optional, an exercise only: its author's solution, never handed out (format 3)
   collections/<id>.taktwin  every collection the station or its original is built from, in the version it uses
   exercise.json           an exercise only: the task's check
   instructions.md         an exercise only: the task
@@ -254,6 +255,7 @@ Steps 1 to 6 are built. Where the app differs from the decision above:
 - **A template's binding** for a signal with no symbol, whose node the controller lacks, is left out without being reported, so that a controller needs no item for signals the station does not use.
 - **The teacher's definition** is the exercise of the same id in the collections installed here. Handing out does not yet put the exercise into the teacher's own collection, which comes with expert mode's own collection.
 - **Writing an exercise** is in the app, in expert mode: **New exercise…** makes a project file of its own from a station's project, and **Exercise**, edited, writes its `exercise.json` and `instructions.md`. The teacher may change the exercise's station too, in **Simulation** and **Wiring**; students cannot. What the teacher changes of the exercise, its instructions or its station goes into the original as well, with the hash, so the project never says that it is not as handed out to its own author. An exercise that a collection has is first made the project's own, with an id of its own, so that a teacher's check never puts the collection's in its place. `changes` are not written in the app.
+- **An exercise's solution** is a copy of the programs, kept in `solution/<plc>/`, with how its last check went in `project.json` and a hash of what was checked: the exercise, the station with its settings and collections, and the solution. It is not part of the original, and **Hand out…** always leaves it out. Older apps refuse files they do not know in a project file, so a project with a solution is written in format 3; any other stays format 2, so that what is handed out opens in older apps. Its check runs on an engine of its own in simulated time, apart from the open station.
 - **Unlocking parts of an exercise** waits; for students, an exercise's station stays locked as a whole.
 - **The user folder's `stations/`** is still read, until the teacher's own collection takes its place. `connections/` and `programs/` are no longer read.
 
