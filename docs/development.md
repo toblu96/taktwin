@@ -32,7 +32,7 @@ A collection of stations of a particular training system lives in a private repo
 
 ### Seeing it work
 
-Tests do not show whether a page works. `go build -tags server` builds the app in Wails' server mode, which serves the real frontend and services over HTTP at `WAILS_SERVER_PORT`. Run it with `TAKTWIN_HOME` and `TAKTWIN_CONFIG` set to temporary folders, and drive it with a headless Chromium through the DevTools protocol, looking at screenshots. Server mode has no native dialogs, menus, file drops or file associations, and a headless browser answers `confirm()` with yes, so check those in the real app.
+Tests do not show whether a page works. `go build -tags server` builds the app in Wails' server mode, which serves the real frontend and services over HTTP at `WAILS_SERVER_PORT`. Run it with `TAKTWIN_HOME` and `TAKTWIN_CONFIG` set to temporary folders, and drive it with a headless Chromium through the DevTools protocol, looking at screenshots. Where the app would open the system's file picker, the page asks for a path instead, so a script can go through everything. Server mode has no menus, file drops or file associations, so check those, and the file pickers themselves, in the real app.
 
 ## How it fits together
 
@@ -53,7 +53,7 @@ Tests do not show whether a page works. `go build -tags server` builds the app i
 | `internal/plcprog` | A PLC's ST project in your folder, and the soft PLC that runs it behind an OPC UA server |
 | `internal/simapp` | The Wails services the frontend calls: the simulation and its projects (`service.go`, `projects.go`), saving a project file in place (`document.go`), the list of files opened (`recent.go`), a project's original and handing it out (`original.go`), project files and exercise checks (`exercisefile.go`, `exercises.go`), the builder (`builder.go`, `wiring.go`), the library and collections (`library.go`, `collections.go`), connections (`connections.go`, `editor.go`), the programming tool (`programs.go`), settings and updates |
 | `internal/version` | The app's version; `scripts/set-version.sh` changes it with the build files |
-| `frontend/src` | The Vue app. `router.ts` says where the app is (projects, the open project simulated or built, library, settings) and guards those pages, `sim.ts` holds the open project, `builder.ts` the station being built, `update.ts` the updates; `ask.ts` asks in Wails' native dialogs |
+| `frontend/src` | The Vue app. `router.ts` says where the app is (projects, the open project simulated or built, library, settings) and guards those pages, `sim.ts` holds the open project, `builder.ts` the station being built, `update.ts` the updates; `ask.ts` asks in the app's own modal |
 | `frontend/src/ui` | The shared components on UI SDK and the design tokens (`theme.css`); `lab.html` shows them. See [AGENTS.md](../AGENTS.md#the-ui) |
 | `frontend/src/components` | The pages and their parts: `ProjectsPage`; an open project's views, `ProjectWindow` for the simulation (`SimulationSide`, `ContextPanel` with a PLC's `PlcConnection`, and `ConnectionEditor` for its bindings in a large `UiDialog`), `WiringPage` (`WiringSide`, `WiringDiagram`, `WiringDetails`), `ExercisePage`, and `BuilderPage` for building; `PagePanel` below a page's middle; `TopBar`, `StatusBar`, `ActivityBar`; `LibraryPage`, `SettingsPage` |
 | `frontend/src/viewer` | Renders any station in plain three.js, and the builder's handles and ghosts |

@@ -1,4 +1,5 @@
 import { computed, ref } from 'vue'
+import { onPageKey } from './ui/modal'
 import { stored } from './ui/stored'
 
 // The panel below a page's middle, as VS Code has one, which pages share: whether it is open and
@@ -18,7 +19,7 @@ export function togglePanel() {
 
 // ⌘J or Ctrl+J, wherever the focus is.
 export function panelKeys() {
-  window.addEventListener('keydown', (e) => {
+  onPageKey((e) => {
     if (!(e.metaKey || e.ctrlKey) || e.key.toLowerCase() !== 'j' || !panelHere.value) return
     e.preventDefault()
     togglePanel()

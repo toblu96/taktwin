@@ -102,10 +102,11 @@ const loose = computed(() => (result.value?.lines ?? []).filter((l) => !l.step))
 
 async function own() {
   const from = draft.value?.collection ?? 'a collection'
-  const yes = await ask(
-    `This exercise comes from ${from}. To change it, it becomes this project's own, with an id of its own; the collection's exercise stays as it is, and a check no longer uses it in its place.`,
-    'Make it my own',
-  )
+  const yes = await ask({
+    title: 'Make this exercise your own?',
+    text: `It comes from ${from}. To change it, it becomes this project's own, with an id of its own. The collection's exercise stays as it is, and a check no longer uses it in its place.`,
+    action: 'Make it my own',
+  })
   if (yes) await makeOwn().catch((e: Error) => (checkProblem.value = e.message ?? String(e)))
 }
 

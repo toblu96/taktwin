@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue'
 import { signals } from './data'
+import UiAlert from '../ui/UiAlert.vue'
 import UiDialog from '../ui/UiDialog.vue'
 import UiIoList from '../ui/UiIoList.vue'
 import UiMenu from '../ui/UiMenu.vue'
@@ -41,6 +42,7 @@ const seg = ref('simulate')
 const tab = ref('check')
 const station = ref<string | null>(null)
 const open = ref(false)
+const alert = ref<'plain' | 'danger' | 'choice' | 'message' | null>(null)
 const on = ref(true)
 const editMode = ref(false)
 const testing = ref(false)
@@ -99,7 +101,12 @@ const evaluateLab = async (e: string) => (e.includes('nope') ? { value: 0, error
           />
           <UiMenu :items="menu" label="More" />
           <button class="t-btn" @click="open = true">Open dialog</button>
+          <button class="t-btn" @click="alert = 'plain'">Question</button>
+          <button class="t-btn" @click="alert = 'danger'">Dangerous question</button>
+          <button class="t-btn" @click="alert = 'choice'">Choice</button>
+          <button class="t-btn" @click="alert = 'message'">Message</button>
           <button class="t-btn t-btn-primary">Primary</button>
+          <button class="t-btn t-btn-danger">Danger</button>
           <button class="t-btn t-btn-ghost">Ghost</button>
           <input class="t-input w-56" placeholder="An input" aria-label="An input" />
           <input class="t-input w-56 font-mono text-xs select-text" value="opc.tcp://127.0.0.1:62555" aria-label="A disabled input" disabled />
@@ -152,6 +159,18 @@ const evaluateLab = async (e: string) => (e.includes('nope') ? { value: 0, error
           <h3 class="t-label mb-2">I/O list: drag a row, or focus it and press Space, the arrows, Space</h3>
           <UiIoList v-model="order" :signals="signals" />
         </section>
+        <UiAlert
+          v-if="alert"
+          open
+          :title="
+            { plain: 'Update this project to Base 1.5?', danger: 'Delete the project Sorting?', choice: 'Sorting was changed from elsewhere', message: 'That did not work' }[alert]
+          "
+          text="What it means, in a sentence or two, for whoever has to choose."
+          :answers="{ plain: ['Update'], danger: ['Delete'], choice: ['Keep mine', 'Open theirs', 'Save mine as a copy…'], message: [] }[alert]"
+          :cancel="alert === 'message' ? 'Close' : 'Cancel'"
+          :danger="alert === 'danger'"
+          @answer="alert = null"
+        />
         <UiDialog v-model:open="open" title="A dialog" description="With a title, a description and buttons.">
           <p>Esc closes it, and focus returns to the button that opened it.</p>
           <template #footer>

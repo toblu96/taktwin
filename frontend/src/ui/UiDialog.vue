@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { Dialog, DialogBackdrop, DialogClose, DialogContent, DialogDescription, DialogTitle } from '@ui-sdk/vue/dialog'
+import { countsAsModal } from './modal'
 import IconDismiss from '~icons/fluent/dismiss-20-regular'
 
 // A dialog over the page, with UI SDK's dialog: a title, what it is about, its content, and its
@@ -9,6 +10,7 @@ import IconDismiss from '~icons/fluent/dismiss-20-regular'
 // only asks, as an editor with unsaved changes does.
 defineProps<{ title: string; description?: string; large?: boolean }>()
 const open = defineModel<boolean>('open', { required: true })
+countsAsModal(open)
 </script>
 
 <template>

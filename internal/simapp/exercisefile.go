@@ -186,14 +186,7 @@ func (s *Service) OpenProjectFile(from string, opts OpenOptions) (ProjectInfo, e
 
 // ChooseProjectFile lets the user pick a .taktwin-project file in the system's dialog, to
 // open with OpenProjectFile. Cancelling gives an empty path.
-func (s *Service) ChooseProjectFile() (string, error) {
-	app := application.Get()
-	if app == nil {
-		return "", errors.New("no window to choose a file in")
-	}
-	return app.Dialog.OpenFile().SetTitle("Open a project").AddFilter("Taktwin project", "*"+ProjectExtension).
-		CanChooseFiles(true).PromptForSingleSelection()
-}
+func (s *Service) ChooseProjectFile() (string, error) { return pickProject() }
 
 // installed are the collections here by id, shown or hidden: the version of the first of
 // each, and whether it is hidden.

@@ -40,6 +40,7 @@ export type {
     ExerciseName,
     ExerciseNames,
     ExternalConnection,
+    FilePick,
     FolderInfo,
     LastCheck,
     OpenOptions,

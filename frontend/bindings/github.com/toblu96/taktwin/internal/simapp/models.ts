@@ -451,6 +451,21 @@ export interface ExternalConnection {
 }
 
 /**
+ * FilePick is a file or folder to ask for: one to open, one to write with Save, or a Folder.
+ */
+export interface FilePick {
+    "id": number;
+    "title": string;
+    "save"?: boolean;
+    "folder"?: boolean;
+
+    /**
+     * Path is what is offered: the folder there is now, or the file to write.
+     */
+    "path": string;
+}
+
+/**
  * FolderInfo says where the user folder is, whether it is the default one, and whether the
  * environment fixes it, so that it cannot be changed in the app.
  */

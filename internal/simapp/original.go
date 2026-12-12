@@ -417,7 +417,7 @@ func (s *Service) HandOut(file string, programs bool) (string, error) {
 			name = cmpOr(freeFileName(ex.Name), name)
 		}
 	}
-	to, err := chooseSaveFile("Hand out the project", name)
+	to, err := pickNewProject("Hand out the project", name)
 	if err != nil || to == "" {
 		return "", err
 	}

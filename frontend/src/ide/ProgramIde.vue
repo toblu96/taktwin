@@ -33,6 +33,9 @@ import IconDelete from '~icons/fluent/delete-16-regular'
 import IconExample from '~icons/fluent/document-16-regular'
 import IconUndo from '~icons/fluent/arrow-undo-16-regular'
 import IconLink from '~icons/fluent/link-16-regular'
+import { onPageKey } from '../ui/modal'
+
+let keysOff: (() => void) | undefined
 
 // The programming tool of a PLC, as CODESYS has it: the project's POUs, an editor for each,
 // building and downloading into the app's soft PLC, running it, and watching, writing and
@@ -180,7 +183,7 @@ async function openFile(name: string, place: Tab['place'] = null) {
 
 async function closeTab(name: string) {
   const t = tabs.value.find((x) => x.name === name)
-  if (t && dirty(t) && !(await ask(`${name} has changes that are not saved. Close it anyway?`, 'Close'))) return
+  if (t && dirty(t) && !(await ask({ title: `Close ${name} without saving?`, text: 'It has changes that are not saved, which are lost.', action: 'Close', danger: true }))) return
   const i = tabs.value.findIndex((x) => x.name === name)
   tabs.value = tabs.value.filter((x) => x.name !== name)
   if (active.value === name) active.value = tabs.value[Math.min(i, tabs.value.length - 1)]?.name ?? ''
@@ -420,7 +423,7 @@ async function addFile() {
 }
 
 async function removeFile(name: string) {
-  if (!(await ask(`Delete ${name}?`, 'Delete'))) return
+  if (!(await ask({ title: `Delete ${name}?`, text: 'The file is deleted from the program.', action: 'Delete', danger: true }))) return
   try {
     await ProgramService.RemoveFile(props.plc, name)
     tabs.value = tabs.value.filter((t) => t.name !== name)
@@ -449,7 +452,9 @@ async function reread() {
 // over the files of the same names, after asking.
 async function loadExample() {
   const names = project.value?.example ?? []
-  if (!names.length || !(await ask(`Load the example program of this station? It replaces ${names.join(', ')} in your project.`, 'Load the example'))) return
+  if (!names.length) return
+  if (!(await ask({ title: 'Load the example program of this station?', text: `It replaces ${names.join(', ')} in your project.`, action: 'Load the example', danger: true })))
+    return
   try {
     await ProgramService.LoadExample(props.plc)
     await reread()
@@ -556,13 +561,13 @@ function onKey(e: KeyboardEvent) {
 onMounted(() => {
   void load()
   timer = window.setInterval(poll, 300)
-  window.addEventListener('keydown', onKey)
+  keysOff = onPageKey(onKey)
 })
 onUnmounted(() => {
   window.clearInterval(timer)
   window.clearTimeout(checkTimer)
   window.clearTimeout(stateTimer)
-  window.removeEventListener('keydown', onKey)
+  keysOff?.()
 })
 watch(
   () => props.plc,

@@ -346,6 +346,13 @@ export function PLCFor(plc: string): $CancellablePromise<$models.PLCConfig> {
 }
 
 /**
+ * PickedFile answers a FilePickEvent with the path given, or "" when it was cancelled.
+ */
+export function PickedFile(id: number, path: string): $CancellablePromise<void> {
+    return $Call.ByID(390938760, id, path);
+}
+
+/**
  * PlanPLCFor keeps how the project means one of the station's PLCs, by its module, to be
  * connected, without connecting it: the mode Connect then connects in. It gives the PLC's
  * config as the project now has it.

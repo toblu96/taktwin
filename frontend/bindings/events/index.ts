@@ -14,6 +14,11 @@ import "../github.com/wailsapp/wails/v3/internal/eventcreate.js";
 export const BuilderSnapshot = "builder:snapshot";
 
 /**
+ * Name of the custom event "file:pick".
+ */
+export const FilePick = "file:pick";
+
+/**
  * Name of the custom event "files:dropped".
  */
 export const FilesDropped = "files:dropped";

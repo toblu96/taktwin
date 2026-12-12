@@ -13,6 +13,7 @@ import StageAlerts from './StageAlerts.vue'
 import SimulationSide from './SimulationSide.vue'
 import ConnectionEditor from './ConnectionEditor.vue'
 import UiDialog from '../ui/UiDialog.vue'
+import { onPageKey } from '../ui/modal'
 
 // The programming tool, with its code editor, loads when a PLC's program is first opened.
 const ProgramIde = defineAsyncComponent(() => import('../ide/ProgramIde.vue'))
@@ -42,8 +43,9 @@ function key(e: KeyboardEvent) {
     void simulation.takeWorkpiece()
   }
 }
-onMounted(() => window.addEventListener('keydown', key))
-onUnmounted(() => window.removeEventListener('keydown', key))
+let keysOff: (() => void) | undefined
+onMounted(() => (keysOff = onPageKey(key)))
+onUnmounted(() => keysOff?.())
 </script>
 
 <template>
