@@ -41,8 +41,8 @@ type projectFile struct {
 }
 
 // readProjectFile reads a .taktwin-project file. It holds data only: project.json, the
-// project's station, exercise, instructions and picture, the sources of programs, and the
-// collections it brings. Anything else, a path out of it, or too much data is refused.
+// project's station, exercise, instructions and picture, the sources of programs and of the
+// exercise's solution, and the collections it brings. Anything else, a path out of it, or too much data is refused.
 func readProjectFile(from string) (*projectFile, error) {
 	data, err := os.ReadFile(from)
 	if err != nil {
@@ -105,7 +105,7 @@ func allowed(name string) bool {
 	if rest, ok := strings.CutPrefix(name, collectionsDir); ok {
 		return !strings.Contains(rest, "/") && strings.HasSuffix(rest, model.PackageExtension)
 	}
-	return strings.HasPrefix(name, "programs/") || originalPath(name)
+	return strings.HasPrefix(name, programsDir) || strings.HasPrefix(name, solutionDir) || originalPath(name)
 }
 
 // all are the file's files by their paths in it, the collections it brings among them.

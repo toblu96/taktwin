@@ -4,5 +4,6 @@
 export type {
     Check,
     Problem,
+    Timing,
     Value
 } from "./models.js";

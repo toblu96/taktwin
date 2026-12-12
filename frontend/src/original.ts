@@ -2,6 +2,7 @@ import { ref } from 'vue'
 import { Service } from '../bindings/github.com/toblu96/taktwin/internal/simapp'
 import type { OriginalInfo } from '../bindings/github.com/toblu96/taktwin/internal/simapp/models'
 import { ask, choose } from './ask'
+import { mayHandOut } from './solution'
 import { connectionsChanged, editingConnection, project, refreshProject, simulation } from './sim'
 
 // The open project's original, which every project keeps: when it was set and which parts
@@ -40,11 +41,16 @@ export async function keepAsOriginal() {
 }
 
 // Hands a project out as a copy for others, whose original is the state it is handed out in,
-// with the programs only when asked, so that a solution does not go out by mistake.
+// with the programs only when asked, so that a solution does not go out by mistake. An
+// exercise's own solution never goes along, and is checked first unless it passed as it is.
 export async function handOut(p: { name: string; path: string; exercise?: string; exerciseName?: string }) {
   const WITH = 'With the programs'
+  const name = p.exerciseName || p.name
+  const info = p.exercise ? await Service.Solution(p.path) : null
+  if (info && !(await mayHandOut(p.path, name, info))) return
+  const solution = !info?.has ? '' : info.same ? ' The programs are the solution now, so with them it goes out too.' : ' Its solution stays with you.'
   const answer = await choose(
-    `Hand out ${p.exerciseName || p.name}? Others get a copy of it as it is now, with its station, how its PLCs are connected and the collections it carries, and can go back to this state. Should the programs go along?`,
+    `Hand out ${name}? Others get a copy of it as it is now, with its station, how its PLCs are connected and the collections it carries, and can go back to this state.${solution} Should the programs go along?`,
     ['Without programs', WITH],
   )
   if (answer) return Service.HandOut(p.path, answer === WITH)

@@ -54,6 +54,7 @@ export type {
     Requirement,
     SaveState,
     SignalInfo,
+    SolutionInfo,
     UpdateRelease,
     UpdateStatus,
     WiringBox,

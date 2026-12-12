@@ -218,6 +218,11 @@ export interface CheckState {
      */
     "planned": exercise$0.Check[] | null;
     "lines": exercise$0.Check[] | null;
+
+    /**
+     * Current is the line being checked and how long it has, for a line that takes time.
+     */
+    "current"?: exercise$0.Timing | null;
     "error": string;
 
     /**
@@ -748,6 +753,33 @@ export interface SignalInfo {
     "input": boolean;
     "analog": boolean;
     "unit"?: string;
+}
+
+/**
+ * SolutionInfo says whether an exercise project has a solution, and what is known of it.
+ */
+export interface SolutionInfo {
+    "has": boolean;
+
+    /**
+     * Checked says that it was checked as it is now, against the exercise and the station as
+     * they are now; Passed and At are how and when.
+     */
+    "checked": boolean;
+    "passed": boolean;
+    "at"?: string;
+
+    /**
+     * Stale says that it was checked, but that something changed since.
+     */
+    "stale": boolean;
+
+    /**
+     * Programs says that the project has programs, which can be kept as the solution, and Same
+     * that they are the solution.
+     */
+    "programs": boolean;
+    "same": boolean;
 }
 
 /**

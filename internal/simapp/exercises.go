@@ -46,6 +46,8 @@ type CheckState struct {
 	// has been through, with their results.
 	Planned []exercise.Check `json:"planned"`
 	Lines   []exercise.Check `json:"lines"`
+	// Current is the line being checked and how long it has, for a line that takes time.
+	Current *exercise.Timing `json:"current,omitempty"`
 	Error   string           `json:"error"`
 	// Note says that the check ran with the teacher's own exercise and station, and why.
 	Note string `json:"note,omitempty"`
@@ -120,11 +122,12 @@ func describeChanges(c *model.StationChanges) []string {
 func (s *Service) Check() CheckState {
 	s.check.mu.Lock()
 	defer s.check.mu.Unlock()
-	return s.checkState()
+	return s.check.read()
 }
 
-func (s *Service) checkState() CheckState {
-	st := s.check.state
+// read gives the state for others to keep, under c.mu.
+func (c *checking) read() CheckState {
+	st := c.state
 	st.Lines = slices.Clone(st.Lines)
 	if st.Lines == nil {
 		st.Lines = []exercise.Check{}
@@ -180,12 +183,17 @@ func (s *Service) StartCheck(id string) error {
 	go func() {
 		_, err := exercise.Run(e, ex, exercise.Options{RealTime: true, Context: run, Progress: func(c exercise.Check) {
 			s.check.mu.Lock()
-			s.check.state.Lines = append(s.check.state.Lines, c)
+			s.check.state.Lines, s.check.state.Current = append(s.check.state.Lines, c), nil
+			s.check.mu.Unlock()
+			s.emitCheck()
+		}, Started: func(t exercise.Timing) {
+			s.check.mu.Lock()
+			s.check.state.Current = &t
 			s.check.mu.Unlock()
 			s.emitCheck()
 		}})
 		s.check.mu.Lock()
-		s.check.state.Running = false
+		s.check.state.Running, s.check.state.Current = false, nil
 		if err != nil {
 			s.check.state.Error = err.Error()
 		}
@@ -295,10 +303,13 @@ func (s *Service) CheckLines(id string) ([]exercise.Check, error) {
 }
 
 // StopCheck stops a running check.
-func (s *Service) StopCheck() {
-	s.check.mu.Lock()
-	stop := s.check.stop
-	s.check.mu.Unlock()
+func (s *Service) StopCheck() { s.check.halt() }
+
+// halt stops the check that runs, if any.
+func (c *checking) halt() {
+	c.mu.Lock()
+	stop := c.stop
+	c.mu.Unlock()
 	if stop != nil {
 		stop()
 	}
@@ -306,7 +317,7 @@ func (s *Service) StopCheck() {
 
 func (s *Service) emitCheck() {
 	s.check.mu.Lock()
-	st := s.checkState()
+	st := s.check.read()
 	s.check.mu.Unlock()
 	if app := application.Get(); app != nil {
 		app.Event.Emit(CheckEvent, st)

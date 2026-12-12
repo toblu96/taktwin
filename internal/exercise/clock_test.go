@@ -2,6 +2,7 @@ package exercise_test
 
 import (
 	"context"
+	"slices"
 	"testing"
 	"time"
 
@@ -74,5 +75,47 @@ func TestAWaitTakesTheStationsTime(t *testing.T) {
 	}
 	if now := e.Now(); now < time.Second {
 		t.Errorf("the wait ended at %v of the station's time", now)
+	}
+}
+
+// A line that takes time says when it starts, by the station's time, and how long it has, so
+// that whoever watches the check sees how far it is. Steps that are no line say nothing.
+func TestALineSaysHowLongItHas(t *testing.T) {
+	e := idlePallets(t)
+	ex := &model.ExerciseDef{ID: "try", Station: "pallet-loading", Steps: []model.StepDef{
+		{Wait: 0.5},
+		{Line: "Nothing is lost", Until: "!lost", Within: 3},
+		{Line: "Nothing gets lost", Holds: "!lost", For: 2},
+		{Line: "The start lamp asks for Start", Until: "out.P1", Within: 1.5},
+	}}
+	var got []exercise.Timing
+	checks, err := exercise.Run(e, ex, exercise.Options{Started: func(s exercise.Timing) { got = append(got, s) }})
+	if err != nil {
+		t.Fatal(err)
+	}
+	want := []exercise.Timing{{Index: 0, Since: 0.5, Limit: 3}, {Index: 1, Since: 0.5, Limit: 2, Holds: true}, {Index: 2, Since: 2.5, Limit: 1.5}}
+	if !slices.Equal(got, want) {
+		t.Errorf("timings %+v, want %+v", got, want)
+	}
+	// The last line had its whole limit, though the check looks every second whether it was stopped.
+	if n := len(checks); n != 3 || checks[n-1].OK || e.Now() != 4*time.Second {
+		t.Errorf("%+v at %v, want the last line failed at 4 s", checks, e.Now())
+	}
+}
+
+// A check in simulated time stops soon after it is told to, also in the middle of a line.
+func TestACheckInSimulatedTimeStops(t *testing.T) {
+	ctx, cancel := context.WithCancel(context.Background())
+	e := idlePallets(t)
+	ex := &model.ExerciseDef{ID: "try", Station: "pallet-loading", Steps: []model.StepDef{
+		{Line: "The start lamp asks for Start", Until: "out.P1", Within: 1e6},
+	}}
+	time.AfterFunc(50*time.Millisecond, cancel)
+	start := time.Now()
+	if _, err := exercise.Run(e, ex, exercise.Options{Context: ctx}); err != nil {
+		t.Fatal(err)
+	}
+	if took := time.Since(start); took > 5*time.Second {
+		t.Errorf("it stopped after %v", took)
 	}
 }

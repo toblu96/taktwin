@@ -4,6 +4,7 @@ import { Service } from '../../bindings/github.com/toblu96/taktwin/internal/sima
 import { loadLines, startCheck, stopCheck, unwatchCheck, useSheet, watchCheck } from '../check'
 import { connectAsPlanned, plcStates, simulation } from '../sim'
 import CheckIcon from './CheckIcon.vue'
+import CheckProgress from './CheckProgress.vue'
 import CheckReasons from './CheckReasons.vue'
 import IconPause from '~icons/fluent/pause-16-regular'
 import IconWarning from '~icons/fluent/warning-16-regular'
@@ -95,6 +96,7 @@ async function check() {
         <CheckIcon :state="line.state" class="mt-0.5" />
         <span class="min-w-0 flex-1">
           <span :class="line.state === 'pending' || line.state === 'passed' ? 'text-muted' : 'text-fg'">{{ line.line }}</span>
+          <CheckProgress v-if="line.timing" :timing="line.timing" />
           <CheckReasons v-if="line.state === 'failed' && (line.why || line.reasons?.length)" :line="line" />
         </span>
       </li>
