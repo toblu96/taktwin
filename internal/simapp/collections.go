@@ -10,8 +10,6 @@ import (
 	"slices"
 	"strings"
 
-	"github.com/wailsapp/wails/v3/pkg/application"
-
 	"github.com/toblu96/taktwin/catalog"
 	"github.com/toblu96/taktwin/internal/model"
 )
@@ -227,12 +225,7 @@ func (s *LibraryService) SetCollectionHidden(id string, hide bool) error {
 // ImportCollection lets the user pick a .taktwin file in the system's dialog and installs it.
 // Cancelling it changes nothing and gives an empty id.
 func (s *LibraryService) ImportCollection() (string, error) {
-	app := application.Get()
-	if app == nil {
-		return "", errors.New("no window to choose a file in")
-	}
-	path, err := app.Dialog.OpenFile().SetTitle("Import a collection").AddFilter("Taktwin collection", "*"+model.PackageExtension).
-		CanChooseFiles(true).PromptForSingleSelection()
+	path, err := pickCollection()
 	if err != nil || path == "" {
 		return "", err
 	}

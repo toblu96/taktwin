@@ -20,6 +20,7 @@ import IconImport from '~icons/fluent/arrow-import-16-regular'
 import IconDownload from '~icons/fluent/arrow-download-16-regular'
 import IconWarning from '~icons/fluent/warning-16-regular'
 import { checkForUpdate, installUpdate, openRelease, progress, restartForUpdate, setAutoCheck, update, updateAvailable, updateFailed, updating } from '../update'
+import { onPageKey } from '../ui/modal'
 
 // How far the download is, in percent, or null before its size is known.
 const percent = computed(() => (progress.value && progress.value.total > 0 ? Math.round((progress.value.written / progress.value.total) * 100) : null))
@@ -59,8 +60,9 @@ const title = computed(() => tabs.find((t) => t.id === tab.value)?.name ?? '')
 function key(e: KeyboardEvent) {
   if (e.key === 'Escape') closeSettings()
 }
-onMounted(() => window.addEventListener('keydown', key))
-onUnmounted(() => window.removeEventListener('keydown', key))
+let keysOff: (() => void) | undefined
+onMounted(() => (keysOff = onPageKey(key)))
+onUnmounted(() => keysOff?.())
 
 // --- Collections: the app's own reference models, and what was imported.
 
@@ -110,7 +112,15 @@ async function importCollection() {
 const toggleHidden = (c: CollectionInfo) =>
   collectionAction(() => LibraryService.SetCollectionHidden(c.id, !c.hidden), c.hidden ? `${c.name} is shown again.` : `${c.name} is hidden.`)
 async function removeCollection(c: CollectionInfo) {
-  if (!(await ask(`Remove the collection ${c.name} from your folder? Stations of your own that use its modules will not load without it.`, 'Remove'))) return
+  if (
+    !(await ask({
+      title: `Remove the collection ${c.name}?`,
+      text: 'It is deleted from your folder. Stations of your own that use its modules will not load without it.',
+      action: 'Remove',
+      danger: true,
+    }))
+  )
+    return
   void collectionAction(() => LibraryService.RemoveCollection(c.id), `${c.name} is removed.`)
 }
 

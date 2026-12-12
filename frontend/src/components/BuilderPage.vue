@@ -32,6 +32,9 @@ import BuilderDetails from './BuilderDetails.vue'
 import BuilderSide from './BuilderSide.vue'
 import PagePanel from './PagePanel.vue'
 import ProblemsPanel from './ProblemsPanel.vue'
+import { onPageKey } from '../ui/modal'
+
+let keysOff: (() => void) | undefined
 
 // The simulation's view edited: the builder. The station's name and modules, and what can be
 // added, on the left; the station in 3D in the middle, with what does not fit together below
@@ -43,12 +46,12 @@ provide(simKey, built)
 
 const entries = ref<Entry[]>([])
 onMounted(async () => {
-  window.addEventListener('keydown', onKey)
+  keysOff = onPageKey(onKey)
   await enter()
   entries.value = (await LibraryService.Entries()) ?? []
 })
 onBeforeUnmount(() => {
-  window.removeEventListener('keydown', onKey)
+  keysOff?.()
   leave()
 })
 

@@ -223,6 +223,10 @@
     --t-ring-color: var(--t-accent-ring);
     @apply border-transparent bg-accent text-on-accent hover:bg-accent hover:brightness-105;
   }
+  .t-btn-danger {
+    --t-ring-color: var(--t-danger);
+    @apply border-transparent bg-danger text-on-danger hover:bg-danger hover:brightness-105;
+  }
   .t-btn-ghost {
     @apply border-transparent bg-transparent text-muted hover:bg-hover hover:text-fg;
   }

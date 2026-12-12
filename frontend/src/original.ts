@@ -19,7 +19,12 @@ const when = () => (original.value?.at ? ` on ${new Date(original.value.at).toLo
 
 // Puts a part back, by its name in the question, after asking. A changed station loads again.
 export async function putBack(part: 'connection' | 'programs' | 'station' | 'settings' | 'everything', plc: string, what: string) {
-  const ok = await ask(`Put back ${what} as it was in the project's original${when()}? What was changed in it since is lost.`, 'Put back')
+  const ok = await ask({
+    title: `Put back ${what}?`,
+    text: `Back to the project's original${when()}. What was changed since is lost.`,
+    action: 'Put back',
+    danger: true,
+  })
   if (!ok) return
   original.value = await Service.PutBack(part, plc)
   if (part === 'station' || part === 'settings' || part === 'everything') simulation.scene.value = await Service.Scene()
@@ -33,10 +38,11 @@ export async function putBack(part: 'connection' | 'programs' | 'station' | 'set
 
 // Makes the project as it is now its original, after asking.
 export async function keepAsOriginal() {
-  const ok = await ask(
-    `Keep ${project.value?.name ?? 'the project'} as it is now as its original? Putting back then goes back to this state, not to the original${when()}.`,
-    'Keep as original',
-  )
+  const ok = await ask({
+    title: `Keep ${project.value?.name ?? 'the project'} as its original?`,
+    text: `Putting back then goes back to the project as it is now, not to the original${when()}.`,
+    action: 'Keep as original',
+  })
   if (ok) original.value = await Service.KeepAsOriginal()
 }
 
@@ -49,9 +55,10 @@ export async function handOut(p: { name: string; path: string; exercise?: string
   const info = p.exercise ? await Service.Solution(p.path) : null
   if (info && !(await mayHandOut(p.path, name, info))) return
   const solution = !info?.has ? '' : info.same ? ' The programs are the solution now, so with them it goes out too.' : ' Its solution stays with you.'
-  const answer = await choose(
-    `Hand out ${name}? Others get a copy of it as it is now, with its station, how its PLCs are connected and the collections it carries, and can go back to this state.${solution} Should the programs go along?`,
-    ['Without programs', WITH],
-  )
+  const answer = await choose({
+    title: `Hand out ${name}?`,
+    text: `Others get a copy of it as it is now, with its station, how its PLCs are connected and the collections it carries, and can go back to this state.${solution} Should the programs go along?`,
+    actions: ['Without programs', WITH],
+  })
   if (answer) return Service.HandOut(p.path, answer === WITH)
 }

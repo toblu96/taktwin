@@ -101,10 +101,11 @@ const updateProblem = ref('')
 async function update() {
   const was = updates.value.map((u) => `${u.name || u.collection} ${u.version}`).join(', ')
   const older = updates.value.some((u) => u.raises) ? ' Older versions of Taktwin that open the project now cannot open it after the update.' : ''
-  const ok = await ask(
-    `Update this project to ${updateText.value}? It has ${was} now. The station follows the new version unless you changed it in this project; what you changed stays.${older}`,
-    'Update',
-  )
+  const ok = await ask({
+    title: `Update this project to ${updateText.value}?`,
+    text: `It has ${was} now. The station follows the new version unless you changed it in this project; what you changed stays.${older}`,
+    action: 'Update',
+  })
   if (!ok) return
   updating.value = true
   updateProblem.value = ''

@@ -24,6 +24,7 @@ func init() {
 	application.RegisterEvent[string](simapp.MenuCommandEvent)
 	application.RegisterEvent[[]string](simapp.FilesDroppedEvent)
 	application.RegisterEvent[string](simapp.FileOpenedEvent)
+	application.RegisterEvent[simapp.FilePick](simapp.FilePickEvent)
 	application.RegisterEvent[simapp.SaveState](simapp.SaveStateEvent)
 }
 

@@ -74,12 +74,7 @@ func (s SettingsService) SetUserFolder(path string) (FolderInfo, error) {
 // ChooseUserFolder lets the user pick another user folder in the system's dialog. Cancelling
 // it changes nothing.
 func (s SettingsService) ChooseUserFolder() (FolderInfo, error) {
-	app := application.Get()
-	if app == nil {
-		return s.Folder(), errors.New("no window to choose a folder in")
-	}
-	path, err := app.Dialog.OpenFile().SetTitle("Folder for your stations").CanChooseDirectories(true).CanChooseFiles(false).
-		CanCreateDirectories(true).SetDirectory(UserFolder()).PromptForSingleSelection()
+	path, err := pickUserFolder()
 	if err != nil || path == "" {
 		return s.Folder(), err
 	}

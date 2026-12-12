@@ -56,13 +56,17 @@ const menu = computed<MenuEntry[]>(() => [
   { label: 'Remove the solution…', icon: IconDelete, danger: true, run: () => void run(remove) },
 ])
 async function replace() {
-  if (await ask("Keep the project's programs, as they are saved, as the solution? They take the place of the solution kept so far.", 'Keep')) await keepSolution()
+  if (
+    await ask({ title: 'Keep the programs as the solution?', text: 'The programs, as they are saved, take the place of the solution kept so far.', action: 'Keep', danger: true })
+  )
+    await keepSolution()
 }
 async function apply() {
-  if (await ask("Put the solution into the project's programs? What is in the programs now is lost.", 'Put in')) await applySolution()
+  if (await ask({ title: 'Put the solution into the programs?', text: 'What is in the programs now is lost.', action: 'Put in', danger: true })) await applySolution()
 }
 async function remove() {
-  if (await ask("Remove the solution from the project? The project's programs stay as they are.", 'Remove')) await dropSolution()
+  if (await ask({ title: 'Remove the solution?', text: "It is deleted from the project. The project's programs stay as they are.", action: 'Remove', danger: true }))
+    await dropSolution()
 }
 </script>
 

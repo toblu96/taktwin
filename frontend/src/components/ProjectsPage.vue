@@ -15,6 +15,7 @@ import IconOpen from '~icons/fluent/folder-open-20-regular'
 import IconWrench from '~icons/fluent/wrench-20-regular'
 import IconWarning from '~icons/fluent/warning-16-filled'
 import IconDismiss from '~icons/fluent/dismiss-16-regular'
+import { onPageKey } from '../ui/modal'
 
 // The app's start: the user's projects, the latest first, then the stations the collections
 // open with, to start a project from. A project file dropped onto the page opens. Everything
@@ -54,7 +55,7 @@ async function act(what: () => Promise<unknown>) {
 }
 
 async function remove(p: ProjectInfo) {
-  if (!(await ask(`Delete the project ${p.name}, with its programs? Its file is deleted, which cannot be undone.`, 'Delete'))) return
+  if (!(await ask({ title: `Delete the project ${p.name}?`, text: 'Its file is deleted, with its programs. This cannot be undone.', action: 'Delete', danger: true }))) return
   await act(() => Service.DeleteProject(p.path))
 }
 
@@ -101,8 +102,9 @@ function key(e: KeyboardEvent) {
     search.value?.focus()
   }
 }
-onMounted(() => window.addEventListener('keydown', key))
-onUnmounted(() => window.removeEventListener('keydown', key))
+let keysOff: (() => void) | undefined
+onMounted(() => (keysOff = onPageKey(key)))
+onUnmounted(() => keysOff?.())
 </script>
 
 <template>

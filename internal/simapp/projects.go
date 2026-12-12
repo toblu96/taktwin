@@ -381,7 +381,7 @@ func (s *Service) SaveProjectAs() (string, error) {
 	if name == "" {
 		return "", errNoProject
 	}
-	to, err := chooseSaveFile("Save a copy of the project", name+" (copy)")
+	to, err := pickNewProject("Save a copy of the project", name+" (copy)")
 	if err != nil || to == "" {
 		return "", err
 	}
@@ -409,16 +409,6 @@ func (s *Service) saveProjectAs(to string) error {
 	softPLCs.Rename(old, s.proj.key())
 	remember(s.proj.key())
 	return nil
-}
-
-// chooseSaveFile asks for a project file to write in the system's dialog, "" if cancelled.
-func chooseSaveFile(message, name string) (string, error) {
-	app := application.Get()
-	if app == nil {
-		return "", errors.New("no window to choose a file in")
-	}
-	return app.Dialog.SaveFile().SetMessage(message).SetFilename(name+ProjectExtension).
-		AddFilter("Taktwin project", "*"+ProjectExtension).PromptForSingleSelection()
 }
 
 // readProject reads the project.json of a folder, or gives nothing for a folder without one.
@@ -1291,7 +1281,7 @@ func (s *Service) RenameProject(file, to string) (ProjectInfo, error) {
 // SaveProjectCopy writes a copy of a project into a file the user picks, with an id of its
 // own; for the open project, as it is now. Cancelling gives an empty path.
 func (s *Service) SaveProjectCopy(file string) (string, error) {
-	to, err := chooseSaveFile("Save a copy of the project", nameOf(file)+" (copy)")
+	to, err := pickNewProject("Save a copy of the project", nameOf(file)+" (copy)")
 	if err != nil || to == "" {
 		return "", err
 	}

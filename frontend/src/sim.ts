@@ -1,7 +1,7 @@
 import { Events } from '@wailsio/runtime'
 import { computed, inject, ref, shallowRef, watch, type InjectionKey } from 'vue'
 import { Service } from '../bindings/github.com/toblu96/taktwin/internal/simapp'
-import { choose, tell } from './ask'
+import { choose, dropQuestions, question, tell } from './ask'
 import { openSettings, router } from './router'
 import type { Base, PLCConfig, ProjectInfo, SaveState } from '../bindings/github.com/toblu96/taktwin/internal/simapp/models'
 import type { Snapshot } from '../bindings/github.com/toblu96/taktwin/internal/engine'
@@ -227,12 +227,13 @@ async function resolveConflict() {
     const THEIRS = 'Open theirs'
     const COPY = 'Save mine as a copy…'
     const gone = saveState.value.problem?.includes('moved or deleted')
-    const answer = await choose(
-      gone
-        ? `${p.name} was moved or deleted while it was open. Write your project back where it was, or save it as a copy somewhere else?`
-        : `${p.name} was changed from elsewhere while it was open. Keep your project and write it over the file, open the file as it is now and drop your changes, or save yours as a copy?`,
-      gone ? [KEEP, COPY] : [KEEP, THEIRS, COPY],
-    )
+    const answer = await choose({
+      title: gone ? `${p.name} was moved or deleted while it was open` : `${p.name} was changed from elsewhere while it was open`,
+      text: gone
+        ? 'Write your project back where it was, or save it as a copy somewhere else?'
+        : 'Keep your project and write it over the file, open the file as it is now and drop your changes, or save yours as a copy?',
+      actions: gone ? [KEEP, COPY] : [KEEP, THEIRS, COPY],
+    })
     if (answer === KEEP) saveState.value = await Service.KeepMine()
     else if (answer === THEIRS) await show(Service.OpenTheirs())
     else if (answer === COPY) await saveProjectAs()
@@ -250,6 +251,7 @@ export async function saveProjectAs() {
 
 // Shows the station the simulation has after opening something, and its project.
 async function show(next: Promise<Scene>, to: 'simulate' | 'build' | 'write' = 'simulate') {
+  dropQuestions()
   programming.value = null
   editingConnection.value = null
   simulation.selection.value = null
@@ -289,7 +291,11 @@ export async function closeProject() {
   if (st.unsaved) {
     const COPY = 'Save a copy…'
     const why = st.state === 'readOnly' ? 'its file cannot be written' : st.problem || 'they could not be written into its file'
-    const answer = await choose(`${name} has changes that are not saved: ${why.replace(/\.$/, '')}. Save them as a copy, or close without them?`, [COPY, 'Close without saving'])
+    const answer = await choose({
+      title: `${name} has changes that are not saved`,
+      text: `The reason: ${why.replace(/\.$/, '')}. Save the changes as a copy, or close without them?`,
+      actions: [COPY, 'Close without saving'],
+    })
     if (!answer) return
     if (answer === COPY && !(await Service.SaveProjectAs())) return
     if (answer !== COPY) await Service.CloseProjectDiscarding()
@@ -329,7 +335,11 @@ export async function openProjectFile(path: string) {
   if (info.hasUnsaved) {
     const RESTORE = 'Restore them'
     const when = info.unsaved ? ` from ${new Date(info.unsaved).toLocaleString()}` : ''
-    const answer = await choose(`${info.name} has changes${when} that were not saved into its file, such as when the app was stopped. Restore them?`, [RESTORE, 'Drop them'])
+    const answer = await choose({
+      title: `Restore the changes of ${info.name}?`,
+      text: `It has changes${when} that were not saved into its file, such as when the app was stopped.`,
+      actions: [RESTORE, 'Drop them'],
+    })
     if (!answer) return
     options.restore = answer === RESTORE
   }
@@ -340,7 +350,7 @@ export async function openProjectFile(path: string) {
 function report(error: unknown) {
   const text = error instanceof Error ? error.message : String(error)
   projectError.value = text
-  if (project.value) void tell(text)
+  if (project.value) void tell('That did not work', text)
 }
 
 // Opens a file the system asked the app to open, such as a double-clicked project file.
@@ -399,8 +409,9 @@ export function connect() {
   Events.On('sim:snapshot', (event) => {
     simulation.snapshot.value = event.data as Snapshot
   })
-  // The commands of the app's menu, which only a Mac has.
+  // The commands of the app's menu, which only a Mac has. A question on the page comes first.
   Events.On('menu:command', (event) => {
+    if (question.value) return
     if (event.data === 'settings') {
       openSettings()
       return
@@ -411,7 +422,7 @@ export function connect() {
   // Project files dropped onto the projects page open, the first of them.
   Events.On('files:dropped', (event) => {
     const [path] = (event.data as string[] | null) ?? []
-    if (!path || project.value) return
+    if (!path || project.value || question.value) return
     projectError.value = ''
     openProjectFile(path).catch(report)
   })

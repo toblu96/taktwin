@@ -60,7 +60,7 @@ const savedText = ref('')
 const unsaved = computed(() => !!doc.value && text.value !== savedText.value)
 async function keepOrDrop(): Promise<boolean> {
   if (!unsaved.value) return true
-  const answer = await choose('The bindings have changes that are not saved yet.', ['Save', 'Discard'])
+  const answer = await choose({ title: 'Save the changes to the bindings?', text: 'They are not saved yet, and are lost if you discard them.', actions: ['Save', 'Discard'] })
   if (answer === 'Save') return save(false)
   return answer === 'Discard'
 }

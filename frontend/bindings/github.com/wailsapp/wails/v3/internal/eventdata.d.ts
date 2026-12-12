@@ -16,6 +16,7 @@ declare module "@wailsio/runtime" {
     namespace Events {
         interface CustomEvents {
             "builder:snapshot": engine$0.Snapshot;
+            "file:pick": simapp$0.FilePick;
             "files:dropped": string[] | null;
             "files:opened": string;
             "library:snapshot": engine$0.Snapshot;
