@@ -11,7 +11,7 @@ import (
 	"github.com/toblu96/taktwin/internal/model"
 )
 
-// running runs a station on its own, as the app does, until the test ends.
+// running runs a station for a check on the wall clock, as the app does, until the test ends.
 func running(t *testing.T, e *engine.Engine) {
 	t.Helper()
 	ctx, cancel := context.WithCancel(context.Background())
@@ -20,6 +20,7 @@ func running(t *testing.T, e *engine.Engine) {
 		defer close(done)
 		e.Run(ctx, 33*time.Millisecond, func(engine.Snapshot) {})
 	}()
+	e.BeginCheck()
 	t.Cleanup(func() {
 		cancel()
 		<-done

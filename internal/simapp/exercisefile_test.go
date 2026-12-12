@@ -8,6 +8,7 @@ import (
 	"slices"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/toblu96/taktwin/catalog"
 	"github.com/toblu96/taktwin/internal/plcio"
@@ -318,6 +319,62 @@ func TestACheckNeedsAConnectedPLC(t *testing.T) {
 	}
 	s.StopCheck()
 	waitFor(t, "the check to stop", func() bool { return !s.Check().Running })
+}
+
+// A check with the soft PLC runs at the speed set, and goes the same at every one: each line
+// comes at the same moment of the station's time. The parcel sorting station shows it, as its
+// program misses parcels once the station gets ahead of it.
+func TestACheckGoesTheSameAtEverySpeed(t *testing.T) {
+	s, _ := sorting(t)
+	p := NewProgramService(s)
+	if res, err := p.Download(""); err != nil || !res.OK {
+		t.Fatalf("%+v, %v", res, err)
+	}
+	if err := p.Start(""); err != nil {
+		t.Fatal(err)
+	}
+	if err := s.SetPLCFor("", PLCConfig{Mode: PLCSoft}); err != nil {
+		t.Fatal(err)
+	}
+	defer func() { _ = s.SetPLCFor("", PLCConfig{Mode: PLCNone}) }()
+	waitFor(t, "the connection", func() bool { l := linkOf(s); return l != nil && l.State == plcio.LinkConnected })
+	check := func(speed float64) map[int]float64 {
+		t.Helper()
+		s.SetSpeed(speed)
+		if err := s.StartCheck("sort-parcels"); err != nil {
+			t.Fatal(err)
+		}
+		if snap := s.engine.Snapshot(); snap.Speed != speed || snap.SpeedHeld || !snap.PLCsFollow {
+			t.Errorf("the check runs at %v×, held %v, want %v×", snap.Speed, snap.SpeedHeld, speed)
+		}
+		since := map[int]float64{}
+		st := s.Check()
+		for start := time.Now(); st.Running; st = s.Check() {
+			if st.Current != nil {
+				since[st.Current.Index] = st.Current.Since
+			}
+			if time.Since(start) > time.Minute {
+				t.Fatalf("still checking: %+v", st)
+			}
+			time.Sleep(time.Millisecond)
+		}
+		if !passed(st) || len(st.Lines) != len(st.Planned) {
+			t.Fatalf("at %v× the example program fails: %+v", speed, st.Lines[max(0, len(st.Lines)-1):])
+		}
+		return since
+	}
+	slow, fast := check(5), check(20)
+	seen := 0
+	for line, at := range slow {
+		if other, ok := fast[line]; ok {
+			if seen++; at != other {
+				t.Errorf("line %d starts at %v s at 5×, but at %v s at 20×", line, at, other)
+			}
+		}
+	}
+	if seen < 3 {
+		t.Errorf("only %d lines were seen at both speeds", seen)
+	}
 }
 
 // A check whose line fails leaves the station paused where it failed, and names the module the

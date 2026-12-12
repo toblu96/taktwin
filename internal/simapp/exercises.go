@@ -139,7 +139,7 @@ func (c *checking) read() CheckState {
 }
 
 // StartCheck checks the station against an exercise, from its power-on state with the PLC
-// as it is, line by line on the wall clock, as someone with the grading sheet would. In expert
+// as it is, line by line at the speed set, as someone with the grading sheet would. In expert
 // mode, a teacher's check of a project on an exercise their collections have runs with their
 // own exercise and its station, when the project's copies differ from them.
 func (s *Service) StartCheck(id string) error {
@@ -175,8 +175,8 @@ func (s *Service) StartCheck(id string) error {
 	run, stop := context.WithCancel(ctx)
 	s.check.state, s.check.stop = CheckState{Exercise: id, Running: true, Note: note, Planned: exercise.Lines(e.Plan(), ex)}, stop
 	s.check.mu.Unlock()
-	// A check runs at 1× until it ends, as a PLC's timers run on the wall clock.
-	e.HoldSpeed(true)
+	// From here on the check moves the station, with the soft PLCs on its time.
+	e.BeginCheck()
 	e.Reset()
 	e.SetPaused(false)
 	s.emitCheck()
@@ -204,13 +204,14 @@ func (s *Service) StartCheck(id string) error {
 			e.SetPaused(true)
 			s.check.state.Paused = true
 		}
+		// Let go before anyone hears that the check is over and starts the next.
+		e.EndCheck()
 		s.check.mu.Unlock()
 		// A check that was stopped says nothing about the program.
 		if run.Err() == nil {
 			s.keepCheck(project, LastCheck{Exercise: id, Passed: passed, At: time.Now().UTC().Format(time.RFC3339)})
 		}
 		stop()
-		e.HoldSpeed(false)
 		s.emitCheck()
 	}()
 	return nil

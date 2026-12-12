@@ -126,6 +126,61 @@ END_PROGRAM`); err != nil {
 	}
 }
 
+// A soft PLC that follows the station runs one cycle in each scan of the station's, whatever
+// the wall clock does, and its timers with it: a timer of 1 s is done after 50 cycles of 20 ms.
+// The server's scans run nothing then, and afterwards its time goes on from where it was.
+func TestASoftPLCFollowsTheStation(t *testing.T) {
+	p, err := Open(t.TempDir(), signals)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := p.Write("StepChain.st", `PROGRAM StepChain
+VAR wait : TON; END_VAR
+wait(IN := TRUE, PT := T#1S);
+IF wait.Q THEN nextStep := 42; END_IF
+END_PROGRAM`); err != nil {
+		t.Fatal(err)
+	}
+	prog, diags, _ := p.Build()
+	if prog == nil {
+		t.Fatal(diags)
+	}
+	s := NewSoft("test")
+	if err := s.Download(prog, p.Meta.Step); err != nil {
+		t.Fatal(err)
+	}
+	if err := s.Start(); err != nil {
+		t.Fatal(err)
+	}
+	l := s.LinkProgram()
+	l.Follow(true)
+	from := s.now()
+	for range 49 {
+		l.Scan(plcio.Image{})
+		s.Scan(plcio.Image{})
+	}
+	if got := s.Status().Cycles; got != 49 {
+		t.Errorf("the station scanned it 49 times, but it ran %d cycles", got)
+	}
+	if step, _ := l.Step(); step.Number == 42 {
+		t.Error("the timer of 1 s is done before its time")
+	}
+	for range 4 {
+		l.Scan(plcio.Image{})
+	}
+	if step, _ := l.Step(); step.Number != 42 {
+		t.Errorf("the timer of 1 s is not done after 53 cycles of 20 ms: step %d", step.Number)
+	}
+	l.Follow(false)
+	if took := s.now() - from; took < 1060*time.Millisecond || took > 1500*time.Millisecond {
+		t.Errorf("53 cycles on, its time went on by %v", took)
+	}
+	s.Scan(plcio.Image{})
+	if got := s.Status().Cycles; got != 54 {
+		t.Errorf("let go, it runs on its own again: %d cycles", got)
+	}
+}
+
 // An analogue channel is in the Bits list at its word, and a program reads its raw value
 // by the name the station gives it, and drives an analogue output.
 func TestAProgramReadsAnAnalogueInput(t *testing.T) {

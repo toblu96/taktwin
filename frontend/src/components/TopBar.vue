@@ -110,7 +110,8 @@ const time = computed(() => {
 
 // The speed, kept here so that a click shows at once: the simulation's snapshot only reports it
 // a frame later, and changes it here only when it really changes. It makes the station move
-// faster, not the PLC, which keeps its cycle and timers, also one over OPC UA.
+// faster, not the PLC, which keeps its cycle and timers, also one over OPC UA. Only during a
+// check does the soft PLC run as fast as the station, so that the check goes the same.
 const speed = ref(String(snapshot.value?.speed ?? 1))
 watch(
   () => snapshot.value?.speed,
@@ -119,7 +120,7 @@ watch(
 watch(speed, (v) => {
   if (Number(v) !== snapshot.value?.speed) void service.SetSpeed(Number(v))
 })
-// A check holds the speed at 1×, as a PLC's timers run on the wall clock.
+// A check with a PLC outside the app holds the speed at 1×, as its timers run on the wall clock.
 const speeds = computed(() =>
   [1, 2, 5].map((s) => ({
     value: String(s),
@@ -129,8 +130,10 @@ const speeds = computed(() =>
       s === 1
         ? 'The station moves in real time'
         : snapshot.value?.speedHeld
-          ? 'A check runs the station in real time, as the timers of the PLC run'
-          : `The station moves ${s} times as fast; the PLC keeps its cycle and timers`,
+          ? 'With a PLC outside the app, a check runs in real time, as the timers of that PLC run'
+          : snapshot.value?.plcsFollow
+            ? `The check runs ${s} times as fast, the station and its PLC together`
+            : `The station moves ${s} times as fast; the PLC keeps its cycle and timers`,
   })),
 )
 </script>

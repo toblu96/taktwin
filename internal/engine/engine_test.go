@@ -163,23 +163,82 @@ func TestTheSpeedLeavesThePLCOnTheWallClock(t *testing.T) {
 	}
 }
 
-// While the speed is held, as during a check, the station stays at 1× whatever speed is set,
-// and keeps 1× once it is let go.
-func TestAHeldSpeedStaysAtOne(t *testing.T) {
-	e, err := New(mustLoad(t), &counter{})
+// own is a PLC with a clock of its own, which follows the station only where it can.
+type own struct {
+	counter
+	can, follows bool
+}
+
+func (o *own) Follow(on bool) bool {
+	o.follows = on && o.can
+	return !on || o.can
+}
+
+// During a check the station moves only as far as the check asks, at the speed set, and scans
+// its PLC on its own time: as often in a second of it at 5× as at 1×. Once the check ends, the
+// PLC keeps its own time again and the station runs on.
+func TestACheckScansThePLCOnTheStationsTime(t *testing.T) {
+	plc := &own{can: true}
+	e, err := New(mustLoad(t), plc)
+	if err != nil {
+		t.Fatal(err)
+	}
+	ctx, cancel := context.WithCancel(context.Background())
+	done := make(chan struct{})
+	go func() {
+		defer close(done)
+		e.Run(ctx, 10*time.Millisecond, func(Snapshot) {})
+	}()
+	defer func() {
+		cancel()
+		<-done
+	}()
+	e.SetSpeed(5)
+	e.BeginCheck()
+	e.Reset()
+	if s := e.Snapshot(); s.Speed != 5 || s.SpeedHeld || !s.PLCsFollow || !plc.follows {
+		t.Fatalf("a PLC that can follow: %v×, held %v, follows %v", s.Speed, s.SpeedHeld, plc.follows)
+	}
+	start, scans := time.Now(), plc.scans
+	e.AdvanceChecking(ctx, 2*time.Second)
+	took, got := time.Since(start), plc.scans-scans
+	time.Sleep(20 * time.Millisecond)
+	if now := e.Now(); now != 2*time.Second || got != 200 {
+		t.Errorf("after 2 s the station is at %v and the PLC scanned %d times, every 10 ms", now, got)
+	}
+	if took < 300*time.Millisecond || took > time.Second {
+		t.Errorf("2 s at 5× took %v", took)
+	}
+	e.EndCheck()
+	if plc.follows || e.Snapshot().PLCsFollow {
+		t.Error("the PLC follows on after the check")
+	}
+	for deadline := time.Now().Add(2 * time.Second); e.Now() <= 2*time.Second; time.Sleep(time.Millisecond) {
+		if time.Now().After(deadline) {
+			t.Fatal("the station stands still after the check")
+		}
+	}
+}
+
+// A PLC that keeps its own time, as one outside the app, holds a check at 1×, also when it
+// takes the place of one that could follow. The speed stays at 1× after the check.
+func TestAPLCWithItsOwnTimeHoldsACheckAtOne(t *testing.T) {
+	first := &own{can: true}
+	e, err := New(mustLoad(t), first)
 	if err != nil {
 		t.Fatal(err)
 	}
 	e.SetSpeed(5)
-	e.HoldSpeed(true)
-	if s := e.Snapshot(); s.Speed != 1 || !s.SpeedHeld {
-		t.Fatalf("holding the speed left it at %v×, held %v", s.Speed, s.SpeedHeld)
+	e.BeginCheck()
+	e.SetController(&own{})
+	if s := e.Snapshot(); s.Speed != 1 || !s.SpeedHeld || s.PLCsFollow || first.follows {
+		t.Fatalf("%v×, held %v, the old PLC follows %v", s.Speed, s.SpeedHeld, first.follows)
 	}
 	e.SetSpeed(5)
 	if s := e.Snapshot(); s.Speed != 1 {
 		t.Fatalf("a held speed went to %v×", s.Speed)
 	}
-	e.HoldSpeed(false)
+	e.EndCheck()
 	if s := e.Snapshot(); s.Speed != 1 || s.SpeedHeld {
 		t.Fatalf("letting go left it at %v×, held %v", s.Speed, s.SpeedHeld)
 	}
