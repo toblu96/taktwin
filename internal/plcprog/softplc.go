@@ -33,6 +33,11 @@ type Soft struct {
 	space opcsim.Space
 	// clock gives the time for the timers; nil is the wall clock since the start.
 	clock func() time.Duration
+	// following is set while the station runs the program, scan by scan, instead of the
+	// server: at is the PLC's time then, and out what the last scan gave, for the server.
+	following bool
+	at        time.Duration
+	out       plcio.Image
 	// loaded is when the program was downloaded.
 	loaded time.Time
 }
@@ -64,19 +69,56 @@ func (s *Soft) now() time.Duration {
 	if s.clock != nil {
 		return s.clock()
 	}
+	if s.following {
+		return s.at
+	}
 	return time.Since(s.start)
 }
 
-// Scan implements plcio.Controller: one cycle of the program.
+// Scan implements plcio.Controller: one cycle of the program. While the PLC follows the
+// station, which scans it through its link, this gives what it last put out and runs nothing.
 func (s *Soft) Scan(in plcio.Image) plcio.Image {
 	s.mu.Lock()
 	defer s.mu.Unlock()
+	if s.following {
+		return s.out
+	}
+	return s.scan(in)
+}
+
+// scan runs one cycle of the program, under s.mu.
+func (s *Soft) scan(in plcio.Image) plcio.Image {
 	var out plcio.Image
 	if s.rt == nil {
 		return out
 	}
 	copy(out[:], s.rt.Scan(in[:], s.now()))
 	return out
+}
+
+// follow lets the station run the program, or hands it back to the server and the wall clock.
+// The PLC's time goes on from where it is both ways, so that no timer jumps.
+func (s *Soft) follow(on bool) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if on == s.following {
+		return
+	}
+	if on {
+		s.at, s.out = s.now(), plcio.Image{}
+	} else {
+		s.start = time.Now().Add(-s.at)
+	}
+	s.following = on
+}
+
+// scanFollowing runs one cycle for the station, a cycle of the PLC's time after the last.
+func (s *Soft) scanFollowing(in plcio.Image) plcio.Image {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	s.at += s.cycle
+	s.out = s.scan(in)
+	return s.out
 }
 
 // Reset implements plcio.Controller: a cold reset, after which a program that ran runs on,
@@ -296,12 +338,15 @@ func (s *Soft) Release(path string) {
 	}
 }
 
-// LinkProgram is what the simulation's OPC UA link may do with this PLC: show its step and
-// reset it along with the station. Closing the link leaves the PLC running, as the
-// programming tool owns it.
+// LinkProgram is what the simulation's OPC UA link may do with this PLC: show its step, reset
+// it along with the station, and scan it in step with the station. Closing the link leaves the
+// PLC running, as the programming tool owns it.
 func (s *Soft) LinkProgram() interface {
 	Step() (plcio.StepInfo, bool)
 	Reset()
+	Follow(on bool)
+	Scan(in plcio.Image) plcio.Image
+	Cycle() time.Duration
 	Close()
 } {
 	return linkProgram{s}
@@ -315,6 +360,10 @@ func (l linkProgram) Step() (plcio.StepInfo, bool) {
 }
 func (l linkProgram) Reset() { l.s.Reset() }
 func (l linkProgram) Close() {}
+
+func (l linkProgram) Follow(on bool)                  { l.s.follow(on) }
+func (l linkProgram) Scan(in plcio.Image) plcio.Image { return l.s.scanFollowing(in) }
+func (l linkProgram) Cycle() time.Duration            { return l.s.Cycle() }
 
 // Manager keeps the soft PLCs of the app, one for each PLC of each project.
 type Manager struct {

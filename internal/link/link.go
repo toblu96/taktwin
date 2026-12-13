@@ -85,6 +85,11 @@ func Lookup(kind string) (Driver, error) {
 type Program interface {
 	Step() (plcio.StepInfo, bool)
 	Reset()
+	// Follow lets the station run the program: from then on each Scan is a cycle of it, a
+	// Cycle of the program's time after the last. Off, it runs on its own again.
+	Follow(on bool)
+	Scan(in plcio.Image) plcio.Image
+	Cycle() time.Duration
 	Close()
 }
 
@@ -122,6 +127,7 @@ type Link struct {
 	info      plcio.LinkInfo
 	last      time.Time // the last exchange began
 	connected bool
+	following bool
 }
 
 // Start begins connecting in the background. A driver that does not exist fails at once.
@@ -143,13 +149,41 @@ func Start(ctx context.Context, opts Options) (*Link, error) {
 func (l *Link) Name() string { return l.opts.Name }
 
 // Cycle implements plcio.Controller.
-func (l *Link) Cycle() time.Duration { return cycle }
+func (l *Link) Cycle() time.Duration {
+	if l.follows() {
+		return l.opts.Program.Cycle()
+	}
+	return cycle
+}
+
+// Follow implements plcio.Follower, for a program this app runs: the station then scans it
+// itself, and the connection goes on beside it only to show the values. Another controller
+// keeps its own time.
+func (l *Link) Follow(on bool) bool {
+	if l.opts.Program == nil {
+		return !on
+	}
+	l.opts.Program.Follow(on)
+	l.mu.Lock()
+	defer l.mu.Unlock()
+	l.following = on
+	return true
+}
+
+func (l *Link) follows() bool {
+	l.mu.Lock()
+	defer l.mu.Unlock()
+	return l.following
+}
 
 // Scan implements plcio.Controller.
 func (l *Link) Scan(in plcio.Image) plcio.Image {
 	l.mu.Lock()
 	defer l.mu.Unlock()
 	l.in = in
+	if l.following {
+		return l.opts.Program.Scan(in)
+	}
 	if l.connected && !l.last.IsZero() && time.Since(l.last) > watchdog {
 		// The session hangs: better off than stuck.
 		return plcio.Image{}

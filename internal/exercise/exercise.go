@@ -104,11 +104,12 @@ func newRunner(plan *model.Plan, ex *model.ExerciseDef) *runner {
 	return r
 }
 
-// Options are how a check runs. With RealTime it waits for a station that runs on its own, as
-// in the app or with a PLC over OPC UA, and the engine has to be running; otherwise it
-// advances the engine itself. Either way, its times are the station's: a line's limit stands
-// still while the station is paused, and passes faster at a higher speed. Progress hears of each line as it
-// is checked, and Context stops a run, as a line that fails.
+// Options are how a check runs. With RealTime the station moves at the speed set, to be watched,
+// as in the app: the engine has to be running, and to be handed over with BeginCheck. Otherwise
+// it runs as fast as the computer can. Either way the check moves the station on itself, in the
+// same steps, and its times are the station's: a line's limit stands still while the station is
+// paused, and passes faster at a higher speed. Progress hears of each line as it is checked, and
+// Context stops a run, as a line that fails.
 type Options struct {
 	RealTime bool
 	Progress func(Check)
@@ -427,33 +428,21 @@ func (r *runner) rulesHold() bool {
 	return true
 }
 
-// atOnce is how much of the station's time a check that advances the engine itself runs before
-// it looks again whether it was stopped.
-const atOnce = time.Second
+// look is how often a line looks whether its condition has come true, in the station's time: at
+// least once in every cycle of a PLC, so that what it puts out for one cycle is seen.
+const look = 10 * time.Millisecond
 
-// until and advance take the station's time. On a station that runs on its own they wait for
-// it to have run that long, so a paused station holds them, rather than the wall clock.
+// until runs the station until a condition holds, for timeout at most, and reports whether it did.
 func (r *runner) until(cond func(engine.Snapshot) bool, timeout time.Duration) bool {
-	if !r.realTime {
-		for ; timeout > atOnce && r.ctx.Err() == nil; timeout -= atOnce {
-			if r.e.AdvanceUntil(cond, atOnce) {
-				return true
-			}
-		}
-		return r.ctx.Err() == nil && r.e.AdvanceUntil(cond, timeout)
-	}
-	deadline := r.e.Now() + timeout
-	for r.ctx.Err() == nil {
-		s := r.e.Snapshot()
-		if cond(s) {
+	for left := timeout; ; left -= look {
+		if cond(r.e.Snapshot()) {
 			return true
 		}
-		if seconds(s.Time) >= deadline {
+		if left <= 0 || r.ctx.Err() != nil {
 			return false
 		}
-		r.sleep()
+		r.advance(min(look, left))
 	}
-	return cond(r.e.Snapshot())
 }
 
 // holds reports whether a condition holds all through a time.
@@ -470,26 +459,18 @@ func (r *runner) holds(cond func(engine.Snapshot) bool, d time.Duration) bool {
 	}
 }
 
+// atOnce is how much of the station's time a check runs before it looks again whether it was
+// stopped.
+const atOnce = time.Second
+
+// advance runs the station on for some of its time.
 func (r *runner) advance(d time.Duration) {
-	if !r.realTime {
-		for ; d > atOnce && r.ctx.Err() == nil; d -= atOnce {
-			r.e.Advance(atOnce)
-		}
-		if r.ctx.Err() == nil {
-			r.e.Advance(d)
-		}
+	if r.realTime {
+		r.e.AdvanceChecking(r.ctx, d)
 		return
 	}
-	for end := r.e.Now() + d; r.e.Now() < end && r.ctx.Err() == nil; {
-		r.sleep()
-	}
-}
-
-// sleep waits a little on a station that runs on its own, for it to move on.
-func (r *runner) sleep() {
-	select {
-	case <-time.After(2 * time.Millisecond):
-	case <-r.ctx.Done():
+	for ; d > 0 && r.ctx.Err() == nil; d -= atOnce {
+		r.e.Advance(min(d, atOnce))
 	}
 }
 

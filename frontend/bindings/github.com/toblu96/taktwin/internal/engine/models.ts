@@ -30,9 +30,11 @@ export interface Snapshot {
     "speed": number;
 
     /**
-     * SpeedHeld is set while the speed is held at 1×, as it is during a check.
+     * SpeedHeld is set while the speed is held at 1×, as during a check with a PLC outside the
+     * app, and PLCsFollow while the PLCs run as fast as the station, as during any other.
      */
     "speedHeld": boolean;
+    "plcsFollow": boolean;
     "plc": string;
     "step": plcio$0.StepInfo | null;
     "inputs": plcio$0.Image;

@@ -30,6 +30,14 @@ type LinkReporter interface {
 	Link() LinkInfo
 }
 
+// Follower is implemented by controllers that otherwise run on a clock of their own, as a PLC
+// behind a link does. Following, a controller runs one cycle of its program in each Scan, and
+// its timers run on the time those cycles make up, so that it keeps time with a station that
+// runs faster or slower than the wall clock. It reports whether it can; letting go always can.
+type Follower interface {
+	Follow(on bool) bool
+}
+
 // Closer is implemented by controllers with something to shut down.
 type Closer interface {
 	Close()

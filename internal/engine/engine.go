@@ -30,8 +30,10 @@ type Snapshot struct {
 	Time   float64 `json:"time"`
 	Paused bool    `json:"paused"`
 	Speed  float64 `json:"speed"`
-	// SpeedHeld is set while the speed is held at 1×, as it is during a check.
+	// SpeedHeld is set while the speed is held at 1×, as during a check with a PLC outside the
+	// app, and PLCsFollow while the PLCs run as fast as the station, as during any other.
 	SpeedHeld  bool                `json:"speedHeld"`
+	PLCsFollow bool                `json:"plcsFollow"`
 	Plc        string              `json:"plc"`
 	Step       *plcio.StepInfo     `json:"step"`
 	Inputs     plcio.Image         `json:"inputs"`
@@ -105,8 +107,13 @@ type Engine struct {
 	plcNow time.Duration
 	paused bool
 	speed  float64
-	// held keeps the speed at 1× while a check runs, for the PLCs to keep up with the station.
-	held bool
+	// checking is set while a check moves the station on, with AdvanceChecking, instead of Run,
+	// which then only adds to budget how far it may go and says so on granted. held keeps the
+	// speed at 1× meanwhile, for a PLC that keeps its own time.
+	checking bool
+	held     bool
+	budget   time.Duration
+	granted  chan struct{}
 	// ioTest is set while the outputs of every PLC are switched by hand.
 	ioTest bool
 	// check finds what is wrong with how the station is built.
@@ -134,7 +141,7 @@ func start(bundle *model.Bundle, ctl plcio.Controller, check func(*model.Plan) [
 	if err != nil {
 		return nil, err
 	}
-	e := &Engine{bundle: bundle, plan: plan, plant: sim.New(plan), params: params, speed: 1, check: check}
+	e := &Engine{bundle: bundle, plan: plan, plant: sim.New(plan), params: params, speed: 1, check: check, granted: make(chan struct{}, 1)}
 	ids := plan.PLCs
 	if len(ids) == 0 {
 		ids = []string{""}
@@ -260,6 +267,7 @@ func (e *Engine) snapshot() Snapshot {
 		Paused:     e.paused,
 		Speed:      e.speed,
 		SpeedHeld:  e.held,
+		PLCsFollow: e.checking && !e.held,
 		Plc:        first.ctl.Name(),
 		Inputs:     e.plant.Inputs(),
 		Outputs:    first.out,
@@ -309,7 +317,16 @@ func (e *Engine) Run(ctx context.Context, frame time.Duration, emit func(Snapsho
 			elapsed := min(now.Sub(last), maxFrame)
 			last = now
 			e.mu.Lock()
-			if !e.paused {
+			switch {
+			case e.paused:
+			case e.checking:
+				// No more than a frame's worth is kept, so that after a stall it does not rush.
+				e.budget = min(e.budget+time.Duration(float64(elapsed)*e.speed), time.Duration(float64(maxFrame)*e.speed))
+				select {
+				case e.granted <- struct{}{}:
+				default:
+				}
+			default:
 				// The station runs faster at a higher speed, and its PLCs on the wall clock.
 				debt += time.Duration(float64(elapsed) * e.speed)
 				whole := debt - debt%TickStep
@@ -333,11 +350,15 @@ func (e *Engine) SetPaused(paused bool) {
 	e.mu.Lock()
 	defer e.mu.Unlock()
 	e.paused = paused
+	if paused {
+		e.budget = 0
+	}
 }
 
 // SetSpeed sets how many seconds of the station's time Run simulates in a real second: the
 // belts, cylinders and everything else that moves run that much faster. The PLCs do not: they
-// scan, and their timers run, on the wall clock, also one over a connection.
+// scan, and their timers run, on the wall clock, also one over a connection, except during a
+// check (see BeginCheck).
 func (e *Engine) SetSpeed(speed float64) {
 	e.mu.Lock()
 	defer e.mu.Unlock()
@@ -346,16 +367,68 @@ func (e *Engine) SetSpeed(speed float64) {
 	}
 }
 
-// HoldSpeed holds the speed at 1× until it is let go, so that the station keeps time with the
-// wall clock, as a check needs: the check's time limits follow the station, but a PLC's timers
-// and cycle follow the wall clock, and at a higher speed the station would run ahead of them.
-// Letting go keeps 1× until the speed is set again.
-func (e *Engine) HoldSpeed(hold bool) {
+// BeginCheck hands the station to a check until EndCheck: it moves on only as far as the check
+// asks with AdvanceChecking, at the speed set, and its PLCs keep the station's time, so that
+// the same program gives the same result at every speed and on every computer. A PLC outside
+// the app keeps its own time, on the wall clock, so with one the speed is held at 1×.
+func (e *Engine) BeginCheck() {
 	e.mu.Lock()
 	defer e.mu.Unlock()
-	e.held = hold
-	if hold {
-		e.speed = 1
+	e.checking, e.budget = true, 0
+	e.followOrHold()
+}
+
+// EndCheck lets the station run on by itself and its PLCs on the wall clock again. A speed that
+// was held at 1× stays there until it is set again.
+func (e *Engine) EndCheck() {
+	e.mu.Lock()
+	defer e.mu.Unlock()
+	e.checking, e.held, e.budget = false, false, 0
+	for _, run := range e.plcs {
+		follow(run.ctl, false)
+	}
+}
+
+// followOrHold makes every PLC follow the station, or none and holds the speed at 1×.
+func (e *Engine) followOrHold() {
+	e.held = false
+	for _, run := range e.plcs {
+		e.held = !follow(run.ctl, true) || e.held
+	}
+	if !e.held {
+		return
+	}
+	e.speed = 1
+	for _, run := range e.plcs {
+		follow(run.ctl, false)
+	}
+}
+
+// follow makes a PLC follow the station or lets it go, and reports whether it does as asked. One
+// with no clock of its own always follows.
+func follow(ctl plcio.Controller, on bool) bool {
+	f, ok := ctl.(plcio.Follower)
+	return !ok || f.Follow(on)
+}
+
+// AdvanceChecking runs the station on for d of its time during a check, as fast as the speed
+// set allows while Run runs: it waits while the station is paused, and until ctx ends at most.
+func (e *Engine) AdvanceChecking(ctx context.Context, d time.Duration) {
+	for d -= d % TickStep; d > 0; {
+		e.mu.Lock()
+		// In pieces, for others to have a look at the station in between.
+		now := min(d, e.budget-e.budget%TickStep, 10*TickStep)
+		e.advance(now, 1)
+		e.budget -= now
+		e.mu.Unlock()
+		if d -= now; now > 0 {
+			continue
+		}
+		select {
+		case <-e.granted:
+		case <-ctx.Done():
+			return
+		}
 	}
 }
 
@@ -373,7 +446,11 @@ func (e *Engine) SetControllerFor(plc string, ctl plcio.Controller) error {
 		return err
 	}
 	old := run.ctl
+	follow(old, false)
 	run.ctl = ctl
+	if e.checking {
+		e.followOrHold()
+	}
 	e.ioTest = false
 	e.plant.Reset()
 	e.now, e.plcNow = 0, 0

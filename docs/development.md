@@ -44,7 +44,7 @@ Tests do not show whether a page works. `go build -tags server` builds the app i
 | `internal/sim` | Runs any resolved station by the kinematic rules of [ADR 0003](adr/0003-kinematic-rules.md), from a small set of device and transport primitives, and the controllers modules bring. `plant.go` has the plant, its step and what the app calls; `actuators.go` cylinders, motors, axes and logic; `transport.go` workpieces on transports, handing on and falling; `contact.go` what stops a move and collisions; `grippers.go` jaws, suction cups and magnets; `workpiece.go` where a workpiece is, its shape and joining; `sensors.go`, `process.go`, `program.go`; `shape.go` footprints and profiles; `marks.go` and `check.go` what the builder shows and checks |
 | `internal/plcio` | The PLC image, its addresses, and the `Controller` interface |
 | `internal/softplc` | The PLC used while none is connected, which keeps every output off |
-| `internal/engine` | Fixed 2 ms simulation clock that couples station and PLC, with no UI dependency |
+| `internal/engine` | Fixed 2 ms simulation clock that couples station and PLC, with no UI dependency. The speed moves the station only, and the PLCs stay on the wall clock; during a check (`BeginCheck`) the check moves the station itself and the soft PLCs are scanned on its time |
 | `internal/exercise` | Checks a station against an exercise file line by line, in the app or in tests |
 | `internal/link` | Couples a PLC of a station to a controller through a connection and a driver, implementing the `Controller` interface; no protocol of its own. See [ADR 0001](adr/0001-signals-mapping-and-connection-drivers.md) |
 | `internal/link/opcua` | The OPC UA driver: a client of any server |

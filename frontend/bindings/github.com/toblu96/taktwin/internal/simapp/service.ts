@@ -635,7 +635,7 @@ export function SolutionCheck(): $CancellablePromise<$models.CheckState> {
 
 /**
  * StartCheck checks the station against an exercise, from its power-on state with the PLC
- * as it is, line by line on the wall clock, as someone with the grading sheet would. In expert
+ * as it is, line by line at the speed set, as someone with the grading sheet would. In expert
  * mode, a teacher's check of a project on an exercise their collections have runs with their
  * own exercise and its station, when the project's copies differ from them.
  */
