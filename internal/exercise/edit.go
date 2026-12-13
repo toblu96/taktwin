@@ -15,9 +15,10 @@ import (
 // runs, for whoever writes the exercise to fix: a name the station lacks, or an expression
 // that does not compile.
 type Problem struct {
-	// Section is where it is: "steps", "rules" or "conditions".
+	// Section is where it is: "steps", "rules", "conditions" or "unlocks".
 	Section string `json:"section"`
-	// Path is the step, as Check.Step has it, the rule, counted from 1, or the condition's name.
+	// Path is the step, as Check.Step has it, the rule, counted from 1, the condition's name,
+	// or the key of an item open to students, as pin:belt/io.T.I2.
 	Path string `json:"path"`
 	Text string `json:"text"`
 }

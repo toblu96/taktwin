@@ -49,6 +49,7 @@ export type {
     StationChanges,
     StepDef,
     Track,
+    UnlocksDef,
     Vec3,
     WidgetDef,
     WorkpieceKind,

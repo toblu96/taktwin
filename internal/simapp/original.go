@@ -36,6 +36,9 @@ const (
 	PartSettings = "settings"
 	// PartEverything is all of them, the exercise and the collections' versions too.
 	PartEverything = "everything"
+	// PartOpen is what the exercise opens of its station to students, which goes back to how
+	// it was handed out while the rest stays.
+	PartOpen = "open"
 )
 
 // inOriginal says whether a file belongs in the original: what the project is, not how it was
@@ -70,7 +73,7 @@ func keepOriginal(dir string, def ProjectDef) (ProjectDef, error) {
 		return def, err
 	}
 	def.Original = time.Now().UTC().Format(time.RFC3339)
-	def.ExerciseHash = exerciseHash(dirReader(dir))
+	def.ExerciseHash = exerciseHash(dirReader(dir), def)
 	if err := writeProject(dir, def); err != nil {
 		return def, err
 	}
@@ -303,6 +306,11 @@ func (s *Service) PutBack(part, plc string) (OriginalInfo, error) {
 		}
 		err = writeIfChanged(filepath.Join(dir, StationFile), was[StationFile])
 		reload = true
+	case PartOpen:
+		s.mu.Lock()
+		err = s.putBackOpen()
+		s.mu.Unlock()
+		reload = true
 	case PartSettings:
 		s.mu.Lock()
 		s.proj.def.Parameters = maps.Clone(orig.Parameters)
@@ -436,7 +444,14 @@ func handOut(files map[string][]byte, to string, programs bool) error {
 	lib := projectLibrary(mapReader(files), def)
 	var bundle *model.Bundle
 	if def.Base.Exercise != "" {
-		bundle, _, err = lib.LoadExercise(def.Base.Exercise)
+		var ex *model.ExerciseDef
+		bundle, ex, err = lib.LoadExercise(def.Base.Exercise)
+		// Students get the items the exercise opens as they start, not as the teacher's
+		// solution has them.
+		if start, ok := files[originalDir+StationFile]; ok && err == nil && !ex.Unlocks.Empty() {
+			files = maps.Clone(files)
+			files[StationFile] = start
+		}
 	} else {
 		bundle, err = lib.Load(def.Base.Station)
 	}
@@ -457,7 +472,7 @@ func handOut(files map[string][]byte, to string, programs bool) error {
 	}
 	def.ID, def.LastCheck, def.Solution = newID(), nil, nil
 	def.Original = time.Now().UTC().Format(time.RFC3339)
-	def.ExerciseHash = exerciseHash(mapReader(out))
+	def.ExerciseHash = exerciseHash(mapReader(out), def)
 	if out[ProjectFile], err = projectJSON(def); err != nil {
 		return err
 	}

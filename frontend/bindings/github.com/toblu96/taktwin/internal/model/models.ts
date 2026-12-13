@@ -96,6 +96,12 @@ export interface ExerciseDef {
      * other pins of a terminal, and the buttons of its dock.
      */
     "changes"?: StationChanges | null;
+
+    /**
+     * Unlocks opens parts of the station to students, who may change them, while the rest
+     * stays as the exercise has it.
+     */
+    "unlocks"?: UnlocksDef | null;
 }
 
 /**
@@ -212,8 +218,7 @@ export interface NodeDef {
  * expression over parameters such as "length - 20" or "radius * sin(45)".
  * Angles in expressions are degrees.
  */
-export interface Num {
-}
+export type Num = any;
 
 /**
  * OfferDef is a workpiece a place offers: a kind, and whether it goes in upside down, as a
@@ -905,6 +910,25 @@ export interface Track {
     "branch": number;
     "prev": number;
     "prevBranch": number;
+}
+
+/**
+ * UnlocksDef lists what of an exercise's station students may change, each item by how the
+ * station names it:
+ * 
+ *   - Pins are pins of a terminal, as "belt/io.T.I2", whose wires may swap with another open
+ *     pin of the same terminal and kind.
+ *   - Cables are connectors, as "belt.X1", whose cable may be plugged elsewhere or taken off.
+ *   - Names are the names a PLC gives the signals of sensors and actuators, by the device's
+ *     pin, as "b2.W.out", or by the PLC and address where no device reaches it, as ":%IX0.2".
+ *   - Settings are settings of a module, as "b2.position", or of a part of one, as
+ *     "belt/mid.speed".
+ */
+export interface UnlocksDef {
+    "pins"?: string[] | null;
+    "cables"?: string[] | null;
+    "names"?: string[] | null;
+    "settings"?: string[] | null;
 }
 
 /**

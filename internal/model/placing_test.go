@@ -76,7 +76,7 @@ func TestAnExerciseSetsThePlaces(t *testing.T) {
 	lib := NewLibrary(fstest.MapFS{
 		"exercises/only-pallets/exercise.json": {Data: exercise(2, `{"placing": [{"action": "magazine.fill", "offer": [{"kind": "pallet"}]}]}`)},
 		"exercises/older/exercise.json":        {Data: exercise(1, `{"docks": [{"place": "side", "widgets": [{"type": "button", "label": "Empty", "action": "magazine.empty"}]}]}`)},
-		"exercises/newer/exercise.json":        {Data: exercise(3, `{}`)},
+		"exercises/newer/exercise.json":        {Data: exercise(ExerciseFormat+1, `{}`)},
 	}, catalog.Reference, catalog.Base)
 	b, _, err := lib.LoadExercise("only-pallets")
 	if err != nil {

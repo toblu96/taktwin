@@ -29,6 +29,9 @@ func (s *BuilderService) SetPlacing(placing []model.PlacingDef) (BuilderState, e
 	if s.draft == nil {
 		return BuilderState{}, errors.New("no station is being built")
 	}
+	if err := s.mayBuild(); err != nil {
+		return BuilderState{}, err
+	}
 	families := map[string]string{}
 	for _, k := range s.bundle.Workpieces.Kinds {
 		families[k.ID] = k.Family

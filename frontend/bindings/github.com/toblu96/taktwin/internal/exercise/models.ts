@@ -54,12 +54,13 @@ export interface Check {
  */
 export interface Problem {
     /**
-     * Section is where it is: "steps", "rules" or "conditions".
+     * Section is where it is: "steps", "rules", "conditions" or "unlocks".
      */
     "section": string;
 
     /**
-     * Path is the step, as Check.Step has it, the rule, counted from 1, or the condition's name.
+     * Path is the step, as Check.Step has it, the rule, counted from 1, the condition's name,
+     * or the key of an item open to students, as pin:belt/io.T.I2.
      */
     "path": string;
     "text": string;

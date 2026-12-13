@@ -46,6 +46,9 @@ type BuilderService struct {
 	// project while it is built on, and every change is kept in it.
 	sim     *Service
 	project string
+	// student holds the items an exercise opens while a student builds on its station, who
+	// changes only those; nil otherwise.
+	student map[string]bool
 }
 
 // NewBuilderService builds stations from the catalog and the user's own files, and the
@@ -91,6 +94,8 @@ type BuilderState struct {
 	// a place can offer.
 	Placing   []model.PlacingDef `json:"placing"`
 	Placeable []BuilderPlaceable `json:"placeable"`
+	// Open says what of the station of an exercise is open to students, nil on no exercise.
+	Open *OpenState `json:"open"`
 }
 
 // BuilderStation names the station being built.
@@ -172,7 +177,7 @@ func (s *BuilderService) Start(from string) (BuilderState, error) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	s.lib = Library()
-	s.project = ""
+	s.project, s.student = "", nil
 	if collection, ok := strings.CutPrefix(from, EmptyFrom); ok || from == "" {
 		if !ok {
 			// That of the station the app opens first.
@@ -211,11 +216,24 @@ func (s *BuilderService) Edit() (BuilderState, error) {
 	if err := json.Unmarshal(data, d); err != nil {
 		return BuilderState{}, fmt.Errorf("%s of %s: %w", StationFile, name, err)
 	}
+	student := s.sim.studentOpen()
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	lib := s.sim.library()
-	s.lib, s.project, s.saved = lib.Prefer(lib.Home(&model.StationDef{ID: d.ID, Collection: d.Collection})), name, ""
-	return s.commitFrom(d, d)
+	s.lib, s.project, s.saved, s.student = lib.Prefer(lib.Home(&model.StationDef{ID: d.ID, Collection: d.Collection})), name, "", nil
+	if student == nil {
+		return s.commitFrom(d, d)
+	}
+	// A student's station is written only once they change it, and checked against itself
+	// as it was opened.
+	s.project = ""
+	st, err := s.commitFrom(d, d)
+	if err != nil {
+		return st, err
+	}
+	s.project, s.student = name, student
+	st.Open = s.openState()
+	return st, nil
 }
 
 // State returns the station as it is now.
@@ -236,6 +254,9 @@ func (s *BuilderService) Add(module string) (BuilderState, error) {
 	if s.draft == nil {
 		return BuilderState{}, errors.New("no station is being built")
 	}
+	if err := s.mayBuild(); err != nil {
+		return BuilderState{}, err
+	}
 	d, err := s.added(s.draft, s.lib.Short(module), "")
 	if err != nil {
 		return BuilderState{}, err
@@ -249,6 +270,9 @@ func (s *BuilderService) AddAt(module string, place BuilderPlace) (BuilderState,
 	defer s.mu.Unlock()
 	if s.draft == nil {
 		return BuilderState{}, errors.New("no station is being built")
+	}
+	if err := s.mayBuild(); err != nil {
+		return BuilderState{}, err
 	}
 	module = s.lib.Short(module)
 	def, err := s.module(module)
@@ -300,6 +324,9 @@ func (s *BuilderService) Move(id string, place BuilderPlace) (BuilderState, erro
 	if s.draft == nil {
 		return BuilderState{}, errors.New("no station is being built")
 	}
+	if err := s.mayBuild(); err != nil {
+		return BuilderState{}, err
+	}
 	if place.On == floorSite {
 		d := s.draft.clone()
 		if err := s.moveStand(d, id, place); err != nil {
@@ -323,6 +350,9 @@ func (s *BuilderService) Fit(id string) (BuilderState, error) {
 	defer s.mu.Unlock()
 	if s.draft == nil {
 		return BuilderState{}, errors.New("no station is being built")
+	}
+	if err := s.mayBuild(); err != nil {
+		return BuilderState{}, err
 	}
 	d := s.draft.clone()
 	place, err := s.placeRef(d, id)
@@ -377,6 +407,9 @@ func (s *BuilderService) Remove(id string) (BuilderState, error) {
 	if s.draft == nil {
 		return BuilderState{}, errors.New("no station is being built")
 	}
+	if err := s.mayBuild(); err != nil {
+		return BuilderState{}, err
+	}
 	d := s.draft.clone()
 	if _, err := s.drop(d, id); err != nil {
 		return BuilderState{}, err
@@ -390,6 +423,9 @@ func (s *BuilderService) PutBack(id string) (BuilderState, error) {
 	defer s.mu.Unlock()
 	if s.draft == nil {
 		return BuilderState{}, errors.New("no station is being built")
+	}
+	if err := s.mayBuild(); err != nil {
+		return BuilderState{}, err
 	}
 	d := s.draft.clone()
 	parent, child, ok := strings.Cut(id, "/")
@@ -643,11 +679,28 @@ func plain(err error) error {
 func (s *BuilderService) SetParam(id, param, value string) (BuilderState, error) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	parent, child, isPart := strings.Cut(id, "/")
-	d, m, err := s.edit(parent)
-	if err != nil {
+	if s.draft == nil {
+		return BuilderState{}, errors.New("no station is being built")
+	}
+	if err := s.mayParam(id, param); err != nil {
 		return BuilderState{}, err
 	}
+	d := s.draft.clone()
+	if err := setParamIn(d, id, param, value); err != nil {
+		return BuilderState{}, err
+	}
+	st, err := s.commit(d)
+	return st, plain(err)
+}
+
+// setParamIn gives a setting of a module of a station a value, as SetParam does.
+func setParamIn(d *draft, id, param, value string) error {
+	parent, child, isPart := strings.Cut(id, "/")
+	i := slices.IndexFunc(d.Modules, func(m draftModule) bool { return m.ID == parent })
+	if i < 0 {
+		return fmt.Errorf("the station has no module %s", parent)
+	}
+	m := &d.Modules[i]
 	// A part's settings are the module's change of that part.
 	given := &m.Params
 	if isPart {
@@ -677,8 +730,10 @@ func (s *BuilderService) SetParam(id, param, value string) (BuilderState, error)
 			delete(m.Parts, child)
 		}
 	}
-	st, err := s.commit(d)
-	return st, plain(err)
+	if len(m.Params) == 0 {
+		m.Params = nil
+	}
+	return nil
 }
 
 // SetStation names the station. Its id, and so its folder, follows the name.
@@ -687,6 +742,9 @@ func (s *BuilderService) SetStation(name, description string) (BuilderState, err
 	defer s.mu.Unlock()
 	if s.draft == nil {
 		return BuilderState{}, errors.New("no station is being built")
+	}
+	if err := s.mayBuild(); err != nil {
+		return BuilderState{}, err
 	}
 	id := slug(name)
 	if id == "" {
@@ -708,6 +766,9 @@ func (s *BuilderService) Save(overwrite bool) (string, error) {
 	defer s.mu.Unlock()
 	if s.draft == nil {
 		return "", errors.New("no station is being built")
+	}
+	if err := s.mayBuild(); err != nil {
+		return "", err
 	}
 	dir := filepath.Join(UserFolder(), "stations", s.draft.ID)
 	file := filepath.Join(dir, "station.json")
@@ -836,8 +897,11 @@ func (s *BuilderService) commitFrom(d, before *draft) (BuilderState, error) {
 	if before == nil {
 		before = &draft{}
 	}
-	bundle, _, err := s.resolveFrom(d, before)
+	bundle, plan, err := s.resolveFrom(d, before)
 	if err != nil {
+		return BuilderState{}, err
+	}
+	if err := s.mayCommit(d, bundle, plan); err != nil {
 		return BuilderState{}, err
 	}
 	e, err := engine.New(bundle, softplc.Idle{})
@@ -1108,6 +1172,7 @@ func (s *BuilderService) state() BuilderState {
 		Paths:   sim.Paths(s.plan),
 		Marks:   sim.Marks(s.plan),
 		Placing: append([]model.PlacingDef{}, s.draft.Placing...),
+		Open:    s.openState(),
 	}
 	if st.Placeable = placeable(s.draft, s.bundle, s.plan); st.Placeable == nil {
 		st.Placeable = []BuilderPlaceable{}
