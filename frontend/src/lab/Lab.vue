@@ -11,6 +11,7 @@ import UiSwitch from '../ui/UiSwitch.vue'
 import UiCheckbox from '../ui/UiCheckbox.vue'
 import UiProgress from '../ui/UiProgress.vue'
 import UiModeToggle from '../ui/UiModeToggle.vue'
+import UiLockToggle from '../ui/UiLockToggle.vue'
 import UiField from '../ui/UiField.vue'
 import UiExpression, { type ExpressionName } from '../ui/UiExpression.vue'
 import IconHand from '~icons/fluent/hand-point-16-filled'
@@ -28,6 +29,7 @@ import IconDelete from '~icons/fluent/delete-20-regular'
 // control before and while it is used in the app. The query string picks the theme, such as
 // ?theme=light, for screenshots.
 const params = new URLSearchParams(location.search)
+const unlocked = ref(true)
 const theme = ref(params.get('theme') ?? 'system')
 watch(
   theme,
@@ -117,6 +119,8 @@ const evaluateLab = async (e: string) => (e.includes('nope') ? { value: 0, error
           <UiCheckbox v-model="ticked" label="A checkbox" />
           <UiProgress class="w-40" :value="tick % 100" :max="100" label="Progress" />
           <UiModeToggle v-model="editMode" label="Edit" :off="{ icon: IconRun, label: 'Running' }" :on="{ icon: IconEdit, label: 'Editing' }" />
+          <UiLockToggle v-model="unlocked" label="Pin I5" />
+          <UiLockToggle :model-value="false" label="A locked toggle that cannot change" disabled />
         </section>
         <section class="w-72">
           <UiSelect

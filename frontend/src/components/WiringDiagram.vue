@@ -3,12 +3,13 @@ import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import type { WiringBox, WiringConnector, WiringState } from '../../bindings/github.com/toblu96/taktwin/internal/simapp'
 import { busy, plug, unplug } from '../builder'
 import { KINDS, wiringIndex } from '../wiring'
+import { cableLocked, LOCKED } from '../unlocks'
 
 // The wiring of the station as a diagram: for each stand, its PLC and console on the left, the
 // interfaces in the middle and the I/O terminals on the right, each a box with its connectors,
 // and the cables drawn between them. Clicking a box shows it beside the diagram. Edited, a
 // connector picked and then another of its kind moves the cable there; where both have one,
-// they swap.
+// they swap. On an exercise, a student moves only the cables of connectors it opens.
 const props = defineProps<{ wiring: WiringState | null; editable?: boolean; selected: string | null }>()
 const emit = defineEmits<{ select: [id: string] }>()
 
@@ -60,8 +61,11 @@ watch(
   () => props.editable,
   () => (picked.value = null),
 )
+// A connector a student cannot move a cable at. A free locked one can still take a cable from an
+// open one, and the server refuses a plug that would move a cable at a locked end.
+const locked = (c: WiringConnector) => !!partner(c.ref) && cableLocked(c.ref, partner(c.ref))
 function clickConnector(c: WiringConnector) {
-  if (!props.editable || busy.value) return
+  if (!props.editable || busy.value || locked(c)) return
   const p = picked.value
   if (!p || p.type !== c.type) {
     picked.value = c
@@ -167,8 +171,9 @@ onBeforeUnmount(() => sizes?.disconnect())
                       :data-ref="c.ref"
                       :data-side="side(box, c)"
                       :data-type="c.type"
-                      :aria-label="`${c.id}, ${c.label}${partner(c.ref) ? `, cabled to ${index.name.get(partner(c.ref))}` : ', free'}`"
-                      :disabled="busy"
+                      :aria-label="`${c.id}, ${c.label}${partner(c.ref) ? `, cabled to ${index.name.get(partner(c.ref))}` : ', free'}${locked(c) ? `, ${LOCKED.toLowerCase()}` : ''}`"
+                      :title="locked(c) ? LOCKED : undefined"
+                      :disabled="busy || locked(c)"
                       @click="clickConnector(c)"
                     >
                       <span

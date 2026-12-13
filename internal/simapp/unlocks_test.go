@@ -115,6 +115,44 @@ func TestAStudentChangesOnlyWhatIsOpen(t *testing.T) {
 	}
 }
 
+// A cable moves at an end that is open: with two sockets of the cabinet open, a student moves
+// the conveyor's cable from one to the other, and the names of its signals go along. A socket
+// that is locked takes no cable, a cable locked at both ends stays, and taking a cable off,
+// which would leave the open name of its sensor behind, is refused.
+func TestACableMovesAtItsOpenEnd(t *testing.T) {
+	s := unlockedExercise(t)
+	expertOn(t)
+	for _, ref := range []string{"cabinet.X1", "cabinet.X7"} {
+		if _, err := s.SetOpen(OpenCable, ref, true); err != nil {
+			t.Fatal(err)
+		}
+	}
+	studentOn(t)
+	b := NewBuilderService(s)
+	if _, err := b.Edit(); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := b.Plug("cabinet.X1", "cabinet.X8"); err == nil || !strings.Contains(err.Error(), "X8 of Control cabinet is locked") {
+		t.Errorf("a cable plugged into a locked socket: %v", err)
+	}
+	if _, err := b.Unplug("conveyor.X1"); err == nil || !strings.Contains(err.Error(), "rather than taking it off") {
+		t.Errorf("a cable taken off, which leaves the open name of its sensor behind: %v", err)
+	}
+	if _, err := b.Plug("cabinet.X1", "cabinet.X7"); err != nil {
+		t.Fatalf("a cable moved from an open socket to another: %v", err)
+	}
+	if _, err := b.Plug("magazine.X1", "cabinet.X1"); err == nil {
+		t.Error("a cable locked at both ends moved")
+	}
+	b.Close()
+	if f := stationFacts(t, s); f["cable:conveyor.X1"] != "cabinet.X7" || f["cable:cabinet.X1"] != "" || f["name:conveyor/end.W.out"] == "" {
+		t.Errorf("the cables as the student plugged them: %v", f)
+	}
+	if s.Project().ExerciseChanged {
+		t.Error("a cable moved at its open ends counts as changed")
+	}
+}
+
 // What students change of the open items does not count as changed, while a locked item
 // changed in the file does, and putting the open items back gives them their start and keeps
 // the rest.

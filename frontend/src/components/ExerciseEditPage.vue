@@ -39,6 +39,9 @@ import ExerciseHelp from './ExerciseHelp.vue'
 import ExerciseRules from './ExerciseRules.vue'
 import ExerciseSolution from './ExerciseSolution.vue'
 import ExerciseSteps from './ExerciseSteps.vue'
+import ExerciseUnlocks from './ExerciseUnlocks.vue'
+import { unlocks } from '../unlocks'
+import IconUnlocks from '~icons/fluent/lock-open-16-regular'
 import IconTask from '~icons/fluent/clipboard-task-16-regular'
 import IconText from '~icons/fluent/text-description-16-regular'
 import IconRules from '~icons/fluent/arrow-split-16-regular'
@@ -48,7 +51,8 @@ import IconSolution from '~icons/fluent/key-16-regular'
 import IconWarning from '~icons/fluent/warning-16-regular'
 
 // The exercise view edited: writing the project's exercise. Its parts on the left, Task,
-// Instructions, Rules, Conditions, Steps and its Solution, with the check below them; the part chosen in the
+// Instructions, Rules, Conditions, Steps, what it opens to students and its Solution, with the
+// check below them; the part chosen in the
 // middle; and what is not complete or does not fit the station in the panel below. Every change
 // is kept in the project shortly after it is made, and the check runs the exercise as kept,
 // against whatever PLC runs the station, marking the steps it went through.
@@ -69,6 +73,7 @@ const sections = computed<{ value: Section; label: string; icon: unknown; count?
   { value: 'rules', label: 'Rules', icon: IconRules, count: rules.value.length },
   { value: 'conditions', label: 'Conditions', icon: IconConditions, count: conditions.value.length },
   { value: 'steps', label: 'Steps', icon: IconSteps, count: countSteps(steps.value) },
+  { value: 'unlocks', label: 'Open to students', icon: IconUnlocks, count: unlocks.value?.items?.length ?? 0 },
   { value: 'solution', label: 'Solution', icon: IconSolution },
 ])
 const troubled = (s: Section) => problems.value.some((p) => p.section === s)
@@ -115,6 +120,7 @@ function where(p: Problem) {
   if (p.section === 'steps') return `Step ${p.path}`
   if (p.section === 'rules') return `Rule ${p.path}`
   if (p.section === 'conditions') return `Condition ${p.path}`
+  if (p.section === 'unlocks') return 'Open to students'
   return 'Task'
 }
 async function reveal(p: Problem) {
@@ -280,6 +286,7 @@ The diverters have no sensors for the parcels: use the encoder to know where eac
 
               <ExerciseRules v-else-if="section === 'rules'" />
               <ExerciseConditions v-else-if="section === 'conditions'" />
+              <ExerciseUnlocks v-else-if="section === 'unlocks'" />
               <ExerciseSteps v-else v-model="steps" />
             </fieldset>
           </template>

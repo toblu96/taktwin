@@ -1,6 +1,7 @@
 package simapp
 
 import (
+	"cmp"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -166,7 +167,13 @@ func (s *Service) unlocks() (UnlocksInfo, error) {
 	if solved != nil {
 		solvedItems, solvedFacts = solved.items(), solved.facts()
 	}
-	for _, key := range slices.Sorted(maps.Keys(open)) {
+	kinds := []string{OpenPin, OpenCable, OpenName, OpenSetting}
+	keys := slices.SortedFunc(maps.Keys(open), func(a, b string) int {
+		ka, _, _ := strings.Cut(a, ":")
+		kb, _, _ := strings.Cut(b, ":")
+		return cmp.Or(cmp.Compare(slices.Index(kinds, ka), slices.Index(kinds, kb)), strings.Compare(a, b))
+	})
+	for _, key := range keys {
 		kind, ref, _ := strings.Cut(key, ":")
 		it, ok := items[key]
 		u := UnlockItem{Kind: kind, Ref: ref, Label: it.Label, Where: it.Where, Now: it.Shown, Start: startItems[key].Shown, Changed: facts[key] != startFacts[key]}

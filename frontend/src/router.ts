@@ -3,6 +3,7 @@ import { createRouter, createWebHashHistory, type RouteLocationRaw } from 'vue-r
 import { edits } from './builder'
 import { expert, expertRead } from './expert'
 import { project, ready, reloadStation } from './sim'
+import { Service } from '../bindings/github.com/toblu96/taktwin/internal/simapp'
 
 // Where the app is: its projects, an open project, the library, or the settings. The address
 // lives after the # of the window's page, so a reload of the window stays where it was and
@@ -59,9 +60,10 @@ export function projectRoute(view: ProjectView, edit: boolean) {
   return { name: edit ? 'build' : 'simulate' }
 }
 
-// The pages of a project need one open, and the projects page shows only while none is. Only
-// expert mode edits, a teacher's, also an exercise and its station. After editing, the station
-// loads again as it was built.
+// The pages of a project need one open, and the projects page shows only while none is. Expert
+// mode edits, a teacher's, also an exercise and its station. A student edits only what their
+// exercise opens: its wiring, or the settings of its station in the simulation. After editing,
+// the station loads again as it was built.
 let built = false
 router.beforeEach(async (to, from) => {
   await Promise.all([ready, expertRead])
@@ -69,7 +71,7 @@ router.beforeEach(async (to, from) => {
   if (to.meta.project && !p) return { name: 'projects' }
   if (to.name === 'projects' && p) return { name: 'simulate' }
   if (to.meta.view === 'exercise' && !p?.exercise) return { name: 'simulate' }
-  if (to.meta.edit && (!expert.value || !p)) return projectRoute(to.meta.view ?? 'simulation', false)
+  if (to.meta.edit && (!p || (!expert.value && !(await opensFor(to.meta.view))))) return projectRoute(to.meta.view ?? 'simulation', false)
   // Changes made while editing, also in one view and then another, load the station again
   // once it runs.
   if (from.meta.edit && edits.value) built = true
@@ -83,6 +85,13 @@ router.beforeEach(async (to, from) => {
     }
   }
 })
+
+// Whether the open project's exercise opens something of a view to a student.
+async function opensFor(view: ProjectView | undefined) {
+  if (!project.value?.exercise || view === 'exercise') return false
+  const info = await Service.Unlocks().catch(() => null)
+  return view === 'wiring' ? !!info?.wiring : !!info?.station
+}
 
 export const go = (to: RouteLocationRaw) => router.push(to)
 

@@ -1,11 +1,11 @@
 <script setup lang="ts">
-import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
+import { computed, onBeforeUnmount, onMounted, watch } from 'vue'
 import { useRoute } from 'vue-router'
 import { enter, leave, loadWiring, problem, state, wiring } from '../builder'
 import { treeWidth, wiringDetailsWidth } from '../layout'
 import { simulation } from '../sim'
 import UiSash from '../ui/UiSash.vue'
-import { loadStationWiring, stationWiring, stationWiringProblem, wiringIndex } from '../wiring'
+import { loadStationWiring, stationWiring, stationWiringProblem, wiringIndex, wiringSelection as selected } from '../wiring'
 import PagePanel from './PagePanel.vue'
 import ProblemsPanel from './ProblemsPanel.vue'
 import WiringDetails from './WiringDetails.vue'
@@ -48,7 +48,6 @@ watch(state, () => editable.value && void loadWiring())
 watch(simulation.scene, () => !editable.value && void loadStationWiring())
 
 // What is shown beside the diagram: the box clicked, or the first PLC.
-const selected = ref<string | null>(null)
 const boxes = computed(() => wiringIndex(shown.value).boxes)
 const box = computed(() => boxes.value.find((b) => b.id === selected.value) ?? null)
 watch(

@@ -211,7 +211,8 @@ func (s *BuilderService) rest() string {
 }
 
 // lockedChange names the first item, by its key, that is not open and differs between two
-// stations, "station" where they differ in the rest, and "" where only open items differ.
+// stations, "station" where they differ in the rest, "name" where the names of locked signals
+// differ, and "" where only open items differ.
 func lockedChange(a, b *BuilderService, open map[string]bool) string {
 	if a.rest() != b.rest() {
 		return "station"
@@ -225,11 +226,44 @@ func lockedChange(a, b *BuilderService, open map[string]bool) string {
 	}
 	slices.Sort(keys)
 	for _, k := range keys {
-		if !open[k] && fa[k] != fb[k] {
+		switch {
+		case open[k], fa[k] == fb[k], strings.HasPrefix(k, OpenName+":"):
+		case strings.HasPrefix(k, OpenCable+":") && throughOpen(fa[k], open) && throughOpen(fb[k], open):
+		default:
 			return k
 		}
 	}
+	if !slices.Equal(a.lockedNames(open), b.lockedNames(open)) {
+		return OpenName
+	}
 	return ""
+}
+
+// lockedNames are the names of the signals of the station being built that are not open,
+// sorted. Which device a name is at follows the wiring, which has items of its own: a name
+// goes along with its sensor when pins swap or a cable moves, and stays at its address when
+// the cable is taken off. So only the names themselves count.
+func (s *BuilderService) lockedNames(open map[string]bool) []string {
+	devices := s.devicesAt()
+	var out []string
+	for _, def := range append([]*draftPLC{&s.draft.PLC}, pointers(s.draft.PLCs)...) {
+		plc, k := s.plcKey(def)
+		for _, sig := range def.Signals {
+			at := plc + ":" + canonical(s.plan, k, sig.Address)
+			if !open[itemKey(OpenName, cmp.Or(devices[at], at))] && !open[itemKey(OpenName, at)] {
+				out = append(out, sig.Name)
+			}
+		}
+	}
+	slices.Sort(out)
+	return out
+}
+
+// throughOpen says whether a connector's cable may be plugged into or taken off from a
+// connector that is open, where partner is the other end or "": a locked connector's cable
+// still moves at its open end, between that and being free.
+func throughOpen(partner string, open map[string]bool) bool {
+	return partner == "" || open[itemKey(OpenCable, partner)]
 }
 
 // lockedPart is what of the station being built no exercise opening those items lets change:
@@ -239,9 +273,16 @@ func (s *BuilderService) lockedPart(open map[string]bool) []byte {
 	b.WriteString(s.rest())
 	facts := s.facts()
 	for _, k := range slices.Sorted(maps.Keys(facts)) {
-		if !open[k] {
+		switch {
+		case open[k], strings.HasPrefix(k, OpenName+":"):
+		case strings.HasPrefix(k, OpenCable+":") && throughOpen(facts[k], open):
+			// Free or plugged into an open connector, which the student may change.
+		default:
 			fmt.Fprintf(&b, "\n%s=%s", k, facts[k])
 		}
+	}
+	for _, name := range s.lockedNames(open) {
+		fmt.Fprintf(&b, "\nname=%s", name)
 	}
 	return []byte(b.String())
 }
@@ -403,6 +444,18 @@ type item struct {
 	Label, Where, Shown string
 }
 
+// pinCarries is what a pin carries as people read it: the device first, then its signal, as
+// "B3 Pallet at end · beam interrupted".
+func pinCarries(device, function string) string {
+	if device == "" {
+		return function
+	}
+	if function == "" {
+		return device
+	}
+	return device + " · " + strings.ToLower(function[:1]) + function[1:]
+}
+
 // items are the items of the station being built that an exercise can open, by their keys.
 func (s *BuilderService) items() map[string]item {
 	out := map[string]item{}
@@ -431,8 +484,7 @@ func (s *BuilderService) items() map[string]item {
 				for _, p := range c.Pins {
 					carries := "spare"
 					if p.Function != "" || p.Source != "" {
-						carries = strings.TrimSpace(cmp.Or(p.Function, "signal") + " · " + p.Source)
-						carries = strings.TrimSuffix(carries, " ·")
+						carries = pinCarries(p.Source, cmp.Or(p.Function, "signal"))
 					}
 					pin := fmt.Sprintf("%s at %s of %s", p.Pin, c.ID, boxName(b))
 					out[itemKey(OpenPin, b.ID+"."+c.ID+"."+p.Pin)] = item{Label: "Pin " + pin, Where: b.ID, Shown: carries}
@@ -442,7 +494,7 @@ func (s *BuilderService) items() map[string]item {
 					at := p.PLC + ":" + p.Address
 					what := pin
 					if p.Function != "" {
-						what = strings.TrimSuffix(strings.TrimSpace(p.Function+" · "+p.Source), " ·")
+						what = pinCarries(p.Source, p.Function)
 					}
 					out[itemKey(OpenName, cmp.Or(devices[at], at))] = item{Label: "Name of " + what, Where: b.ID, Shown: cmp.Or(p.Name, "none")}
 				}
@@ -524,28 +576,41 @@ func (s *BuilderService) mayMovePin(terminal, from, to string) error {
 	return s.mayChange(itemKey(OpenPin, terminal+"."+from), itemKey(OpenPin, terminal+"."+to))
 }
 
-// mayPlug refuses to plug a cable from a onto b, or to take it off a where b is "", where a
-// connector whose cable that moves is not open.
+// mayPlug refuses to plug a cable from a onto b, or to take it off a where b is "", where that
+// moves a cable at a connector that is locked. A locked connector's cable still goes on and
+// off at an open one.
 func (s *BuilderService) mayPlug(a, b string) error {
 	if s.student == nil {
 		return nil
 	}
-	keys := []string{}
-	for _, ref := range []string{a, b} {
-		if ref == "" {
-			continue
+	partners := func(d *draft) map[string]string {
+		out := map[string]string{}
+		for _, c := range d.Cables {
+			out[c.From], out[c.To] = c.To, c.From
 		}
-		keys = append(keys, itemKey(OpenCable, ref))
-		for _, c := range s.draft.Cables {
-			switch ref {
-			case c.From:
-				keys = append(keys, itemKey(OpenCable, c.To))
-			case c.To:
-				keys = append(keys, itemKey(OpenCable, c.From))
-			}
+		return out
+	}
+	after := &draft{Cables: slices.Clone(s.draft.Cables)}
+	if b == "" {
+		_ = unplugIn(after, a)
+	} else {
+		plugIn(after, a, b)
+	}
+	was, now := partners(s.draft), partners(after)
+	refs := slices.Sorted(maps.Keys(was))
+	for ref := range now {
+		if _, ok := was[ref]; !ok {
+			refs = append(refs, ref)
 		}
 	}
-	return s.mayChange(keys...)
+	slices.Sort(refs)
+	for _, ref := range refs {
+		k := itemKey(OpenCable, ref)
+		if was[ref] != now[ref] && !s.student[k] && !(throughOpen(was[ref], s.student) && throughOpen(now[ref], s.student)) {
+			return s.mayChange(k)
+		}
+	}
+	return nil
 }
 
 // mayName refuses to name a signal whose name is not open.
@@ -578,6 +643,10 @@ func (s *BuilderService) mayCommit(d *draft, bundle *model.Bundle, plan *model.P
 		return nil
 	case "station":
 		return errLockedStation
+	case OpenName:
+		// Names are set only where open, so what changes them here is a cable taken off,
+		// which leaves the names of its signals behind at their addresses.
+		return errors.New("the names of the signals stay with their sensors: plug the cable into another connector rather than taking it off")
 	default:
 		return fmt.Errorf("%s is locked in this exercise", sentence(s.label(k)))
 	}

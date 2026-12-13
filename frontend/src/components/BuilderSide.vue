@@ -8,6 +8,7 @@ import UiTabs from '../ui/UiTabs.vue'
 import UiSelect from '../ui/UiSelect.vue'
 import UiTree, { type TreeHeading, type TreeRow } from '../ui/UiTree.vue'
 import BuilderPlaces from './BuilderPlaces.vue'
+import { student } from '../unlocks'
 import IconStand from '~icons/fluent/grid-16-regular'
 import IconModule from '~icons/fluent/cube-16-regular'
 import IconAccessory from '~icons/fluent/toolbox-16-regular'
@@ -16,7 +17,8 @@ import IconSearch from '~icons/fluent/search-16-regular'
 // The side bar of the builder: the station's name and what it is about, then either the modules
 // in the station as a tree, each stand with what stands on it and each module with what is
 // screwed onto it, what can be added, from one collection at a time, or the workpieces that
-// can be put in while it runs.
+// can be put in while it runs. A student on an exercise that opens settings of its station only
+// picks modules, to change those settings.
 const props = defineProps<{ entries: Entry[] }>()
 
 // --- The station's name and description, kept as they are left. ---
@@ -137,11 +139,11 @@ function add(ref: string) {
     <section class="t-section flex shrink-0 flex-col gap-2">
       <label class="flex flex-col gap-1">
         <span class="t-label">Station</span>
-        <input v-model="name" class="t-input font-semibold" aria-label="Name of the station" @change="rename" />
+        <input v-model="name" class="t-input font-semibold" aria-label="Name of the station" :disabled="student" @change="rename" />
       </label>
       <label class="flex flex-col gap-1">
         <span class="t-label">What it is about</span>
-        <textarea v-model="description" class="t-input h-auto min-h-16 resize-y py-1.5 font-[inherit] leading-snug" rows="3" @change="rename" />
+        <textarea v-model="description" class="t-input h-auto min-h-16 resize-y py-1.5 font-[inherit] leading-snug" rows="3" :disabled="student" @change="rename" />
       </label>
     </section>
 
@@ -150,11 +152,15 @@ function add(ref: string) {
       label="Modules"
       flush
       class="min-h-0 flex-1"
-      :tabs="[
-        { value: 'station', label: 'Modules', count: state?.modules?.length ?? 0 },
-        { value: 'add', label: 'Add' },
-        { value: 'workpieces', label: 'Workpieces' },
-      ]"
+      :tabs="
+        student
+          ? [{ value: 'station', label: 'Modules', count: state?.modules?.length ?? 0 }]
+          : [
+              { value: 'station', label: 'Modules', count: state?.modules?.length ?? 0 },
+              { value: 'add', label: 'Add' },
+              { value: 'workpieces', label: 'Workpieces' },
+            ]
+      "
     >
       <template #station>
         <UiTree :items="tree" label="Modules in the station" class="px-1.5 py-2" @select="(id) => (built.selection.value = id)" @toggle="toggle" />
