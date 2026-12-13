@@ -5,7 +5,6 @@ import (
 	"io/fs"
 	"os"
 	"path/filepath"
-	"runtime"
 	"slices"
 	"strings"
 	"testing"
@@ -357,8 +356,7 @@ func TestACheckGoesTheSameAtEverySpeed(t *testing.T) {
 			if time.Since(start) > time.Minute {
 				t.Fatalf("still checking: %+v", st)
 			}
-			// At 20× a line can pass within a millisecond: look again at once.
-			runtime.Gosched()
+			time.Sleep(time.Millisecond)
 		}
 		if !passed(st) || len(st.Lines) != len(st.Planned) {
 			t.Fatalf("at %v× the example program fails: %+v", speed, st.Lines[max(0, len(st.Lines)-1):])
