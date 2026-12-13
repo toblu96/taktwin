@@ -12,6 +12,8 @@ import UiCheckbox from '../ui/UiCheckbox.vue'
 import UiProgress from '../ui/UiProgress.vue'
 import UiModeToggle from '../ui/UiModeToggle.vue'
 import UiLockToggle from '../ui/UiLockToggle.vue'
+import UiListRow from '../ui/UiListRow.vue'
+import { moveIn, useListOrder } from '../ui/list'
 import UiField from '../ui/UiField.vue'
 import UiExpression, { type ExpressionName } from '../ui/UiExpression.vue'
 import IconHand from '~icons/fluent/hand-point-16-filled'
@@ -30,6 +32,13 @@ import IconDelete from '~icons/fluent/delete-20-regular'
 // ?theme=light, for screenshots.
 const params = new URLSearchParams(location.search)
 const unlocked = ref(true)
+let nextRow = 4
+const rows = ref([
+  { id: 1, text: 'The conveyor starts', problem: '' },
+  { id: 2, text: 'Parcel A goes onto the branch belt', problem: 'The PLC has no output M9' },
+  { id: 3, text: 'Nothing is lost or hit', problem: '' },
+])
+const rowOrder = useListOrder((from, to) => moveIn(rows.value, from, to))
 const theme = ref(params.get('theme') ?? 'system')
 watch(
   theme,
@@ -162,6 +171,29 @@ const evaluateLab = async (e: string) => (e.includes('nope') ? { value: 0, error
         <section class="max-w-2xl">
           <h3 class="t-label mb-2">I/O list: drag a row, or focus it and press Space, the arrows, Space</h3>
           <UiIoList v-model="order" :signals="signals" />
+        </section>
+        <section class="max-w-2xl">
+          <h3 class="t-label mb-2">List rows: drag one by its grip, or use the bin and the ⋯ menu</h3>
+          <ol class="m-0 flex list-none flex-col gap-1.5 p-0" aria-label="Rows">
+            <UiListRow
+              v-for="(r, i) in rows"
+              :key="r.id"
+              :index="i"
+              :count="rows.length"
+              :name="`row ${i + 1}`"
+              editable
+              :order="rowOrder"
+              duplicable
+              :problems="r.problem ? [r.problem] : []"
+              @remove="rows.splice(i, 1)"
+              @duplicate="rows.splice(i + 1, 0, { ...r, id: nextRow++ })"
+            >
+              <input v-model="r.text" class="t-input w-64" :aria-label="`Text of row ${i + 1}`" />
+            </UiListRow>
+            <UiListRow :index="0" :count="1" name="a row that cannot change" :editable="false" :number="false">
+              <span class="text-muted">A row of a list that cannot be changed</span>
+            </UiListRow>
+          </ol>
         </section>
         <UiAlert
           v-if="alert"

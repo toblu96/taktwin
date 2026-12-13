@@ -4,17 +4,15 @@ import { useRouter } from 'vue-router'
 import type { UnlockItem } from '../../bindings/github.com/toblu96/taktwin/internal/simapp'
 import { built } from '../builder'
 import { editable, problemsAt } from '../exercise-edit'
-import UiMenu, { type MenuEntry } from '../ui/UiMenu.vue'
+import UiListRow from '../ui/UiListRow.vue'
+import type { MenuEntry } from '../ui/UiMenu.vue'
 import { makeStart, refreshUnlocks, setOpen, unlocks, type OpenKind } from '../unlocks'
 import { wiringSelection } from '../wiring'
 import ExerciseHelp from './ExerciseHelp.vue'
-import IconDelete from '~icons/fluent/delete-16-regular'
 import IconShow from '~icons/fluent/eye-20-regular'
 import IconStart from '~icons/fluent/flag-20-regular'
-import IconLock from '~icons/fluent/lock-closed-20-regular'
 import IconWiring from '~icons/fluent/plug-connected-16-regular'
 import IconStation from '~icons/fluent/cube-16-regular'
-import IconWarning from '~icons/fluent/warning-16-regular'
 
 // What the exercise opens of its station to students, by kind: pins of terminals, cables,
 // names of signals and settings of modules. Items are opened where they are, with the lock
@@ -49,12 +47,14 @@ function show(i: UnlockItem) {
   wiringSelection.value = i.where
   return router.push({ name: 'rewire' })
 }
-const menu = (i: UnlockItem): MenuEntry[] => [
+const more = (i: UnlockItem): MenuEntry[] => [
   { label: i.kind === 'setting' ? 'Show it in the station' : 'Show it in the wiring', icon: IconShow, run: () => void show(i) },
   { label: 'Hand it out as it is now…', icon: IconStart, disabled: !i.changed, run: run(() => makeStart(i.kind as OpenKind, i.ref, i.label)) },
-  {},
-  { label: 'Lock it again', icon: IconLock, danger: true, run: lock(i) },
 ]
+// The problems of an item: one the station gives it, such as a module it is on that is gone,
+// and those of the exercise about it.
+const problemsOf = (i: UnlockItem) =>
+  [...(i.problem ? [i.problem] : []), ...problemsAt('unlocks', `${i.kind}:${i.ref}`).map((p) => p.text)].filter((p, n, all) => all.indexOf(p) === n)
 </script>
 
 <template>
@@ -87,35 +87,37 @@ const menu = (i: UnlockItem): MenuEntry[] => [
     <div v-for="g in groups" :key="g.kind" class="mb-4">
       <h3 class="t-section-title">{{ g.title }}</h3>
       <ul class="m-0 flex list-none flex-col gap-1.5 p-0" :aria-label="g.title">
-        <li v-for="i in g.items" :id="`exercise-unlocks-${i.kind}:${i.ref}`" :key="i.ref" class="rounded-card border border-solid border-line bg-s1 px-2 py-1.5">
-          <div class="flex items-center gap-2">
-            <span class="min-w-0 flex-1 leading-tight">
-              <span class="block truncate">{{ i.label }}</span>
-              <span class="block truncate text-xs text-muted">
-                Starts as {{ i.start || '—' }}<template v-if="i.changed"> · now {{ i.now || '—' }}</template><template v-if="i.solution"> · solution {{ i.solution }}</template>
-              </span>
+        <UiListRow
+          v-for="(i, n) in g.items"
+          :id="`exercise-unlocks-${i.kind}:${i.ref}`"
+          :key="i.ref"
+          :index="n"
+          :count="g.items.length"
+          :name="i.label"
+          :editable="editable"
+          :number="false"
+          remove-label="Lock it again"
+          :more="more(i)"
+          :problems="problemsOf(i)"
+          @remove="lock(i)()"
+        >
+          <span class="min-w-0 flex-1 leading-tight">
+            <span class="block truncate">{{ i.label }}</span>
+            <span class="block truncate text-xs text-muted">
+              Starts as {{ i.start || '—' }}<template v-if="i.changed"> · now {{ i.now || '—' }}</template><template v-if="i.solution"> · solution {{ i.solution }}</template>
             </span>
-            <button v-if="editable" class="t-icon-btn shrink-0" :aria-label="`Lock ${i.label} again`" title="Lock it again" @click="lock(i)()">
-              <IconDelete class="size-4" />
-            </button>
-            <UiMenu v-if="editable" :items="menu(i)" :label="`More for ${i.label}`" class="size-7 shrink-0" />
-          </div>
-          <ul v-if="i.problem || problemsAt('unlocks', `${i.kind}:${i.ref}`).length" class="m-0 mt-1.5 list-none p-0">
-            <li class="flex items-start gap-1.5 text-xs text-danger"><IconWarning class="mt-px size-3.5 shrink-0" />{{ i.problem }}</li>
-          </ul>
-        </li>
+          </span>
+        </UiListRow>
       </ul>
     </div>
 
-    <template v-if="!items.length">
-      <p class="m-0 py-2 text-muted">Nothing is open: students change nothing of the station.</p>
-      <div class="flex flex-wrap gap-2">
-        <button class="t-btn" @click="router.push({ name: 'rewire' })"><IconWiring class="size-4" />Open items in the wiring</button>
-        <button class="t-btn" @click="router.push({ name: 'build' })"><IconStation class="size-4" />Open settings in the station</button>
-      </div>
-    </template>
-    <button v-else-if="editable" class="t-btn mt-1" :disabled="!changed" title="What is open, as it is now, is what students start from" @click="run(() => makeStart())()">
-      <IconStart class="size-4" />Hand out the open parts as they are now…
-    </button>
+    <p v-if="!items.length" class="m-0 py-2 text-muted">Nothing is open yet: students change nothing of the station.</p>
+    <div v-if="editable" class="mt-1.5 flex flex-wrap gap-2">
+      <button class="t-btn" @click="router.push({ name: 'rewire' })"><IconWiring class="size-4" />Open items in the wiring</button>
+      <button class="t-btn" @click="router.push({ name: 'build' })"><IconStation class="size-4" />Open settings in the station</button>
+      <button v-if="items.length" class="t-btn" :disabled="!changed" title="What is open, as it is now, is what students start from" @click="run(() => makeStart())()">
+        <IconStart class="size-4" />Hand out the open parts as they are now…
+      </button>
+    </div>
   </div>
 </template>
