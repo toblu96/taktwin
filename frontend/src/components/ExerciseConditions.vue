@@ -4,20 +4,26 @@ import { conditions, editable, evaluate, expressionNames, problemsAt } from '../
 import UiExpression from '../ui/UiExpression.vue'
 import ExerciseExpressionHelp from './ExerciseExpressionHelp.vue'
 import ExerciseHelp from './ExerciseHelp.vue'
+import { moveIn, useListOrder } from '../ui/list'
+import UiListRow from '../ui/UiListRow.vue'
 import IconAdd from '~icons/fluent/add-16-regular'
-import IconDelete from '~icons/fluent/delete-16-regular'
-import IconWarning from '~icons/fluent/warning-16-regular'
 
 // Named expressions, which steps and other conditions use by their name, such as base for the
 // station's base position.
 const exprNames = computed(() => expressionNames(false))
 let ids = -1
-function add() {
+// A name no condition has yet, from the one given, as condition1 or base2.
+function free(base: string) {
   const taken = new Set(conditions.value.map((c) => c.name))
+  const stem = base.replace(/\d+$/, '')
   let n = 1
-  while (taken.has(`condition${n}`)) n++
-  conditions.value.push({ id: ids--, name: `condition${n}`, expr: '' })
+  while (taken.has(`${stem}${n}`)) n++
+  return `${stem}${n}`
 }
+const add = () => conditions.value.push({ id: ids--, name: free('condition'), expr: '' })
+const order = useListOrder((from, to) => moveIn(conditions.value, from, to))
+// A copy gets a name of its own, as names must differ.
+const duplicate = (i: number) => conditions.value.splice(i + 1, 0, { id: ids--, name: free(conditions.value[i].name), expr: conditions.value[i].expr })
 </script>
 
 <template>
@@ -53,32 +59,35 @@ function add() {
         <ExerciseExpressionHelp />
       </template>
     </ExerciseHelp>
-    <ul class="m-0 flex list-none flex-col gap-1.5 p-0" aria-label="Conditions">
-      <li v-for="(c, i) in conditions" :id="`exercise-conditions-${c.name}`" :key="c.id" class="rounded-card border border-solid border-line bg-s1 px-2 py-1.5">
-        <div class="flex items-start gap-2">
-          <input v-model="c.name" class="t-input w-40 shrink-0 font-mono text-xs" :aria-label="`Name of condition ${i + 1}`" spellcheck="false" />
-          <span class="h-7 leading-7 text-muted">=</span>
-          <UiExpression
-            v-model="c.expr"
-            class="flex-1"
-            :label="`Expression of the condition ${c.name}`"
-            placeholder="Such as !out.M1 && in.B1"
-            :names="exprNames.filter((n) => n.label !== c.name)"
-            :evaluate="evaluate"
-            :disabled="!editable"
-          />
-          <button v-if="editable" class="t-icon-btn shrink-0" :aria-label="`Remove the condition ${c.name}`" title="Remove" @click="conditions.splice(i, 1)">
-            <IconDelete class="size-4" />
-          </button>
-        </div>
-        <ul v-if="problemsAt('conditions', c.name).length" class="m-0 mt-1.5 list-none">
-          <li v-for="(p, j) in problemsAt('conditions', c.name)" :key="j" class="flex items-start gap-1.5 text-xs text-danger">
-            <IconWarning class="mt-px size-3.5 shrink-0" />{{ p.text }}
-          </li>
-        </ul>
-      </li>
-    </ul>
-    <p v-if="!conditions.length" class="m-0 py-2 text-muted">No conditions.</p>
+    <ol class="m-0 flex list-none flex-col gap-1.5 p-0" aria-label="Conditions">
+      <UiListRow
+        v-for="(c, i) in conditions"
+        :id="`exercise-conditions-${c.name}`"
+        :key="c.id"
+        :index="i"
+        :count="conditions.length"
+        :name="`condition ${c.name}`"
+        :editable="editable"
+        :order="order"
+        duplicable
+        :problems="problemsAt('conditions', c.name).map((p) => p.text)"
+        @remove="conditions.splice(i, 1)"
+        @duplicate="duplicate(i)"
+      >
+        <input v-model="c.name" class="t-input w-40 shrink-0 font-mono text-xs" :aria-label="`Name of condition ${i + 1}`" spellcheck="false" />
+        <span class="text-muted">=</span>
+        <UiExpression
+          v-model="c.expr"
+          class="min-w-60 flex-1"
+          :label="`Expression of the condition ${c.name}`"
+          placeholder="Such as !out.M1 && in.B1"
+          :names="exprNames.filter((n) => n.label !== c.name)"
+          :evaluate="evaluate"
+          :disabled="!editable"
+        />
+      </UiListRow>
+    </ol>
+    <p v-if="!conditions.length" class="m-0 py-2 text-muted">No conditions yet.</p>
     <button v-if="editable" class="t-btn mt-1.5" @click="add"><IconAdd class="size-4" />Add condition</button>
   </div>
 </template>
