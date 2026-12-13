@@ -407,7 +407,7 @@ Some things load but do not fit together. The app checks each station when it st
 
 ## exercise.json
 
-An exercise is a task on a station, and the check of a run of it, line by line as a grading sheet does. It has no program: the station runs with whatever PLC is connected. **Check** resets the station and goes through the steps as the station runs, stopping at the first line that fails. Its times (`wait`, `within`, `for`) are the station's time, which stands still while the station is paused. An exercise file says its `format`, which is 2, with `changes.placing`; the app also reads format 1, whose `changes.docks` held everything put in.
+An exercise is a task on a station, and the check of a run of it, line by line as a grading sheet does. It has no program: the station runs with whatever PLC is connected. **Check** resets the station and goes through the steps as the station runs, stopping at the first line that fails. Its times (`wait`, `within`, `for`) are the station's time, which stands still while the station is paused. An exercise file says its `format`, which is 3 when it has `unlocks`, and 2 otherwise, so that older apps still read it; format 2 brought `changes.placing`, and the app also reads format 1, whose `changes.docks` held everything put in.
 
 | Field | Meaning |
 |---|---|
@@ -416,6 +416,7 @@ An exercise is a task on a station, and the check of a run of it, line by line a
 | `conditions` | Named expressions, used by name in steps and other conditions |
 | `steps` | What is done and checked, in order |
 | `changes` | How the exercise sets the station up: `params` of its modules or their parts, `pins` swapped on a terminal, and `placing` and `docks` that replace the station's, as places that offer only some of the workpieces |
+| `unlocks` | What students may change of the station, each part on its own: `pins` of I/O terminals as `conveyor/io.T.I2`, `cables` by a connector as `cabinet.X1`, `names` of signals by the sensor or actuator pin that reaches them as `conveyor/end.W.out` (or by PLC and address as `:%IX0.5` where none does), and `settings` of modules or their parts as `conveyor.speed` or `belt/mid.speed`. A cable moves at an end that is open. Not with `changes`, which the app folds into the station first |
 
 | Step | Does |
 |---|---|

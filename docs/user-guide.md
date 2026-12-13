@@ -59,6 +59,7 @@ Every project keeps its original: the state it started from, which it can go bac
 - how a PLC is connected, such as after a wrong address;
 - the programs of a PLC;
 - the station, as built and wired, except an exercise's, which cannot be changed;
+- what an exercise [opens to students](#opening-parts-to-students), as it was handed out;
 - the station's settings;
 - everything, also the versions of the collections the project carries.
 
@@ -77,7 +78,7 @@ In expert mode, **New exercise…** in the menu beside a station's project name 
 - Every change is kept in the project shortly after it is made. A row that is not complete yet, such as a line without its expression, keeps the exercise from being saved until it is; the side bar says so, and **Problems** below lists it, with what does not fit the station, such as a signal it does not have. A click on a problem goes to its row.
 - **Check** resets the station and runs the exercise as it is saved, with the PLC as it is connected, as students do. Each row shows how its lines stand, as the check in **Exercise** does; a line that failed says why in words, and below that what its names came to as it failed, such as `in.B2 = 0, lost = 0`.
 
-The station, its wiring and its workpieces are changed in **Simulation** and **Wiring** while editing, as for any project. What an exercise in a collection sets up with `changes` stays as its file says. Each change of the exercise or its station also goes into the project's original, so the project does not warn its author that it is not as handed out.
+The station, its wiring and its workpieces are changed in **Simulation** and **Wiring** while editing, as for any project. What an exercise in a collection sets up with `changes` stays as its file says, until it opens something to students: then the app asks to write those changes into the project's station first. Each change of the exercise or its station also goes into the project's original, so the project does not warn its author that it is not as handed out.
 
 An exercise from a collection, such as on a project made with **New project › Exercise**, is that collection's. **Make it my own…** gives it an id of its own, so the project's copy can be changed; the collection's stays as it is, and a teacher's check no longer uses it in its place.
 
@@ -93,6 +94,23 @@ The result stays with the project until the exercise, its station or the solutio
 
 The solution is written for the app's own soft PLC, and an exercise that passes with it can also be solved on another PLC. Timing over a connection can differ, so try an external PLC yourself before a course that uses one. A project file with a solution needs this version of Taktwin or a newer one; what is handed out also opens in older ones. Give others the file from **Hand out…**, not the project itself, which has the solution in it.
 
+### Opening parts to students
+
+For students, the station of an exercise is locked. An exercise can open chosen parts of it, so that they wire a sensor to a free input, give signals their names, plug an I/O block into the right socket or set a conveyor's speed. Each part opens on its own:
+
+- a **pin** of an I/O terminal: what it carries. Two open pins of a terminal swap what they carry; a pin swaps only with another open one.
+- a **cable**: what a connector is plugged into. A cable moves at an end that is open, so opening two sockets of the control cabinet lets students move the cable plugged into one of them to the other. A cable is moved to another connector, not taken off, so that the names of its signals go along.
+- the **name** of a signal, as the PLC calls it. A name belongs to its sensor or actuator, and goes along when its pin or cable moves.
+- a **setting** of a module, such as a conveyor's speed.
+
+In expert mode, **Wiring** and **Simulation**, edited, have a lock beside each pin, name, connector and setting of an exercise's station: a click on it opens that part to students, and another locks it again. **Open to students** in **Exercise**, edited, lists what is open, grouped by kind: each row says what it started as, what it is now, and what the solution has, and goes to the part in the wiring or the station with its **⋯**. The bin locks it again.
+
+What is open has a start: the value it had when it was opened, which is what students get. What you change of an open part after that is your solution's, and stays out of what is handed out: **Keep the programs as the solution** keeps it along with the programs, and **Check the solution** runs with it. **Hand out the open parts as they are now…**, in the list and in the **⋯** beside the project's name, makes them the start instead. What you change of a locked part goes into the original and out with the exercise, as before.
+
+Students see what is open in **Exercise**, above the instructions, and what they changed of it, from what to what, below. **Edit** in **Wiring** and **Simulation** is theirs where something is open: everything else is greyed with a lock, and says that the exercise locks it. **Put back what the exercise opens**, in the **⋯** beside the project's name or below the list, gives every open part its start again. The check runs on the station as they made it. A teacher opening a hand-in sees the same list.
+
+An exercise that opens parts needs this version of Taktwin or a newer one. One that opens nothing still opens in older ones.
+
 ### Exercises as one file
 
 A teacher hands an exercise out as one file with **Hand out…** on a project on the exercise: the copy has the station and the exercise, the instructions, how the PLCs are connected, so that students only change the address, and the collections the project carries. Students who get lost put back a part, or everything, as it was handed out.
@@ -103,7 +121,7 @@ Students open the file by double-clicking it, dropping it onto **Projects**, or 
 
 To hand in, students send that file, renamed if the teacher asks, such as `Anna.taktwin-project`. The teacher opens it and presses **Check**.
 
-For students, the station of an exercise is locked: it cannot be built on, rewired or put back, as the check counts on it; only expert mode changes it. A project file is a zip anyone can change, so an exercise keeps a sum of itself and its station as handed out: when they no longer match, **Exercise** says so, and putting everything back makes them as they were. This catches mistakes, not cheating. So in expert mode, a check of a project on an exercise your collections have runs with your exercise and its station when the project's differ from them, in memory only, with the PLC still connected, and the result says so. The hand-in's file stays as it was.
+For students, the station of an exercise is locked: it cannot be built on, rewired or put back, as the check counts on it, except for what the exercise [opens](#opening-parts-to-students); only expert mode changes the rest. What students change of the open parts does not count as a change of the exercise. A project file is a zip anyone can change, so an exercise keeps a sum of itself and its station as handed out: when they no longer match, **Exercise** says so, and putting everything back makes them as they were. This catches mistakes, not cheating. So in expert mode, a check of a project on an exercise your collections have runs with your exercise and its station when the project's differ from them, in memory only, with the PLC still connected, and the result says so. The hand-in's file stays as it was.
 
 ## Running a station
 
