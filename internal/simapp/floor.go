@@ -151,6 +151,9 @@ func (s *BuilderService) AddStand(beside string, side int) (BuilderState, error)
 	if s.draft == nil {
 		return BuilderState{}, errors.New("no station is being built")
 	}
+	if err := s.mayBuild(); err != nil {
+		return BuilderState{}, err
+	}
 	d := s.draft.clone()
 	all := s.stands(d)
 	i := slices.IndexFunc(all, func(f footprint) bool { return f.id == beside })

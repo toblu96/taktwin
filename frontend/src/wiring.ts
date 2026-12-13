@@ -1,9 +1,13 @@
-import { shallowRef } from 'vue'
+import { ref, shallowRef } from 'vue'
 import { BuilderService, type WiringBox, type WiringState } from '../bindings/github.com/toblu96/taktwin/internal/simapp'
 
 // The wiring of an open project, for the wiring view: as the station runs, to look at, while
 // editing comes from the builder (builder.ts), which can change it.
 export const stationWiring = shallowRef<WiringState | null>(null)
+
+// The box of the wiring shown beside the diagram, which other pages can pick, such as an
+// exercise's list of what it opens.
+export const wiringSelection = ref<string | null>(null)
 export const stationWiringProblem = shallowRef('')
 
 export async function loadStationWiring() {

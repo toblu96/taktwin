@@ -499,7 +499,7 @@ What FluidSIM 6.3 shows (from UaExpert):
 
 | Question | Decision |
 |---|---|
-| May a learner change wiring and symbols in an exercise project? | No. The physical part is locked, otherwise the exercise and its check break |
+| May a learner change wiring and symbols in an exercise project? | No. The physical part is locked, otherwise the exercise and its check break. Since ADR 0002, an exercise can open single pins, cables, symbols and settings, and its check runs on what learners made of them |
 | Does a project follow updates of its exercise? | Yes, by id; changes are reported. Replaced by ADR 0002: a project keeps a copy, and updates are offered |
 | Connections per PLC | One |
 | Taktwin as a server | Not needed. The simulation is an OPC UA client to FluidSIM, CODESYS or the soft PLC |

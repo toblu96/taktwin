@@ -203,6 +203,15 @@ export function FindCODESYSList(plc: string, values: { [_ in string]?: any } | n
 }
 
 /**
+ * FoldChanges writes how the open project's exercise sets its station up into the station,
+ * and takes it out of the exercise: settings, pins swapped, places and docks. So the wiring
+ * and the builder show the station as it runs, and items of it can be opened to students.
+ */
+export function FoldChanges(): $CancellablePromise<$models.UnlocksInfo> {
+    return $Call.ByID(3559176002);
+}
+
+/**
  * ForgetProject takes a project file off the list of those opened from elsewhere, leaving
  * the file where it is.
  */
@@ -257,6 +266,14 @@ export function KeepMine(): $CancellablePromise<$models.SaveState> {
  */
 export function KeepSolution(): $CancellablePromise<$models.SolutionInfo> {
     return $Call.ByID(1622958812);
+}
+
+/**
+ * MakeStart makes what an item of the open project's exercise is now its start, which students
+ * get handed out, by its kind and how the station names it; every item open for "".
+ */
+export function MakeStart(kind: string, ref: string): $CancellablePromise<$models.UnlocksInfo> {
+    return $Call.ByID(2397903832, kind, ref);
 }
 
 /**
@@ -449,9 +466,10 @@ export function SaveConnection(plc: string, doc: string, values: { [_ in string]
 
 /**
  * SaveExercise writes the open project's exercise as Exercise › Edit has it, with its
- * instructions, and gives it back with what does not fit the station. Its id, station and
- * changes stay as the file has them. An exercise that could not be read again is refused, and
- * one that a collection has must first be made the project's own.
+ * instructions, and gives it back with what does not fit the station. Its id, station,
+ * changes and what it opens to students stay as the file has them. An exercise that could not
+ * be read again is refused, and one that a collection has must first be made the project's
+ * own.
  */
 export function SaveExercise(def: model$0.ExerciseDef, instructions: string): $CancellablePromise<$models.ExerciseDraft> {
     return $Call.ByID(1653598173, def, instructions);
@@ -540,6 +558,16 @@ export function SetFault(name: string, on: boolean): $CancellablePromise<void> {
  */
 export function SetIOTest(on: boolean): $CancellablePromise<void> {
     return $Call.ByID(137810446, on);
+}
+
+/**
+ * SetOpen opens an item of the open project's exercise to students, or locks it again, by
+ * its kind and how the station names it. A teacher's exercise only; one that a collection
+ * has is made the project's own first, and one that sets the station up with changes has
+ * them folded into the station first.
+ */
+export function SetOpen(kind: string, ref: string, open: boolean): $CancellablePromise<$models.UnlocksInfo> {
+    return $Call.ByID(3535049782, kind, ref, open);
 }
 
 /**
@@ -670,6 +698,14 @@ export function TakeOpenedFile(): $CancellablePromise<string> {
  */
 export function TakeWorkpiece(id: number): $CancellablePromise<void> {
     return $Call.ByID(2634260378, id);
+}
+
+/**
+ * Unlocks says what the open project's exercise opens to students, and how each item is
+ * now, as handed out and in the solution.
+ */
+export function Unlocks(): $CancellablePromise<$models.UnlocksInfo> {
+    return $Call.ByID(1186229147);
 }
 
 /**

@@ -21,6 +21,8 @@ type WiringState struct {
 	Stations []WiringStation `json:"stations"`
 	// Cables join two connectors, as the station names them.
 	Cables []WiringCable `json:"cables"`
+	// Open says what of the station of an exercise is open to students, nil on no exercise.
+	Open *OpenState `json:"open"`
 }
 
 // WiringStation is a stand and the boxes on it.
@@ -65,6 +67,9 @@ type WiringPin struct {
 	Name    string `json:"name"`
 	// PLC is the PLC the address is of, where the station has more than one.
 	PLC string `json:"plc"`
+	// NameRef is how an exercise that opens the name of the signal names it: by the pin of the
+	// device it reaches, or by PLC and address.
+	NameRef string `json:"nameRef,omitempty"`
 }
 
 // WiringCable is a cable of the station.
@@ -83,7 +88,9 @@ func (s *BuilderService) Wiring() (WiringState, error) {
 	if s.draft == nil {
 		return WiringState{}, errors.New("no station is being built")
 	}
-	return s.wiring(), nil
+	w := s.wiring()
+	w.Open = s.openState()
+	return w, nil
 }
 
 // StationWiring returns the wiring of the station that runs in the open project, to look at and
@@ -126,6 +133,7 @@ func (s *BuilderService) wiring() WiringState {
 			names[id+":"+a.Address] = a.Name
 		}
 	}
+	devices := s.devicesAt()
 	stations := map[string]int{}
 	for _, m := range d.Modules {
 		if s.standing(m) {
@@ -159,7 +167,12 @@ func (s *BuilderService) wiring() WiringState {
 			wc := WiringConnector{Ref: s.cableRef(in.ID, c.ID), ID: c.ID, Type: c.Type, Label: s.bundle.Connectors[c.Type].Label, Color: s.bundle.Connectors[c.Type].Color, Byte: c.Byte, Pins: []WiringPin{}}
 			if kind == "terminal" && !c.Internal {
 				for _, p := range sc.Pins {
-					wc.Pins = append(wc.Pins, WiringPin{Pin: p.Pin, Output: p.Output, Analog: p.Analog, Function: p.Function, Source: p.Source, Address: p.Address, Shown: p.Shown, Name: names[p.PLC+":"+p.Address], PLC: p.PLC})
+					wp := WiringPin{Pin: p.Pin, Output: p.Output, Analog: p.Analog, Function: p.Function, Source: p.Source, Address: p.Address, Shown: p.Shown, Name: names[p.PLC+":"+p.Address], PLC: p.PLC}
+					if p.Address != "" {
+						at := p.PLC + ":" + p.Address
+						wp.NameRef = cmp.Or(devices[at], at)
+					}
+					wc.Pins = append(wc.Pins, wp)
 				}
 			}
 			box.Connectors = append(box.Connectors, wc)
@@ -233,10 +246,21 @@ func (s *BuilderService) Plug(a, b string) (BuilderState, error) {
 	if s.draft == nil {
 		return BuilderState{}, errors.New("no station is being built")
 	}
+	if err := s.mayPlug(a, b); err != nil {
+		return BuilderState{}, err
+	}
 	if a == b {
 		return s.state(), nil
 	}
 	d := s.draft.clone()
+	if !plugIn(d, a, b) {
+		return s.state(), nil
+	}
+	return s.rewired(d)
+}
+
+// plugIn joins two connectors of a station, as Plug does, and says whether that changed it.
+func plugIn(d *draft, a, b string) bool {
 	end := func(ref string) (int, bool) {
 		for i, c := range d.Cables {
 			if c.From == ref {
@@ -258,8 +282,8 @@ func (s *BuilderService) Plug(a, b string) (BuilderState, error) {
 	ia, fa := end(a)
 	ib, fb := end(b)
 	switch {
-	case ia >= 0 && ia == ib:
-		return s.state(), nil
+	case a == b, ia >= 0 && ia == ib:
+		return false
 	case ia < 0 && ib < 0:
 		d.Cables = append(d.Cables, draftJoin{From: a, To: b})
 	case ib < 0:
@@ -270,7 +294,7 @@ func (s *BuilderService) Plug(a, b string) (BuilderState, error) {
 		set(ia, fa, b)
 		set(ib, fb, a)
 	}
-	return s.rewired(d)
+	return true
 }
 
 // Unplug takes the cable off a connector.
@@ -280,13 +304,24 @@ func (s *BuilderService) Unplug(ref string) (BuilderState, error) {
 	if s.draft == nil {
 		return BuilderState{}, errors.New("no station is being built")
 	}
+	if err := s.mayPlug(ref, ""); err != nil {
+		return BuilderState{}, err
+	}
 	d := s.draft.clone()
+	if err := unplugIn(d, ref); err != nil {
+		return BuilderState{}, err
+	}
+	return s.rewired(d)
+}
+
+// unplugIn takes the cable off a connector of a station, as Unplug does.
+func unplugIn(d *draft, ref string) error {
 	n := len(d.Cables)
 	d.Cables = slices.DeleteFunc(d.Cables, func(c draftJoin) bool { return c.From == ref || c.To == ref })
 	if len(d.Cables) == n {
-		return BuilderState{}, fmt.Errorf("nothing is plugged into %s", ref)
+		return fmt.Errorf("nothing is plugged into %s", ref)
 	}
-	return s.rewired(d)
+	return nil
 }
 
 // pinClass tells inputs, outputs and analogue pins apart, which only change places with
@@ -317,10 +352,22 @@ func (s *BuilderService) MovePin(terminal, from, to string) (BuilderState, error
 	if from == to {
 		return s.state(), nil
 	}
-	if pinClass(from) != pinClass(to) {
-		return BuilderState{}, fmt.Errorf("%s is an %s and %s an %s: a pin only changes places with one of its kind", from, pinClass(from), to, pinClass(to))
+	if err := s.mayMovePin(terminal, from, to); err != nil {
+		return BuilderState{}, err
 	}
 	d := s.draft.clone()
+	if err := s.movePinIn(d, terminal, from, to); err != nil {
+		return BuilderState{}, err
+	}
+	return s.rewired(d)
+}
+
+// movePinIn swaps what is wired to two pins of a terminal of a station, as MovePin does, with
+// the modules of the station being built.
+func (s *BuilderService) movePinIn(d *draft, terminal, from, to string) error {
+	if pinClass(from) != pinClass(to) {
+		return fmt.Errorf("%s is an %s and %s an %s: a pin only changes places with one of its kind", from, pinClass(from), to, pinClass(to))
+	}
 	a, b := terminal+"."+from, terminal+"."+to
 	swap := func(end string) string {
 		switch end {
@@ -339,7 +386,7 @@ func (s *BuilderService) MovePin(terminal, from, to string) (BuilderState, error
 	if parent, local, ok := strings.Cut(terminal, "/"); ok {
 		i := slices.IndexFunc(d.Modules, func(m draftModule) bool { return m.ID == parent })
 		if i < 0 || s.bundle.Modules[d.Modules[i].Module] == nil {
-			return BuilderState{}, fmt.Errorf("the station has no module %s", parent)
+			return fmt.Errorf("the station has no module %s", parent)
 		}
 		def := s.bundle.Modules[d.Modules[i].Module]
 		m := &d.Modules[i]
@@ -372,7 +419,7 @@ func (s *BuilderService) MovePin(terminal, from, to string) (BuilderState, error
 			m.Rewire = nil
 		}
 	}
-	return s.rewired(d)
+	return nil
 }
 
 var signalName = regexp.MustCompile(`^[A-Za-z_][A-Za-z0-9_]*$`)
@@ -386,25 +433,38 @@ func (s *BuilderService) SetSignal(plc, address, name string) (BuilderState, err
 	if s.draft == nil {
 		return BuilderState{}, errors.New("no station is being built")
 	}
-	name = strings.TrimSpace(name)
-	if name != "" && !signalName.MatchString(name) {
-		return BuilderState{}, fmt.Errorf("%q is not a name a PLC program can use: letters, digits and _, not starting with a digit", name)
+	if err := s.mayName(plc, address); err != nil {
+		return BuilderState{}, err
 	}
 	d := s.draft.clone()
+	if err := s.setSignalIn(d, plc, address, name); err != nil {
+		return BuilderState{}, err
+	}
+	st, err := s.commit(d)
+	return st, plain(err)
+}
+
+// setSignalIn names a signal of a station, as SetSignal does, by the addresses of the station
+// being built.
+func (s *BuilderService) setSignalIn(d *draft, plc, address, name string) error {
+	name = strings.TrimSpace(name)
+	if name != "" && !signalName.MatchString(name) {
+		return fmt.Errorf("%q is not a name a PLC program can use: letters, digits and _, not starting with a digit", name)
+	}
 	def := d.plcDef(plc)
 	if def == nil {
-		return BuilderState{}, fmt.Errorf("the station has no PLC %s", plc)
+		return fmt.Errorf("the station has no PLC %s", plc)
 	}
 	k := 0
 	if plc != "" {
 		k = slices.Index(s.plan.PLCs, plc)
 	}
 	if k < 0 || k >= len(s.plan.Naming) {
-		return BuilderState{}, fmt.Errorf("the station has no PLC %s", plc)
+		return fmt.Errorf("the station has no PLC %s", plc)
 	}
 	at, err := s.plan.Address(k, address)
 	if err != nil {
-		return BuilderState{}, fmt.Errorf("the PLC has no signal %s", address)
+		return fmt.Errorf("the PLC has no signal %s", address)
 	}
 	address = at.String()
 	i := slices.IndexFunc(def.Signals, func(sig draftSignal) bool { return canonical(s.plan, k, sig.Address) == address })
@@ -417,17 +477,26 @@ func (s *BuilderService) SetSignal(plc, address, name string) (BuilderState, err
 	default:
 		def.Signals = append(def.Signals, draftSignal{Address: address, Name: name})
 	}
-	st, err := s.commit(d)
-	return st, plain(err)
+	return nil
 }
 
 // rewired makes a changed wiring the station's, with each named PLC signal moved to the
 // address its device now reaches, so that names follow the sensors and actuators.
 func (s *BuilderService) rewired(d *draft) (BuilderState, error) {
+	if err := s.followNames(d); err != nil {
+		return BuilderState{}, err
+	}
+	st, err := s.commit(d)
+	return st, plain(err)
+}
+
+// followNames moves each named PLC signal of a rewired station to the address its device now
+// reaches, from where it reached it in the station being built.
+func (s *BuilderService) followNames(d *draft) error {
 	before := deviceAddresses(s.plan)
 	_, plan, err := s.resolve(d)
 	if err != nil {
-		return BuilderState{}, plain(err)
+		return plain(err)
 	}
 	after := deviceAddresses(plan)
 	moved := map[string]string{}
@@ -453,8 +522,7 @@ func (s *BuilderService) rewired(d *draft) (BuilderState, error) {
 			}
 		}
 	}
-	st, err := s.commit(d)
-	return st, plain(err)
+	return nil
 }
 
 // deviceAddresses is the PLC address each pin of a sensor or actuator reaches.

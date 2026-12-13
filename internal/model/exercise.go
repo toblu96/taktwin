@@ -6,9 +6,14 @@ import (
 	"sort"
 )
 
-// ExerciseFormat is the format of exercise files this build writes, and the newest it reads.
-// Format 2 added changes.placing; this build still reads format 1.
-const ExerciseFormat = 2
+// ExerciseFormat is the newest format of exercise files this build reads, and writes for an
+// exercise that opens parts of its station to students. Format 2 added changes.placing, and
+// format 3 unlocks; this build still reads format 1.
+const ExerciseFormat = 3
+
+// OpenExerciseFormat is the format of an exercise that opens nothing of its station, which
+// older apps read.
+const OpenExerciseFormat = 2
 
 // OldestExerciseFormat is the oldest format of exercise files this build reads.
 const OldestExerciseFormat = 1
@@ -31,6 +36,40 @@ type ExerciseDef struct {
 	// Changes set the station up for this exercise: settings of its modules, signals moved to
 	// other pins of a terminal, and the buttons of its dock.
 	Changes *StationChanges `json:"changes,omitempty"`
+	// Unlocks opens parts of the station to students, who may change them, while the rest
+	// stays as the exercise has it.
+	Unlocks *UnlocksDef `json:"unlocks,omitempty"`
+}
+
+// UnlocksDef lists what of an exercise's station students may change, each item by how the
+// station names it:
+//
+//   - Pins are pins of a terminal, as "belt/io.T.I2", whose wires may swap with another open
+//     pin of the same terminal and kind.
+//   - Cables are connectors, as "belt.X1", whose cable may be plugged elsewhere or taken off.
+//   - Names are the names a PLC gives the signals of sensors and actuators, by the device's
+//     pin, as "b2.W.out", or by the PLC and address where no device reaches it, as ":%IX0.2".
+//   - Settings are settings of a module, as "b2.position", or of a part of one, as
+//     "belt/mid.speed".
+type UnlocksDef struct {
+	Pins     []string `json:"pins,omitempty"`
+	Cables   []string `json:"cables,omitempty"`
+	Names    []string `json:"names,omitempty"`
+	Settings []string `json:"settings,omitempty"`
+}
+
+// Empty says that nothing is open.
+func (u *UnlocksDef) Empty() bool {
+	return u == nil || len(u.Pins)+len(u.Cables)+len(u.Names)+len(u.Settings) == 0
+}
+
+// Written gives the format an exercise is written in: the newest where it opens parts of its
+// station, and otherwise the one before, so that older apps still read it.
+func (ex *ExerciseDef) Written() int {
+	if ex.Unlocks.Empty() {
+		return OpenExerciseFormat
+	}
+	return ExerciseFormat
 }
 
 // RuleDef says where workpieces that match it belong: on the transport EndsOn when they

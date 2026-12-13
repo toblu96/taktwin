@@ -68,7 +68,10 @@ type SolutionInfo struct {
 // which the app writes from the station.
 func programSources(files map[string][]byte, dir string) map[string][]byte {
 	out := under(files, dir)
-	maps.DeleteFunc(out, func(name string, _ []byte) bool { return strings.HasSuffix(name, "/"+plcprog.BitsFile) })
+	// Programs are kept by PLC; what is beside them, such as the solution's open items, is not one.
+	maps.DeleteFunc(out, func(name string, _ []byte) bool {
+		return strings.HasSuffix(name, "/"+plcprog.BitsFile) || !strings.Contains(name, "/")
+	})
 	return out
 }
 
@@ -150,6 +153,9 @@ func (s *Service) KeepSolution() (SolutionInfo, error) {
 	if err := replaceUnder(s.proj.dir(), solutionDir, programs); err != nil {
 		return SolutionInfo{}, err
 	}
+	if err := s.keepSolutionOpen(); err != nil {
+		return SolutionInfo{}, err
+	}
 	// Keeping what is kept already keeps its result.
 	if s.proj.def.Solution == nil {
 		s.proj.def.Solution = &SolutionResult{}
@@ -188,19 +194,33 @@ func (s *Service) savedSolution() (SolutionInfo, error) {
 // to run it on the station or to go on writing it. A soft PLC that has a program loaded gets
 // the solution's, and runs on if it ran.
 func (s *Service) UseSolution() (SolutionInfo, error) {
+	info, rebuilt, err := s.useSolution()
+	if err != nil || !rebuilt {
+		return info, err
+	}
+	// The solution's open items changed the station, which loads again.
+	if _, err := s.ReloadStation(); err != nil {
+		return SolutionInfo{}, err
+	}
+	return info, nil
+}
+
+// useSolution puts the solution into the open project, as UseSolution does, and says whether
+// it changed the items its exercise opens of the station.
+func (s *Service) useSolution() (SolutionInfo, bool, error) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	files, err := s.exerciseFiles()
 	if err != nil {
-		return SolutionInfo{}, err
+		return SolutionInfo{}, false, err
 	}
 	solution := programSources(files, solutionDir)
 	if len(solution) == 0 {
-		return SolutionInfo{}, errNoSolution
+		return SolutionInfo{}, false, errNoSolution
 	}
 	dir := filepath.Join(s.proj.dir(), filepath.FromSlash(programsDir))
 	if err := replaceUnder(s.proj.dir(), programsDir, solution); err != nil {
-		return SolutionInfo{}, err
+		return SolutionInfo{}, false, err
 	}
 	if s.engine != nil {
 		scene := s.engine.Plan().Scene
@@ -217,16 +237,21 @@ func (s *Service) UseSolution() (SolutionInfo, error) {
 				continue
 			}
 			if err := soft.Download(prog, proj.Meta.Step); err != nil {
-				return SolutionInfo{}, err
+				return SolutionInfo{}, false, err
 			}
 			if status.State == string(st.Running) {
 				if err := soft.Start(); err != nil {
-					return SolutionInfo{}, err
+					return SolutionInfo{}, false, err
 				}
 			}
 		}
 	}
-	return s.savedSolution()
+	rebuilt, err := s.useSolutionOpen()
+	if err != nil {
+		return SolutionInfo{}, false, err
+	}
+	info, err := s.savedSolution()
+	return info, rebuilt, err
 }
 
 var errNoSolution = errors.New("the project has no solution: keep its programs as one first")
@@ -284,6 +309,10 @@ func solutionStation(files map[string][]byte, def ProjectDef, work string) (*eng
 	solution := programSources(files, solutionDir)
 	if len(solution) == 0 {
 		return nil, nil, nil, errNoSolution
+	}
+	files, err := solvedStation(files, def)
+	if err != nil {
+		return nil, nil, nil, err
 	}
 	bundle, ex, err := projectLibrary(mapReader(files), def).LoadExercise(def.Base.Exercise)
 	if err != nil {

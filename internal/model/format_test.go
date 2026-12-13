@@ -60,7 +60,7 @@ func TestANewerFileWithFieldsOfItsOwnIsRefusedForItsFormat(t *testing.T) {
 	if _, err := lib.Load("y"); err == nil || !strings.Contains(err.Error(), "modules/m/module.json is of format 4, from a newer version of Taktwin") {
 		t.Errorf("module: got %v", err)
 	}
-	if _, err := lib.Exercise("e"); err == nil || !strings.Contains(err.Error(), "exercise.json is of format 3, from a newer version of Taktwin") {
+	if _, err := lib.Exercise("e"); err == nil || !strings.Contains(err.Error(), fmt.Sprintf("exercise.json is of format %d, from a newer version of Taktwin", ExerciseFormat+1)) {
 		t.Errorf("exercise: got %v", err)
 	}
 }

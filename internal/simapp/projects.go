@@ -198,7 +198,7 @@ func projectInfo(srcs []source, file string, read reader, def ProjectDef) Projec
 	info := ProjectInfo{Name: nameOf(file), Path: file, Station: def.Base.Station, Exercise: def.Base.Exercise, InFolder: inProjectsDir(file)}
 	lib := libraryFrom(srcs, projectLayers(read, def))
 	info.Updates = updatesOf(srcs, def)
-	info.ExerciseChanged = def.ExerciseHash != "" && exerciseHash(read) != def.ExerciseHash
+	info.ExerciseChanged = def.ExerciseHash != "" && exerciseHash(read, def) != def.ExerciseHash
 	info.StationName = cmpOr(lib.StationName(def.Base.Station), def.Base.Station)
 	if !slices.Contains(lib.Stations(), def.Base.Station) {
 		info.Problem = fmt.Sprintf("Its station %s is in none of your collections.", def.Base.Station)
@@ -526,13 +526,21 @@ func libraryOf(p project) *model.Library {
 	return libraryFrom(sources(), layers)
 }
 
-// exerciseHash sums a project's exercise and its station, "" for a project on no exercise.
-func exerciseHash(read reader) string {
+// exerciseHash sums a project's exercise and its station, "" for a project on no exercise. Of
+// the station of an exercise that opens items of it to students, it sums only what is locked,
+// so that what students change of the open items does not count.
+func exerciseHash(read reader, def ProjectDef) string {
 	ex, err := read(ExerciseFile)
 	if err != nil {
 		return ""
 	}
 	station, _ := read(StationFile)
+	var e model.ExerciseDef
+	if json.Unmarshal(ex, &e) == nil && !e.Unlocks.Empty() {
+		if v, err := viewOf(projectLibrary(read, def), station); err == nil {
+			station = v.lockedPart(openSet(e.Unlocks))
+		}
+	}
 	return filesHash(map[string][]byte{ExerciseFile: ex, StationFile: station})
 }
 
@@ -937,12 +945,12 @@ func (s *Service) reload(keep bool) (model.Scene, error) {
 // station of an exercise is built on only in expert mode, by its teacher.
 func (s *Service) editedStation() (string, []byte, error) {
 	s.mu.Lock()
-	key, dir, exercise := s.proj.key(), s.proj.dir(), s.proj.def.Base.Exercise
+	key, dir, exercise, ex := s.proj.key(), s.proj.dir(), s.proj.def.Base.Exercise, s.projectExercise()
 	s.mu.Unlock()
 	switch {
 	case key == "":
 		return "", nil, errNoProject
-	case exercise != "" && !readSettings().Expert:
+	case exercise != "" && !readSettings().Expert && (ex == nil || ex.Unlocks.Empty()):
 		return "", nil, errors.New("the station of an exercise stays as the exercise has it")
 	}
 	data, err := os.ReadFile(filepath.Join(dir, StationFile))
@@ -977,7 +985,11 @@ func (s *Service) writeStation(project string, data []byte) error {
 	if err := writeIfChanged(filepath.Join(s.proj.dir(), StationFile), data); err != nil {
 		return err
 	}
-	// Only a teacher changes the station of an exercise, whose original follows.
+	// The original follows what a teacher changes of the station of an exercise; a student
+	// changes only what it opens, which their original keeps as handed out.
+	if !readSettings().Expert {
+		return nil
+	}
 	return s.followOriginal(StationFile)
 }
 

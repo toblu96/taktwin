@@ -42,6 +42,21 @@ func (n *Num) UnmarshalJSON(b []byte) error {
 	return nil
 }
 
+// MarshalJSON implements json.Marshaler, writing it as the file did: true or false, a
+// number, or an expression in a string.
+func (n Num) MarshalJSON() ([]byte, error) {
+	switch {
+	case n.flag:
+		return json.Marshal(n.src == "1")
+	case !n.set:
+		return []byte("null"), nil
+	}
+	if _, err := strconv.ParseFloat(n.src, 64); err == nil {
+		return []byte(n.src), nil
+	}
+	return json.Marshal(n.src)
+}
+
 // Flag reports whether the file wrote it as true or false.
 func (n Num) Flag() bool { return n.flag }
 

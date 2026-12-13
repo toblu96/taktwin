@@ -33,6 +33,7 @@ import BuilderSide from './BuilderSide.vue'
 import PagePanel from './PagePanel.vue'
 import ProblemsPanel from './ProblemsPanel.vue'
 import { onPageKey } from '../ui/modal'
+import { student } from '../unlocks'
 
 let keysOff: (() => void) | undefined
 
@@ -70,7 +71,7 @@ function onKey(event: KeyboardEvent) {
     rotate()
     return
   }
-  if (!selected.value || busy.value) return
+  if (!selected.value || busy.value || student.value) return
   const arrows: Record<string, ['along' | 'across', number]> = {
     ArrowRight: ['along', 1],
     ArrowLeft: ['along', -1],
@@ -101,13 +102,15 @@ function handled(key: string, along: number, done: boolean) {
 const checks = computed(() => state.value?.scene.checks ?? [])
 const onFloor = computed(() => selected.value?.place?.on === 'floor.area')
 const hint = computed(() =>
-  pending.value
-    ? `Point at a line to place the ${pending.value.name}, click to put it down · R turns it · Esc cancels`
-    : onFloor.value
-      ? 'Drag an arrow or the dot to move the stand with everything on it · click + to put an empty stand beside it'
-      : selected.value?.place
-        ? 'Drag an arrow to move it one way, or the dot both ways · 5 mm grid, 1 mm with Shift · tap an arrow or use the arrow keys for one step'
-        : 'Click a module to select it · pick one under Add to put it in · click a stand to put another beside it',
+  student.value
+    ? 'Click a module to see its settings: you can change those the exercise opens'
+    : pending.value
+      ? `Point at a line to place the ${pending.value.name}, click to put it down · R turns it · Esc cancels`
+      : onFloor.value
+        ? 'Drag an arrow or the dot to move the stand with everything on it · click + to put an empty stand beside it'
+        : selected.value?.place
+          ? 'Drag an arrow to move it one way, or the dot both ways · 5 mm grid, 1 mm with Shift · tap an arrow or use the arrow keys for one step'
+          : 'Click a module to select it · pick one under Add to put it in · click a stand to put another beside it',
 )
 </script>
 
@@ -127,12 +130,12 @@ const hint = computed(() =>
           :placing="placing"
           :ghost="ghost?.instances ?? null"
           :ghost-pose="ghostPose"
-          :handle="handle"
+          :handle="student ? null : handle"
           @hover="hover"
           @place="placeAt"
           @handle="handled"
           @nudge="(axis, sign) => step(axis, sign)"
-          @add-beside="addStand"
+          @add-beside="(side: number) => !student && addStand(side)"
         />
       </div>
       <PagePanel :tabs="[{ value: 'problems', label: 'Problems', count: checks.length }]">

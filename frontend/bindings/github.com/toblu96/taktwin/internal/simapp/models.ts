@@ -194,6 +194,11 @@ export interface BuilderState {
      */
     "placing": model$0.PlacingDef[] | null;
     "placeable": BuilderPlaceable[] | null;
+
+    /**
+     * Open says what of the station of an exercise is open to students, nil on no exercise.
+     */
+    "open": OpenState | null;
 }
 
 /**
@@ -493,6 +498,17 @@ export interface OpenOptions {
      * they are dropped.
      */
     "restore": boolean;
+}
+
+/**
+ * OpenState says how the station being built is locked by an exercise: Student, that only the
+ * Items open can change; Teacher, that items can be opened and locked again. Items are keys,
+ * such as pin:belt/io.T.I2.
+ */
+export interface OpenState {
+    "student": boolean;
+    "teacher": boolean;
+    "items": string[] | null;
 }
 
 /**
@@ -798,6 +814,38 @@ export interface SolutionInfo {
 }
 
 /**
+ * UnlockItem is an item that the open project's exercise opens to students: what it is, the box
+ * of the wiring or the module it is on, its start as handed out, what it is now, and what the
+ * solution gives it where that differs from the start. Problem says why it cannot be found,
+ * such as a module taken off since it was opened.
+ */
+export interface UnlockItem {
+    "kind": string;
+    "ref": string;
+    "label": string;
+    "where": string;
+    "start": string;
+    "now": string;
+    "changed": boolean;
+    "solution"?: string;
+    "problem"?: string;
+}
+
+/**
+ * UnlocksInfo is what the open project's exercise opens to students. Student says that only
+ * those items can change here. Wiring and Station say whether the wiring, or the station's
+ * settings, have items open, where students may edit. Folds says that the exercise sets the
+ * station up with changes of its own, which opening an item first writes into the station.
+ */
+export interface UnlocksInfo {
+    "items": UnlockItem[] | null;
+    "student": boolean;
+    "wiring": boolean;
+    "station": boolean;
+    "folds": boolean;
+}
+
+/**
  * UpdateRelease is a newer release than the running one.
  */
 export interface UpdateRelease {
@@ -915,6 +963,12 @@ export interface WiringPin {
      * PLC is the PLC the address is of, where the station has more than one.
      */
     "plc": string;
+
+    /**
+     * NameRef is how an exercise that opens the name of the signal names it: by the pin of the
+     * device it reaches, or by PLC and address.
+     */
+    "nameRef"?: string;
 }
 
 /**
@@ -927,6 +981,11 @@ export interface WiringState {
      * Cables join two connectors, as the station names them.
      */
     "cables": WiringCable[] | null;
+
+    /**
+     * Open says what of the station of an exercise is open to students, nil on no exercise.
+     */
+    "open": OpenState | null;
 }
 
 /**

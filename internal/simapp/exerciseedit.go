@@ -95,8 +95,13 @@ func freeExerciseID(name string, libs ...*model.Library) string {
 	return id
 }
 
-// exerciseJSON is an exercise.json as the app writes it.
+// exerciseJSON is an exercise.json as the app writes it: in the newest format only where it
+// opens parts of its station, so that older apps read the others.
 func exerciseJSON(def model.ExerciseDef) ([]byte, error) {
+	def.Format = def.Written()
+	if def.Unlocks.Empty() {
+		def.Unlocks = nil
+	}
 	if def.Steps == nil {
 		def.Steps = []model.StepDef{}
 	}
@@ -140,7 +145,7 @@ func (s *Service) NewExercise(name string) (model.Scene, error) {
 	id := freeExerciseID(name, Library(), s.library())
 	def.Base.Exercise = id
 	def.LastCheck, def.Original, def.ExerciseHash = nil, "", ""
-	if files[ExerciseFile], err = exerciseJSON(model.ExerciseDef{Format: model.ExerciseFormat, ID: id, Name: name, Station: base.Station}); err != nil {
+	if files[ExerciseFile], err = exerciseJSON(model.ExerciseDef{ID: id, Name: name, Station: base.Station}); err != nil {
 		return model.Scene{}, err
 	}
 	delete(files, InstructionsFile)
@@ -184,6 +189,15 @@ func (s *Service) draft() (ExerciseDraft, error) {
 	if s.engine != nil {
 		d.Problems = exercise.Problems(s.engine.Plan(), ex)
 	}
+	if !ex.Unlocks.Empty() {
+		if info, err := s.unlocks(); err == nil {
+			for _, it := range info.Items {
+				if it.Problem != "" {
+					d.Problems = append(d.Problems, exercise.Problem{Section: "unlocks", Path: itemKey(it.Kind, it.Ref), Text: fmt.Sprintf("%s: %s", it.Ref, it.Problem)})
+				}
+			}
+		}
+	}
 	return d, nil
 }
 
@@ -221,9 +235,10 @@ func instructionsOf(p project) string {
 }
 
 // SaveExercise writes the open project's exercise as Exercise › Edit has it, with its
-// instructions, and gives it back with what does not fit the station. Its id, station and
-// changes stay as the file has them. An exercise that could not be read again is refused, and
-// one that a collection has must first be made the project's own.
+// instructions, and gives it back with what does not fit the station. Its id, station,
+// changes and what it opens to students stay as the file has them. An exercise that could not
+// be read again is refused, and one that a collection has must first be made the project's
+// own.
 func (s *Service) SaveExercise(def model.ExerciseDef, instructions string) (ExerciseDraft, error) {
 	if err := expertOnly(); err != nil {
 		return ExerciseDraft{}, err
@@ -237,7 +252,7 @@ func (s *Service) SaveExercise(def model.ExerciseDef, instructions string) (Exer
 	if !d.Own {
 		return ExerciseDraft{}, errors.New("the exercise comes from a collection: make it your own first")
 	}
-	def.Format, def.ID, def.Station, def.Changes = d.Exercise.Format, d.Exercise.ID, d.Exercise.Station, d.Exercise.Changes
+	def.Format, def.ID, def.Station, def.Changes, def.Unlocks = d.Exercise.Format, d.Exercise.ID, d.Exercise.Station, d.Exercise.Changes, d.Exercise.Unlocks
 	def.Name, def.Description = strings.TrimSpace(def.Name), strings.TrimSpace(def.Description)
 	if len(def.Rules) == 0 {
 		def.Rules = nil
@@ -292,7 +307,6 @@ func (s *Service) OwnExercise() (ExerciseDraft, error) {
 		}
 		ex, dir := d.Exercise, s.proj.dir()
 		ex.ID = freeExerciseID(ex.Name, Library(), libraryOf(s.proj))
-		ex.Format = model.ExerciseFormat
 		data, err := exerciseJSON(ex)
 		if err != nil {
 			return false, err
@@ -335,6 +349,10 @@ func (s *Service) followOriginal(names ...string) error {
 	for _, name := range names {
 		target := filepath.Join(origDir, filepath.FromSlash(name))
 		data, err := os.ReadFile(filepath.Join(dir, filepath.FromSlash(name)))
+		if err == nil && name == StationFile {
+			// The items open to students keep their start.
+			data = s.originalStation(data)
+		}
 		switch {
 		case errors.Is(err, fs.ErrNotExist):
 			if err := os.Remove(target); err != nil && !errors.Is(err, fs.ErrNotExist) {
@@ -351,7 +369,7 @@ func (s *Service) followOriginal(names ...string) error {
 			}
 		}
 	}
-	s.proj.def.ExerciseHash = exerciseHash(dirReader(dir))
+	s.proj.def.ExerciseHash = exerciseHash(dirReader(dir), s.proj.def)
 	orig, has, err := readOriginal(dir)
 	if err != nil {
 		return err

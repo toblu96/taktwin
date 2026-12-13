@@ -26,6 +26,8 @@ import IconNewExercise from '~icons/fluent/clipboard-task-add-20-regular'
 import UiDialog from '../ui/UiDialog.vue'
 import UiMenu, { type MenuEntry } from '../ui/UiMenu.vue'
 import { handOut, keepAsOriginal, original, putBack, refreshOriginal } from '../original'
+import { makeStart, putBackOpen, refreshUnlocks, student, teacher, unlocks } from '../unlocks'
+import IconStart from '~icons/fluent/flag-20-regular'
 
 // The bar above an open project: where it is, how its station runs, and in expert mode the switch
 // between running its views and editing them. The activity bar has the ways to go elsewhere;
@@ -40,7 +42,14 @@ const testing = computed({ get: () => !!snapshot.value?.ioTest, set: (on: boolea
 // The project's menu: what can be put back as its original has it, keeping it as the original
 // in expert mode, and handing it out, saving a copy or showing its file. What differs from the
 // original is looked at again whenever the file is saved.
-watch([project, () => saveState.value?.state, scene], () => void refreshOriginal().catch(() => undefined), { immediate: true })
+watch(
+  [project, () => saveState.value?.state, scene],
+  () => {
+    void refreshOriginal().catch(() => undefined)
+    void refreshUnlocks()
+  },
+  { immediate: true },
+)
 const plcName = (key: string) => {
   const first = scene.value?.plcs?.[0]?.module ?? scene.value?.plc?.module ?? ''
   const module = key || first
@@ -62,6 +71,8 @@ const projectMenu = computed<MenuEntry[]>(() => {
   for (const key of o?.programs ?? [])
     back.push({ label: `Put back the programs of ${plcName(key)}`, icon: IconUndo, run: run(() => putBack('programs', key, `the programs of ${plcName(key)}`)) })
   if (o?.station && !p.exercise) back.push({ label: 'Put back the station', icon: IconUndo, run: run(() => putBack('station', '', 'the station, as built and wired')) })
+  const openChanged = (unlocks.value?.items ?? []).some((i) => i.changed)
+  if (p.exercise && openChanged) back.push({ label: 'Put back what the exercise opens', icon: IconUndo, run: run(putBackOpen) })
   if (o?.settings) back.push({ label: "Put back the station's settings", icon: IconUndo, run: run(() => putBack('settings', '', "the station's settings")) })
   if (o?.changed) back.push({ label: 'Put back everything…', icon: IconUndo, run: run(() => putBack('everything', '', 'everything')) })
   if (!back.length) back.push({ label: o?.at ? 'Nothing changed since the original' : 'No original to put back', icon: IconUndo, disabled: true })
@@ -69,6 +80,9 @@ const projectMenu = computed<MenuEntry[]>(() => {
     ...back,
     {},
     ...(expert.value ? [{ label: 'Keep this as the original', icon: IconKeep, disabled: !o?.changed, run: run(keepAsOriginal) }] : []),
+    ...(teacher.value && unlocks.value?.items?.length
+      ? [{ label: 'Hand out the open parts as they are now…', icon: IconStart, disabled: !openChanged, run: run(() => makeStart()) }]
+      : []),
     ...(expert.value && !p.exercise ? [{ label: 'New exercise…', icon: IconNewExercise, run: () => askExerciseName() }] : []),
     { label: 'Hand out…', icon: IconShare, run: run(() => handOut(p)) },
     { label: 'Save a copy…', icon: IconCopy, run: run(() => service.SaveProjectCopy(p.path)) },
@@ -80,6 +94,16 @@ const route = useRoute()
 const running = computed(() => route.name === 'simulate')
 
 const edit = computed({ get: () => editing.value, set: (on: boolean) => void setEditing(on) })
+
+// A student edits only where the exercise opens something: the wiring for pins, cables and
+// names, the simulation for settings.
+const studentEdits = computed(() => student.value && !!(unlocks.value?.wiring || unlocks.value?.station))
+const studentView = computed(() => {
+  const view = route.meta.view
+  if (view === 'wiring') return !!unlocks.value?.wiring
+  if (view === 'simulation') return !!unlocks.value?.station
+  return false
+})
 
 // A new exercise on the station of this project: a project file of its own, copied from this
 // one, with an empty exercise of the name given, which opens to be written.
@@ -179,6 +203,23 @@ const speeds = computed(() =>
     <template v-if="expert">
       <span class="mx-1 h-4 w-px bg-line" />
       <UiModeToggle v-model="edit" label="Edit" :off="{ icon: IconRun, label: 'Running' }" :on="{ icon: IconEdit, label: 'Editing' }" />
+    </template>
+    <template v-else-if="studentEdits">
+      <span class="mx-1 h-4 w-px bg-line" />
+      <UiModeToggle
+        v-model="edit"
+        label="Edit"
+        :off="{ icon: IconRun, label: 'Running' }"
+        :on="{ icon: IconEdit, label: 'Editing' }"
+        :disabled="!studentView && !edit"
+        :title="
+          !studentView && !edit
+            ? unlocks?.wiring
+              ? 'The exercise lets you change parts of its wiring: edit them in Wiring'
+              : 'The exercise lets you change settings of its station: edit them in Simulation'
+            : undefined
+        "
+      />
     </template>
     <UiDialog
       v-model:open="naming"

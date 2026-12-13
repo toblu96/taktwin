@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed } from 'vue'
+import { computed, ref } from 'vue'
 import {
   busy,
   cancelPlacing,
@@ -28,6 +28,7 @@ import IconTurn from '~icons/fluent/arrow-rotate-clockwise-16-regular'
 import IconCursor from '~icons/fluent/cursor-click-20-regular'
 import IconChevron from '~icons/fluent/chevron-right-12-regular'
 import UiField from '../ui/UiField.vue'
+import { isLocked, isOpen, setOpen, student, teacher } from '../unlocks'
 
 // The builder's side bar on the right: the module being added, with where it would go and
 // whether it fits there, or the module selected, with where it is, how it is put together, the
@@ -58,6 +59,14 @@ function change(param: string, value: string) {
   if (selected.value) void setParam(selected.value.id, param, value)
 }
 
+// On an exercise, a student changes only the settings it opens, and a teacher opens them.
+const settingRef = (param: string) => `${selected.value?.id}.${param}`
+const lockProblem = ref('')
+function open(param: string, on: boolean) {
+  lockProblem.value = ''
+  setOpen('setting', settingRef(param), on).catch((e: Error) => (lockProblem.value = e.message ?? String(e)))
+}
+
 function setAt(event: Event) {
   const m = selected.value
   const value = Number((event.target as HTMLInputElement).value)
@@ -84,7 +93,7 @@ const field = 't-input w-24 text-right font-mono text-xs select-text'
 
 <template>
   <aside class="flex h-full min-h-0 flex-col bg-s1" aria-label="Details">
-    <p v-if="problem" class="m-0 shrink-0 border-0 border-b border-solid border-line px-3 py-2 text-danger" role="alert">{{ problem }}</p>
+    <p v-if="problem || lockProblem" class="m-0 shrink-0 border-0 border-b border-solid border-line px-3 py-2 text-danger" role="alert">{{ problem || lockProblem }}</p>
 
     <template v-if="pending">
       <header class="shrink-0 border-0 border-b border-solid border-line px-3 py-2.5">
@@ -118,7 +127,10 @@ const field = 't-input w-24 text-right font-mono text-xs select-text'
       <div class="min-h-0 flex-1 overflow-y-auto">
         <section class="t-section flex flex-col gap-2.5">
           <h3 class="t-section-title mb-0">Place</h3>
-          <template v-if="selected.place">
+          <p v-if="student && selected.place" class="m-0 text-muted">
+            On <span class="font-mono text-xs text-fg">{{ onFloor ? 'the floor' : selected.place.on }}</span>, {{ selected.place.at }} mm along. The exercise keeps it there.
+          </p>
+          <template v-else-if="selected.place">
             <p class="m-0 text-muted">On <span class="font-mono text-xs text-fg">{{ onFloor ? 'the floor' : selected.place.on }}</span></p>
             <label v-if="slots > 1" class="flex items-center gap-3">
               <span class="flex-1">{{ onFloor ? 'Line across, 50 mm apart' : 'Slot' }}</span>
@@ -149,7 +161,7 @@ const field = 't-input w-24 text-right font-mono text-xs select-text'
           </template>
           <template v-else>
             <p class="m-0 text-muted">{{ selected.parent ? `Part of ${parentName}, where it stays.` : 'It stands at a fixed place.' }}</p>
-            <button v-if="removable" class="t-btn self-start text-danger" :disabled="busy" title="Backspace or Delete" @click="remove(selected)">
+            <button v-if="removable && !student" class="t-btn self-start text-danger" :disabled="busy" title="Backspace or Delete" @click="remove(selected)">
               <IconDelete class="size-4" />Remove
             </button>
           </template>
@@ -157,7 +169,16 @@ const field = 't-input w-24 text-right font-mono text-xs select-text'
 
         <section v-if="buildSettings.length" class="t-section flex flex-col gap-3">
           <h3 class="t-section-title mb-0">Build settings</h3>
-          <BuilderSetting v-for="p in buildSettings" :key="p.id" :param="p" :busy="busy" @set="(value) => change(p.id, value)" />
+          <BuilderSetting
+            v-for="p in buildSettings"
+            :key="p.id"
+            :param="p"
+            :busy="busy"
+            :locked="isLocked('setting', settingRef(p.id))"
+            :open="teacher ? isOpen('setting', settingRef(p.id)) : undefined"
+            @set="(value) => change(p.id, value)"
+            @open="(on) => open(p.id, on)"
+          />
         </section>
 
         <section v-if="selected.removed?.length" class="t-section">
@@ -165,7 +186,7 @@ const field = 't-input w-24 text-right font-mono text-xs select-text'
           <ul class="m-0 flex list-none flex-col gap-1.5 p-0">
             <li v-for="part in selected.removed" :key="part.id" class="flex items-center gap-2">
               <span class="flex-1 text-muted">{{ part.name }}</span>
-              <button class="t-btn h-6 px-2 text-xs" :disabled="busy" @click="putBack(part.id)">Put back</button>
+              <button v-if="!student" class="t-btn h-6 px-2 text-xs" :disabled="busy" @click="putBack(part.id)">Put back</button>
             </li>
           </ul>
         </section>
@@ -190,7 +211,16 @@ const field = 't-input w-24 text-right font-mono text-xs select-text'
           </summary>
           <p class="m-0 mt-2 mb-3 text-xs text-muted">How it moves and senses. The simulation can change some of these while it runs.</p>
           <div class="flex flex-col gap-3">
-            <BuilderSetting v-for="p in physicsSettings" :key="p.id" :param="p" :busy="busy" @set="(value) => change(p.id, value)" />
+            <BuilderSetting
+              v-for="p in physicsSettings"
+              :key="p.id"
+              :param="p"
+              :busy="busy"
+              :locked="isLocked('setting', settingRef(p.id))"
+              :open="teacher ? isOpen('setting', settingRef(p.id)) : undefined"
+              @set="(value) => change(p.id, value)"
+              @open="(on) => open(p.id, on)"
+            />
           </div>
         </details>
       </div>
