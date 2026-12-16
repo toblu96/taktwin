@@ -121,7 +121,7 @@ An exercise is a task on a station and the check of a run of it, line by line, a
 [exercises/load-a-pallet](../catalog/reference/exercises/load-a-pallet/exercise.json) is a complete example. To put an exercise into a collection, write `exercises/<id>/exercise.json` with:
 
 - `station`, the station it is for;
-- `rules`, saying where each kind of workpiece belongs at the end;
+- `rules`, saying where each kind of workpiece belongs at the end. A rule has no name: a workpiece follows the first rule it fits, and steps read the rules as a whole, through `rules()` in a line, `take` and `{place}` in a repeat. [exercises/sort-parcels-by-rules](../catalog/reference/exercises/sort-parcels-by-rules/exercise.json) uses all three;
 - `steps`, which place workpieces, press buttons, wait, and check expressions over the PLC's signals and the station's states, each check a line of the result;
 - `changes`, when the exercise sets the station up its own way, such as signals on other pins of a terminal, or `placing` with only the workpieces the task needs, as housings with their opening up and no caps. The app does not write them: an exercise written in the app changes its own copy of the station instead;
 - `unlocks`, the parts of the station students may change: pins of I/O terminals, cables, names of signals and settings of modules. The app writes them from the locks in **Wiring** and **Simulation** ([the user guide](user-guide.md#opening-parts-to-students) says how), and folds `changes` into the station first;

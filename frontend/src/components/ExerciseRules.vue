@@ -50,14 +50,18 @@ const duplicate = (i: number) => rules.value.splice(i + 1, 0, { id: ids--, rule:
 
 <template>
   <div>
-    <ExerciseHelp :empty="!rules.length">
+    <ExerciseHelp>
       <p>
         Where each workpiece should end up, for workpieces that stay on the station, such as a full pallet that waits to be taken away. Most exercises need none: workpieces that
         leave the station, as down a chute, are counted in a line instead, such as <code>chute.taken.count == 2</code>.
       </p>
+      <p>Rules do nothing on their own: a Check step with <code>rules()</code> tests them, and Take away takes away what waits where they say.</p>
       <template #more>
         <ul>
-          <li>The first rule a workpiece matches counts, so put the special ones first, such as red parts before any part.</li>
+          <li>
+            Rules have no names, and no step picks one out. Each workpiece follows the first rule it fits, so put the special ones first, such as red parts before any part. A rule
+            after one that already takes all its workpieces shows as a problem.
+          </li>
           <li><strong>Ends on</strong>: it comes to rest on that transport, as on a slide.</li>
           <li><strong>Waits at</strong>: it waits there, at its end or so many mm along it, to be taken away by hand.</li>
           <li>A Check line with <code>rules()</code> holds when every workpiece put in so far is where its rule wants it. The step Take away takes those that wait.</li>
@@ -84,6 +88,7 @@ const duplicate = (i: number) => rules.value.splice(i + 1, 0, { id: ids--, rule:
           The steps then load the pallet and check “The full pallet runs to the end of the conveyor” with <code>rules()</code> within 40 s, and Take away takes it, so the next one
           can come.
         </p>
+        <p>The exercise Sort parcels by rules, on the parcel sorting station, uses all three: <code>rules()</code>, Take away and <code>{place}</code>.</p>
       </template>
     </ExerciseHelp>
     <ol class="m-0 flex list-none flex-col gap-1.5 p-0" aria-label="Rules">

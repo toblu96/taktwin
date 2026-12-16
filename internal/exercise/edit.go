@@ -50,6 +50,9 @@ func Problems(plan *model.Plan, ex *model.ExerciseDef) []Problem {
 		if rule.Family != "" && !slices.Contains(slices.Collect(maps.Values(r.families)), rule.Family) {
 			add("rules", path, fmt.Sprintf("the station has no workpieces of the family %s", rule.Family))
 		}
+		if j := slices.IndexFunc(ex.Rules[:i], func(before model.RuleDef) bool { return covers(before, rule, r.families) }); j >= 0 {
+			add("rules", path, fmt.Sprintf("rule %d already takes every workpiece this one would: the first rule a workpiece fits is the one it follows", j+1))
+		}
 		switch {
 		case (rule.EndsOn == "") == (rule.WaitsAt == ""):
 			add("rules", path, "a rule says either where a workpiece ends or where it waits")
@@ -57,8 +60,43 @@ func Problems(plan *model.Plan, ex *model.ExerciseDef) []Problem {
 			add("rules", path, fmt.Sprintf("the station has no transport %s", rule.EndsOn+rule.WaitsAt))
 		}
 	}
+	if !usesRules(ex) {
+		for i := range ex.Rules {
+			add("rules", strconv.Itoa(i+1), "no step uses the rules: a Check line with rules() tests them, and Take away takes what waits where they say")
+		}
+	}
 	r.problems(ex.Steps, nil, "", add)
 	return out
+}
+
+// usesRules says whether the exercise reads its rules anywhere: in a line with rules(), itself
+// or through a condition, in Take away, or in {place} inside a repeat. Rules that nothing reads
+// change nothing in a check.
+func usesRules(ex *model.ExerciseDef) bool {
+	for _, c := range ex.Conditions {
+		if strings.Contains(c, "rules(") {
+			return true
+		}
+	}
+	var walk func(steps []model.StepDef) bool
+	walk = func(steps []model.StepDef) bool {
+		for _, s := range steps {
+			if s.Take || strings.Contains(s.Until+s.Holds, "rules(") || strings.Contains(s.Line+s.Place+s.Kind+s.Until+s.Holds, "{place}") || walk(s.Steps) {
+				return true
+			}
+		}
+		return false
+	}
+	return walk(ex.Steps)
+}
+
+// covers says whether every workpiece that fits rule b also fits rule a, as when a names no
+// kind, family or side at all. families gives each kind its family.
+func covers(a, b model.RuleDef, families map[string]string) bool {
+	kind := a.Kind == "" || a.Kind == b.Kind
+	family := a.Family == "" || a.Family == b.Family || b.Kind != "" && families[b.Kind] == a.Family
+	side := a.UpsideDown == nil || b.UpsideDown != nil && *a.UpsideDown == *b.UpsideDown
+	return kind && family && side
 }
 
 // transport says whether the station has a transport of that name.

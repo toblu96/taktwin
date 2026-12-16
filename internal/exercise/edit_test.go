@@ -1,6 +1,8 @@
 package exercise_test
 
 import (
+	"slices"
+	"strconv"
 	"strings"
 	"testing"
 
@@ -76,6 +78,7 @@ func TestProblemsSayWhereAnExerciseDoesNotFitItsStation(t *testing.T) {
 				{Until: `count("{kind}") > 0`, Within: 1},
 			}},
 			{Until: "ready", Within: 1},
+			{Take: true},
 		},
 	}
 	got := exercise.Problems(e.Plan(), ex)
@@ -100,6 +103,64 @@ func TestProblemsSayWhereAnExerciseDoesNotFitItsStation(t *testing.T) {
 	}
 	if fine := exercise.Problems(e.Plan(), &model.ExerciseDef{Steps: []model.StepDef{{Until: "!lost", Within: 1}}}); len(fine) != 0 {
 		t.Errorf("a fitting exercise has problems: %+v", fine)
+	}
+}
+
+// Rules that no step reads are a problem, as they change nothing in a check, and a step that
+// reads them, in any of the ways it can, makes them fine.
+func TestRulesThatNoStepUsesAreAProblem(t *testing.T) {
+	e := idlePallets(t)
+	rules := []model.RuleDef{{Kind: "pallet", EndsOn: "conveyor.surface"}, {Kind: "carton-large", EndsOn: "conveyor.surface"}}
+	unused := exercise.Problems(e.Plan(), &model.ExerciseDef{Rules: rules, Steps: []model.StepDef{{Until: "!lost", Within: 1}}})
+	if len(unused) != 2 {
+		t.Fatalf("unused rules gave %+v", unused)
+	}
+	for i, p := range unused {
+		if p.Section != "rules" || p.Path != strconv.Itoa(i+1) || !strings.Contains(p.Text, "no step uses the rules") {
+			t.Errorf("unused rule %d gave %+v", i+1, p)
+		}
+	}
+	for name, ex := range map[string]*model.ExerciseDef{
+		"a line":      {Rules: rules, Steps: []model.StepDef{{Until: "rules()", Within: 1}}},
+		"a condition": {Rules: rules, Conditions: map[string]string{"placed": "rules() && !lost"}, Steps: []model.StepDef{{Until: "placed", Within: 1}}},
+		"take away":   {Rules: rules, Steps: []model.StepDef{{Take: true}}},
+		"a place":     {Rules: rules, Steps: []model.StepDef{{Repeat: []string{"pallet"}, Steps: []model.StepDef{{Line: "It waits at {place}", Until: "!lost", Within: 1}}}}},
+	} {
+		if got := exercise.Problems(e.Plan(), ex); len(got) != 0 {
+			t.Errorf("rules used in %s gave %+v", name, got)
+		}
+	}
+}
+
+// A rule after one that takes every workpiece it would is a problem, as no workpiece ever
+// follows it: the first rule a workpiece fits is the one it follows. One that takes fewer, or
+// others, is fine.
+func TestARuleThatAnEarlierOneCoversIsAProblem(t *testing.T) {
+	e := idlePallets(t)
+	upsideDown := true
+	kind := e.Plan().Scene.Workpieces.Kinds[0]
+	for _, c := range []struct {
+		name    string
+		before  model.RuleDef
+		after   model.RuleDef
+		covered bool
+	}{
+		{"any after any", model.RuleDef{}, model.RuleDef{}, true},
+		{"a kind after any", model.RuleDef{}, model.RuleDef{Kind: kind.ID}, true},
+		{"a kind after its family", model.RuleDef{Family: kind.Family}, model.RuleDef{Kind: kind.ID}, true},
+		{"upside down after either side", model.RuleDef{Kind: kind.ID}, model.RuleDef{Kind: kind.ID, UpsideDown: &upsideDown}, true},
+		{"any after a kind", model.RuleDef{Kind: kind.ID}, model.RuleDef{}, false},
+		{"either side after upside down", model.RuleDef{UpsideDown: &upsideDown}, model.RuleDef{}, false},
+		{"another kind", model.RuleDef{Kind: kind.ID}, model.RuleDef{Kind: "other"}, false},
+	} {
+		c.before.EndsOn, c.after.EndsOn = "conveyor.surface", "conveyor.surface"
+		ex := &model.ExerciseDef{Rules: []model.RuleDef{c.before, c.after}, Steps: []model.StepDef{{Until: "rules()", Within: 1}}}
+		covered := slices.ContainsFunc(exercise.Problems(e.Plan(), ex), func(p exercise.Problem) bool {
+			return p.Path == "2" && strings.Contains(p.Text, "rule 1 already takes every workpiece")
+		})
+		if covered != c.covered {
+			t.Errorf("%s: covered = %v", c.name, covered)
+		}
 	}
 }
 

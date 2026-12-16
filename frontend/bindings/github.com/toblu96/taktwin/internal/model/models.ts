@@ -942,7 +942,7 @@ export type Vec3 = Num[];
  */
 export interface WidgetDef {
     "type": string;
-    "when": Num;
+    "when"?: Num;
 
     /**
      * popup (default) or panel, on modules
@@ -975,7 +975,7 @@ export interface WidgetDef {
      * fill
      */
     "transport"?: string;
-    "capacity": Num;
+    "capacity"?: Num;
     "expects"?: string;
 
     /**

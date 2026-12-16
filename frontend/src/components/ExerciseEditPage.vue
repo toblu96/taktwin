@@ -28,7 +28,7 @@ import {
   type Section,
   type StepRow,
 } from '../exercise-edit'
-import { treeWidth } from '../layout'
+import { exerciseHelpOpen, exerciseHelpWidth, treeWidth } from '../layout'
 import { project } from '../sim'
 import UiSash from '../ui/UiSash.vue'
 import MarkdownText from './MarkdownText.vue'
@@ -49,11 +49,13 @@ import IconConditions from '~icons/fluent/braces-16-regular'
 import IconSteps from '~icons/fluent/text-number-list-ltr-16-regular'
 import IconSolution from '~icons/fluent/key-16-regular'
 import IconWarning from '~icons/fluent/warning-16-regular'
+import IconHelp from '~icons/fluent/question-circle-16-regular'
+import IconClose from '~icons/fluent/dismiss-16-regular'
 
 // The exercise view edited: writing the project's exercise. Its parts on the left, Task,
 // Instructions, Rules, Conditions, Steps, what it opens to students and its Solution, with the
-// check below them; the part chosen in the
-// middle; and what is not complete or does not fit the station in the panel below. Every change
+// check below them; the part chosen in the middle; how that part works in a column at the right,
+// which can be closed; and what is not complete or does not fit the station in the panel below. Every change
 // is kept in the project shortly after it is made, and the check runs the exercise as kept,
 // against whatever PLC runs the station, marking the steps it went through.
 
@@ -76,6 +78,7 @@ const sections = computed<{ value: Section; label: string; icon: unknown; count?
   { value: 'unlocks', label: 'Open to students', icon: IconUnlocks, count: unlocks.value?.items?.length ?? 0 },
   { value: 'solution', label: 'Solution', icon: IconSolution },
 ])
+const sectionLabel = computed(() => sections.value.find((s) => s.value === section.value)?.label ?? '')
 const troubled = (s: Section) => problems.value.some((p) => p.section === s)
 
 const saved = computed(() => {
@@ -181,6 +184,17 @@ async function reveal(p: Problem) {
         <div class="mx-auto max-w-5xl px-8 py-6">
           <p v-if="loadProblem" class="m-0 text-danger" role="alert">{{ loadProblem }}</p>
           <template v-else-if="draft">
+            <div class="mb-2 flex items-center gap-2">
+              <h2 class="m-0 flex-1 text-lg font-semibold">{{ sectionLabel }}</h2>
+              <button
+                class="t-btn aria-pressed:bg-highlight"
+                :aria-pressed="exerciseHelpOpen"
+                :title="exerciseHelpOpen ? 'Close the help at the right' : 'How this part works, with an example, at the right'"
+                @click="exerciseHelpOpen = !exerciseHelpOpen"
+              >
+                <IconHelp class="size-4" />How it works
+              </button>
+            </div>
             <div v-if="!draft.own && section !== 'solution'" class="mb-4 flex max-w-[80ch] items-start gap-3 rounded-control border border-solid border-line bg-s1 px-3 py-2.5">
               <IconWarning class="mt-0.5 size-4 shrink-0 text-accent-ink" />
               <p class="m-0 flex-1">
@@ -194,7 +208,7 @@ async function reveal(p: Problem) {
               <legend class="sr-only">{{ sections.find((s) => s.value === section)?.label }}</legend>
 
               <div v-if="section === 'task'" class="flex max-w-[80ch] flex-col gap-3">
-                <ExerciseHelp :empty="!steps.length" class="mb-1">
+                <ExerciseHelp>
                   <p>
                     An exercise is the marking sheet for a student's program. It does not say how to program the station; it says what the station must do. Check goes through it as
                     a teacher at the station would: it puts workpieces in and presses buttons, and ticks off each line, stopping at the first that fails.
@@ -241,7 +255,7 @@ async function reveal(p: Problem) {
               </div>
 
               <div v-else-if="section === 'instructions'">
-                <ExerciseHelp :empty="!instructions.trim()">
+                <ExerciseHelp>
                   <p>
                     What students read while they work: the task in full, with what to program and any hints, beside the station. Without instructions, they see the description of
                     the task.
@@ -310,5 +324,23 @@ The diverters have no sensors for the parcels: use the encoder to know where eac
         </template>
       </PagePanel>
     </div>
+
+    <aside
+      v-if="exerciseHelpOpen"
+      class="relative flex shrink-0 flex-col border-0 border-l border-solid border-line bg-s1"
+      :style="{ width: `${exerciseHelpWidth}px` }"
+      :aria-label="`How it works: ${sectionLabel}`"
+    >
+      <div class="flex items-center gap-2 px-4 pt-3 pb-1">
+        <h2 class="m-0 flex-1 truncate text-[13px] font-semibold">How it works</h2>
+        <button class="t-icon-btn" aria-label="Close the help" title="Close the help" @click="exerciseHelpOpen = false"><IconClose class="size-4" /></button>
+      </div>
+      <div
+        id="exercise-help"
+        tabindex="0"
+        class="min-h-0 flex-1 overflow-auto px-4 pt-1 pb-4 leading-normal select-text focus-visible:-outline-offset-2 [&_code]:rounded-sm [&_code]:bg-s3 [&_code]:px-1 [&_code]:font-mono [&_code]:text-xs [&_code]:[overflow-wrap:anywhere] [&_code]:text-fg [&_h4]:m-0 [&_h4]:mt-4 [&_h4]:mb-1 [&_h4]:text-[13px] [&_h4]:font-semibold [&_h4]:text-fg [&_h4:first-child]:mt-0 [&_li]:my-1 [&_p]:m-0 [&_p+p]:mt-2 [&_table]:w-full [&_table]:border-collapse [&_table]:text-xs [&_table+p]:mt-2 [&_td]:py-1 [&_td]:pr-3 [&_td]:align-top [&_th]:py-1 [&_th]:pr-3 [&_th]:text-left [&_th]:text-xs [&_th]:font-medium [&_th]:text-muted [&_tr+tr]:border-0 [&_tr+tr]:border-t [&_tr+tr]:border-solid [&_tr+tr]:border-line [&_ul]:m-0 [&_ul]:pl-5"
+      />
+      <UiSash v-model="exerciseHelpWidth" side="right" :min="260" :max="560" label="Width of the help" />
+    </aside>
   </div>
 </template>

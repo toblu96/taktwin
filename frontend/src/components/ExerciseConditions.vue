@@ -28,7 +28,7 @@ const duplicate = (i: number) => conditions.value.splice(i + 1, 0, { id: ids--, 
 
 <template>
   <div>
-    <ExerciseHelp :empty="!conditions.length">
+    <ExerciseHelp>
       <p>
         Short names for long expressions, so the lines of the steps stay readable. A step uses a condition by its name, as if it were a signal. They are optional: an expression can
         stand in a step as it is.

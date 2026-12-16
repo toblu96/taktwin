@@ -59,7 +59,7 @@ const problemsOf = (i: UnlockItem) =>
 
 <template>
   <div>
-    <ExerciseHelp :empty="!items.length">
+    <ExerciseHelp>
       <p>
         What students may change of the station, such as which input a sensor is wired to, or a sensor's position. Everything else stays as the exercise has it, and their check
         runs on what they made of it.

@@ -21,7 +21,7 @@ const uses: [string, string][] = [
   <table class="mt-1">
     <tbody>
       <tr v-for="[name, what] in uses" :key="name">
-        <td class="whitespace-nowrap"><code>{{ name }}</code></td>
+        <td><code>{{ name }}</code></td>
         <td>{{ what }}</td>
       </tr>
     </tbody>

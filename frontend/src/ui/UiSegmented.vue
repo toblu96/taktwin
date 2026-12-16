@@ -10,11 +10,15 @@ const props = // An option may count what it shows, as a badge after its label.
 const model = defineModel<string>({ required: true })
 
 // Where the indicator sits: under the pressed button, measured whenever it or the sizes change.
+// It is measured to the fraction of a pixel, as the labels' widths are: offsetLeft and
+// offsetWidth round, which can push the indicator of the last option over the frame.
 const root = ref<HTMLElement | null>(null)
 const box = ref<{ left: number; width: number } | null>(null)
 function measure() {
   const on = root.value?.querySelector<HTMLElement>('[aria-pressed="true"]')
-  box.value = on ? { left: on.offsetLeft, width: on.offsetWidth } : null
+  const frame = root.value?.getBoundingClientRect()
+  const rect = on?.getBoundingClientRect()
+  box.value = frame && rect ? { left: rect.left - frame.left, width: rect.width } : null
 }
 let sizes: ResizeObserver | undefined
 onMounted(() => {
