@@ -24,6 +24,10 @@ type Num struct {
 func (n *Num) UnmarshalJSON(b []byte) error {
 	b = bytes.TrimSpace(b)
 	switch {
+	case bytes.Equal(b, []byte("null")):
+		// Not given, as MarshalJSON writes one that has no value.
+		*n = Num{}
+		return nil
 	case bytes.Equal(b, []byte("true")):
 		n.src, n.flag = "1", true
 	case bytes.Equal(b, []byte("false")):

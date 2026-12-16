@@ -678,7 +678,7 @@ type ActionDef struct {
 // Type is push, switch, lamp, value, fill, button or group.
 type WidgetDef struct {
 	Type string `json:"type"`
-	When Num    `json:"when"`
+	When Num    `json:"when,omitzero"`
 	Show string `json:"show,omitempty"` // popup (default) or panel, on modules
 
 	Label  string   `json:"label,omitempty"`
@@ -695,7 +695,7 @@ type WidgetDef struct {
 	DisabledWhen string            `json:"disabledWhen,omitempty"`
 
 	Transport string `json:"transport,omitempty"` // fill
-	Capacity  Num    `json:"capacity"`
+	Capacity  Num    `json:"capacity,omitzero"`
 	Expects   string `json:"expects,omitempty"`
 
 	Widgets []WidgetDef `json:"widgets,omitempty"` // group

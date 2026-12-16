@@ -249,3 +249,23 @@ func TestAnExerciseIsWrittenWithTheStationsNames(t *testing.T) {
 		t.Errorf("values: %+v", got)
 	}
 }
+
+// An exercise that sets the station up with docks of its own becomes the project's own as it
+// is: its widgets are written without the values they do not give, and read back.
+func TestAnExerciseWithItsOwnDocksCanBeMadeYourOwn(t *testing.T) {
+	s, _ := newService(t)
+	expertOn(t)
+	if _, err := s.NewProject("", Base{Exercise: "sort-parcels-by-rules"}); err != nil {
+		t.Fatal(err)
+	}
+	own, err := s.OwnExercise()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !own.Own || own.Exercise.Changes == nil || len(own.Exercise.Changes.Docks) != 1 || len(own.Exercise.Rules) != 4 {
+		t.Fatalf("made its own: %+v", own.Exercise)
+	}
+	if p := s.Project(); p.Problem != "" {
+		t.Errorf("project: %+v", p)
+	}
+}
