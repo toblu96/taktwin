@@ -94,7 +94,7 @@ func TestTheOriginalFollowsTheTeachersEdits(t *testing.T) {
 	ex := d.Exercise
 	ex.Description = "Put a pallet on."
 	ex.Rules = []model.RuleDef{{Kind: "pallet", EndsOn: "conveyor.surface"}}
-	ex.Steps = []model.StepDef{{Place: "conveyor.put", Kind: "pallet"}, {Line: "It is on", Until: `count("conveyor.surface") == 1`, Within: 2}}
+	ex.Steps = []model.StepDef{{Place: "conveyor.put", Kind: "pallet"}, {Line: "It is on", Until: `count("conveyor.surface") == 1 && rules()`, Within: 2}}
 	if d, err = s.SaveExercise(ex, "# Sort\n\nPut a pallet on.\n"); err != nil {
 		t.Fatal(err)
 	}

@@ -57,8 +57,32 @@ func Problems(plan *model.Plan, ex *model.ExerciseDef) []Problem {
 			add("rules", path, fmt.Sprintf("the station has no transport %s", rule.EndsOn+rule.WaitsAt))
 		}
 	}
+	if len(ex.Rules) > 0 && !usesRules(ex) {
+		add("rules", "1", "no step uses the rules: a Check line with rules() tests them, and Take away takes what waits where they say")
+	}
 	r.problems(ex.Steps, nil, "", add)
 	return out
+}
+
+// usesRules says whether the exercise reads its rules anywhere: in a line with rules(), itself
+// or through a condition, in Take away, or in {place} inside a repeat. Rules that nothing reads
+// change nothing in a check.
+func usesRules(ex *model.ExerciseDef) bool {
+	for _, c := range ex.Conditions {
+		if strings.Contains(c, "rules(") {
+			return true
+		}
+	}
+	var walk func(steps []model.StepDef) bool
+	walk = func(steps []model.StepDef) bool {
+		for _, s := range steps {
+			if s.Take || strings.Contains(s.Until+s.Holds, "rules(") || strings.Contains(s.Line+s.Place+s.Kind+s.Until+s.Holds, "{place}") || walk(s.Steps) {
+				return true
+			}
+		}
+		return false
+	}
+	return walk(ex.Steps)
 }
 
 // transport says whether the station has a transport of that name.

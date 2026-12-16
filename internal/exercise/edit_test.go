@@ -76,6 +76,7 @@ func TestProblemsSayWhereAnExerciseDoesNotFitItsStation(t *testing.T) {
 				{Until: `count("{kind}") > 0`, Within: 1},
 			}},
 			{Until: "ready", Within: 1},
+			{Take: true},
 		},
 	}
 	got := exercise.Problems(e.Plan(), ex)
@@ -100,6 +101,27 @@ func TestProblemsSayWhereAnExerciseDoesNotFitItsStation(t *testing.T) {
 	}
 	if fine := exercise.Problems(e.Plan(), &model.ExerciseDef{Steps: []model.StepDef{{Until: "!lost", Within: 1}}}); len(fine) != 0 {
 		t.Errorf("a fitting exercise has problems: %+v", fine)
+	}
+}
+
+// Rules that no step reads are a problem, as they change nothing in a check, and a step that
+// reads them, in any of the ways it can, makes them fine.
+func TestRulesThatNoStepUsesAreAProblem(t *testing.T) {
+	e := idlePallets(t)
+	rules := []model.RuleDef{{Kind: "pallet", EndsOn: "conveyor.surface"}}
+	unused := exercise.Problems(e.Plan(), &model.ExerciseDef{Rules: rules, Steps: []model.StepDef{{Until: "!lost", Within: 1}}})
+	if len(unused) != 1 || unused[0].Section != "rules" || unused[0].Path != "1" || !strings.Contains(unused[0].Text, "no step uses the rules") {
+		t.Errorf("unused rules gave %+v", unused)
+	}
+	for name, ex := range map[string]*model.ExerciseDef{
+		"a line":      {Rules: rules, Steps: []model.StepDef{{Until: "rules()", Within: 1}}},
+		"a condition": {Rules: rules, Conditions: map[string]string{"placed": "rules() && !lost"}, Steps: []model.StepDef{{Until: "placed", Within: 1}}},
+		"take away":   {Rules: rules, Steps: []model.StepDef{{Take: true}}},
+		"a place":     {Rules: rules, Steps: []model.StepDef{{Repeat: []string{"pallet"}, Steps: []model.StepDef{{Line: "It waits at {place}", Until: "!lost", Within: 1}}}}},
+	} {
+		if got := exercise.Problems(e.Plan(), ex); len(got) != 0 {
+			t.Errorf("rules used in %s gave %+v", name, got)
+		}
 	}
 }
 

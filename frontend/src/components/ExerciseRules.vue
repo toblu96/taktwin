@@ -50,11 +50,12 @@ const duplicate = (i: number) => rules.value.splice(i + 1, 0, { id: ids--, rule:
 
 <template>
   <div>
-    <ExerciseHelp :empty="!rules.length">
+    <ExerciseHelp>
       <p>
         Where each workpiece should end up, for workpieces that stay on the station, such as a full pallet that waits to be taken away. Most exercises need none: workpieces that
         leave the station, as down a chute, are counted in a line instead, such as <code>chute.taken.count == 2</code>.
       </p>
+      <p>Rules do nothing on their own: a Check step with <code>rules()</code> tests them, and Take away takes away what waits where they say.</p>
       <template #more>
         <ul>
           <li>The first rule a workpiece matches counts, so put the special ones first, such as red parts before any part.</li>
