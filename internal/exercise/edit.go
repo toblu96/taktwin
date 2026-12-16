@@ -50,6 +50,9 @@ func Problems(plan *model.Plan, ex *model.ExerciseDef) []Problem {
 		if rule.Family != "" && !slices.Contains(slices.Collect(maps.Values(r.families)), rule.Family) {
 			add("rules", path, fmt.Sprintf("the station has no workpieces of the family %s", rule.Family))
 		}
+		if j := slices.IndexFunc(ex.Rules[:i], func(before model.RuleDef) bool { return covers(before, rule, r.families) }); j >= 0 {
+			add("rules", path, fmt.Sprintf("rule %d already takes every workpiece this one would: the first rule a workpiece fits is the one it follows", j+1))
+		}
 		switch {
 		case (rule.EndsOn == "") == (rule.WaitsAt == ""):
 			add("rules", path, "a rule says either where a workpiece ends or where it waits")
@@ -57,8 +60,10 @@ func Problems(plan *model.Plan, ex *model.ExerciseDef) []Problem {
 			add("rules", path, fmt.Sprintf("the station has no transport %s", rule.EndsOn+rule.WaitsAt))
 		}
 	}
-	if len(ex.Rules) > 0 && !usesRules(ex) {
-		add("rules", "1", "no step uses the rules: a Check line with rules() tests them, and Take away takes what waits where they say")
+	if !usesRules(ex) {
+		for i := range ex.Rules {
+			add("rules", strconv.Itoa(i+1), "no step uses the rules: a Check line with rules() tests them, and Take away takes what waits where they say")
+		}
 	}
 	r.problems(ex.Steps, nil, "", add)
 	return out
@@ -83,6 +88,15 @@ func usesRules(ex *model.ExerciseDef) bool {
 		return false
 	}
 	return walk(ex.Steps)
+}
+
+// covers says whether every workpiece that fits rule b also fits rule a, as when a names no
+// kind, family or side at all. families gives each kind its family.
+func covers(a, b model.RuleDef, families map[string]string) bool {
+	kind := a.Kind == "" || a.Kind == b.Kind
+	family := a.Family == "" || a.Family == b.Family || b.Kind != "" && families[b.Kind] == a.Family
+	side := a.UpsideDown == nil || b.UpsideDown != nil && *a.UpsideDown == *b.UpsideDown
+	return kind && family && side
 }
 
 // transport says whether the station has a transport of that name.

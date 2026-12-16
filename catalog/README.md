@@ -412,7 +412,7 @@ An exercise is a task on a station, and the check of a run of it, line by line a
 | Field | Meaning |
 |---|---|
 | `station` | The station it is for |
-| `rules` | Where each workpiece belongs, by `kind`, `family` and `upsideDown`: `endsOn` a transport, or `waitsAt` one, `at` mm along it or at its end, to be taken away by hand. `place` names that place for `{place}` in a line |
+| `rules` | Where each workpiece belongs, by `kind`, `family` and `upsideDown`: `endsOn` a transport, or `waitsAt` one, `at` mm along it or at its end, to be taken away by hand. `place` names that place for `{place}` in a line. A workpiece follows the first rule it fits |
 | `conditions` | Named expressions, used by name in steps and other conditions |
 | `steps` | What is done and checked, in order |
 | `changes` | How the exercise sets the station up: `params` of its modules or their parts, `pins` swapped on a terminal, and `placing` and `docks` that replace the station's, as places that offer only some of the workpieces |
