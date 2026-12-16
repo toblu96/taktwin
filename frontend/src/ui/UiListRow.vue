@@ -6,14 +6,13 @@ import IconDrag from '~icons/fluent/re-order-dots-vertical-16-regular'
 import IconUp from '~icons/fluent/arrow-up-20-regular'
 import IconDown from '~icons/fluent/arrow-down-20-regular'
 import IconCopy from '~icons/fluent/copy-20-regular'
-import IconDelete from '~icons/fluent/delete-20-regular'
 import IconBin from '~icons/fluent/delete-16-regular'
 import IconWarning from '~icons/fluent/warning-16-regular'
 
 // A row of a list that a person writes, such as a rule, a condition or a step: every list of
 // the exercise editor has the same. Its number, its fields from the slot, then a bin that
 // removes it and a ⋯ menu with the rest: what the list adds (more), Move up and Move down where
-// the order counts, Duplicate where it makes sense, and Remove once more, for the keyboard.
+// the order counts, and Duplicate where it makes sense. A row with none of these has no menu.
 // Where the order counts, a grip at the start drags the row to another place in its list.
 // Below the fields: what the slot below holds, such as the steps inside a repeat, the problems
 // of the row, and what the slot after holds, such as how the last check went for it. A list that cannot be changed shows its rows without any of these.
@@ -51,8 +50,6 @@ const menu = computed<MenuEntry[]>(() => {
     )
   }
   if (props.duplicable) entries.push({ label: 'Duplicate', icon: IconCopy, run: () => emit('duplicate') })
-  if (entries.length) entries.push({})
-  entries.push({ label: props.removeLabel, icon: IconDelete, danger: true, run: () => emit('remove') })
   return entries
 })
 </script>
@@ -89,7 +86,7 @@ const menu = computed<MenuEntry[]>(() => {
         <button class="t-icon-btn shrink-0" :aria-label="`${removeLabel}: ${name}`" :title="removeLabel" @click="emit('remove')">
           <IconBin class="size-4" />
         </button>
-        <UiMenu :items="menu" :label="`More for ${name}`" class="shrink-0" />
+        <UiMenu v-if="menu.length" :items="menu" :label="`More for ${name}`" class="shrink-0" />
       </template>
     </div>
     <div v-if="$slots.below" class="mt-1.5" :style="{ paddingLeft: `${indent}px` }">

@@ -39,10 +39,12 @@ function complete(context: CompletionContext) {
 const theme = EditorView.theme({
   '&': { fontSize: '12px', minHeight: '26px' },
   '&.cm-focused': { outline: 'none' },
-  '.cm-scroller': { fontFamily: 'var(--font-mono)', lineHeight: '24px', overflow: 'hidden' },
-  '.cm-content': { caretColor: 'var(--t-accent)', padding: '0' },
+  // The text's own line height, with the rest of the field as padding, so that the cursor is as
+  // tall as the text and drawn as in every other field: thin, in the text's colour.
+  '.cm-scroller': { fontFamily: 'var(--font-mono)', lineHeight: '16px', overflow: 'hidden' },
+  '.cm-content': { caretColor: 'var(--t-fg)', padding: '5px 0' },
   '.cm-line': { padding: '0 8px' },
-  '.cm-cursor': { borderLeftColor: 'var(--t-accent)', borderLeftWidth: '2px' },
+  '.cm-cursor': { borderLeftColor: 'var(--t-fg)', borderLeftWidth: '1px' },
   '.cm-placeholder': { color: 'var(--t-faint)' },
   '&.cm-focused > .cm-scroller > .cm-selectionLayer .cm-selectionBackground, .cm-selectionBackground, .cm-content ::selection': {
     backgroundColor: 'var(--t-select)',

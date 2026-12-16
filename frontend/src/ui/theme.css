@@ -170,6 +170,10 @@
     font: inherit;
     color: inherit;
   }
+  /* A text area grows downwards only, so that it never covers what is beside it. */
+  textarea {
+    resize: vertical;
+  }
   /*
     The focus ring: a second border floating 2px off what has focus, so that it never touches a
     coloured control. It is teal, or amber around an amber control (--t-ring-color). It shows when
