@@ -50,3 +50,33 @@ func TestTheExampleProgramSortsParcelsAtFiveTimesTheSpeed(t *testing.T) {
 		t.Fatalf("at 5×: %+v", checks[len(checks)-1])
 	}
 }
+
+// With nothing taking the parcels away, each stays where the station sorts it, and the
+// exercise's rules say where that is: a check line with rules() finds every parcel in its
+// place, {place} names it, and Take away takes the parcels that wait at the end of the branch
+// belt.
+func TestTheExampleProgramSortsParcelsWhereTheRulesSay(t *testing.T) {
+	checks := runWithProgram(t, "sort-parcels-by-rules", "programs/parcel-sorting/cabinet")
+	if !exercise.Passed(checks) {
+		t.Fatalf("the example does not sort the parcels where the rules say: %+v", checks[len(checks)-1])
+	}
+	if checks[3].Line != "The parcel reaches the end of the branch belt, and every one before it is still where it belongs" {
+		t.Fatalf("{place} is not the rule's place: %q", checks[3].Line)
+	}
+}
+
+// A rule that wants parcels B in the chute at the rear fails the check at the first parcel B,
+// which the program sorts into the chute at the front: the steps read where each parcel
+// belongs from the rules alone.
+func TestARuleSaysWhereAParcelBelongs(t *testing.T) {
+	e, ex, _ := withProgram(t, "sort-parcels-by-rules", "programs/parcel-sorting/cabinet")
+	ex.Rules[1].EndsOn, ex.Rules[1].Place = "chuteC.rollers", "the chute at the rear"
+	checks, err := exercise.Run(e, ex, exercise.Options{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	last := checks[len(checks)-1]
+	if last.OK || last.Line != "The parcel reaches the chute at the rear, and every one before it is still where it belongs" || len(checks) != 5 {
+		t.Fatalf("the check goes on as if parcel B were in its place: %+v", last)
+	}
+}

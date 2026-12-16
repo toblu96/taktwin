@@ -1,0 +1,45 @@
+{
+  "format": 2,
+  "id": "sort-parcels-by-rules",
+  "name": "Sort parcels by rules",
+  "description": "As Sort parcels, but nothing takes the parcels away: they stay where the station sorts them, parcels A at the end of the branch belt, B in the chute at the front, C in the chute at the rear, and the parcel with the torn label in the reject chute. The check says where each parcel belongs once, in its rules, and every step reads them from there. The example program does this.",
+  "station": "parcel-sorting",
+  "changes": {
+    "params": {
+      "branch": { "takeAway": false },
+      "chuteB": { "takeAway": false },
+      "chuteC": { "takeAway": false },
+      "reject": { "takeAway": false }
+    },
+    "docks": [{ "place": "bottom", "widgets": [{ "type": "group", "label": "Feeder", "widgets": [{ "type": "switch", "device": "feeder.run", "label": "Feeder", "labels": ["Off", "On"] }] }] }]
+  },
+  "rules": [
+    { "kind": "parcel-x", "endsOn": "reject.rollers", "place": "the reject chute" },
+    { "kind": "parcel-b", "endsOn": "chuteB.rollers", "place": "the chute at the front" },
+    { "kind": "parcel-c", "endsOn": "chuteC.rollers", "place": "the chute at the rear" },
+    { "family": "carton", "waitsAt": "branch.surface", "place": "the end of the branch belt" }
+  ],
+  "conditions": {
+    "base": "!out.M1 && !out.M2 && !out.Y1 && !out.Y2 && !out.Y3 && in.S2 && in.S3 && in.S6"
+  },
+  "steps": [
+    { "line": "The start lamp asks for Start", "until": "out.P1", "within": 3 },
+    { "line": "The station is in its base position", "until": "base", "within": 1 },
+    { "press": "console.start" },
+    { "line": "Both belts run", "until": "out.M1 && out.M2", "within": 2 },
+    {
+      "repeat": ["parcel-a", "parcel-b", "parcel-c", "parcel-x", "parcel-c", "parcel-a"],
+      "steps": [
+        { "place": "infeed.put", "kind": "{kind}" },
+        { "line": "The parcel reaches {place}, and every one before it is still where it belongs", "until": "rules()", "within": 30 }
+      ]
+    },
+    { "take": true },
+    { "line": "Taking away cleared the branch belt", "until": "count(\"branch.surface\") == 0", "within": 1 },
+    { "line": "The chutes keep their parcels", "until": "count(\"chuteC.rollers\") == 2 && count(\"chuteB.rollers\") == 1 && count(\"reject.rollers\") == 1", "within": 1 },
+    { "press": "console.stop" },
+    { "line": "On Stop, the infeed belt stops", "until": "!out.M1", "within": 2 },
+    { "line": "With the sorting belt empty, the station asks for Start again", "until": "out.P1 && !out.M2", "within": 30 },
+    { "line": "Nothing is lost or hit", "until": "lost == 0 && hits == 0", "within": 1 }
+  ]
+}
