@@ -194,6 +194,23 @@ const evaluateLab = async (e: string) => (e.includes('nope') ? { value: 0, error
               <span class="text-muted">A row of a list that cannot be changed</span>
             </UiListRow>
           </ol>
+          <h3 class="t-label mt-4 mb-2">On a rail, for rows that run one after another: done, being checked, failed, not reached</h3>
+          <ol class="m-0 flex list-none flex-col gap-1.5 p-0" aria-label="Rows on a rail">
+            <UiListRow
+              v-for="(state, i) in ['passed', 'running', 'failed', null] as const"
+              :key="i"
+              :index="i"
+              :count="4"
+              :name="`step ${i + 1}`"
+              :number="i === 3 ? '4.1' : undefined"
+              editable
+              rail
+              :state="state"
+            >
+              <span>{{ state ?? 'not reached' }}</span>
+              <template #end><span class="text-xs text-muted">at once</span></template>
+            </UiListRow>
+          </ol>
         </section>
         <UiAlert
           v-if="alert"

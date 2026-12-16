@@ -16,6 +16,7 @@ import {
   type StepKind,
   type StepRow,
 } from '../exercise-edit'
+import type { LineState } from '../check'
 import CheckIcon from './CheckIcon.vue'
 import CheckProgress from './CheckProgress.vue'
 import CheckReasons from './CheckReasons.vue'
@@ -31,7 +32,6 @@ import UiSelect from '../ui/UiSelect.vue'
 import IconAdd from '~icons/fluent/add-16-regular'
 import IconBin from '~icons/fluent/delete-16-regular'
 import IconCopy from '~icons/fluent/copy-20-regular'
-import IconDelete from '~icons/fluent/delete-20-regular'
 import IconDrag from '~icons/fluent/re-order-dots-vertical-16-regular'
 import IconEarlier from '~icons/fluent/arrow-left-20-regular'
 import IconLater from '~icons/fluent/arrow-right-20-regular'
@@ -72,6 +72,33 @@ const duplicate = (i: number) => rows.value.splice(i + 1, 0, toRow(toStep(rows.v
 // How the last check went for a row: its lines, the last one first if it failed.
 const linesOf = (i: number) => linesAt(path(i)).filter((l) => l.state !== 'pending')
 const stateOf = (i: number) => stateAt(path(i))
+// How a row stands on the rail: as its lines went, and a step without a line, such as Press, as
+// done once a step after it has been reached.
+function railOf(i: number): LineState | null {
+  const own = stateOf(i)
+  if (own) return own
+  for (let j = i + 1; j < rows.value.length; j++) {
+    const later = stateOf(j)
+    if (later && later !== 'pending') return 'passed'
+  }
+  return null
+}
+// What a step waits for before the next one starts, at the right of its row.
+function waitsFor(row: StepRow): string {
+  const s = row.step
+  switch (row.kind) {
+    case 'until':
+      return `waits, up to ${numberOf(s.within)} s`
+    case 'holds':
+      return `watches for ${numberOf(s.for)} s`
+    case 'wait':
+      return `waits ${numberOf(s.wait)} s`
+    case 'repeat':
+      return `${s.repeat?.length ?? 0} × the steps inside`
+    default:
+      return 'at once'
+  }
+}
 
 // A repeat's rounds, in the order they run, each a kind of workpiece, the same one as often as
 // it should come: a round is added at the end, and moved, copied and removed as a row is.
@@ -84,8 +111,6 @@ const roundEntries = (row: StepRow, r: number): MenuEntry[] => {
     { label: 'Move earlier', icon: IconEarlier, disabled: r === 0, run: () => moveIn(list, r, r - 1) },
     { label: 'Move later', icon: IconLater, disabled: r === list.length - 1, run: () => moveIn(list, r, r + 1) },
     { label: 'Duplicate', icon: IconCopy, run: () => list.splice(r + 1, 0, list[r]) },
-    {},
-    { label: 'Remove', icon: IconDelete, danger: true, run: () => list.splice(r, 1) },
   ]
 }
 // Each repeat has an order of its own, so that a round is not dropped into another repeat.
@@ -102,12 +127,18 @@ const numberOf = (v: unknown) => (typeof v === 'number' && !Number.isNaN(v) ? v 
 
 <template>
   <div>
-    <ExerciseHelp v-if="!within" :empty="!rows.length">
+    <ExerciseHelp v-if="!within">
       <p>
-        The marking sheet, in order. Check goes through it from the top, as a teacher at the station would: the steps that do something put workpieces in and press buttons, and
-        each Check step is a line that is ticked off. The first line that fails ends the check.
+        The marking sheet, in order. Check goes through it from the top, one step after the other, as a teacher at the station would: a step starts when the one before has
+        finished. The steps that do something put workpieces in and press buttons, and each Check step is a line that is ticked off. The first line that fails ends the check.
       </p>
       <template #more>
+        <h4>One after the other</h4>
+        <p>
+          Each step starts when the one before has finished, as the right of each row says. Put in, Press, Switch and Take away are done at once. Wait waits its seconds. A Check
+          waits until its line holds, at most its seconds; one that keeps holding watches its line for all of them. While a check runs, the circles on the left fill in: green for
+          done, teal for the step being checked, red for the line that failed.
+        </p>
         <h4>Kinds of step</h4>
         <ul>
           <li><strong>Put in</strong> puts a workpiece in at one of the station's places, as students do by hand.</li>
@@ -196,6 +227,8 @@ const numberOf = (v: unknown) => (typeof v === 'number' && !Number.isNaN(v) ? v 
         :order="order"
         duplicable
         :problems="problemsAt('steps', path(i)).map((p) => p.text)"
+        rail
+        :state="railOf(i)"
         @remove="rows.splice(i, 1)"
         @duplicate="duplicate(i)"
       >
@@ -303,9 +336,7 @@ const numberOf = (v: unknown) => (typeof v === 'number' && !Number.isNaN(v) ? v 
         </template>
 
         <template #end>
-          <span v-if="stateOf(i)" class="flex shrink-0 items-center">
-            <CheckIcon :state="stateOf(i)!" />
-          </span>
+          <span class="text-xs whitespace-nowrap text-muted">{{ waitsFor(row) }}</span>
         </template>
 
         <template v-if="row.kind === 'until' || row.kind === 'holds' || row.kind === 'place' || row.kind === 'repeat'" #below>

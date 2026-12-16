@@ -72,7 +72,7 @@ async function remove() {
 
 <template>
   <div class="max-w-[80ch]">
-    <ExerciseHelp v-if="solution" :empty="!solution.has" label="How it works">
+    <ExerciseHelp v-if="solution">
       <p>A program of yours that does what the exercise asks. Its check shows that the exercise can be done as it is written. It stays with you: it is never handed out.</p>
       <template #more>
         <ul>
