@@ -503,6 +503,9 @@ type PLCBitPlan struct {
 	Addr  plcio.Addr
 	State int
 	PLC   int // index in Plan.PLCs
+	// Connector and Pin are where the bit is wired: the connector, as X1, with the module it is
+	// on before it when that is not the PLC's own, and the pin, as I0.
+	Connector, Pin string
 	// Switched is an output that reaches a switched connector, which a safety relay cuts.
 	Switched bool
 }
@@ -3241,11 +3244,15 @@ func (r *resolver) plcBits() {
 			a := plcio.Addr{Byte: uint8(*p.conn.Byte), Bit: uint8(n)}
 			root := r.find(p.key)
 			r.netPLCOf[root] = k
+			connector := p.conn.ID
+			if k < len(plcs) && in.def.ID != plcs[k] {
+				connector = strings.TrimPrefix(in.def.ID, plcs[k]+"/") + "." + connector
+			}
 			if p.name[0] == 'I' {
-				r.plan.PLCIn = append(r.plan.PLCIn, PLCBitPlan{Addr: a, State: r.state(p.key), PLC: k})
+				r.plan.PLCIn = append(r.plan.PLCIn, PLCBitPlan{Addr: a, State: r.state(p.key), PLC: k, Connector: connector, Pin: p.name})
 				r.netPLC[root] = plcio.BitAddress(true, a).String()
 			} else {
-				r.plan.PLCOut = append(r.plan.PLCOut, PLCBitPlan{Addr: a, State: r.state(p.key), PLC: k, Switched: switched[root]})
+				r.plan.PLCOut = append(r.plan.PLCOut, PLCBitPlan{Addr: a, State: r.state(p.key), PLC: k, Switched: switched[root], Connector: connector, Pin: p.name})
 				r.netPLC[root] = plcio.BitAddress(false, a).String()
 				r.netPLCOut[root] = true
 			}

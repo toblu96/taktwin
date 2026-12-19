@@ -24,6 +24,7 @@ export type {
     RuleDef,
     Scene,
     SceneAnalog,
+    SceneChannel,
     SceneCheck,
     SceneConnector,
     SceneCounter,

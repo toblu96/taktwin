@@ -240,6 +240,20 @@ type ScenePLC struct {
 	AnalogOutputs []SceneAnalog `json:"analogOutputs"`
 	// Counters are the PLC's fast counters.
 	Counters []SceneCounter `json:"counters"`
+	// Channels are all the bits on the PLC's connectors, a spare one as well as one that is
+	// wired, inputs first and each by its address.
+	Channels []SceneChannel `json:"channels"`
+}
+
+// SceneChannel is a bit on a PLC's connector: its address, as %IX0.3, and where it is wired,
+// the connector, as X1, and its pin, as I3.
+type SceneChannel struct {
+	Address   string `json:"address"`
+	Connector string `json:"connector"`
+	Pin       string `json:"pin"`
+	Byte      uint8  `json:"byte"`
+	Bit       uint8  `json:"bit"`
+	Input     bool   `json:"input"`
 }
 
 // SceneAnalog is a named analogue input of the PLC.
@@ -822,16 +836,26 @@ func (r *resolver) scenePLC(st *StationDef, def StationPLCDef, k int) ScenePLC {
 	p.Naming = naming
 	seen := map[string]bool{}
 	bits := map[string]bool{}
-	for _, b := range r.plan.PLCIn {
-		if b.PLC == k {
-			bits[plcio.BitAddress(true, b.Addr).String()] = true
+	p.Channels = []SceneChannel{}
+	for i, list := range [][]PLCBitPlan{r.plan.PLCIn, r.plan.PLCOut} {
+		for _, b := range list {
+			address := plcio.BitAddress(i == 0, b.Addr).String()
+			if b.PLC != k || bits[address] {
+				continue
+			}
+			bits[address] = true
+			p.Channels = append(p.Channels, SceneChannel{Address: address, Connector: b.Connector, Pin: b.Pin, Byte: b.Addr.Byte, Bit: b.Addr.Bit, Input: i == 0})
 		}
 	}
-	for _, b := range r.plan.PLCOut {
-		if b.PLC == k {
-			bits[plcio.BitAddress(false, b.Addr).String()] = true
+	slices.SortStableFunc(p.Channels, func(a, b SceneChannel) int {
+		if a.Input != b.Input {
+			if a.Input {
+				return -1
+			}
+			return 1
 		}
-	}
+		return cmp.Or(cmp.Compare(a.Byte, b.Byte), cmp.Compare(a.Bit, b.Bit))
+	})
 	list := "plc"
 	if k > 0 {
 		list = "plcs " + def.Module
