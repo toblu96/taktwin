@@ -9,7 +9,8 @@ import { project as openProject } from '../sim'
 import UiChoiceMenu from '../ui/UiChoiceMenu.vue'
 import UiMenu, { type MenuEntry } from '../ui/UiMenu.vue'
 import UiSash from '../ui/UiSash.vue'
-import UiSelect from '../ui/UiSelect.vue'
+import UiContextMenu from '../ui/UiContextMenu.vue'
+import NewPou from './NewPou.vue'
 import UiTabs from '../ui/UiTabs.vue'
 import UiTree, { type TreeRow } from '../ui/UiTree.vue'
 import { complete, parseUnit } from './complete'
@@ -26,7 +27,11 @@ import IconCompare from '~icons/fluent/split-vertical-16-regular'
 import IconTask from '~icons/fluent/timer-16-regular'
 import IconWindow from '~icons/fluent/window-new-16-regular'
 import IconClose from '~icons/fluent/dismiss-16-regular'
-import IconAdd from '~icons/fluent/add-16-regular'
+import IconAdd from '~icons/fluent/document-add-16-regular'
+import IconAddList from '~icons/fluent/document-bullet-list-16-regular'
+import IconCopy from '~icons/fluent/copy-16-regular'
+import IconDuplicate from '~icons/fluent/document-copy-16-regular'
+import IconOpen from '~icons/fluent/open-16-regular'
 import IconProgram from '~icons/fluent/code-16-regular'
 import IconBlock from '~icons/fluent/cube-16-regular'
 import IconFunction from '~icons/fluent/math-formula-16-regular'
@@ -41,6 +46,7 @@ import IconLink from '~icons/fluent/link-16-regular'
 import IconMove from '~icons/fluent/arrow-swap-16-regular'
 import { injectLayer, onLayerKey } from '../ui/modal'
 import { stored } from '../ui/stored'
+import { Clipboard } from '@wailsio/runtime'
 
 let keysOff: (() => void) | undefined
 
@@ -94,8 +100,12 @@ const stale = ref(false)
 const vars = ref<WatchVar[]>([])
 const open = reactive(new Set<string>())
 const prepared = reactive<Record<string, string>>({})
-const adding = ref<{ name: string; kind: string } | null>(null)
-const renaming = ref<{ from: string; to: string } | null>(null)
+// The New POU dialog, with the kind it starts with.
+const adding = ref(false)
+const addingKind = ref('PROGRAM')
+// The file being renamed in the tree, and what is wrong with the name typed.
+const renaming = ref<string | null>(null)
+const renameProblem = ref('')
 const task = reactive({ programs: '', cycle: '', step: '' })
 const downloads = ref(0)
 // The text of every file as saved, for completion across the project.
@@ -247,17 +257,48 @@ async function openFile(name: string, place: Tab['place'] = null) {
   active.value = name
 }
 
-async function closeTab(name: string) {
-  const t = tabs.value.find((x) => x.name === name)
-  if (
-    t &&
-    dirty(t) &&
-    !(await ask({ title: `Close ${tabLabel(name)} without saving?`, text: 'It has changes that are not saved, which are lost.', action: 'Close', danger: true }))
-  )
-    return
-  const i = tabs.value.findIndex((x) => x.name === name)
-  tabs.value = tabs.value.filter((x) => x.name !== name)
-  if (active.value === name) active.value = tabs.value[Math.min(i, tabs.value.length - 1)]?.name ?? ''
+const closeTab = (name: string) => closeTabs([name])
+
+// closeTabs closes some tabs, asking first whether to save those with changes. The one in front
+// goes to its neighbour, as VS Code does.
+async function closeTabs(names: string[]) {
+  const unsaved = tabs.value.filter((t) => names.includes(t.name) && dirty(t))
+  if (unsaved.length) {
+    const which = unsaved.length === 1 ? tabLabel(unsaved[0].name) : `${unsaved.length} files`
+    const answer = await choose({ title: `Save the changes to ${which}?`, text: 'They are lost if you close without saving.', actions: ['Save', "Don't save"] })
+    if (answer === null) return
+    if (answer === 'Save') for (const t of unsaved) await save(t)
+  }
+  const i = tabs.value.findIndex((x) => x.name === active.value)
+  tabs.value = tabs.value.filter((x) => !names.includes(x.name))
+  if (names.includes(active.value)) active.value = tabs.value[Math.min(Math.max(i, 0), tabs.value.length - 1)]?.name ?? ''
+}
+
+// The tab that was right-clicked, and its menu.
+const tabTarget = ref('')
+const tabMenu = computed<MenuEntry[]>(() => {
+  const name = tabTarget.value
+  const at = tabs.value.findIndex((t) => t.name === name)
+  if (at < 0) return []
+  const others = tabs.value.filter((t) => t.name !== name).map((t) => t.name)
+  const right = tabs.value.slice(at + 1).map((t) => t.name)
+  const saved = tabs.value.filter((t) => !dirty(t)).map((t) => t.name)
+  return [
+    { label: 'Close', shortcut: 'Middle click', run: () => void closeTabs([name]) },
+    { label: 'Close others', disabled: !others.length, run: () => void closeTabs(others) },
+    { label: 'Close to the right', disabled: !right.length, run: () => void closeTabs(right) },
+    { label: 'Close saved', disabled: !saved.length, run: () => void closeTabs(saved) },
+    { label: 'Close all', run: () => void closeTabs(tabs.value.map((t) => t.name)) },
+  ]
+})
+const rowOf = (el: Element | null) => el?.closest<HTMLElement>('[data-row], [data-tab]')
+
+// The wheel scrolls the tabs sideways, as VS Code's do.
+function scrollTabs(e: WheelEvent) {
+  const el = e.currentTarget as HTMLElement
+  if (Math.abs(e.deltaX) > Math.abs(e.deltaY)) return
+  el.scrollLeft += e.deltaY
+  e.preventDefault()
 }
 
 async function save(t: Tab) {
@@ -483,25 +524,20 @@ function toggle(path: string) {
   else open.add(path)
 }
 
-const KINDS = [
-  { value: 'PROGRAM', label: 'Program' },
-  { value: 'FUNCTION_BLOCK', label: 'Function block' },
-  { value: 'FUNCTION', label: 'Function' },
-  { value: 'GVL', label: 'Global variable list' },
-  { value: 'TYPE', label: 'Data type' },
-]
 const kindLabel: Record<string, string> = { PROGRAM: 'PRG', FUNCTION_BLOCK: 'FB', FUNCTION: 'FUN', GVL: 'GVL', TYPE: 'DUT', EMPTY: '—' }
 const kindIcon: Record<string, typeof IconProgram> = { PROGRAM: IconProgram, FUNCTION_BLOCK: IconBlock, FUNCTION: IconFunction, GVL: IconGlobal, TYPE: IconType }
 
 // The POUs as a tree, the one in front selected; the I/O list written from the station shows
 // as such.
 const pous = computed<TreeRow[]>(() => {
-  const rows = (project.value?.files ?? []).map((f) => ({
+  const rows: TreeRow[] = (project.value?.files ?? []).map((f) => ({
     key: f.name,
     label: tabLabel(f.name),
     icon: f.readOnly ? IconIO : (kindIcon[f.kind] ?? IconProgram),
     hint: f.kind === 'IO' ? '' : f.readOnly ? 'I/O' : (kindLabel[f.kind] ?? f.kind),
     selected: f.name === active.value,
+    editing: renaming.value === f.name,
+    problem: renaming.value === f.name ? renameProblem.value : '',
     title: f.kind === 'IO' ? "The PLC's inputs and outputs by address, and the names the program gives them" : f.readOnly ? "Written from the station's I/O table" : f.name,
   }))
   // The task after the I/O list, before the POUs.
@@ -517,18 +553,52 @@ const pous = computed<TreeRow[]>(() => {
   rows.splice(at < 0 ? rows.length : at, 0, task)
   return rows
 })
-const activeFile = computed(() => project.value?.files?.find((f) => f.name === active.value) ?? null)
+
+// What can be done with a file of the tree, from its right-click menu, Shift+F10, or keys: F2
+// renames and Delete deletes it, as in VS Code.
+const fileTarget = ref('')
+const editable = (name: string) => !!project.value?.files?.some((f) => f.name === name && !f.readOnly)
+const fileMenu = computed<MenuEntry[]>(() => {
+  const name = fileTarget.value
+  if (!name) return []
+  const open = { label: 'Open', icon: IconOpen, run: () => void openFile(name) }
+  if (!editable(name)) return [open]
+  const base = name.replace(/\.st$/, '')
+  return [
+    open,
+    { label: 'Rename', icon: IconRename, shortcut: 'F2', run: () => startRename(name) },
+    { label: 'Duplicate', icon: IconDuplicate, run: () => void duplicateFile(name) },
+    { label: 'Copy name', icon: IconCopy, run: () => void copyName(base) },
+    ...(project.value?.versions ? [{ label: `Compare with the ${other.value}`, icon: IconCompare, run: () => void compareFile(name) }] : []),
+    {},
+    { label: 'Delete…', icon: IconDelete, shortcut: 'Delete', danger: true, run: () => void removeFile(name) },
+  ]
+})
+
+function treeKey(e: KeyboardEvent) {
+  const name = rowOf(e.target as Element)?.dataset.row
+  if (!name || renaming.value || !editable(name)) return
+  if (e.key === 'F2') startRename(name)
+  else if (e.key === 'Delete' || (e.key === 'Backspace' && (e.metaKey || e.ctrlKey))) void removeFile(name)
+  else return
+  e.preventDefault()
+}
+
+function startRename(name: string) {
+  renameProblem.value = ''
+  renaming.value = name
+}
+
+async function copyName(name: string) {
+  try {
+    await Clipboard.SetText(name)
+  } catch {
+    await navigator.clipboard?.writeText(name).catch(() => undefined)
+  }
+}
 
 const pouMenu = computed<MenuEntry[]>(() => {
-  const f = activeFile.value
   return [
-    ...(f && !f.readOnly
-      ? [
-          { label: `Rename ${f.name.replace(/\.st$/, '')}`, icon: IconRename, run: () => (renaming.value = { from: f.name, to: f.name.replace(/\.st$/, '') }) },
-          { label: `Delete ${f.name.replace(/\.st$/, '')}…`, icon: IconDelete, danger: true, run: () => void removeFile(f.name) },
-          {},
-        ]
-      : []),
     ...(project.value && !project.value.usesIO ? [{ label: 'Use the I/O list…', icon: IconMove, run: () => void useIOList() }] : []),
     ...(project.value?.example?.length ? [{ label: 'Load the example program…', icon: IconExample, run: () => void loadExample() }] : []),
     // The original has the start, which a student goes back to; the solution has none.
@@ -545,21 +615,44 @@ const pouMenu = computed<MenuEntry[]>(() => {
   ]
 })
 
-async function addFile() {
-  const a = adding.value
-  if (!a?.name.trim()) return
+function newFile(kind: string) {
+  addingKind.value = kind
+  adding.value = true
+}
+
+async function added(name: string) {
+  await refreshFiles()
+  await openFile(name)
+}
+
+// duplicateFile copies a file under a name of its own, and lets it be renamed at once.
+async function duplicateFile(name: string) {
+  const t = tabs.value.find((x) => x.name === name)
   try {
-    const name = await ProgramService.AddFile(props.plc, version.value, a.name.trim(), a.kind)
-    adding.value = null
+    if (t) await save(t)
+    const base = name.replace(/\.st$/, '')
+    const taken = new Set((project.value?.files ?? []).map((f) => f.name.toLowerCase()))
+    let to = `${base}Copy`
+    for (let n = 2; taken.has(`${to.toLowerCase()}.st`); n++) to = `${base}Copy${n}`
+    const file = await ProgramService.DuplicateFile(props.plc, version.value, name, to)
     await refreshFiles()
-    await openFile(name)
+    await openFile(file)
+    startRename(file)
   } catch (e) {
     fail(e)
   }
 }
 
+// compareFile shows a file beside the other version's.
+async function compareFile(name: string) {
+  compareWith.value = name
+  await switchMode('diff')
+}
+const compareWith = ref('')
+
 async function removeFile(name: string) {
-  if (!(await ask({ title: `Delete ${name}?`, text: 'The file is deleted from the program.', action: 'Delete', danger: true }))) return
+  const label = name.replace(/\.st$/, '')
+  if (!(await ask({ title: `Delete ${label}?`, text: 'Its file is deleted from the program.', action: 'Delete', danger: true }))) return
   try {
     await ProgramService.RemoveFile(props.plc, version.value, name)
     tabs.value = tabs.value.filter((t) => t.name !== name)
@@ -642,20 +735,30 @@ async function putBackPrograms() {
   }
 }
 
-async function renameFile() {
-  const r = renaming.value
-  if (!r?.to.trim()) return
+// renameFile gives a file the name typed in the tree, and the POU in it with it. The same name
+// leaves it as it is; a name that cannot be stays in the field, with why.
+async function renameFile(from: string, typed: string) {
+  const to = typed.trim().replace(/\.st$/, '')
+  if (!to || to === from.replace(/\.st$/, '')) {
+    renaming.value = null
+    return
+  }
   try {
-    const t = tabs.value.find((x) => x.name === r.from)
+    const t = tabs.value.find((x) => x.name === from)
     if (t) await save(t)
-    await ProgramService.RenameFile(props.plc, version.value, r.from, r.to.trim())
-    const to = r.to.trim().endsWith('.st') ? r.to.trim() : r.to.trim() + '.st'
-    if (t) t.name = to
-    if (active.value === r.from) active.value = to
+    const file = await ProgramService.RenameFile(props.plc, version.value, from, to)
+    if (t) {
+      t.name = file
+      t.text = t.saved = await ProgramService.ReadFile(props.plc, version.value, file)
+    }
+    if (active.value === from) active.value = file
     renaming.value = null
     await refreshFiles()
+    task.programs = (project.value?.meta.programs ?? []).join(', ')
+    task.step = project.value?.meta.step ?? ''
+    await checkNow()
   } catch (e) {
-    fail(e)
+    renameProblem.value = (e as Error).message ?? String(e)
   }
 }
 
@@ -771,7 +874,10 @@ async function switchVersion(to: string) {
 }
 
 // Compare shows the other version beside this one, and again goes back to editing.
-const compare = () => void switchMode(mode.value === 'diff' ? 'edit' : 'diff')
+function compare() {
+  compareWith.value = active.value
+  void switchMode(mode.value === 'diff' ? 'edit' : 'diff')
+}
 
 // Comparing shows both versions as saved, and editing again takes what was changed there.
 async function switchMode(to: string) {
@@ -902,65 +1008,76 @@ defineExpose({ closeEditor, title: computed(() => project.value?.title ?? 'PLC')
     <p v-if="status?.error" class="m-0 shrink-0 border-0 border-b border-solid border-line bg-s1 px-3 py-1.5 text-danger" role="alert">
       The program stopped at {{ status.error.pos.file }}:{{ status.error.pos.line }}: {{ status.error.msg }}. Run loads it again, or Reset puts it back.
     </p>
-    <ProgramDiff v-if="mode === 'diff' && project" ref="diff" :plc="project.plc" :project="project.project" @error="(m: string) => (message = m)" />
+    <ProgramDiff v-if="mode === 'diff' && project" ref="diff" :plc="project.plc" :project="project.project" :file="compareWith" @error="(m: string) => (message = m)" />
     <div v-else class="flex min-h-0 flex-1">
       <aside class="flex w-56 shrink-0 flex-col border-0 border-r border-solid border-line bg-s1" aria-label="Program">
-        <div class="flex h-9 shrink-0 items-center gap-1 pr-1.5 pl-3">
+        <div class="group flex h-9 shrink-0 items-center gap-0.5 pr-1.5 pl-3">
           <h3 class="t-section-title m-0 flex-1">Program</h3>
-          <button class="t-icon-btn size-7" title="New POU" aria-label="New POU" @click="adding = { name: '', kind: 'PROGRAM' }"><IconAdd class="size-4" /></button>
+          <!-- As VS Code's, the explorer's buttons show while the pointer or the focus is there. -->
+          <span class="flex items-center gap-0.5 opacity-0 group-focus-within:opacity-100 group-hover:opacity-100">
+            <button class="t-icon-btn size-7" title="New POU" aria-label="New POU" @click="newFile('PROGRAM')"><IconAdd class="size-4" /></button>
+            <button class="t-icon-btn size-7" title="New global variable list" aria-label="New global variable list" @click="newFile('GVL')">
+              <IconAddList class="size-4" />
+            </button>
+          </span>
           <UiMenu :items="pouMenu" label="More for the program" class="size-7" />
         </div>
-        <div class="min-h-0 flex-1 overflow-auto px-1 pb-2">
-          <UiTree :items="pous" label="Program" @select="(name: string) => openFile(name)" />
-        </div>
-        <form v-if="adding" class="flex flex-col gap-2 border-0 border-t border-solid border-line p-3" @submit.prevent="addFile">
-          <label class="flex flex-col gap-1">
-            <span class="t-label">Name of the new POU</span>
-            <input v-model="adding.name" class="t-input font-mono" placeholder="Name" spellcheck="false" @keydown.esc.stop.prevent="adding = null" />
-          </label>
-          <UiSelect v-model="adding.kind" label="Kind" :options="KINDS" />
-          <div class="flex gap-2">
-            <button class="t-btn t-btn-primary" type="submit">Add</button>
-            <button class="t-btn" type="button" @click="adding = null">Cancel</button>
+        <UiContextMenu :items="fileMenu" @target="(el: Element) => (fileTarget = rowOf(el)?.dataset.row ?? '')">
+          <div class="min-h-0 flex-1 overflow-auto px-1 pb-2" @keydown="treeKey">
+            <UiTree
+              :items="pous"
+              label="Program"
+              @select="(name: string) => openFile(name)"
+              @dblclick="(name: string) => editable(name) && startRename(name)"
+              @rename="renameFile"
+              @cancel="renaming = null"
+            />
           </div>
-        </form>
-        <form v-else-if="renaming" class="flex flex-col gap-2 border-0 border-t border-solid border-line p-3" @submit.prevent="renameFile">
-          <label class="flex flex-col gap-1">
-            <span class="t-label">Rename {{ renaming.from.replace(/\.st$/, '') }} to</span>
-            <input v-model="renaming.to" class="t-input font-mono" spellcheck="false" @keydown.esc.stop.prevent="renaming = null" />
-          </label>
-          <div class="flex gap-2">
-            <button class="t-btn t-btn-primary" type="submit">Rename</button>
-            <button class="t-btn" type="button" @click="renaming = null">Cancel</button>
-          </div>
-        </form>
+        </UiContextMenu>
       </aside>
       <section class="flex min-w-0 flex-1 flex-col">
-        <div class="flex h-9 shrink-0 items-stretch border-0 border-b border-solid border-line bg-s1">
-          <nav class="flex min-w-0 flex-1 items-end gap-0.5 overflow-x-auto overflow-y-hidden px-2" aria-label="Open files">
-            <div
-              v-for="t in tabs"
-              :key="t.name"
-              class="relative -mb-px flex h-8 shrink-0 items-center rounded-t-[7px] border border-b-0 border-solid"
-              :class="
-                t.name === active
-                  ? 'border-line bg-s0 text-fg before:absolute before:inset-x-0 before:top-0 before:h-0.5 before:bg-accent'
-                  : 'border-transparent text-muted hover:bg-hover'
-              "
+        <!-- The line under the tabs lies below them, so that the one in front covers it. -->
+        <div class="relative flex h-9 shrink-0 items-stretch bg-s1 after:absolute after:inset-x-0 after:bottom-0 after:h-px after:bg-line after:content-['']">
+          <UiContextMenu :items="tabMenu" @target="(el: Element) => (tabTarget = rowOf(el)?.dataset.tab ?? '')">
+            <nav
+              class="flex min-w-0 flex-1 [scrollbar-width:none] items-stretch overflow-x-auto overflow-y-hidden hover:[scrollbar-width:thin]"
+              aria-label="Open files"
+              @wheel="scrollTabs"
             >
-              <button
-                class="flex h-full cursor-default items-center gap-1.5 border-0 bg-transparent py-0 pr-1 pl-3 text-inherit focus-visible:-outline-offset-2"
-                :aria-current="t.name === active ? 'page' : undefined"
-                @click="active = t.name"
+              <div
+                v-for="t in tabs"
+                :key="t.name"
+                :data-tab="t.name"
+                class="group relative flex shrink-0 items-center border-0 border-r border-solid border-line"
+                :class="
+                  t.name === active
+                    ? 'z-10 bg-s0 text-fg before:absolute before:inset-x-0 before:top-0 before:h-0.5 before:bg-focus'
+                    : 'bg-s1 text-muted hover:bg-hover hover:text-fg'
+                "
+                @mousedown.middle.prevent
+                @auxclick="(e: MouseEvent) => e.button === 1 && closeTab(t.name)"
               >
-                <component :is="t.name === TASK ? IconTask : t.readOnly ? IconIO : IconProgram" class="size-3.5 text-muted" />{{ tabLabel(t.name) }}
-                <span v-if="dirty(t)" class="size-2 rounded-full bg-accent" title="Not saved yet (Ctrl+S or ⌘S)" />
-              </button>
-              <button class="t-icon-btn mr-1 size-6" :aria-label="`Close ${tabLabel(t.name)}`" :title="`Close ${tabLabel(t.name)}`" @click="closeTab(t.name)">
-                <IconClose class="size-3.5" />
-              </button>
-            </div>
-          </nav>
+                <button
+                  class="flex h-full cursor-default items-center gap-1.5 border-0 bg-transparent py-0 pr-1 pl-3 text-inherit focus-visible:-outline-offset-2"
+                  :aria-current="t.name === active ? 'page' : undefined"
+                  @click="active = t.name"
+                >
+                  <component :is="t.name === TASK ? IconTask : t.readOnly ? IconIO : IconProgram" class="size-3.5 text-muted" />{{ tabLabel(t.name) }}
+                </button>
+                <!-- A dot while it is not saved, which turns into the close button under the pointer. -->
+                <button
+                  class="t-icon-btn mr-1 size-6 focus-visible:-outline-offset-2"
+                  :class="dirty(t) ? '' : t.name === active ? '' : 'opacity-0 group-hover:opacity-100 focus-visible:opacity-100'"
+                  :aria-label="`Close ${tabLabel(t.name)}${dirty(t) ? ', not saved' : ''}`"
+                  :title="dirty(t) ? 'Not saved yet (Ctrl+S or ⌘S): close' : `Close ${tabLabel(t.name)}`"
+                  @click="closeTab(t.name)"
+                >
+                  <span v-if="dirty(t)" class="size-2 rounded-full bg-fg group-hover:hidden" />
+                  <IconClose class="size-3.5" :class="dirty(t) ? 'hidden group-hover:block' : ''" />
+                </button>
+              </div>
+            </nav>
+          </UiContextMenu>
           <div class="flex shrink-0 items-center px-1.5">
             <button
               class="t-icon-btn size-7"
@@ -1078,6 +1195,7 @@ defineExpose({ closeEditor, title: computed(() => project.value?.title ?? 'PLC')
         </div>
       </section>
     </div>
+    <NewPou v-model:open="adding" :plc="plc" :version="version" :kind="addingKind" @added="added" />
     <footer class="flex h-6 shrink-0 items-center gap-1 border-0 border-t border-solid border-line bg-s1 px-1.5 text-xs text-muted">
       <span class="flex items-center gap-1.5 px-1.5" :title="status?.endpoint ? `OPC UA ${status.endpoint}` : ''">
         <span class="size-1.5 rounded-full" :class="lamp" />{{ stateLabel }}<template v-if="online"> · {{ status?.cycles }} cycles</template>

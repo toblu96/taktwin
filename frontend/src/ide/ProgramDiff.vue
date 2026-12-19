@@ -17,7 +17,8 @@ import IconDown from '~icons/fluent/arrow-down-16-regular'
 // them in Differences: both can be changed, and an arrow takes a change of the solution into the
 // start. What is typed is saved with Ctrl+S or ⌘S, and when another file or Edit is chosen. The
 // I/O list compares as the program sees it, and changes in its table.
-const props = defineProps<{ plc: string; project: string }>()
+// It shows the file given first, if there is one, or else the first that differs.
+const props = defineProps<{ plc: string; project: string; file?: string }>()
 const emit = defineEmits<{ error: [message: string] }>()
 
 interface File {
@@ -73,7 +74,7 @@ async function load() {
       out.push({ name, readOnly: io.has(name), start: a, solution: b, savedStart: a, savedSolution: b })
     }
     files.value = out
-    active.value = list.value.find((f) => !f.same)?.name ?? out[0]?.name ?? ''
+    active.value = out.find((f) => f.name === props.file)?.name ?? list.value.find((f) => !f.same)?.name ?? out[0]?.name ?? ''
   } catch (e) {
     emit('error', (e as Error).message ?? String(e))
   }

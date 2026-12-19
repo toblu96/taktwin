@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { nextTick, ref, type Component } from 'vue'
+import { nextTick, reactive, ref, type Component } from 'vue'
 import IconChevron from '~icons/fluent/chevron-right-12-regular'
 
 // A tree as VS Code's explorer draws one: rows indented by depth, a chevron on those that open,
@@ -8,6 +8,8 @@ import IconChevron from '~icons/fluent/chevron-right-12-regular'
 // section's bar stays at the top while its rows scroll, and opens and closes them. Each row is
 // a button of its own; Up and Down go through the rows, Right opens one and Left closes it or
 // goes to its parent. Clicking the chevron only opens or closes; clicking the row selects it.
+// A row being renamed has a field in place of its name, as VS Code's has: Enter or leaving it
+// renames, Esc keeps the name, and a problem with the name shows below it.
 export type TreeRow = {
   key: string
   label: string
@@ -25,13 +27,39 @@ export type TreeRow = {
   hint?: string
   danger?: boolean
   strong?: boolean
+  // Whether its name is being changed, in a field, and what is wrong with the name typed.
+  editing?: boolean
+  problem?: string
 }
 export type TreeHeading = { key: string; heading: string; count?: number; depth?: number }
 export type TreeSection = { key: string; section: string; open: boolean; count?: number }
 type Item = TreeRow | TreeHeading | TreeSection
 
 defineProps<{ items: Item[]; label: string }>()
-const emit = defineEmits<{ select: [key: string]; toggle: [key: string, open: boolean] }>()
+const emit = defineEmits<{ select: [key: string]; toggle: [key: string, open: boolean]; rename: [key: string, to: string]; cancel: [key: string]; dblclick: [key: string] }>()
+
+// The field of a row being renamed takes the focus with its name selected, as it appears. Enter
+// renames, and so does the focus leaving it, unless Enter or Esc has answered already.
+let answered = false
+// What is typed in each field, which a problem shown with it leaves as it is.
+const typed = reactive<Record<string, string>>({})
+const draft = (row: TreeRow) => typed[row.key] ?? row.label
+function field(el: unknown) {
+  if (!(el instanceof HTMLInputElement) || el.dataset.ready) return
+  el.dataset.ready = '1'
+  answered = false
+  delete typed[el.dataset.key ?? '']
+  void nextTick(() => {
+    el.focus()
+    el.select()
+  })
+}
+function answer(key: string, to: string | null, leaving = false) {
+  if (leaving && answered) return
+  answered = true
+  if (to === null) emit('cancel', key)
+  else emit('rename', key, to)
+}
 
 const root = ref<HTMLElement | null>(null)
 const rows = () => Array.from(root.value?.querySelectorAll<HTMLElement>('[data-row]') ?? [])
@@ -75,6 +103,32 @@ const indent = (depth = 0) => ({ paddingLeft: `${4 + depth * 16}px` })
         <span class="min-w-0 flex-1 truncate">{{ item.section }}</span>
         <span v-if="item.count !== undefined" class="shrink-0 font-normal tracking-normal text-faint">{{ item.count }}</span>
       </button>
+      <div v-else-if="isRow(item) && item.editing" :data-row="item.key" class="flex flex-col gap-1 py-0.5 pr-1" :style="indent(item.depth)">
+        <span class="flex h-6 min-w-0 items-center gap-1.5">
+          <span class="size-4 shrink-0" aria-hidden="true" />
+          <component :is="item.icon" v-if="item.icon" class="size-4 shrink-0 text-muted" />
+          <input
+            :ref="field"
+            class="t-input h-6 min-w-0 flex-1 px-1.5 font-mono text-[13px]"
+            :class="item.problem ? 'border-danger' : ''"
+            :value="draft(item)"
+            :data-key="item.key"
+            spellcheck="false"
+            :aria-label="`New name of ${item.label}`"
+            :aria-invalid="!!item.problem"
+            @input="
+              (e: Event) => {
+                typed[item.key] = (e.target as HTMLInputElement).value
+                answered = false
+              }
+            "
+            @keydown.enter.prevent="answer(item.key, ($event.target as HTMLInputElement).value)"
+            @keydown.esc.stop.prevent="answer(item.key, null)"
+            @blur="answer(item.key, ($event.target as HTMLInputElement).value, true)"
+          />
+        </span>
+        <span v-if="item.problem" role="alert" class="ml-5.5 rounded-sm bg-s2 px-1.5 py-1 text-xs text-danger">{{ item.problem }}</span>
+      </div>
       <button
         v-else-if="isRow(item)"
         :data-row="item.key"
@@ -85,6 +139,7 @@ const indent = (depth = 0) => ({ paddingLeft: `${4 + depth * 16}px` })
         :aria-current="item.selected ? 'true' : undefined"
         :aria-expanded="item.children ? !!item.open : undefined"
         @click="emit('select', item.key)"
+        @dblclick="emit('dblclick', item.key)"
         @keydown="key($event, item)"
       >
         <span
