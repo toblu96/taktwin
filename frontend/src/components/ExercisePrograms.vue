@@ -75,12 +75,11 @@ const checking = (v: Version) => running.value && (solutionCheck.value?.version 
 const done = computed(() => solutionCheck.value?.lines?.length ?? 0)
 const all = computed(() => solutionCheck.value?.planned?.length ?? 0)
 
-// How the last check of a version went, as it is now. The start may pass or not: it is what
-// students begin with, so most do not.
+// How the last check of a version went, as it is now, the same for the start and the solution.
 function status(v: Version) {
   const s = v === 'start' ? solution.value?.start : solution.value
   if (checking(v)) return { text: 'Checking…', class: 'text-fg' }
-  if (s?.checked) return s.passed ? { text: 'Passes the exercise', class: 'text-ok' } : { text: 'Does not pass the exercise', class: v === 'start' ? 'text-fg' : 'text-danger' }
+  if (s?.checked) return s.passed ? { text: 'Passes the exercise', class: 'text-ok' } : { text: 'Does not pass the exercise', class: 'text-danger' }
   return s?.stale ? { text: 'Changed since its last check', class: 'text-accent-ink' } : { text: 'Not checked yet', class: 'text-muted' }
 }
 function when(v: Version) {
@@ -132,7 +131,7 @@ async function remove() {
 </script>
 
 <template>
-  <div class="max-w-[80ch]">
+  <div>
     <ExerciseHelp>
       <p>
         Each PLC of the exercise has two programs. The <strong>start</strong> is what students get: an empty program, a part of it, or one with a fault to find. The

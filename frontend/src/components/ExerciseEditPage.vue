@@ -198,7 +198,7 @@ async function reveal(p: Problem) {
                 <IconHelp class="size-4" />How it works
               </button>
             </div>
-            <div v-if="!draft.own && section !== 'programs'" class="mb-4 flex max-w-[80ch] items-start gap-3 rounded-control border border-solid border-line bg-s1 px-3 py-2.5">
+            <div v-if="!draft.own && section !== 'programs'" class="mb-4 flex items-start gap-3 rounded-control border border-solid border-line bg-s1 px-3 py-2.5">
               <IconWarning class="mt-0.5 size-4 shrink-0 text-accent-ink" />
               <p class="m-0 flex-1">
                 This exercise comes from {{ draft.collection }}. To change it, make it this project's own: it gets an id of its own, and the collection's stays as it is.
@@ -210,7 +210,7 @@ async function reveal(p: Problem) {
             <fieldset v-else :disabled="!editable" class="m-0 min-w-0 border-0 p-0">
               <legend class="sr-only">{{ sections.find((s) => s.value === section)?.label }}</legend>
 
-              <div v-if="section === 'task'" class="flex max-w-[80ch] flex-col gap-3">
+              <div v-if="section === 'task'" class="flex flex-col gap-3">
                 <ExerciseHelp>
                   <p>
                     An exercise is the marking sheet for a student's program. It does not say how to program the station; it says what the station must do. Check goes through it as
