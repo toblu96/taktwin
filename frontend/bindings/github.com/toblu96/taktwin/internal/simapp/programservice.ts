@@ -87,9 +87,19 @@ export function Format(name: string, src: string): $CancellablePromise<string> {
 }
 
 /**
- * LoadExample copies the example program of the station's collection into a version of the
- * program of a PLC, over the files of the same names. It gives the files it wrote. A student
- * in an exercise has none, as it would solve it.
+ * IOList gives the rows of the I/O list of a version of a PLC's program: every input and output
+ * of the PLC, by its address, with the name the program gives it and what the station has wired
+ * there. A program made before the I/O list has none.
+ */
+export function IOList(plc: string, version: string): $CancellablePromise<plcprog$0.Channel[] | null> {
+    return $Call.ByID(563023172, plc, version);
+}
+
+/**
+ * LoadExample puts the example program of the station's collection in place of a version of
+ * the program of a PLC: all its files and its task. An example without a task was written for
+ * the template before the I/O list, which it gets around it. It gives the files it wrote. A
+ * student in an exercise has none, as it would solve it.
  */
 export function LoadExample(plc: string, version: string): $CancellablePromise<string[] | null> {
     return $Call.ByID(334261506, plc, version);
@@ -171,6 +181,14 @@ export function SetEditorState(plc: string, version: string, st: $models.EditorS
 }
 
 /**
+ * SetIO names the input or output at an address, as %IX0.0, in the I/O list of a version of a
+ * PLC's program, or takes its name away with "", after which the program reads it by its address.
+ */
+export function SetIO(plc: string, version: string, at: string, name: string): $CancellablePromise<void> {
+    return $Call.ByID(1087646668, plc, version, at, name);
+}
+
+/**
  * SetTask changes the task: its programs, interval and step variable.
  */
 export function SetTask(plc: string, version: string, meta: plcprog$0.Meta): $CancellablePromise<void> {
@@ -196,6 +214,14 @@ export function Status(plc: string): $CancellablePromise<$models.ProgramStatus> 
  */
 export function Stop(plc: string): $CancellablePromise<void> {
     return $Call.ByID(473686824, plc);
+}
+
+/**
+ * UseIOList moves a version of a PLC's program made before the I/O list onto it: the names
+ * IO_Mapping gives the Bits list become the I/O list's, and IO_Mapping and the Bits list go.
+ */
+export function UseIOList(plc: string, version: string): $CancellablePromise<void> {
+    return $Call.ByID(3765420155, plc, version);
 }
 
 /**

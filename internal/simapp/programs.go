@@ -54,6 +54,9 @@ type ProgramProject struct {
 	// Other says that the other version has a program, which the editor compares this one with.
 	// A solution is made only when it is opened, so the start of an exercise without one has none.
 	Other bool `json:"other"`
+	// UsesIO says that the program has the I/O list; one made before it has the Bits list, and
+	// can be moved onto it with UseIOList.
+	UsesIO bool `json:"usesIO"`
 }
 
 // ProgramStatus is the soft PLC's state, whether the simulation is connected to it, and the
@@ -95,7 +98,22 @@ func (p *ProgramService) project(plc, version string) (*plcprog.Project, string,
 	key, dir := p.sim.proj.key(), p.sim.proj.dir()
 	p.sim.mu.Unlock()
 	proj, err := plcprog.Open(filepath.Join(dir, folder, id), plcprog.Signals(signalTable(scene, id)))
+	if err == nil && proj.Created {
+		err = p.formatFollows(key)
+	}
 	return proj, key, station, id, err
+}
+
+// formatFollows writes the project.json of the project the simulation works in anew, after its
+// programs changed in a way that changes the project's format, such as a program that is on the
+// I/O list now, while it is still the project of the key.
+func (p *ProgramService) formatFollows(key string) error {
+	p.sim.mu.Lock()
+	defer p.sim.mu.Unlock()
+	if p.sim.proj.key() != key {
+		return nil
+	}
+	return p.sim.saveProject()
 }
 
 // Open opens a version of the program of a PLC, making it from the template the first time.
@@ -119,21 +137,22 @@ func (p *ProgramService) Open(plc, version string) (ProgramProject, error) {
 	names := []string{}
 	if !student {
 		example, _ := p.sim.library().Folder(exampleDir(station, id))
-		names = append(names, slices.Sorted(maps.Keys(example))...)
+		names = append(names, slices.DeleteFunc(slices.Sorted(maps.Keys(example)), func(n string) bool { return n == plcprog.MetaFile })...)
 	}
 	if version == "" {
 		version = VersionStart
 	}
 	return ProgramProject{Project: key, Station: station, PLC: id, Title: fmt.Sprintf("%s – %s", name, id), Files: files, Meta: proj.Meta,
-		Status: p.status(key, station, id, plc), Folder: proj.Dir, Example: names, Version: version, Versions: versions, Other: other}, nil
+		Status: p.status(key, station, id, plc), Folder: proj.Dir, Example: names, Version: version, Versions: versions, Other: other, UsesIO: proj.UsesIO()}, nil
 }
 
 // exampleDir is where a collection keeps the example program for a PLC of a station.
 func exampleDir(station, plc string) string { return path.Join("programs", station, plc) }
 
-// LoadExample copies the example program of the station's collection into a version of the
-// program of a PLC, over the files of the same names. It gives the files it wrote. A student
-// in an exercise has none, as it would solve it.
+// LoadExample puts the example program of the station's collection in place of a version of
+// the program of a PLC: all its files and its task. An example without a task was written for
+// the template before the I/O list, which it gets around it. It gives the files it wrote. A
+// student in an exercise has none, as it would solve it.
 func (p *ProgramService) LoadExample(plc, version string) ([]string, error) {
 	p.sim.mu.Lock()
 	student := p.sim.proj.def.Base.Exercise != "" && expertOnly() != nil
@@ -141,7 +160,7 @@ func (p *ProgramService) LoadExample(plc, version string) ([]string, error) {
 	if student {
 		return nil, errors.New("an exercise has no example program to load")
 	}
-	proj, _, station, id, err := p.project(plc, version)
+	proj, key, station, id, err := p.project(plc, version)
 	if err != nil {
 		return nil, err
 	}
@@ -152,13 +171,47 @@ func (p *ProgramService) LoadExample(plc, version string) ([]string, error) {
 	if len(files) == 0 {
 		return nil, fmt.Errorf("the station has no example program for %s", id)
 	}
-	names := slices.Sorted(maps.Keys(files))
-	for _, name := range names {
-		if err := proj.Write(name, string(files[name])); err != nil {
-			return nil, err
-		}
+	if err := proj.Replace(files); err != nil {
+		return nil, err
 	}
-	return names, nil
+	return slices.DeleteFunc(slices.Sorted(maps.Keys(files)), func(n string) bool { return n == plcprog.MetaFile }), p.formatFollows(key)
+}
+
+// IOList gives the rows of the I/O list of a version of a PLC's program: every input and output
+// of the PLC, by its address, with the name the program gives it and what the station has wired
+// there. A program made before the I/O list has none.
+func (p *ProgramService) IOList(plc, version string) ([]plcprog.Channel, error) {
+	proj, _, _, _, err := p.project(plc, version)
+	if err != nil {
+		return nil, err
+	}
+	if !proj.UsesIO() {
+		return []plcprog.Channel{}, nil
+	}
+	return proj.Channels(), nil
+}
+
+// SetIO names the input or output at an address, as %IX0.0, in the I/O list of a version of a
+// PLC's program, or takes its name away with "", after which the program reads it by its address.
+func (p *ProgramService) SetIO(plc, version, at, name string) error {
+	proj, _, _, _, err := p.project(plc, version)
+	if err != nil {
+		return err
+	}
+	return proj.SetIO(at, name)
+}
+
+// UseIOList moves a version of a PLC's program made before the I/O list onto it: the names
+// IO_Mapping gives the Bits list become the I/O list's, and IO_Mapping and the Bits list go.
+func (p *ProgramService) UseIOList(plc, version string) error {
+	proj, key, _, _, err := p.project(plc, version)
+	if err != nil {
+		return err
+	}
+	if err := proj.UseIOList(); err != nil {
+		return err
+	}
+	return p.formatFollows(key)
 }
 
 // ReadFile gives a source file.

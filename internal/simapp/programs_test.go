@@ -5,10 +5,12 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+
+	"github.com/toblu96/taktwin/internal/plcprog"
 )
 
 // The reference station comes with an example program, which the programming tool offers and
-// copies into the project, where it builds.
+// puts in place of the project's program, where it builds.
 func TestTheExampleProgramOfTheReferenceStation(t *testing.T) {
 	s, _ := newService(t)
 	p := NewProgramService(s)
@@ -16,7 +18,7 @@ func TestTheExampleProgramOfTheReferenceStation(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if proj.PLC != "cabinet" || len(proj.Example) != 1 || proj.Example[0] != "StepChain.st" {
+	if proj.PLC != "cabinet" || len(proj.Example) != 1 || proj.Example[0] != "PLC_PRG.st" {
 		t.Fatalf("the project offers the example: %+v", proj)
 	}
 	if res, err := p.Build("", ""); err != nil || !res.OK {
@@ -26,12 +28,93 @@ func TestTheExampleProgramOfTheReferenceStation(t *testing.T) {
 	if err != nil || len(written) != 1 {
 		t.Fatalf("loading the example: %v %v", written, err)
 	}
-	src, err := p.ReadFile("", "", "StepChain.st")
+	src, err := p.ReadFile("", "", "PLC_PRG.st")
 	if err != nil || !strings.Contains(src, "two layers of four") {
-		t.Fatalf("the step chain is the example's: %v", err)
+		t.Fatalf("the main program is the example's: %v", err)
 	}
 	if res, err := p.Build("", ""); err != nil || !res.OK {
 		t.Fatalf("the example builds: %+v %v", res, err)
+	}
+}
+
+// A new program has the I/O list: a row for every input and output of the PLC under its
+// connector, named as the station suggests. A name changed there is what the program sees,
+// and the project is of the format that older apps refuse, as they would not read the names.
+func TestANewProgramHasTheIOList(t *testing.T) {
+	s, _ := newService(t)
+	p := NewProgramService(s)
+	proj, err := p.Open("", "")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !proj.UsesIO || proj.Files[0].Name != plcprog.IOFile {
+		t.Fatalf("the program has the I/O list first: %+v", proj.Files)
+	}
+	rows, err := p.IOList("", "")
+	if err != nil || len(rows) == 0 {
+		t.Fatalf("rows: %v %v", rows, err)
+	}
+	first := rows[0]
+	if !first.Input || first.At != "%IX0.0" || !strings.HasSuffix(first.Group, " · inputs, byte 0") || first.Variable == "" || first.Variable != first.Suggested {
+		t.Errorf("the first row: %+v", first)
+	}
+	if err := p.SetIO("", "", first.At, "firstIn"); err != nil {
+		t.Fatal(err)
+	}
+	if src, _ := p.ReadFile("", "", plcprog.IOFile); !strings.Contains(src, "firstIn AT %IX0.0") {
+		t.Errorf("the program sees the name:\n%s", src)
+	}
+	if res, err := p.Build("", ""); err != nil || !res.OK {
+		t.Fatalf("it builds: %+v %v", res, err)
+	}
+	def, _, err := readProject(s.proj.dir())
+	if err != nil || def.Format != ProjectFormat {
+		t.Errorf("a project with the I/O list is of format %d: %v", def.Format, err)
+	}
+}
+
+// A project made before the I/O list keeps the Bits list, and its format, so that older apps
+// still open it, until Use the I/O list moves its program on.
+func TestAProgramMadeBeforeMovesOntoTheIOList(t *testing.T) {
+	s, _ := newService(t)
+	p := NewProgramService(s)
+	proj, err := p.Open("", "")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := os.RemoveAll(proj.Folder); err != nil {
+		t.Fatal(err)
+	}
+	old, err := plcprog.Open(proj.Folder, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := old.Replace(map[string][]byte{"StepChain.st": []byte("PROGRAM StepChain\nEND_PROGRAM\n")}); err != nil {
+		t.Fatal(err)
+	}
+	s.mu.Lock()
+	err = s.saveProject()
+	s.mu.Unlock()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if def, _, _ := readProject(s.proj.dir()); def.Format != OldestProjectFormat {
+		t.Errorf("a project with the Bits list is of format %d", def.Format)
+	}
+	if again, _ := p.Open("", ""); again.UsesIO || again.Files[0].Name != plcprog.BitsFile {
+		t.Fatalf("the program keeps the Bits list: %+v", again.Files)
+	}
+	if err := p.UseIOList("", ""); err != nil {
+		t.Fatal(err)
+	}
+	if again, _ := p.Open("", ""); !again.UsesIO {
+		t.Fatal("the program has moved onto the I/O list")
+	}
+	if def, _, _ := readProject(s.proj.dir()); def.Format != ProjectFormat {
+		t.Errorf("and the project is of format %d", def.Format)
+	}
+	if res, err := p.Build("", ""); err != nil || !res.OK {
+		t.Fatalf("it builds: %+v %v", res, err)
 	}
 }
 

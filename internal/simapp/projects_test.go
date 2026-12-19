@@ -366,7 +366,7 @@ func TestAFileChangedElsewhereIsNotOverwritten(t *testing.T) {
 		}
 		def := defIn(t, file)
 		def.Parameters = map[string]float64{"speed": speed}
-		files[ProjectFile], _ = projectJSON(def)
+		files[ProjectFile], _ = projectJSON(def, false)
 		later := time.Now().Add(2 * time.Second)
 		if err := writeZipOver(file, files); err != nil {
 			t.Fatal(err)

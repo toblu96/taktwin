@@ -165,7 +165,7 @@ func TestAnExerciseIsHandedOutAsOneFile(t *testing.T) {
 	}
 
 	// A collection that is neither here nor in the file is missing.
-	raw, _ := projectJSON(ProjectDef{ID: newID(), Base: Base{Station: "pallet-loading"}, Collections: []Requirement{{Collection: "nope", Name: "Nope", Version: "2.0.0"}}})
+	raw, _ := projectJSON(ProjectDef{ID: newID(), Base: Base{Station: "pallet-loading"}, Collections: []Requirement{{Collection: "nope", Name: "Nope", Version: "2.0.0"}}}, false)
 	odd := filepath.Join(home, "odd"+ProjectExtension)
 	if err := writeZipOver(odd, map[string][]byte{ProjectFile: raw}); err != nil {
 		t.Fatal(err)

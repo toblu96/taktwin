@@ -24,6 +24,7 @@ import (
 
 	"github.com/toblu96/taktwin/internal/engine"
 	"github.com/toblu96/taktwin/internal/model"
+	"github.com/toblu96/taktwin/internal/plcprog"
 	"github.com/toblu96/taktwin/internal/version"
 )
 
@@ -36,8 +37,9 @@ const (
 	// ProjectExtension is that of a project file: a zip of the project's files.
 	ProjectExtension = ".taktwin-project"
 	// ProjectFormat is the newest format of project files this build reads, which only a
-	// project with a solution has, as an older app refuses its files. Any other is written in
-	// OldestProjectFormat, which is the same without one, so that older apps open it.
+	// project with a solution or with a program on the I/O list has, as an older app refuses
+	// its files. Any other is written in OldestProjectFormat, which is the same without them,
+	// so that older apps open it.
 	ProjectFormat       = 3
 	OldestProjectFormat = 2
 	// StationFile is the project's own station, which it has once it is built or changed in
@@ -442,19 +444,55 @@ func parseProject(data []byte) (ProjectDef, error) {
 	return def, nil
 }
 
-// projectJSON is a project.json as written.
-func projectJSON(def ProjectDef) ([]byte, error) {
+// projectJSON is a project.json as written, for a project whose programs have the I/O list or
+// not.
+func projectJSON(def ProjectDef, ioList bool) ([]byte, error) {
 	def.Format = OldestProjectFormat
-	if def.Solution != nil {
+	if def.Solution != nil || ioList {
 		def.Format = ProjectFormat
 	}
 	data, err := json.MarshalIndent(def, "", "  ")
 	return append(data, '\n'), err
 }
 
+// programsUseIOList says whether a program among a project's files, its start or its
+// solution, has the I/O list, which an app made before it cannot read.
+func programsUseIOList(files map[string][]byte) bool {
+	for name, data := range files {
+		if usesIOList(name, data) {
+			return true
+		}
+	}
+	return false
+}
+
+// dirUsesIOList says the same of a project in its folder.
+func dirUsesIOList(dir string) bool {
+	for _, top := range []string{programsDir, solutionDir} {
+		metas, _ := filepath.Glob(filepath.Join(dir, top, "*", plcprog.MetaFile))
+		for _, file := range metas {
+			data, err := os.ReadFile(file)
+			if err == nil && usesIOList(top+filepath.Base(filepath.Dir(file))+"/"+plcprog.MetaFile, data) {
+				return true
+			}
+		}
+	}
+	return false
+}
+
+// usesIOList says whether a file of a project is the task of a program with the I/O list.
+func usesIOList(name string, data []byte) bool {
+	top, rest, _ := strings.Cut(name, "/")
+	if top+"/" != programsDir && top+"/" != solutionDir || path.Base(rest) != plcprog.MetaFile || strings.Count(rest, "/") != 1 {
+		return false
+	}
+	var m plcprog.Meta
+	return json.Unmarshal(data, &m) == nil && m.IO != nil
+}
+
 // writeProject writes a project's file into its folder.
 func writeProject(dir string, def ProjectDef) error {
-	data, err := projectJSON(def)
+	data, err := projectJSON(def, dirUsesIOList(dir))
 	if err != nil {
 		return err
 	}
@@ -818,7 +856,7 @@ func (s *Service) openFile(file string, pf *projectFile, restore bool) (model.Sc
 		saved = filesHash(pf.all())
 		// A file without an id gets one, which is written into it with the next save.
 		pf.def.ID = newID()
-		data, err := projectJSON(pf.def)
+		data, err := projectJSON(pf.def, programsUseIOList(pf.files))
 		if err != nil {
 			return model.Scene{}, err
 		}
@@ -1048,7 +1086,7 @@ func newProjectFile(name string, def ProjectDef, files map[string][]byte) (strin
 		return "", err
 	}
 	def.ID = newID()
-	data, err := projectJSON(def)
+	data, err := projectJSON(def, false)
 	if err != nil {
 		return "", err
 	}
@@ -1317,7 +1355,7 @@ func (s *Service) copyProject(file, to string) error {
 		return err
 	}
 	def.ID = newID()
-	if files[ProjectFile], err = projectJSON(def); err != nil {
+	if files[ProjectFile], err = projectJSON(def, programsUseIOList(files)); err != nil {
 		return err
 	}
 	if err := writeProjectOver(to, files); err != nil {

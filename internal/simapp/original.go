@@ -77,7 +77,7 @@ func keepOriginal(dir string, def ProjectDef) (ProjectDef, error) {
 	if err := writeProject(dir, def); err != nil {
 		return def, err
 	}
-	data, err := projectJSON(originalDef(def))
+	data, err := projectJSON(originalDef(def), false)
 	if err != nil {
 		return def, err
 	}
@@ -473,10 +473,10 @@ func handOut(files map[string][]byte, to string, programs bool) error {
 	def.ID, def.LastCheck, def.Solution, def.StartCheck = newID(), nil, nil, nil
 	def.Original = time.Now().UTC().Format(time.RFC3339)
 	def.ExerciseHash = exerciseHash(mapReader(out), def)
-	if out[ProjectFile], err = projectJSON(def); err != nil {
+	if out[ProjectFile], err = projectJSON(def, programsUseIOList(out)); err != nil {
 		return err
 	}
-	orig, err := projectJSON(originalDef(def))
+	orig, err := projectJSON(originalDef(def), false)
 	if err != nil {
 		return err
 	}
