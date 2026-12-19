@@ -10,8 +10,7 @@ import IconClose from '~icons/fluent/dismiss-16-regular'
 // running station or the problems of one being built. Each tab's content goes into the slot of
 // its value. It is open or closed, and as high, on every page that has one (panel.ts); its top
 // edge drags. A page in a kept-alive view counts as gone while another shows.
-// Covered, as by the program's editor over the middle, its edge does not catch the pointer.
-const props = defineProps<{ tabs: { value: string; label: string; count?: number }[]; covered?: boolean }>()
+const props = defineProps<{ tabs: { value: string; label: string; count?: number }[] }>()
 
 const tab = ref(props.tabs[0]?.value ?? '')
 watch(
@@ -38,7 +37,7 @@ onBeforeUnmount(leave)
 
 <template>
   <div v-if="panelOpen" class="relative max-h-[70vh] shrink-0 border-0 border-t border-solid border-line" :style="{ height: `${panelHeight}px` }">
-    <UiSash v-if="!covered" v-model="panelHeight" side="bottom" :min="120" :max="720" label="Height of the panel" />
+    <UiSash v-model="panelHeight" side="bottom" :min="120" :max="720" label="Height of the panel" />
     <UiTabs v-model="tab" label="Panel" :tabs="tabs" class="h-full">
       <template #actions>
         <button class="t-icon-btn size-6" title="Close the panel" @click="panelOpen = false"><IconClose class="size-4" /></button>

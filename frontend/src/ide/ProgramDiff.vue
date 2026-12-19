@@ -216,7 +216,12 @@ defineExpose({ save, unsaved: () => files.value.some(dirty) })
           <span class="font-semibold">Solution</span><span class="text-xs text-accent-ink">only you</span>
         </div>
       </div>
-      <div ref="host" class="diff min-h-0 flex-1 overflow-auto bg-s0" />
+      <div
+        ref="host"
+        class="diff min-h-0 flex-1 overflow-auto bg-s0 focus-visible:-outline-offset-2"
+        tabindex="0"
+        :aria-label="`${active || 'The file'} in the start and the solution`"
+      />
     </section>
   </div>
 </template>

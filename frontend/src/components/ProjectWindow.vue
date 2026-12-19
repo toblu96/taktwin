@@ -16,13 +16,13 @@ import UiDialog from '../ui/UiDialog.vue'
 import { onPageKey } from '../ui/modal'
 
 // The programming tool, with its code editor, loads when a PLC's program is first opened.
-const ProgramIde = defineAsyncComponent(() => import('../ide/ProgramIde.vue'))
+const ProgramSheet = defineAsyncComponent(() => import('../ide/ProgramSheet.vue'))
 
 // The simulation of an open project as it runs, laid out as VS Code lays out a folder: the
 // station's PLCs and controls on the left, the 3D view in the middle with the panel below it,
 // and the module selected on the right. Each edge between them can be dragged, and the sizes are
-// kept. The program takes the middle while it is open; a PLC's bindings open in a large dialog
-// over it all, which asks before closing with unsaved changes.
+// kept. A PLC's program opens in a sheet over it all, and its bindings in a large dialog, which
+// both ask before closing with unsaved changes.
 const route = useRoute()
 const editor = ref<InstanceType<typeof ConnectionEditor> | null>(null)
 const bindingsOf = computed(() => {
@@ -60,10 +60,10 @@ onUnmounted(() => keysOff?.())
         <StationViewer :active="active()" />
         <StageAlerts />
       </div>
-      <PagePanel :tabs="panelTabs" :covered="programming !== null && programmingOn === 'simulation'">
+      <PagePanel :tabs="panelTabs">
         <template #events><EventsPanel /></template>
       </PagePanel>
-      <ProgramIde
+      <ProgramSheet
         v-if="programming !== null && programmingOn === 'simulation'"
         :plc="programming"
         :version="programmingVersion"

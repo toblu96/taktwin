@@ -54,13 +54,14 @@ import IconClose from '~icons/fluent/dismiss-16-regular'
 
 // The exercise view edited: writing the project's exercise. Its parts on the left, Task,
 // Instructions, Rules, Conditions, Steps, what it opens to students and its Programs, with the
-// check below them; the part chosen in the middle, which a program opened from Programs covers; how that part works in a column at the right,
-// which can be closed; and what is not complete or does not fit the station in the panel below. Every change
-// is kept in the project shortly after it is made, and the check runs the exercise as kept,
+// check below them; the part chosen in the middle, and a program opened from Programs in a
+// sheet over the page; how that part works in a column at the right, which can be closed; and
+// what is not complete or does not fit the station in the panel below. Every change is kept in
+// the project shortly after it is made, and the check runs the exercise as kept,
 // against whatever PLC runs the station, marking the steps it went through.
 
 // The programming tool, with its code editor, loads when a program is first opened.
-const ProgramIde = defineAsyncComponent(() => import('../ide/ProgramIde.vue'))
+const ProgramSheet = defineAsyncComponent(() => import('../ide/ProgramSheet.vue'))
 
 onMounted(() => {
   void load()
@@ -310,7 +311,7 @@ The diverters have no sensors for the parcels: use the encoder to know where eac
         </div>
       </main>
 
-      <PagePanel :tabs="[{ value: 'problems', label: 'Problems', count: problems.length }]" :covered="programming !== null && programmingOn === 'exercise'">
+      <PagePanel :tabs="[{ value: 'problems', label: 'Problems', count: problems.length }]">
         <template #problems>
           <ul v-if="problems.length" class="m-0 flex list-none flex-col p-0">
             <li v-for="(p, i) in problems" :key="i">
@@ -326,7 +327,7 @@ The diverters have no sensors for the parcels: use the encoder to know where eac
           <p v-else class="m-0 text-muted">Nothing found: the exercise fits the station.</p>
         </template>
       </PagePanel>
-      <ProgramIde
+      <ProgramSheet
         v-if="programming !== null && programmingOn === 'exercise'"
         :plc="programming"
         :version="programmingVersion"
