@@ -48,7 +48,7 @@ let keysOff: (() => void) | undefined
 // the program's I/O list, task and POUs on the left, an editor for each in tabs, a panel with the
 // problems and the variables watched online, and a status bar. Run saves, loads the program into
 // the app's soft PLC when it changed, connects the simulation and runs it; Build (F11) and
-// Download (Alt+F8) are still there for CODESYS habits. It opens again as it was left in the
+// Download (Alt+F8) are still there as keys. It opens again as it was left in the
 // project, with the same files open and the same one in front. It is a sheet over the page, or a
 // window of its own.
 //
@@ -347,7 +347,7 @@ async function ioChanged() {
 const build = () => run(async () => showBuild(await ProgramService.Build(props.plc, version.value)), true)
 
 // Download builds, loads the program into the soft PLC, stopped, and connects the simulation to
-// it, as CODESYS's login with download does: Alt+F8.
+// it: Alt+F8.
 const download = () =>
   run(async () => {
     const r = await ProgramService.Download(props.plc, version.value)
@@ -949,7 +949,7 @@ defineExpose({ closeEditor, title: computed(() => project.value?.title ?? 'PLC')
               class="t-icon-btn size-7"
               :disabled="!tab || tab.readOnly"
               aria-label="Format Document (Shift+Alt+F)"
-              title="Format Document (Shift+Alt+F): capitals, spaces and indentation as CODESYS lays them out"
+              title="Format Document (Shift+Alt+F): keywords in capitals, spaces and indentation"
               @click="format"
             >
               <IconFormat class="size-4" />
