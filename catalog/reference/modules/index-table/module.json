@@ -28,7 +28,7 @@
     },
     {
       "id": "lead",
-      "default": 5,
+      "default": 2,
       "label": "Flag lead",
       "unit": "mm",
       "kind": "build",

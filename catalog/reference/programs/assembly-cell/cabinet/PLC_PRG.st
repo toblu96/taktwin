@@ -17,8 +17,13 @@
        a housing without one it goes on to 7.5 V (20736).
      B18, the inspection laser, 20 to 120 mm: 55 mm to the flange of a bushing that sits
        right (9677), 60 mm to the rim of a housing without one (11059). *)
-PROGRAM StepChain
+PROGRAM PLC_PRG
 VAR
+	currentStep : INT;      (* the step the chain is in: the simulation shows it *)
+	nextStep : INT;         (* the step it goes to next *)
+	stepDelay : TIME;       (* how long it waits before it goes there *)
+	stepTimer : TON;
+
 	part : ARRAY [1..8] OF INT;   (* what is in the nest at each station *)
 	i : INT;
 	last : INT;                   (* the nest that comes round from station 8 *)
@@ -364,4 +369,12 @@ CASE unloadStep OF
 		jobUnload := 2;
 		unloadStep := 0;
 END_CASE
+
+(* The chain moves on: once nextStep differs from currentStep, it waits stepDelay, and then
+   goes there. *)
+stepTimer(IN := currentStep <> nextStep, PT := stepDelay);
+IF stepTimer.Q THEN
+	currentStep := nextStep;
+	stepTimer(IN := FALSE);
+END_IF
 END_PROGRAM
