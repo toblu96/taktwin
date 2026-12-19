@@ -65,7 +65,7 @@ Every project keeps its original: the state it started from, which it can go bac
 
 In expert mode, **Keep this as the original** makes the project as it is now its original, such as a station built from an empty one once it is finished. Putting back then goes back to that state.
 
-**Hand out…**, in the same menu and in the card's, writes a copy of the project for others: as it is now, with its station, how its PLCs are connected and the collections it carries, and with this state as the copy's original. It asks whether the programs go along; by default they do not, so that a solution does not go out by mistake. How checks went stays behind, and so does an [exercise's solution](#the-solution), always. A station that uses modules from your own folder cannot be handed out: put them into a collection first.
+**Hand out…**, in the same menu and in the card's, writes a copy of the project for others: as it is now, with its station, how its PLCs are connected and the collections it carries, and with this state as the copy's original. It asks whether the programs go along; by default they do not, so that a solution does not go out by mistake. An exercise goes with its [start](#the-start-and-the-solution), and never with its solution. How checks went stays behind. A station that uses modules from your own folder cannot be handed out: put them into a collection first.
 
 ### Writing an exercise
 
@@ -83,15 +83,17 @@ The station, its wiring and its workpieces are changed in **Simulation** and **W
 
 An exercise from a collection, such as on a project made with **New project › Exercise**, is that collection's. **Make it my own…** gives it an id of its own, so the project's copy can be changed; the collection's stays as it is, and a teacher's check no longer uses it in its place.
 
-### The solution
+### The start and the solution
 
-An exercise can keep a program of its author's that does what it asks. It shows that the exercise can be done as it is written, and it is never handed out. **Solution**, the last part in **Exercise** while editing, has it:
+Each PLC of an exercise has two programs. The **start** is the project's own program, which students get: an empty program, a part of one, or a program with a fault built in for them to find. The **solution** is its author's: a program that does what the exercise asks, which shows that it can be done as it is written. It is never handed out. **Programs**, the last part in **Exercise** while editing, has a card for each:
 
-- **Keep the programs as the solution** keeps a copy of the project's programs, as they are saved. Write them in **Simulation** with **Program** first. The programs can then be cut down to a start for students, and handed out with the exercise.
-- **Check the solution** runs the exercise with it, on a station of its own: no PLC needs to be connected, and the running station stays as it is. It runs faster than the station moves, so it takes seconds. Each line shows how it stands, and why one failed. A solution that does not build, or stops with an error, says where.
-- The **⋯** beside it keeps the programs as they are now as the solution instead, puts the solution back into the programs, or removes it.
+- **Open** edits it in the programming tool, over the exercise. The solution has an amber edge, the start a grey one. The tool's **Start | Solution** switch changes between them, and a narrow amber mark beside a line shows where the other one differs; pointing at it shows what the other has there. The solution begins as a copy of the start the first time it is opened.
+- **Differences**, beside **Edit** in the tool, or **Compare in the editor**, shows the start and the solution side by side, file by file. Both sides can be edited, and the arrow between them takes a change of the solution into the start. Use it to see whether a change to the solution has left the start behind.
+- **Run in simulation** loads it into the soft PLC, connects the station to it and runs it, to watch the station do the exercise, or to see how students start. The PLC's card in **Simulation** says which one runs, and changes it.
+- **Check** runs the exercise with it on a station of its own: no PLC needs to be connected, and the running station stays as it is. It runs faster than the station moves, so it takes seconds. Each line shows how it stands, and why one failed. A program that does not build, or stops with an error, says where. The solution should pass; the start usually does not.
+- The **⋯** of each copies one into the other, keeps the open parts of the station as the solution's, or removes the solution.
 
-The result stays with the project until the exercise, its station or the solution changes. **Hand out…** then checks the solution again by itself before anything else: it goes on once it passes, and otherwise says which line failed and leaves it to you. It also says when the project's programs are the solution, which would go out with the programs.
+A result stays with the project until the exercise, its station or the program changes. **Hand out…** checks the solution again by itself before anything else: it goes on once it passes, and otherwise says which line failed and leaves it to you. It gives students the start, and asks again if the start is the same as the solution.
 
 The solution is written for the app's own soft PLC, and an exercise that passes with it can also be solved on another PLC. Timing over a connection can differ, so try an external PLC yourself before a course that uses one. A project file with a solution needs this version of Taktwin or a newer one; what is handed out also opens in older ones. Give others the file from **Hand out…**, not the project itself, which has the solution in it.
 
@@ -106,7 +108,7 @@ For students, the station of an exercise is locked. An exercise can open chosen 
 
 In expert mode, **Wiring** and **Simulation**, edited, have a lock beside each pin, name, connector and setting of an exercise's station: a click on it opens that part to students, and another locks it again. **Open to students** in **Exercise**, edited, lists what is open, grouped by kind: each row says what it started as, what it is now, and what the solution has, and goes to the part in the wiring or the station with its **⋯**. The bin locks it again.
 
-What is open has a start: the value it had when it was opened, which is what students get. What you change of an open part after that is your solution's, and stays out of what is handed out: **Keep the programs as the solution** keeps it along with the programs, and **Check the solution** runs with it. **Hand out the open parts as they are now…**, in the list and in the **⋯** beside the project's name, makes them the start instead. What you change of a locked part goes into the original and out with the exercise, as before.
+What is open has a start: the value it had when it was opened, which is what students get. What you change of an open part after that is your solution's, and stays out of what is handed out: **Keep the open parts as the solution's**, in the **⋯** of the solution in **Programs**, keeps it, and the solution's **Check** runs with it. **Hand out the open parts as they are now…**, in the list and in the **⋯** beside the project's name, makes them the start instead. What you change of a locked part goes into the original and out with the exercise, as before.
 
 Students see what is open in **Exercise**, above the instructions, and what they changed of it, from what to what, below. **Edit** in **Wiring** and **Simulation** is theirs where something is open: everything else is greyed with a lock, and says that the exercise locks it. **Put back what the exercise opens**, in the **⋯** beside the project's name or below the list, gives every open part its start again. The check runs on the station as they made it. A teacher opening a hand-in sees the same list.
 
@@ -166,6 +168,6 @@ The editor works as VS Code does with text, and as CODESYS does with Structured 
 - **Run** (F5), **Stop** (Shift+F8) and **Reset** control the program.
 - **Online**, the code shows each variable's value in a box after its name, and can still be edited; **Hide values** above it takes the boxes away. Click a value to prepare a new one, then F7 forces it, Ctrl+F7 writes it once, and Alt+F7 releases all forces.
 - **Watch** lists every variable live, and can prepare, write and force values in the same way.
-- The **⋯** beside **POUs** renames or deletes the POU in front, loads the station's example program, and puts the PLC's programs back as the project's original has them.
+- The **⋯** beside **POUs** renames or deletes the POU in front, loads the station's example program, and puts the PLC's programs back as the project's original has them. In an exercise, students have no example program to load, and put back the start instead.
 
 A PLC's program lives in the project you work in, under `programs/<plc>/`, one `.st` file for each POU, with `project.json` for the task. `Bits.st` is written from the station's I/O table each time the project opens. A new project starts from a template with a step chain; a collection can bring an example program for its station.
