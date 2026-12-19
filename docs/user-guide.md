@@ -156,6 +156,10 @@ Taktwin looks for a new version when it starts; **Settings → Updates** shows i
 
 Each PLC can also run a Structured Text program written in the app. In the PLC's card, **Program** opens the editor over the 3D view, and **Open in window** opens it beside the simulation. It opens as you left it in this project: the same files open, the same one in front, at the same place. That is remembered on this computer, not in the project file.
 
+A new program has two parts: **I/O**, the PLC's inputs and outputs, and **PLC_PRG**, the main program with an empty step chain.
+
+**I/O** is a table, as CODESYS's I/O mapping: every input and output of the PLC by its address, such as `%IX0.0`, under the connector it is wired to (**X1 · inputs, byte 0**), spare ones too. The program uses one by the name in **Variable**: the station suggests one for each signal, and you can change it or take it away. One without a name is still there, read by its address, as `IF %IX0.5 THEN`. A spare one that gets something wired to it later stays without a name until you type one or click **Name from the station** beside it. **On the station** says what is wired there, such as **B1 · Pallet at the start of the conveyor**: it is the station's, greyed, and the program cannot change it. When the station is rewired, a name stays with its address, as on a real PLC, and the program follows the wiring. Online, **Value** shows each named one live; a click prepares the other value of a `BOOL` for F7 to force.
+
 The editor works as VS Code does with text, and as CODESYS does with Structured Text:
 
 - **Typing:** Enter after `IF … THEN`, `CASE … OF`, `FOR … DO`, `WHILE … DO`, `REPEAT`, `VAR` or `STRUCT` puts the block's end below, and the end of a block moves to where its start is as it is typed. Tab indents, Shift+Tab outdents.
@@ -168,6 +172,6 @@ The editor works as VS Code does with text, and as CODESYS does with Structured 
 - **Run** (F5), **Stop** (Shift+F8) and **Reset** control the program.
 - **Online**, the code shows each variable's value in a box after its name, and can still be edited; **Hide values** above it takes the boxes away. Click a value to prepare a new one, then F7 forces it, Ctrl+F7 writes it once, and Alt+F7 releases all forces.
 - **Watch** lists every variable live, and can prepare, write and force values in the same way.
-- The **⋯** beside **POUs** renames or deletes the POU in front, loads the station's example program, and puts the PLC's programs back as the project's original has them. In an exercise, students have no example program to load, and put back the start instead.
+- The **⋯** beside **POUs** renames or deletes the POU in front, loads the station's example program in place of the PLC's program, and puts the PLC's programs back as the project's original has them. In an exercise, students have no example program to load, and put back the start instead.
 
-A PLC's program lives in the project you work in, under `programs/<plc>/`, one `.st` file for each POU, with `project.json` for the task. `Bits.st` is written from the station's I/O table each time the project opens. A new project starts from a template with a step chain; a collection can bring an example program for its station.
+A PLC's program lives in the project you work in, under `programs/<plc>/`, one `.st` file for each POU, with `project.json` for the task and the names of the I/O list. A project made with Taktwin 0.5 or before has the Bits list instead, `Bits.st`, written from the station's I/O table, with `IO_Mapping` giving its signals names in a `GVL`. It keeps them; **Use the I/O list…** in the **⋯** moves it on: the names go into the I/O list, and `IO_Mapping` and `Bits.st` go. The program then reads its inputs as they come, a cycle sooner than through `IO_Mapping`. A project whose programs have the I/O list opens only in Taktwin 0.6 and later.
