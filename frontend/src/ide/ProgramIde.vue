@@ -126,7 +126,7 @@ async function load() {
     task.programs = (project.value.meta.programs ?? []).join(', ')
     task.cycle = project.value.meta.cycle
     task.step = project.value.meta.step ?? ''
-    if (!tabs.value.length) await restore()
+    if (!restored) await restore()
     await loadSources()
     await checkOriginal()
     await checkStale()
@@ -145,7 +145,8 @@ async function checkStale() {
 }
 
 // restore opens the files that were open when the tool was last left in this project, with
-// the one in front and the place in each; or the PLC's main program the first time.
+// the one in front and the place in each; or the PLC's main program the first time. The tabs of
+// another version, open before, give way to them at once, so that nothing jumps.
 async function restore() {
   let state: EditorState | null = null
   try {
@@ -157,8 +158,23 @@ async function restore() {
   names.add(TASK)
   const openNames = (state?.open ?? []).filter((n) => names.has(n))
   if (!openNames.length) openNames.push('PLC_PRG.st')
-  for (const name of openNames) await openFile(name, state?.places?.[name] ?? null)
-  if (state?.active && openNames.includes(state.active)) active.value = state.active
+  const fresh: Tab[] = []
+  for (const name of openNames) {
+    const place = state?.places?.[name] ?? null
+    if (name === TASK) {
+      fresh.push({ name, text: '', saved: '', readOnly: true, goto: null, place: null })
+      continue
+    }
+    try {
+      const text = await ProgramService.ReadFile(props.plc, version.value, name)
+      const file = project.value?.files?.find((f) => f.name === name)
+      fresh.push({ name, text, saved: text, readOnly: !!file?.readOnly, goto: null, place })
+    } catch (e) {
+      fail(e)
+    }
+  }
+  tabs.value = fresh
+  active.value = state?.active && fresh.some((t) => t.name === state.active) ? state.active : (fresh[0]?.name ?? '')
   restored = true
 }
 
@@ -682,7 +698,6 @@ async function follow() {
   try {
     await saveAll()
     restored = false
-    tabs.value = []
     diagnostics.value = []
     vars.value = []
     message.value = 'The simulation changed to another project: this is the program of its PLC.'
@@ -735,7 +750,6 @@ watch(
   () => props.plc,
   () => {
     restored = false
-    tabs.value = []
     void load()
   },
 )
@@ -753,9 +767,6 @@ async function switchVersion(to: string) {
   }
   version.value = to
   restored = false
-  tabs.value = []
-  diagnostics.value = []
-  built.value = ''
   await load()
 }
 
@@ -826,11 +837,17 @@ const btn = 't-btn h-7 gap-1.5 px-2'
 const statusBtn =
   'flex h-6 shrink-0 cursor-default items-center gap-1.5 rounded-sm border-0 bg-transparent px-1.5 text-xs text-muted hover:bg-hover hover:text-fg focus-visible:-outline-offset-2'
 
-defineExpose({ closeEditor, title: computed(() => project.value?.title ?? 'PLC') })
+defineExpose({ closeEditor, title: computed(() => project.value?.title ?? 'PLC'), solution })
 </script>
 
 <template>
-  <div class="flex min-h-0 flex-1 flex-col bg-s0" :class="[window ? 'fixed inset-0 z-20' : 'h-full', solution ? 'border-2 border-solid border-accent' : '']">
+  <div
+    class="flex min-h-0 flex-1 flex-col bg-s0"
+    :class="[
+      window ? 'fixed inset-0 z-20' : 'h-full',
+      window && solution ? 'after:pointer-events-none after:absolute after:inset-0 after:z-30 after:border-2 after:border-solid after:border-accent after:content-[\'\']' : '',
+    ]"
+  >
     <header class="flex h-11 shrink-0 items-center gap-1 border-0 border-b border-solid border-line bg-s1 pr-2 pl-3.5">
       <h2 class="m-0 truncate text-sm font-semibold">{{ project?.title ?? 'PLC' }}</h2>
       <span class="mr-2 ml-1.5 text-[13px] text-muted">Program</span>
@@ -986,7 +1003,7 @@ defineExpose({ closeEditor, title: computed(() => project.value?.title ?? 'PLC')
           />
           <StEditor
             v-else-if="tab"
-            :key="tab.name"
+            :key="`${version}:${tab.name}`"
             v-model="tab.text"
             :read-only="tab.readOnly"
             :marks="marksOf(tab.name)"

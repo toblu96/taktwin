@@ -7,8 +7,9 @@ import { countsAsModal, provideLayer } from './modal'
 // for a margin, with the page dimmed behind it, and the tool brings its own title bar. Focus
 // stays in it, Esc asks to close it, and focus goes back to what opened it. The page takes no
 // keys while it is open, and the tool hears its own at the sheet's layer (onLayerKey). Given
-// open without updating it, closing only asks, as a tool with unsaved changes does.
-defineProps<{ label: string }>()
+// open without updating it, closing only asks, as a tool with unsaved changes does. Accent draws
+// its edge amber and twice as wide, outside it, so that nothing inside moves.
+defineProps<{ label: string; accent?: boolean }>()
 const open = defineModel<boolean>('open', { required: true })
 provideLayer(countsAsModal(open))
 
@@ -22,7 +23,10 @@ watch(open, (now) => (shown.value = now))
 <template>
   <Dialog :open="shown" @update:open="(now: boolean) => (open = now)">
     <DialogBackdrop class="fixed inset-0 z-40 bg-black/45" />
-    <DialogContent class="fixed inset-x-6 inset-y-5 z-50 flex min-h-0 flex-col overflow-hidden rounded-dialog border border-line bg-s0 shadow-pop">
+    <DialogContent
+      class="fixed inset-x-6 inset-y-5 z-50 flex min-h-0 flex-col overflow-hidden rounded-dialog border bg-s0 shadow-pop"
+      :class="accent ? 'border-accent ring-1 ring-accent' : 'border-line'"
+    >
       <DialogTitle class="sr-only">{{ label }}</DialogTitle>
       <slot />
     </DialogContent>
