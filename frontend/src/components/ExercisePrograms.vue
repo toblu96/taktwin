@@ -206,7 +206,10 @@ async function remove() {
         <span class="min-w-0 flex-1 text-xs" :class="solution.has && p.files?.differ?.length ? 'text-fg' : 'text-muted'">
           <template v-if="!solution.has">The solution will begin as the start.</template>
           <template v-else-if="!p.files?.differ?.length">{{ plcs.length > 1 ? `${p.name}: the` : 'The' }} start and the solution are the same.</template>
-          <template v-else>{{ plcs.length > 1 ? `${p.name}: ` : '' }}{{ p.files.differ.join(', ') }} {{ p.files.differ.length > 1 ? 'differ' : 'differs' }}.</template>
+          <template v-else
+            >{{ plcs.length > 1 ? `${p.name}: ` : '' }}{{ p.files.differ.map((n) => (n === 'IO.st' ? 'I/O list' : n.replace(/\.st$/, ''))).join(', ') }}
+            {{ p.files.differ.length > 1 ? 'differ' : 'differs' }}.</template
+          >
         </span>
         <button class="t-btn h-7 shrink-0 px-2" :disabled="!solution.has" :title="`The start and the solution of ${p.name} side by side`" @click="open(p.id, 'solution', 'diff')">
           <IconCompare class="size-4" />Compare in the editor

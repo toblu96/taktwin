@@ -15,12 +15,14 @@ import IconDown from '~icons/fluent/arrow-down-16-regular'
 
 // The start and the solution of a PLC's program side by side, file by file, as the editor shows
 // them in Differences: both can be changed, and an arrow takes a change of the solution into the
-// start. What is typed is saved with Ctrl+S or ⌘S, and when another file or Edit is chosen.
+// start. What is typed is saved with Ctrl+S or ⌘S, and when another file or Edit is chosen. The
+// I/O list compares as the program sees it, and changes in its table.
 const props = defineProps<{ plc: string; project: string }>()
 const emit = defineEmits<{ error: [message: string] }>()
 
 interface File {
   name: string
+  readOnly: boolean
   start: string
   solution: string
   // As saved, to tell what is typed and not yet saved.
@@ -62,11 +64,13 @@ async function read(version: string, name: string) {
 async function load() {
   try {
     const [start, solution] = await Promise.all([ProgramService.Open(props.plc, 'start'), ProgramService.Open(props.plc, 'solution')])
-    const names = new Set([...(start.files ?? []), ...(solution.files ?? [])].filter((f) => !f.readOnly).map((f) => f.name))
+    const all = [...(start.files ?? []), ...(solution.files ?? [])]
+    const io = new Set(all.filter((f) => f.kind === 'IO').map((f) => f.name))
+    const names = new Set(all.filter((f) => !f.readOnly || f.kind === 'IO').map((f) => f.name))
     const out: File[] = []
-    for (const name of [...names].sort()) {
+    for (const name of [...names].sort((x, y) => Number(io.has(y)) - Number(io.has(x)) || x.localeCompare(y))) {
       const [a, b] = await Promise.all([read('start', name), read('solution', name)])
-      out.push({ name, start: a, solution: b, savedStart: a, savedSolution: b })
+      out.push({ name, readOnly: io.has(name), start: a, solution: b, savedStart: a, savedSolution: b })
     }
     files.value = out
     active.value = list.value.find((f) => !f.same)?.name ?? out[0]?.name ?? ''
@@ -77,6 +81,7 @@ async function load() {
 
 async function save() {
   for (const f of files.value) {
+    if (f.readOnly) continue
     if (f.start !== f.savedStart) {
       await ProgramService.SaveFile(props.project, props.plc, 'start', f.name, f.start)
       f.savedStart = f.start
@@ -102,10 +107,11 @@ function revertControl() {
   return b
 }
 
-function side(doc: string, version: 'start' | 'solution') {
+function side(doc: string, version: 'start' | 'solution', readOnly: boolean) {
   return {
     doc,
     extensions: [
+      EditorState.readOnly.of(readOnly),
       lineNumbers(),
       highlightSpecialChars(),
       history(),
@@ -138,10 +144,10 @@ function show() {
   const f = file.value
   if (!f || !host.value) return
   merge.value = new MergeView({
-    a: side(f.start, 'start'),
-    b: side(f.solution, 'solution'),
+    a: side(f.start, 'start', f.readOnly),
+    b: side(f.solution, 'solution', f.readOnly),
     parent: host.value,
-    revertControls: 'b-to-a',
+    revertControls: f.readOnly ? undefined : 'b-to-a',
     renderRevertControl: revertControl,
     // A file the same in both shows whole, rather than as one folded block.
     collapseUnchanged: f.start === f.solution ? undefined : { margin: 3, minSize: 6 },
@@ -185,7 +191,7 @@ defineExpose({ save, unsaved: () => files.value.some(dirty) })
             :aria-current="f.name === active ? 'true' : undefined"
             @click="choose(f.name)"
           >
-            <span class="min-w-0 flex-1 truncate">{{ f.name.replace(/\.st$/, '') }}</span>
+            <span class="min-w-0 flex-1 truncate">{{ f.readOnly ? 'I/O' : f.name.replace(/\.st$/, '') }}</span>
             <span v-if="dirty(f)" class="size-2 shrink-0 rounded-full bg-accent" title="Not saved yet (Ctrl+S or ⌘S)" />
             <span v-if="f.same" class="text-xs text-muted">the same</span>
             <template v-else>
