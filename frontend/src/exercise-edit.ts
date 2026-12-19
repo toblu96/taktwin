@@ -9,7 +9,8 @@ import type { ExpressionName, ExpressionValue } from './ui/UiExpression.vue'
 // The exercise of the open project as Exercise › Edit writes it: its task, instructions, rules,
 // conditions and steps, kept here as rows that the page changes in place. Every change is saved
 // shortly after, as the builder keeps every change, unless a row is not complete yet; what does
-// not fit the station comes back with each save, and a check marks the rows it went through.
+// not fit the station is looked at after every change, saved or not, and a check marks the rows
+// it went through.
 
 export type Section = 'task' | 'instructions' | 'rules' | 'conditions' | 'steps' | 'unlocks' | 'programs'
 export type StepKind = 'place' | 'press' | 'set' | 'wait' | 'take' | 'until' | 'holds' | 'repeat'
@@ -153,8 +154,28 @@ export const incomplete = computed<Problem[]>(() => {
   return out
 })
 
-// Every problem to show: what is not complete, then what does not fit the station.
-export const problems = computed<Problem[]>(() => [...incomplete.value, ...(saveState.value === 'saved' ? (draft.value?.problems ?? []) : [])])
+// What does not fit the station in the exercise as shown, saved or not: a row that is not complete
+// keeps the exercise from being saved, but not the rest of it from being looked at. Null until
+// the first change; the saved draft's problems stand for it until then.
+const fits = ref<Problem[] | null>(null)
+let fitsTimer: ReturnType<typeof setTimeout> | undefined
+let asked = 0
+function lookAgain() {
+  clearTimeout(fitsTimer)
+  fitsTimer = setTimeout(async () => {
+    const n = ++asked
+    const got = await Service.ExerciseProblems(definition()).catch(() => null)
+    if (n === asked && got) fits.value = got
+  }, 300)
+}
+
+// Every problem to show: what is not complete, then what does not fit the station, each said once
+// where a row has both.
+export const problems = computed<Problem[]>(() => {
+  const open = incomplete.value
+  const rest = (fits.value ?? draft.value?.problems ?? []).filter((p) => !open.some((o) => o.section === p.section && o.path === p.path))
+  return [...open, ...rest]
+})
 export const problemsAt = (section: Section, path: string) => problems.value.filter((p) => p.section === section && p.path === path)
 
 // --- The exercise as the file has it. ---
@@ -203,6 +224,7 @@ function show(d: ExerciseDraft) {
   steps.value = (d.exercise.steps ?? []).map(toRow)
   saveState.value = 'saved'
   saveProblem.value = ''
+  fits.value = null
   // The watch below hears of these changes after this tick, and lets them be.
   queueMicrotask(() => (loading = false))
 }
@@ -223,6 +245,7 @@ watch(
   [name, description, instructions, rules, conditions, steps],
   () => {
     if (loading || !draft.value) return
+    lookAgain()
     clearTimeout(timer)
     saveState.value = incomplete.value.length ? 'incomplete' : 'pending'
     if (saveState.value === 'pending') timer = setTimeout(() => void save(), 400)
@@ -242,6 +265,7 @@ export async function save(): Promise<boolean> {
   try {
     const d = await Service.SaveExercise(definition(), instructions.value)
     draft.value = d
+    fits.value = null
     saveState.value = 'saved'
     saveProblem.value = ''
     if (d.exercise.name !== before) await refreshProject()

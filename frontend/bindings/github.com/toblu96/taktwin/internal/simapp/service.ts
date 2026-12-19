@@ -197,6 +197,15 @@ export function ExerciseNames(): $CancellablePromise<$models.ExerciseNames> {
 }
 
 /**
+ * ExerciseProblems lists what does not fit the station in an exercise as it is being written,
+ * before it is saved: one that is not complete yet cannot be saved, and the rest of it still
+ * has its problems. Its items open to students are the saved exercise's.
+ */
+export function ExerciseProblems(def: model$0.ExerciseDef): $CancellablePromise<exercise$0.Problem[] | null> {
+    return $Call.ByID(735797352, def);
+}
+
+/**
  * Exercises lists the exercises of the station in the simulation.
  */
 export function Exercises(): $CancellablePromise<$models.ExerciseInfo[] | null> {
