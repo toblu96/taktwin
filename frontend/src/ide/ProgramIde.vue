@@ -14,6 +14,7 @@ import UiTree, { type TreeRow } from '../ui/UiTree.vue'
 import { complete, parseUnit } from './complete'
 import StEditor from './StEditor.vue'
 import ProgramDiff from './ProgramDiff.vue'
+import IoList from './IoList.vue'
 import WatchTree from './WatchTree.vue'
 import { declared, type Monitored } from './st'
 import IconBuild from '~icons/fluent/wrench-16-regular'
@@ -36,6 +37,7 @@ import IconDelete from '~icons/fluent/delete-16-regular'
 import IconExample from '~icons/fluent/document-16-regular'
 import IconUndo from '~icons/fluent/arrow-undo-16-regular'
 import IconLink from '~icons/fluent/link-16-regular'
+import IconMove from '~icons/fluent/arrow-swap-16-regular'
 import { onPageKey } from '../ui/modal'
 
 let keysOff: (() => void) | undefined
@@ -90,6 +92,11 @@ const changedFromOriginal = ref(false)
 const others = reactive<Record<string, string>>({})
 
 const tab = computed(() => tabs.value.find((t) => t.name === active.value) ?? null)
+// The I/O list is a table, not a file to type in, though the program sees it as one.
+const IO_FILE = 'IO.st'
+const isIO = (name: string) => name === IO_FILE && !!project.value?.usesIO
+const tabLabel = (name: string) => (isIO(name) ? 'I/O' : name.replace(/\.st$/, ''))
+const ioList = ref<InstanceType<typeof IoList> | null>(null)
 const dirty = (t: Tab) => t.text !== t.saved
 const online = computed(() => !!status.value?.loaded)
 const running = computed(() => status.value?.state === 'running')
@@ -266,23 +273,38 @@ function showBuild(r: { ok: boolean; diagnostics: Diagnostic[] | null }) {
 
 // The project is checked as it is typed, without saving, so that mistakes are underlined.
 let checkTimer = 0
+async function checkNow() {
+  const texts = Object.fromEntries(tabs.value.filter((t) => !t.readOnly).map((t) => [t.name, t.text]))
+  try {
+    const r = await ProgramService.Check(props.plc, version.value, texts)
+    diagnostics.value = r.diagnostics ?? []
+    built.value = r.ok ? 'ok' : 'failed'
+  } catch {
+    // A station that is changing is checked again with the next change.
+  }
+}
 watch(
   () => tabs.value.map((t) => t.text),
   () => {
     window.clearTimeout(checkTimer)
-    checkTimer = window.setTimeout(async () => {
-      const texts = Object.fromEntries(tabs.value.filter((t) => !t.readOnly).map((t) => [t.name, t.text]))
-      try {
-        const r = await ProgramService.Check(props.plc, version.value, texts)
-        diagnostics.value = r.diagnostics ?? []
-        built.value = r.ok ? 'ok' : 'failed'
-      } catch {
-        // A station that is changing is checked again with the next change.
-      }
-    }, 500)
+    checkTimer = window.setTimeout(checkNow, 500)
   },
   { deep: true },
 )
+
+// A name changed in the I/O list is what the code sees next, and is checked against.
+async function ioChanged() {
+  try {
+    const text = await ProgramService.ReadFile(props.plc, version.value, IO_FILE)
+    sources[IO_FILE] = text
+    const t = tabs.value.find((x) => x.name === IO_FILE)
+    if (t) t.text = t.saved = text
+  } catch (e) {
+    fail(e)
+  }
+  void checkOriginal()
+  await checkNow()
+}
 
 const build = () => run(async () => showBuild(await ProgramService.Build(props.plc, version.value)), true)
 
@@ -413,11 +435,11 @@ const kindIcon: Record<string, typeof IconProgram> = { PROGRAM: IconProgram, FUN
 const pous = computed<TreeRow[]>(() =>
   (project.value?.files ?? []).map((f) => ({
     key: f.name,
-    label: f.name.replace(/\.st$/, ''),
+    label: tabLabel(f.name),
     icon: f.readOnly ? IconIO : (kindIcon[f.kind] ?? IconProgram),
-    hint: f.readOnly ? 'I/O' : (kindLabel[f.kind] ?? f.kind),
+    hint: f.kind === 'IO' ? '' : f.readOnly ? 'I/O' : (kindLabel[f.kind] ?? f.kind),
     selected: f.name === active.value,
-    title: f.readOnly ? "Written from the station's I/O table" : f.name,
+    title: f.kind === 'IO' ? "The PLC's inputs and outputs by address, and the names the program gives them" : f.readOnly ? "Written from the station's I/O table" : f.name,
   })),
 )
 const activeFile = computed(() => project.value?.files?.find((f) => f.name === active.value) ?? null)
@@ -432,6 +454,7 @@ const pouMenu = computed<MenuEntry[]>(() => {
           {},
         ]
       : []),
+    ...(project.value && !project.value.usesIO ? [{ label: 'Use the I/O list…', icon: IconMove, run: () => void useIOList() }] : []),
     ...(project.value?.example?.length ? [{ label: 'Load the example program…', icon: IconExample, run: () => void loadExample() }] : []),
     // The original has the start, which a student goes back to; the solution has none.
     ...(version.value === 'solution'
@@ -484,17 +507,45 @@ async function reread() {
   }
   if (!tabs.value.some((t) => t.name === active.value)) active.value = tabs.value[0]?.name ?? ''
   if (!tabs.value.length && names.has('PLC_PRG.st')) await openFile('PLC_PRG.st')
+  await ioList.value?.load()
 }
 
-// loadExample copies the example program of the station's collection into the project,
-// over the files of the same names, after asking.
+// loadExample puts the example program of the station's collection in place of the PLC's
+// program, after asking.
 async function loadExample() {
   const names = project.value?.example ?? []
   if (!names.length) return
-  if (!(await ask({ title: 'Load the example program of this station?', text: `It replaces ${names.join(', ')} in your project.`, action: 'Load the example', danger: true })))
+  if (
+    !(await ask({
+      title: 'Load the example program of this station?',
+      text: "It replaces this PLC's program: all its files and the names in its I/O list.",
+      action: 'Load the example',
+      danger: true,
+    }))
+  )
     return
   try {
     await ProgramService.LoadExample(props.plc, version.value)
+    await reread()
+    message.value = ''
+  } catch (e) {
+    fail(e)
+  }
+}
+
+// useIOList moves a program made before the I/O list onto it, after asking.
+async function useIOList() {
+  if (
+    !(await ask({
+      title: 'Move this program onto the I/O list?',
+      text: 'The names IO_Mapping gives the inputs and outputs go into the I/O list, and IO_Mapping and the Bits list are removed. The program then reads its inputs as they come, a cycle sooner than through IO_Mapping, so check that it still works.',
+      action: 'Use the I/O list',
+    }))
+  )
+    return
+  try {
+    await saveAll()
+    await ProgramService.UseIOList(props.plc, version.value)
     await reread()
     message.value = ''
   } catch (e) {
@@ -777,15 +828,26 @@ const btn = 't-btn h-7 gap-1.5 px-2'
               :aria-current="t.name === active ? 'page' : undefined"
               @click="active = t.name"
             >
-              <component :is="t.readOnly ? IconIO : IconProgram" class="size-3.5 text-muted" />{{ t.name.replace(/\.st$/, '') }}
+              <component :is="t.readOnly ? IconIO : IconProgram" class="size-3.5 text-muted" />{{ tabLabel(t.name) }}
               <span v-if="dirty(t)" class="size-2 rounded-full bg-accent" title="Not saved yet (Ctrl+S or ⌘S)" />
             </button>
             <button class="t-icon-btn mr-1 size-6" :aria-label="`Close ${t.name}`" :title="`Close ${t.name}`" @click="closeTab(t.name)"><IconClose class="size-3.5" /></button>
           </div>
         </nav>
         <div class="min-h-0 flex-1">
+          <IoList
+            v-if="tab && isIO(tab.name)"
+            ref="ioList"
+            :plc="plc"
+            :version="version"
+            :vars="vars"
+            :online="online"
+            :prepared="prepared"
+            @changed="ioChanged"
+            @error="(m: string) => (message = m)"
+          />
           <StEditor
-            v-if="tab"
+            v-else-if="tab"
             :key="tab.name"
             v-model="tab.text"
             :read-only="tab.readOnly"
@@ -862,7 +924,7 @@ const btn = 't-btn h-7 gap-1.5 px-2'
               </label>
               <label class="flex flex-col gap-1">
                 <span class="t-label">Step shown in the simulation</span>
-                <input v-model="task.step" class="t-input font-mono" placeholder="GVL.currentStep" spellcheck="false" />
+                <input v-model="task.step" class="t-input font-mono" placeholder="PLC_PRG.currentStep" spellcheck="false" />
               </label>
               <button class="t-btn self-start" type="submit" :disabled="busy">Save task</button>
             </form>

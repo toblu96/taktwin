@@ -140,6 +140,7 @@ func solutionInfo(files map[string][]byte, def ProjectDef) SolutionInfo {
 // versionFiles are the source files of each PLC's start and solution, by name, and those
 // that differ, one being missing among them.
 func versionFiles(start, solution map[string][]byte) []VersionFiles {
+	start, solution = withIOList(start), withIOList(solution)
 	plcs := map[string]*VersionFiles{}
 	add := func(files map[string][]byte, list func(*VersionFiles) *[]string) {
 		for name := range files {
@@ -168,6 +169,22 @@ func versionFiles(start, solution map[string][]byte) []VersionFiles {
 			}
 		}
 		out = append(out, *v)
+	}
+	return out
+}
+
+// withIOList adds the I/O list of each program that has one to its files, by PLC and name, as
+// the names it gives, so that the start and the solution differ in it when they name an
+// address differently.
+func withIOList(files map[string][]byte) map[string][]byte {
+	out := maps.Clone(files)
+	for name, data := range files {
+		plc, file, _ := strings.Cut(name, "/")
+		var m plcprog.Meta
+		if file == plcprog.MetaFile && json.Unmarshal(data, &m) == nil && m.IO != nil {
+			// A map is always written in the order of its keys.
+			out[plc+"/"+plcprog.IOFile], _ = json.Marshal(m.IO)
+		}
 	}
 	return out
 }

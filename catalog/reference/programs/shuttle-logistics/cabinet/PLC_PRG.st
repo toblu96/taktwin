@@ -10,8 +10,13 @@
    An emergency stop takes the power from the shuttles and the conveyors until it is released
    and Reset is pressed: the chain then waits for Start again, and each shuttle goes on from
    where it was. *)
-PROGRAM StepChain
+PROGRAM PLC_PRG
 VAR
+	currentStep : INT;      (* the step the chain is in: the simulation shows it *)
+	nextStep : INT;         (* the step it goes to next *)
+	stepDelay : TIME;       (* how long it waits before it goes there *)
+	stepTimer : TON;
+
 	shuttle1 : Shuttle;
 	shuttle2 : Shuttle;
 	shuttle3 : Shuttle;
@@ -111,4 +116,12 @@ releaseStop := letGo.Q;
 infeedRun := running AND (NOT loadAtStop OR takes AND NOT passed);
 dockARun := running;
 dockPRun := running;
+
+(* The chain moves on: once nextStep differs from currentStep, it waits stepDelay, and then
+   goes there. *)
+stepTimer(IN := currentStep <> nextStep, PT := stepDelay);
+IF stepTimer.Q THEN
+	currentStep := nextStep;
+	stepTimer(IN := FALSE);
+END_IF
 END_PROGRAM

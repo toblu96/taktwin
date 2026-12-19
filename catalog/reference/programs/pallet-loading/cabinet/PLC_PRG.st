@@ -14,8 +14,13 @@
      bridge   (xTarget): 0 pick place, 1 left half of the pallet, 2 right half
      carriage (yTarget): 0 pick place, 1 front row, 2 rear row
      mast     (zTarget): 0 up, 1 pick height, 2 first layer, 3 second layer *)
-PROGRAM StepChain
+PROGRAM PLC_PRG
 VAR
+	currentStep : INT;      (* the step the chain is in: the simulation shows it *)
+	nextStep : INT;         (* the step it goes to next *)
+	stepDelay : TIME;       (* how long it waits before it goes there *)
+	stepTimer : TON;
+
 	xTarget, yTarget, zTarget : INT;   (* where each axis is to go *)
 	cartons : INT;                     (* how many cartons are on the pallet *)
 	place : INT;                       (* the place of the next carton in its layer, 0 to 3 *)
@@ -389,4 +394,12 @@ yPos0 := yTarget MOD 2 = 1;
 yPos1 := yTarget >= 2;
 zPos0 := zTarget MOD 2 = 1;
 zPos1 := zTarget >= 2;
+
+(* The chain moves on: once nextStep differs from currentStep, it waits stepDelay, and then
+   goes there. *)
+stepTimer(IN := currentStep <> nextStep, PT := stepDelay);
+IF stepTimer.Q THEN
+	currentStep := nextStep;
+	stepTimer(IN := FALSE);
+END_IF
 END_PROGRAM

@@ -6,8 +6,13 @@
    An emergency stop takes the power from the actuators until it is released and Reset is
    pressed: the chain then starts again from its first step, and the Sorter forgets the
    parcels on the belt, which then run on to the reject chute. *)
-PROGRAM StepChain
+PROGRAM PLC_PRG
 VAR
+	currentStep : INT;      (* the step the chain is in: the simulation shows it *)
+	nextStep : INT;         (* the step it goes to next *)
+	stepDelay : TIME;       (* how long it waits before it goes there *)
+	stepTimer : TON;
+
 	sorter : Sorter;
 END_VAR
 
@@ -64,4 +69,12 @@ sorter(
 raiseDeck := sorter.raiseDeck;
 push := sorter.push;
 swingIn := sorter.swingIn;
+
+(* The chain moves on: once nextStep differs from currentStep, it waits stepDelay, and then
+   goes there. *)
+stepTimer(IN := currentStep <> nextStep, PT := stepDelay);
+IF stepTimer.Q THEN
+	currentStep := nextStep;
+	stepTimer(IN := FALSE);
+END_IF
 END_PROGRAM

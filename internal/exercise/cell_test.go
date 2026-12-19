@@ -1,10 +1,6 @@
 package exercise_test
 
 import (
-	"io/fs"
-	"os"
-	"path"
-	"path/filepath"
 	"strings"
 	"testing"
 	"time"
@@ -64,24 +60,7 @@ func withProgram(t *testing.T, exerciseID, example string) (*engine.Engine, *mod
 	if err != nil {
 		t.Fatal(err)
 	}
-	dir := t.TempDir()
-	proj, err := plcprog.Open(dir, plcprog.Signals(probe.Scene().PLC))
-	if err != nil {
-		t.Fatal(err)
-	}
-	files, err := fs.ReadDir(catalog.Reference, example)
-	if err != nil || len(files) == 0 {
-		t.Fatalf("the collection has an example program in %s: %v", example, err)
-	}
-	for _, f := range files {
-		data, err := fs.ReadFile(catalog.Reference, path.Join(example, f.Name()))
-		if err != nil {
-			t.Fatal(err)
-		}
-		if err := os.WriteFile(filepath.Join(dir, f.Name()), data, 0o644); err != nil {
-			t.Fatal(err)
-		}
-	}
+	proj := exampleProject(t, probe.Scene().PLC, example)
 	prog, diags, err := proj.Build()
 	if err != nil {
 		t.Fatal(err)

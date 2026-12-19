@@ -638,6 +638,12 @@ export interface ProgramProject {
      * A solution is made only when it is opened, so the start of an exercise without one has none.
      */
     "other": boolean;
+
+    /**
+     * UsesIO says that the program has the I/O list; one made before it has the Bits list, and
+     * can be moved onto it with UseIOList.
+     */
+    "usesIO": boolean;
 }
 
 /**

@@ -114,9 +114,10 @@ func TestASolutionThatDoesNotWorkSaysWhy(t *testing.T) {
 	}
 }
 
-// What is handed out never has the solution, also when the programs go along, and stays in
-// the format older apps open, while the project itself is in the newer one, which they
-// refuse. Others' copies of the project's original do not have it either.
+// What is handed out never has the solution, also when the programs go along. Without the
+// programs it stays in the format older apps open, while the project itself is in the newer
+// one, which they refuse; with them it is in the newer one too, as its programs have the I/O
+// list. Others' copies of the project's original do not have the solution either.
 func TestASolutionIsNeverHandedOut(t *testing.T) {
 	s, file := sorting(t)
 	secret := []byte("(* the solution *)\n")
@@ -154,7 +155,11 @@ func TestASolutionIsNeverHandedOut(t *testing.T) {
 				t.Errorf("with programs %v, the copy has %s", programs, name)
 			}
 		}
-		if pf.def.Solution != nil || formatOf(t, out) != OldestProjectFormat {
+		want := OldestProjectFormat
+		if programs {
+			want = ProjectFormat
+		}
+		if pf.def.Solution != nil || formatOf(t, out) != want {
 			t.Errorf("with programs %v, the copy is %+v", programs, pf.def)
 		}
 	}
@@ -177,8 +182,8 @@ func TestASolutionIsNeverHandedOut(t *testing.T) {
 		t.Fatalf("removed: %+v, %v", info, err)
 	}
 	s.CloseProject()
-	if got := formatOf(t, file); got != OldestProjectFormat {
-		t.Errorf("without its solution, the project is of format %d", got)
+	if got := formatOf(t, file); got != ProjectFormat {
+		t.Errorf("without its solution, the project is of format %d, as its programs have the I/O list", got)
 	}
 }
 

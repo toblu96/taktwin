@@ -223,7 +223,7 @@ A module with the role `plc` and a `plc` device is a PLC. Its connectors with a 
 "addresses": { "inputs": "IB{byte}Bit{bit:2}", "outputs": "QB{byte}Bit{bit:2}", "analog": "AI{channel}", "list": "Bits" }
 ```
 
-The soft PLC declares them in its `Bits.st`, and the app's connection to CODESYS expects them in the variable list `list` (see [Connections](#connections)).
+The app's connection to CODESYS expects them in the variable list `list` (see [Connections](#connections)), and the soft PLC declares them in `Bits.st` for a program made before the I/O list. A program with the I/O list names the addresses itself, and the station only suggests a name for each signal, its `variable`.
 
 Stations give addresses as IEC 61131-3 direct addresses: `%IX0.3` is bit 3 of input byte 0, `%QX0.3` the same output bit, `%IB2` a byte, `%IW8` a word and `%ID8` a double word, each at its first byte. Words and double words are stored with their low byte first, as CODESYS on a PC stores them. Older station files give the names of `addresses` instead, such as `IB0Bit03` and `AI0`, which still works.
 

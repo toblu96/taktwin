@@ -2,8 +2,7 @@ package exercise_test
 
 import (
 	"io/fs"
-	"os"
-	"path/filepath"
+	"path"
 	"testing"
 	"time"
 
@@ -52,7 +51,7 @@ func (l *lagging) Scan(in plcio.Image) plcio.Image {
 // runExample runs the pallet loading station with its example program on the soft PLC,
 // through one of its exercises. With lag, the axes' position numbers reach them that
 // many PLC cycles after the rest.
-func runExample(t *testing.T, exerciseID string, stepChain []byte, lag int) []exercise.Check {
+func runExample(t *testing.T, exerciseID string, lag int) []exercise.Check {
 	t.Helper()
 	lib := model.NewLibrary(catalog.Reference, catalog.Base)
 	bundle, err := lib.Load("pallet-loading")
@@ -63,14 +62,7 @@ func runExample(t *testing.T, exerciseID string, stepChain []byte, lag int) []ex
 	if err != nil {
 		t.Fatal(err)
 	}
-	dir := t.TempDir()
-	proj, err := plcprog.Open(dir, plcprog.Signals(probe.Scene().PLC))
-	if err != nil {
-		t.Fatal(err)
-	}
-	if err := os.WriteFile(filepath.Join(dir, "StepChain.st"), stepChain, 0o644); err != nil {
-		t.Fatal(err)
-	}
+	proj := exampleProject(t, probe.Scene().PLC, "programs/pallet-loading/cabinet")
 	prog, diags, err := proj.Build()
 	if err != nil {
 		t.Fatal(err)
@@ -115,22 +107,36 @@ func runExample(t *testing.T, exerciseID string, stepChain []byte, lag int) []ex
 	return checks
 }
 
-func exampleStepChain(t *testing.T) []byte {
+// exampleProject is a project with the example program in a folder of the collection, as
+// loading it makes one.
+func exampleProject(t *testing.T, plc model.ScenePLC, example string) *plcprog.Project {
 	t.Helper()
-	data, err := fs.ReadFile(catalog.Reference, "programs/pallet-loading/cabinet/StepChain.st")
-	if err != nil {
-		t.Fatalf("the collection has an example program: %v", err)
+	entries, err := fs.ReadDir(catalog.Reference, example)
+	if err != nil || len(entries) == 0 {
+		t.Fatalf("the collection has an example program in %s: %v", example, err)
 	}
-	return data
+	files := map[string][]byte{}
+	for _, e := range entries {
+		if files[e.Name()], err = fs.ReadFile(catalog.Reference, path.Join(example, e.Name())); err != nil {
+			t.Fatal(err)
+		}
+	}
+	proj, err := plcprog.Open(t.TempDir(), plcprog.Signals(plc))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := proj.Replace(files); err != nil {
+		t.Fatal(err)
+	}
+	return proj
 }
 
-// The example program of the pallet loading station, the project template with the step
-// chain the collection ships, passes the station's exercise on the soft PLC: also when the
+// The example program of the pallet loading station passes the station's exercise on the soft PLC: also when the
 // positions of the axes reach them 60 ms after the rest, as over a link that reads the
 // variables one by one, because it sets them before it starts an axis.
 func TestTheExampleProgramLoadsAPallet(t *testing.T) {
 	for _, lag := range []int{0, 3} {
-		checks := runExample(t, "load-a-pallet", exampleStepChain(t), lag)
+		checks := runExample(t, "load-a-pallet", lag)
 		if !exercise.Passed(checks) {
 			for _, c := range checks {
 				t.Log(c)
@@ -144,7 +150,7 @@ func TestTheExampleProgramLoadsAPallet(t *testing.T) {
 // clamps it there, and its gantry takes the cartons off one by one, the upper layer first,
 // leaving the pallet they rest on, and sets each onto the belt (ADR 0003, K15, K19).
 func TestTheExampleProgramUnloadsAPallet(t *testing.T) {
-	checks := runExample(t, "unload-a-pallet", exampleStepChain(t), 0)
+	checks := runExample(t, "unload-a-pallet", 0)
 	if !exercise.Passed(checks) {
 		for _, c := range checks {
 			t.Log(c)

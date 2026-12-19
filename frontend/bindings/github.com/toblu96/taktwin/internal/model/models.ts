@@ -397,6 +397,19 @@ export interface SceneAnalog {
 }
 
 /**
+ * SceneChannel is a bit on a PLC's connector: its address, as %IX0.3, and where it is wired,
+ * the connector, as X1, and its pin, as I3.
+ */
+export interface SceneChannel {
+    "address": string;
+    "connector": string;
+    "pin": string;
+    "byte": number;
+    "bit": number;
+    "input": boolean;
+}
+
+/**
  * SceneCheck is one thing wrong with how a station is built: in words, the top-level
  * modules it is about, and the spot in station coordinates where it happens, if there is one.
  */
@@ -617,6 +630,12 @@ export interface ScenePLC {
      * Counters are the PLC's fast counters.
      */
     "counters": SceneCounter[] | null;
+
+    /**
+     * Channels are all the bits on the PLC's connectors, a spare one as well as one that is
+     * wired, inputs first and each by its address.
+     */
+    "channels": SceneChannel[] | null;
 }
 
 /**

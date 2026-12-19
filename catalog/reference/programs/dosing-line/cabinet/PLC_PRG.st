@@ -24,7 +24,7 @@
    on a cup; one that runs out part way leaves the cup short, and it goes round again.
 
    B20, the load cell, is 0 to 27648 for 0 to 500 g. *)
-PROGRAM StepChain
+PROGRAM PLC_PRG
 VAR CONSTANT
 	TARGET : REAL := 200.0;       (* g of juice in each cup *)
 	TOLERANCE : REAL := 2.0;      (* g it may be off *)
@@ -33,6 +33,11 @@ VAR CONSTANT
 	RING : INT := 16;
 END_VAR
 VAR
+	currentStep : INT;      (* the step the chain is in: the simulation shows it *)
+	nextStep : INT;         (* the step it goes to next *)
+	stepDelay : TIME;       (* how long it waits before it goes there *)
+	stepTimer : TON;
+
 	running : BOOL;               (* started and not yet stopped *)
 	stopping : BOOL;              (* Stop was pressed: finish the cups on the line, then wait for Start *)
 	base : BOOL;                  (* every unit at rest *)
@@ -480,4 +485,12 @@ CASE tipStep OF
 	140:
 		tipStep := 0;
 END_CASE
+
+(* The chain moves on: once nextStep differs from currentStep, it waits stepDelay, and then
+   goes there. *)
+stepTimer(IN := currentStep <> nextStep, PT := stepDelay);
+IF stepTimer.Q THEN
+	currentStep := nextStep;
+	stepTimer(IN := FALSE);
+END_IF
 END_PROGRAM
