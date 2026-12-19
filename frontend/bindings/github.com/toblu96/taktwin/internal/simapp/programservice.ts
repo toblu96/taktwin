@@ -41,6 +41,15 @@ export function Build(plc: string, version: string): $CancellablePromise<$models
 }
 
 /**
+ * Changed says whether a version of a PLC's program differs from what its soft PLC has
+ * loaded: its files or its task have changed since, or the other version is loaded. With
+ * nothing loaded, nothing has changed.
+ */
+export function Changed(plc: string, version: string): $CancellablePromise<boolean> {
+    return $Call.ByID(3342306564, plc, version);
+}
+
+/**
  * Check compiles the project with the files being typed as they are now, by name, without
  * saving them, and says what is wrong: the editor underlines it while typing.
  */
@@ -162,6 +171,18 @@ export function Reset(plc: string, cold: boolean): $CancellablePromise<void> {
  */
 export function Run(plc: string, version: string): $CancellablePromise<$models.BuildResult> {
     return $Call.ByID(693134725, plc, version);
+}
+
+/**
+ * RunLatest runs a version of a PLC's program as it is saved, with the simulation connected to
+ * it: the programming tool's Run, one step from any state. It loads the program again only when
+ * it has to: when none is loaded, another version is, the files or the task have changed since,
+ * or the program stopped on an error. Otherwise what runs goes on with its variables, or starts
+ * again from where it was held. Loaded says whether it was loaded, with every variable at its
+ * start value.
+ */
+export function RunLatest(plc: string, version: string): $CancellablePromise<$models.RunResult> {
+    return $Call.ByID(1706405670, plc, version);
 }
 
 /**

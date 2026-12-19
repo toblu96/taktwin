@@ -169,3 +169,50 @@ func TestConnectSaysWhenTheProgramDoesNotBuild(t *testing.T) {
 		t.Fatalf("Connect with a broken program: %v", err)
 	}
 }
+
+// Run in the programming tool loads the program only when it has to: the first time, and after
+// the files changed, but not when the program was only held, which then goes on with its
+// variables. The tool can tell when what runs is older than the files.
+func TestRunLoadsTheProgramOnlyWhenItChanged(t *testing.T) {
+	s, _ := newService(t)
+	p := NewProgramService(s)
+	proj, err := p.Open("", "")
+	if err != nil {
+		t.Fatal(err)
+	}
+	r, err := p.RunLatest("", "")
+	if err != nil || !r.OK || !r.Loaded {
+		t.Fatalf("the first Run loads: %+v %v", r, err)
+	}
+	if st, _ := p.Status(""); !st.Connected || st.State != "running" {
+		t.Fatalf("and runs, connected: %+v", st)
+	}
+	if changed, err := p.Changed("", ""); err != nil || changed {
+		t.Fatalf("what runs is what is saved: %v %v", changed, err)
+	}
+	if err := p.Stop(""); err != nil {
+		t.Fatal(err)
+	}
+	if r, err := p.RunLatest("", ""); err != nil || r.Loaded {
+		t.Fatalf("a held program goes on: %+v %v", r, err)
+	}
+	src, err := p.ReadFile("", "", "PLC_PRG.st")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := p.SaveFile(proj.Project, proj.PLC, "", "PLC_PRG.st", strings.Replace(src, "currentStep := 10;", "currentStep := 20;", 1)); err != nil {
+		t.Fatal(err)
+	}
+	if changed, _ := p.Changed("", ""); !changed {
+		t.Fatal("a saved change is not loaded yet")
+	}
+	if r, err := p.RunLatest("", ""); err != nil || !r.OK || !r.Loaded {
+		t.Fatalf("Run loads the change: %+v %v", r, err)
+	}
+	if st, _ := p.Status(""); st.State != "running" {
+		t.Fatalf("and runs it: %+v", st)
+	}
+	if changed, _ := p.Changed("", ""); changed {
+		t.Fatal("after Run, the change is loaded")
+	}
+}

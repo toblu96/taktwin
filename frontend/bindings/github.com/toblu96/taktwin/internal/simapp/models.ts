@@ -775,6 +775,16 @@ export interface Requirement {
 }
 
 /**
+ * RunResult is what Run in the programming tool did: whether the program built, with what its
+ * building said, and whether it was loaded anew.
+ */
+export interface RunResult {
+    "ok": boolean;
+    "diagnostics": st$0.Diagnostic[] | null;
+    "loaded": boolean;
+}
+
+/**
  * SaveState says how the open project's file stands.
  */
 export interface SaveState {

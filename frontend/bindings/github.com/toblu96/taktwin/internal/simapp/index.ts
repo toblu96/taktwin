@@ -54,6 +54,7 @@ export type {
     ProjectFileInfo,
     ProjectInfo,
     Requirement,
+    RunResult,
     SaveState,
     SignalInfo,
     SolutionInfo,

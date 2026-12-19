@@ -4,9 +4,12 @@
 package plcprog
 
 import (
+	"crypto/sha256"
+	"encoding/hex"
 	"encoding/json"
 	"errors"
 	"fmt"
+	"maps"
 	"os"
 	"path/filepath"
 	"regexp"
@@ -109,6 +112,8 @@ type Project struct {
 	Created bool
 	// signals are the station's I/O table, as Open was given it.
 	signals []Signal
+	// built is the sum of the saved sources the last Build compiled.
+	built string
 }
 
 // UsesIO says whether the project has the I/O list, rather than the Bits list of a project
@@ -315,9 +320,22 @@ func (p *Project) BuildWith(texts map[string]string) (*st.Program, []st.Diagnost
 	if err != nil {
 		return nil, nil, err
 	}
-	files, err := p.Files()
+	sources, err := p.sources(texts)
 	if err != nil {
 		return nil, nil, err
+	}
+	prog, diags := st.Compile(st.Project{Files: sources, Programs: p.Meta.Programs, Cycle: cycle})
+	if len(texts) == 0 {
+		p.built = p.sum(sources)
+	}
+	return prog, diags, nil
+}
+
+// sources gives the text of every source file, some as given by name and the others as saved.
+func (p *Project) sources(texts map[string]string) (map[string]string, error) {
+	files, err := p.Files()
+	if err != nil {
+		return nil, err
 	}
 	sources := map[string]string{}
 	for _, f := range files {
@@ -331,12 +349,30 @@ func (p *Project) BuildWith(texts map[string]string) (*st.Program, []st.Diagnost
 		}
 		src, err := p.Read(f.Name)
 		if err != nil {
-			return nil, nil, err
+			return nil, err
 		}
 		sources[f.Name] = src
 	}
-	prog, diags := st.Compile(st.Project{Files: sources, Programs: p.Meta.Programs, Cycle: cycle})
-	return prog, diags, nil
+	return sources, nil
+}
+
+// Sum says what the project builds from as it is saved: its sources and its task, with the
+// step it shows. Two sums are the same when what they load is.
+func (p *Project) Sum() (string, error) {
+	sources, err := p.sources(nil)
+	if err != nil {
+		return "", err
+	}
+	return p.sum(sources), nil
+}
+
+func (p *Project) sum(sources map[string]string) string {
+	h := sha256.New()
+	fmt.Fprintf(h, "%q %q %q\n", p.Meta.Programs, p.Meta.Cycle, p.Meta.Step)
+	for _, name := range slices.Sorted(maps.Keys(sources)) {
+		fmt.Fprintf(h, "%q %d\n%s", name, len(sources[name]), sources[name])
+	}
+	return hex.EncodeToString(h.Sum(nil))
 }
 
 // identifier makes a name a program can use from a signal's name, such as K1_2 for

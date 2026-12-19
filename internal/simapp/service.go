@@ -265,7 +265,7 @@ func (s *Service) readySoft(plc string) error {
 		if prog == nil {
 			return fmt.Errorf("the program of %s does not build: open it with Program to see why", s.plcName(id))
 		}
-		if err := soft.Download(prog, proj.Meta.Step); err != nil {
+		if err := soft.Load(proj, prog); err != nil {
 			return err
 		}
 		setLoadedVersion(s.proj.key(), id, version)

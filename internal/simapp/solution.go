@@ -365,7 +365,7 @@ func (s *Service) useSolution() (SolutionInfo, bool, error) {
 			if err != nil || !status.Loaded {
 				continue
 			}
-			if err := soft.Download(prog, proj.Meta.Step); err != nil {
+			if err := soft.Load(proj, prog); err != nil {
 				return SolutionInfo{}, false, err
 			}
 			setLoadedVersion(s.proj.key(), id, VersionStart)
