@@ -45,6 +45,12 @@ export interface Check {
      */
     "index": number;
     "extra"?: boolean;
+
+    /**
+     * Since is the moment of the station's time, in seconds, at which the check came to the
+     * line. It is the same at every speed, as the check moves the station on in the same steps.
+     */
+    "since"?: number;
 }
 
 /**
