@@ -73,6 +73,14 @@ export function Download(plc: string, version: string): $CancellablePromise<$mod
 }
 
 /**
+ * DuplicateFile copies a file under another name, the POU in it named as the file. It gives the
+ * new file's name.
+ */
+export function DuplicateFile(plc: string, version: string, name: string, to: string): $CancellablePromise<string> {
+    return $Call.ByID(1794708727, plc, version, name, to);
+}
+
+/**
  * EditorState says where the programming tool of one of the station's PLCs was left in the
  * open project, empty for none.
  */
@@ -115,6 +123,13 @@ export function LoadExample(plc: string, version: string): $CancellablePromise<s
 }
 
 /**
+ * NewFileText is what a new file of a kind starts with, to show before it is made.
+ */
+export function NewFileText(name: string, kind: string): $CancellablePromise<string> {
+    return $Call.ByID(291926927, name, kind);
+}
+
+/**
  * Open opens a version of the program of a PLC, making it from the template the first time.
  */
 export function Open(plc: string, version: string): $CancellablePromise<$models.ProgramProject> {
@@ -151,9 +166,10 @@ export function RemoveFile(plc: string, version: string, name: string): $Cancell
 }
 
 /**
- * RenameFile renames a file.
+ * RenameFile renames a file and the POU in it, and the task's use of it. It gives the new
+ * file's name.
  */
-export function RenameFile(plc: string, version: string, name: string, to: string): $CancellablePromise<void> {
+export function RenameFile(plc: string, version: string, name: string, to: string): $CancellablePromise<string> {
     return $Call.ByID(279472372, plc, version, name, to);
 }
 

@@ -266,13 +266,29 @@ func (p *ProgramService) RemoveFile(plc, version, name string) error {
 	return proj.Remove(name)
 }
 
-// RenameFile renames a file.
-func (p *ProgramService) RenameFile(plc, version, name, to string) error {
+// RenameFile renames a file and the POU in it, and the task's use of it. It gives the new
+// file's name.
+func (p *ProgramService) RenameFile(plc, version, name, to string) (string, error) {
 	proj, _, _, _, err := p.project(plc, version)
 	if err != nil {
-		return err
+		return "", err
 	}
 	return proj.Rename(name, to)
+}
+
+// DuplicateFile copies a file under another name, the POU in it named as the file. It gives the
+// new file's name.
+func (p *ProgramService) DuplicateFile(plc, version, name, to string) (string, error) {
+	proj, _, _, _, err := p.project(plc, version)
+	if err != nil {
+		return "", err
+	}
+	return proj.Duplicate(name, to)
+}
+
+// NewFileText is what a new file of a kind starts with, to show before it is made.
+func (p *ProgramService) NewFileText(name, kind string) (string, error) {
+	return plcprog.NewFileText(name, kind)
 }
 
 // SetTask changes the task: its programs, interval and step variable.
