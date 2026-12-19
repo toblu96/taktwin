@@ -46,19 +46,29 @@ export async function keepAsOriginal() {
   if (ok) original.value = await Service.KeepAsOriginal()
 }
 
-// Hands a project out as a copy for others, whose original is the state it is handed out in,
-// with the programs only when asked, so that a solution does not go out by mistake. An
-// exercise's own solution never goes along, and is checked first unless it passed as it is.
+// Hands a project out as a copy for others, whose original is the state it is handed out in.
+// A project with no exercise goes with its programs only when asked, so that a solution does not
+// go out by mistake. An exercise goes with its start, its own programs, and never with its
+// solution, which is checked first unless it passed as it is; a start that is the solution is
+// handed out only when its author says so.
 export async function handOut(p: { name: string; path: string; exercise?: string; exerciseName?: string }) {
-  const WITH = 'With the programs'
   const name = p.exerciseName || p.name
-  const info = p.exercise ? await Service.Solution(p.path) : null
-  if (info && !(await mayHandOut(p.path, name, info))) return
-  const solution = !info?.has ? '' : info.same ? ' The programs are the solution now, so with them it goes out too.' : ' Its solution stays with you.'
-  const answer = await choose({
-    title: `Hand out ${name}?`,
-    text: `Others get a copy of it as it is now, with its station, how its PLCs are connected and the collections it carries, and can go back to this state.${solution} Should the programs go along?`,
-    actions: ['Without programs', WITH],
-  })
+  const text = 'Others get a copy of it as it is now, with its station, how its PLCs are connected and the collections it carries, and can go back to this state.'
+  if (p.exercise) {
+    const info = await Service.Solution(p.path)
+    if (!(await mayHandOut(p.path, name, info))) return
+    const ok = info.same
+      ? await ask({
+          title: `Hand out ${name} with the solution as its start?`,
+          text: 'The start is the same as the solution, so students would get the answer. Change the start in Exercise › Edit › Programs first, unless that is meant.',
+          action: 'Hand out',
+          danger: true,
+        })
+      : await ask({ title: `Hand out ${name}?`, text: `${text} Students get the start of its programs; the solution stays with you.`, action: 'Hand out' })
+    if (ok) return Service.HandOut(p.path, true)
+    return
+  }
+  const WITH = 'With the programs'
+  const answer = await choose({ title: `Hand out ${name}?`, text: `${text} Should the programs go along?`, actions: ['Without programs', WITH] })
   if (answer) return Service.HandOut(p.path, answer === WITH)
 }

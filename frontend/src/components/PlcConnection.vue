@@ -122,7 +122,7 @@ async function load() {
     const [p, r, k] = await Promise.all([Service.PlannedPLC(plcId.value), Service.PLCFor(plcId.value), Service.ConnectionKinds(plcId.value)])
     planned.value = p
     running.value = r
-    plcStates.value = { ...plcStates.value, [plcId.value]: { planned: p, running: r } }
+    plcStates.value = { ...plcStates.value, [plcId.value]: { planned: p, running: r, version: plcStates.value[plcId.value]?.version ?? '' } }
     kinds.value = k ?? []
     values.value = { ...defaultsOf(varsText(p.external?.connection?.vars)), ...p.external?.values }
   } catch (error) {

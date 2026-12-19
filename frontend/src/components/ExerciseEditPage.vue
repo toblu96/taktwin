@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, nextTick, onBeforeUnmount, onMounted, ref } from 'vue'
+import { computed, defineAsyncComponent, nextTick, onBeforeUnmount, onMounted, ref } from 'vue'
 import type { Problem } from '../../bindings/github.com/toblu96/taktwin/internal/exercise'
 import { ask } from '../ask'
 import {
@@ -29,7 +29,7 @@ import {
   type StepRow,
 } from '../exercise-edit'
 import { exerciseHelpOpen, exerciseHelpWidth, treeWidth } from '../layout'
-import { project } from '../sim'
+import { programming, programmingMode, programmingOn, programmingVersion, project } from '../sim'
 import UiSash from '../ui/UiSash.vue'
 import MarkdownText from './MarkdownText.vue'
 import PagePanel from './PagePanel.vue'
@@ -37,7 +37,7 @@ import CheckIcon from './CheckIcon.vue'
 import ExerciseConditions from './ExerciseConditions.vue'
 import ExerciseHelp from './ExerciseHelp.vue'
 import ExerciseRules from './ExerciseRules.vue'
-import ExerciseSolution from './ExerciseSolution.vue'
+import ExercisePrograms from './ExercisePrograms.vue'
 import ExerciseSteps from './ExerciseSteps.vue'
 import ExerciseUnlocks from './ExerciseUnlocks.vue'
 import { unlocks } from '../unlocks'
@@ -47,17 +47,20 @@ import IconText from '~icons/fluent/text-description-16-regular'
 import IconRules from '~icons/fluent/arrow-split-16-regular'
 import IconConditions from '~icons/fluent/braces-16-regular'
 import IconSteps from '~icons/fluent/text-number-list-ltr-16-regular'
-import IconSolution from '~icons/fluent/key-16-regular'
+import IconPrograms from '~icons/fluent/code-16-regular'
 import IconWarning from '~icons/fluent/warning-16-regular'
 import IconHelp from '~icons/fluent/question-circle-16-regular'
 import IconClose from '~icons/fluent/dismiss-16-regular'
 
 // The exercise view edited: writing the project's exercise. Its parts on the left, Task,
-// Instructions, Rules, Conditions, Steps, what it opens to students and its Solution, with the
-// check below them; the part chosen in the middle; how that part works in a column at the right,
+// Instructions, Rules, Conditions, Steps, what it opens to students and its Programs, with the
+// check below them; the part chosen in the middle, which a program opened from Programs covers; how that part works in a column at the right,
 // which can be closed; and what is not complete or does not fit the station in the panel below. Every change
 // is kept in the project shortly after it is made, and the check runs the exercise as kept,
 // against whatever PLC runs the station, marking the steps it went through.
+
+// The programming tool, with its code editor, loads when a program is first opened.
+const ProgramIde = defineAsyncComponent(() => import('../ide/ProgramIde.vue'))
 
 onMounted(() => {
   void load()
@@ -76,7 +79,7 @@ const sections = computed<{ value: Section; label: string; icon: unknown; count?
   { value: 'conditions', label: 'Conditions', icon: IconConditions, count: conditions.value.length },
   { value: 'steps', label: 'Steps', icon: IconSteps, count: countSteps(steps.value) },
   { value: 'unlocks', label: 'Open to students', icon: IconUnlocks, count: unlocks.value?.items?.length ?? 0 },
-  { value: 'solution', label: 'Solution', icon: IconSolution },
+  { value: 'programs', label: 'Programs', icon: IconPrograms },
 ])
 const sectionLabel = computed(() => sections.value.find((s) => s.value === section.value)?.label ?? '')
 const troubled = (s: Section) => problems.value.some((p) => p.section === s)
@@ -195,7 +198,7 @@ async function reveal(p: Problem) {
                 <IconHelp class="size-4" />How it works
               </button>
             </div>
-            <div v-if="!draft.own && section !== 'solution'" class="mb-4 flex max-w-[80ch] items-start gap-3 rounded-control border border-solid border-line bg-s1 px-3 py-2.5">
+            <div v-if="!draft.own && section !== 'programs'" class="mb-4 flex max-w-[80ch] items-start gap-3 rounded-control border border-solid border-line bg-s1 px-3 py-2.5">
               <IconWarning class="mt-0.5 size-4 shrink-0 text-accent-ink" />
               <p class="m-0 flex-1">
                 This exercise comes from {{ draft.collection }}. To change it, make it this project's own: it gets an id of its own, and the collection's stays as it is.
@@ -203,7 +206,7 @@ async function reveal(p: Problem) {
               <button class="t-btn shrink-0" @click="own">Make it my own…</button>
             </div>
 
-            <ExerciseSolution v-if="section === 'solution'" />
+            <ExercisePrograms v-if="section === 'programs'" />
             <fieldset v-else :disabled="!editable" class="m-0 min-w-0 border-0 p-0">
               <legend class="sr-only">{{ sections.find((s) => s.value === section)?.label }}</legend>
 
@@ -307,7 +310,7 @@ The diverters have no sensors for the parcels: use the encoder to know where eac
         </div>
       </main>
 
-      <PagePanel :tabs="[{ value: 'problems', label: 'Problems', count: problems.length }]">
+      <PagePanel :tabs="[{ value: 'problems', label: 'Problems', count: problems.length }]" :covered="programming !== null && programmingOn === 'exercise'">
         <template #problems>
           <ul v-if="problems.length" class="m-0 flex list-none flex-col p-0">
             <li v-for="(p, i) in problems" :key="i">
@@ -323,6 +326,13 @@ The diverters have no sensors for the parcels: use the encoder to know where eac
           <p v-else class="m-0 text-muted">Nothing found: the exercise fits the station.</p>
         </template>
       </PagePanel>
+      <ProgramIde
+        v-if="programming !== null && programmingOn === 'exercise'"
+        :plc="programming"
+        :version="programmingVersion"
+        :mode="programmingMode"
+        @close="programming = null"
+      />
     </div>
 
     <aside

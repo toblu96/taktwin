@@ -1,6 +1,6 @@
 import { Events } from '@wailsio/runtime'
 import { computed, inject, ref, shallowRef, watch, type InjectionKey } from 'vue'
-import { Service } from '../bindings/github.com/toblu96/taktwin/internal/simapp'
+import { ProgramService, Service } from '../bindings/github.com/toblu96/taktwin/internal/simapp'
 import { choose, dropQuestions, question, tell } from './ask'
 import { openSettings, router } from './router'
 import type { Base, PLCConfig, ProjectInfo, SaveState } from '../bindings/github.com/toblu96/taktwin/internal/simapp/models'
@@ -359,9 +359,19 @@ async function takeOpened() {
   if (path) await openProjectFile(path).catch(report)
 }
 
-// The PLC whose programming tool is open over the 3D view, "" for the station's first, or
-// null while none is.
+// The PLC whose programming tool is open, "" for the station's first, or null while none is; the
+// page it is open over, the simulation or the exercise being written; and for an exercise's
+// author the version it shows, the start or the solution, and whether it edits it or compares both.
 export const programming = ref<string | null>(null)
+export const programmingOn = ref<'simulation' | 'exercise'>('simulation')
+export const programmingVersion = ref('')
+export const programmingMode = ref<'edit' | 'diff'>('edit')
+export function openProgram(plc: string, version = '', mode: 'edit' | 'diff' = 'edit', on: 'simulation' | 'exercise' = 'simulation') {
+  programmingVersion.value = version
+  programmingMode.value = mode
+  programmingOn.value = on
+  programming.value = plc
+}
 
 // The PLC whose connection's bindings are open in their dialog over the simulation, with the
 // values of its form, or null while none is. Saved names the PLC once its bindings were saved
@@ -376,13 +386,25 @@ export const connectionsChanged = ref(0)
 // How each PLC of the station is meant to be connected and how it runs now, by its id: "" for
 // the first, else its module. The PLC's card on the left offers Connect, Reconnect or
 // Disconnect from it, and the PLC's panel changes it, so that both always show the same.
-export type PlcState = { planned: PLCConfig; running: PLCConfig }
+// How each PLC is meant to connect and how it runs, and for a soft PLC the version of its program
+// it has loaded, the start or an exercise's solution, "" for none.
+export type PlcState = { planned: PLCConfig; running: PLCConfig; version: string }
 export const plcStates = ref<Record<string, PlcState>>({})
 export async function refreshPlcs() {
   const list = simulation.scene.value?.plcs ?? []
   const ids = list.map((p, i) => (i > 0 ? (p.module ?? '') : ''))
-  const got = await Promise.all(ids.map((id) => Promise.all([Service.PlannedPLC(id), Service.PLCFor(id)]).catch(() => null)))
-  plcStates.value = Object.fromEntries(ids.flatMap((id, i) => (got[i] ? [[id, { planned: got[i][0], running: got[i][1] }]] : [])))
+  const got = await Promise.all(
+    ids.map((id) =>
+      Promise.all([
+        Service.PlannedPLC(id),
+        Service.PLCFor(id),
+        ProgramService.Status(id)
+          .then((s) => (s.loaded ? s.version : ''))
+          .catch(() => ''),
+      ]).catch(() => null),
+    ),
+  )
+  plcStates.value = Object.fromEntries(ids.flatMap((id, i) => (got[i] ? [[id, { planned: got[i][0], running: got[i][1], version: got[i][2] }]] : [])))
 }
 watch([() => simulation.scene.value?.id, connectionsChanged], () => void refreshPlcs())
 

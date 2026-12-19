@@ -1,16 +1,19 @@
 <script setup lang="ts">
-import { ask } from '../ask'
+import { ask, choose } from '../ask'
 import { computed, onMounted, onUnmounted, reactive, ref, watch } from 'vue'
 import { ProgramService, Service } from '../../bindings/github.com/toblu96/taktwin/internal/simapp'
 import type { EditorState, ProgramProject, ProgramStatus } from '../../bindings/github.com/toblu96/taktwin/internal/simapp/models'
 import type { Diagnostic, WatchVar } from '../../bindings/github.com/toblu96/taktwin/st/models'
 import { putBack } from '../original'
+import { project as openProject } from '../sim'
+import UiSegmented from '../ui/UiSegmented.vue'
 import UiMenu, { type MenuEntry } from '../ui/UiMenu.vue'
 import UiSelect from '../ui/UiSelect.vue'
 import UiTabs from '../ui/UiTabs.vue'
 import UiTree, { type TreeRow } from '../ui/UiTree.vue'
 import { complete, parseUnit } from './complete'
 import StEditor from './StEditor.vue'
+import ProgramDiff from './ProgramDiff.vue'
 import WatchTree from './WatchTree.vue'
 import { declared, type Monitored } from './st'
 import IconBuild from '~icons/fluent/wrench-16-regular'
@@ -41,8 +44,18 @@ let keysOff: (() => void) | undefined
 // building and downloading into the app's soft PLC, running it, and watching, writing and
 // forcing its variables online. It opens again as it was left in the project, with the same
 // files open and the same one in front.
-const props = defineProps<{ plc: string; window?: boolean }>()
+//
+// It is the one editor of every program. On an exercise, its author has two versions of each,
+// the start that students get and the solution that stays with them, and its header switches
+// between them, and between editing one and comparing both side by side. The solution has an
+// amber edge, as the I/O test marks its mode, so that it is never taken for what students get.
+const props = defineProps<{ plc: string; window?: boolean; version?: string; mode?: 'edit' | 'diff' }>()
 const emit = defineEmits<{ close: [] }>()
+
+const version = ref(props.version || 'start')
+const mode = ref<'edit' | 'diff'>(props.mode ?? 'edit')
+const other = computed(() => (version.value === 'solution' ? 'start' : 'solution'))
+const diff = ref<InstanceType<typeof ProgramDiff> | null>(null)
 
 interface Tab {
   name: string
@@ -73,6 +86,8 @@ const downloads = ref(0)
 const sources = reactive<Record<string, string>>({})
 // Whether the programs differ from the project's original, so that they can be put back.
 const changedFromOriginal = ref(false)
+// The text of every file of the other version, for the editor to mark the lines that differ.
+const others = reactive<Record<string, string>>({})
 
 const tab = computed(() => tabs.value.find((t) => t.name === active.value) ?? null)
 const dirty = (t: Tab) => t.text !== t.saved
@@ -85,7 +100,7 @@ function fail(e: unknown) {
 
 async function load() {
   try {
-    project.value = await ProgramService.Open(props.plc)
+    project.value = await ProgramService.Open(props.plc, version.value)
     status.value = project.value.status
     task.programs = (project.value.meta.programs ?? []).join(', ')
     task.cycle = project.value.meta.cycle
@@ -103,7 +118,7 @@ async function load() {
 async function restore() {
   let state: EditorState | null = null
   try {
-    state = await ProgramService.EditorState(props.plc)
+    state = await ProgramService.EditorState(props.plc, version.value)
   } catch {
     // Without one, it starts as new.
   }
@@ -125,7 +140,7 @@ watch(
     window.clearTimeout(stateTimer)
     stateTimer = window.setTimeout(() => {
       const places = Object.fromEntries(tabs.value.filter((t) => t.place).map((t) => [t.name, t.place!]))
-      void ProgramService.SetEditorState(props.plc, { open: tabs.value.map((t) => t.name), active: active.value, places }).catch(() => undefined)
+      void ProgramService.SetEditorState(props.plc, version.value, { open: tabs.value.map((t) => t.name), active: active.value, places }).catch(() => undefined)
     }, 400)
   },
   { deep: true },
@@ -133,7 +148,7 @@ watch(
 
 async function refreshFiles() {
   try {
-    project.value = await ProgramService.Open(props.plc)
+    project.value = await ProgramService.Open(props.plc, version.value)
     await loadSources()
     await checkOriginal()
   } catch (e) {
@@ -144,7 +159,9 @@ async function refreshFiles() {
 async function loadSources() {
   const names = new Set((project.value?.files ?? []).map((f) => f.name))
   for (const k of Object.keys(sources)) if (!names.has(k)) delete sources[k]
-  for (const name of names) sources[name] = await ProgramService.ReadFile(props.plc, name)
+  for (const name of names) sources[name] = await ProgramService.ReadFile(props.plc, version.value, name)
+  for (const k of Object.keys(others)) delete others[k]
+  if (project.value?.other) for (const name of names) others[name] = await ProgramService.ReadFile(props.plc, other.value, name).catch(() => '')
 }
 
 async function checkOriginal() {
@@ -170,7 +187,7 @@ function suggestions(text: string, offset: number) {
 async function openFile(name: string, place: Tab['place'] = null) {
   if (!tabs.value.some((t) => t.name === name)) {
     try {
-      const text = await ProgramService.ReadFile(props.plc, name)
+      const text = await ProgramService.ReadFile(props.plc, version.value, name)
       const file = project.value?.files?.find((f) => f.name === name)
       tabs.value.push({ name, text, saved: text, readOnly: !!file?.readOnly, goto: null, place })
     } catch (e) {
@@ -192,7 +209,7 @@ async function closeTab(name: string) {
 async function save(t: Tab) {
   if (t.readOnly || !dirty(t)) return
   // Into the project the tab comes from, also if the simulation has changed station since.
-  await ProgramService.SaveFile(project.value!.project, project.value!.plc, t.name, t.text)
+  await ProgramService.SaveFile(project.value!.project, project.value!.plc, version.value, t.name, t.text)
   t.saved = t.text
   sources[t.name] = t.text
   void checkOriginal()
@@ -200,6 +217,17 @@ async function save(t: Tab) {
 
 async function saveAll() {
   for (const t of tabs.value) await save(t)
+}
+
+// closeEditor closes the tool, asking first whether to save what is not saved yet.
+async function closeEditor() {
+  const unsaved = mode.value === 'diff' ? !!diff.value?.unsaved() : tabs.value.some(dirty)
+  if (unsaved) {
+    const answer = await choose({ title: 'Save the changes before closing?', text: 'Files of the program have changes that are not saved yet.', actions: ['Save', "Don't save"] })
+    if (answer === null) return
+    if (answer === 'Save') await (mode.value === 'diff' ? diff.value?.save() : saveAll())
+  }
+  emit('close')
 }
 
 // format lays out the file in front as CODESYS's Format Document does; a file with a syntax
@@ -245,7 +273,7 @@ watch(
     checkTimer = window.setTimeout(async () => {
       const texts = Object.fromEntries(tabs.value.filter((t) => !t.readOnly).map((t) => [t.name, t.text]))
       try {
-        const r = await ProgramService.Check(props.plc, texts)
+        const r = await ProgramService.Check(props.plc, version.value, texts)
         diagnostics.value = r.diagnostics ?? []
         built.value = r.ok ? 'ok' : 'failed'
       } catch {
@@ -256,12 +284,12 @@ watch(
   { deep: true },
 )
 
-const build = () => run(async () => showBuild(await ProgramService.Build(props.plc)), true)
+const build = () => run(async () => showBuild(await ProgramService.Build(props.plc, version.value)), true)
 
 // Download builds, loads the program into the soft PLC, and connects the simulation to it.
 const download = () =>
   run(async () => {
-    const r = await ProgramService.Download(props.plc)
+    const r = await ProgramService.Download(props.plc, version.value)
     showBuild(r)
     if (!r.ok) return
     downloads.value++
@@ -405,7 +433,17 @@ const pouMenu = computed<MenuEntry[]>(() => {
         ]
       : []),
     ...(project.value?.example?.length ? [{ label: 'Load the example program…', icon: IconExample, run: () => void loadExample() }] : []),
-    { label: 'Put back the programs…', icon: IconUndo, disabled: !changedFromOriginal.value, run: () => void putBackPrograms() },
+    // The original has the start, which a student goes back to; the solution has none.
+    ...(version.value === 'solution'
+      ? []
+      : [
+          {
+            label: openProject.value?.exercise ? 'Put back the start…' : 'Put back the programs…',
+            icon: IconUndo,
+            disabled: !changedFromOriginal.value,
+            run: () => void putBackPrograms(),
+          },
+        ]),
   ]
 })
 
@@ -413,7 +451,7 @@ async function addFile() {
   const a = adding.value
   if (!a?.name.trim()) return
   try {
-    const name = await ProgramService.AddFile(props.plc, a.name.trim(), a.kind)
+    const name = await ProgramService.AddFile(props.plc, version.value, a.name.trim(), a.kind)
     adding.value = null
     await refreshFiles()
     await openFile(name)
@@ -425,7 +463,7 @@ async function addFile() {
 async function removeFile(name: string) {
   if (!(await ask({ title: `Delete ${name}?`, text: 'The file is deleted from the program.', action: 'Delete', danger: true }))) return
   try {
-    await ProgramService.RemoveFile(props.plc, name)
+    await ProgramService.RemoveFile(props.plc, version.value, name)
     tabs.value = tabs.value.filter((t) => t.name !== name)
     if (active.value === name) active.value = tabs.value[0]?.name ?? ''
     await refreshFiles()
@@ -440,7 +478,7 @@ async function reread() {
   const names = new Set((project.value?.files ?? []).map((f) => f.name))
   tabs.value = tabs.value.filter((t) => names.has(t.name))
   for (const t of tabs.value) {
-    const text = await ProgramService.ReadFile(props.plc, t.name)
+    const text = await ProgramService.ReadFile(props.plc, version.value, t.name)
     t.text = text
     t.saved = text
   }
@@ -456,7 +494,7 @@ async function loadExample() {
   if (!(await ask({ title: 'Load the example program of this station?', text: `It replaces ${names.join(', ')} in your project.`, action: 'Load the example', danger: true })))
     return
   try {
-    await ProgramService.LoadExample(props.plc)
+    await ProgramService.LoadExample(props.plc, version.value)
     await reread()
     message.value = ''
   } catch (e) {
@@ -482,7 +520,7 @@ async function renameFile() {
   try {
     const t = tabs.value.find((x) => x.name === r.from)
     if (t) await save(t)
-    await ProgramService.RenameFile(props.plc, r.from, r.to.trim())
+    await ProgramService.RenameFile(props.plc, version.value, r.from, r.to.trim())
     const to = r.to.trim().endsWith('.st') ? r.to.trim() : r.to.trim() + '.st'
     if (t) t.name = to
     if (active.value === r.from) active.value = to
@@ -495,7 +533,7 @@ async function renameFile() {
 
 async function saveTask() {
   await run(() =>
-    ProgramService.SetTask(props.plc, {
+    ProgramService.SetTask(props.plc, version.value, {
       programs: task.programs
         .split(',')
         .map((s) => s.trim())
@@ -578,6 +616,56 @@ watch(
   },
 )
 
+// Another version opens with its own files, as they were left; what was typed in the one before
+// is saved first, as a build does.
+async function switchVersion(to: string) {
+  if (to === version.value) return
+  try {
+    if (mode.value === 'diff') await diff.value?.save()
+    else await saveAll()
+  } catch (e) {
+    fail(e)
+    return
+  }
+  version.value = to
+  restored = false
+  tabs.value = []
+  diagnostics.value = []
+  built.value = ''
+  await load()
+}
+
+// Comparing shows both versions as saved, and editing again takes what was changed there.
+async function switchMode(to: string) {
+  if (to === mode.value) return
+  try {
+    if (to === 'diff') await saveAll()
+    else await diff.value?.save()
+  } catch (e) {
+    fail(e)
+    return
+  }
+  mode.value = to as 'edit' | 'diff'
+  if (to === 'edit') await reread()
+}
+watch(
+  () => props.version,
+  (v) => v && void switchVersion(v),
+)
+watch(
+  () => props.mode,
+  (m) => m && void switchMode(m),
+)
+const versionOptions = [
+  { value: 'start', label: 'Start', title: 'What students get' },
+  { value: 'solution', label: 'Solution', title: 'Only you: it is never handed out' },
+]
+const modeOptions = [
+  { value: 'edit', label: 'Edit' },
+  { value: 'diff', label: 'Differences', title: 'The start and the solution side by side' },
+]
+const solution = computed(() => !!project.value?.versions && version.value === 'solution')
+
 const stateLabel = computed(() => {
   const s = status.value
   if (!s?.loaded) return 'No program loaded'
@@ -594,39 +682,52 @@ const btn = 't-btn h-7 gap-1.5 px-2'
 </script>
 
 <template>
-  <div class="z-20 flex min-h-0 flex-col bg-s0" :class="window ? 'fixed inset-0' : 'absolute inset-0'">
+  <div class="z-20 flex min-h-0 flex-col bg-s0" :class="[window ? 'fixed inset-0' : 'absolute inset-0', solution ? 'border-2 border-solid border-accent' : '']">
     <header class="flex shrink-0 flex-wrap items-center gap-2 border-0 border-b border-solid border-line bg-s1 px-3 py-1.5">
       <h2 class="m-0 mr-1 truncate text-[13px] font-semibold">{{ project?.title ?? 'PLC' }}</h2>
-      <button :class="btn" :disabled="busy" title="Build the project (F11)" @click="build"><IconBuild class="size-4" />Build</button>
-      <button :class="btn" class="t-btn-primary" :disabled="busy" title="Build, load into the soft PLC and connect the simulation (Alt+F8)" @click="download">
-        <IconDownload class="size-4" />Download
-      </button>
-      <span class="mx-1 h-4 w-px bg-line" />
-      <button :class="btn" :disabled="busy || !online || running" title="Run the program (F5)" @click="start"><IconRun class="size-4 text-ok" />Run</button>
-      <button :class="btn" :disabled="busy || !running" title="Hold the program (Shift+F8)" @click="stop"><IconStop class="size-4" />Stop</button>
-      <button :class="btn" :disabled="busy || !online" title="Every variable to its initial value, stopped" @click="reset"><IconReset class="size-4" />Reset</button>
-      <span class="mx-1 h-4 w-px bg-line" />
-      <button :class="btn" :disabled="!tab || tab.readOnly" title="Format Document (Shift+Alt+F): capitals, spaces and indentation as CODESYS lays them out" @click="format">
-        <IconFormat class="size-4" />Format
-      </button>
-      <span class="ml-1 flex items-center gap-1.5 text-xs text-muted" role="status" :title="status?.endpoint ? `OPC UA ${status.endpoint}` : ''">
-        <span class="size-2 rounded-full" :class="lamp" />{{ stateLabel }}<template v-if="online"> · {{ status?.cycles }} cycles</template>
-      </span>
-      <button v-if="online && !status?.connected" :class="btn" :disabled="busy" title="Connect the simulation to this PLC over OPC UA" @click="connect">
-        <IconLink class="size-4" />Connect simulation
-      </button>
-      <span v-else-if="status?.connected" class="text-xs text-muted">· Simulation connected</span>
+      <template v-if="project?.versions">
+        <UiSegmented :model-value="version" :options="versionOptions" label="Version of the program" @update:model-value="switchVersion" />
+        <UiSegmented :model-value="mode" :options="modeOptions" label="Edit or compare" @update:model-value="switchMode" />
+        <span class="mx-1 h-4 w-px bg-line" />
+      </template>
+      <template v-if="mode === 'edit'">
+        <button :class="btn" :disabled="busy" title="Build the project (F11)" @click="build"><IconBuild class="size-4" />Build</button>
+        <button :class="btn" class="t-btn-primary" :disabled="busy" title="Build, load into the soft PLC and connect the simulation (Alt+F8)" @click="download">
+          <IconDownload class="size-4" />Download
+        </button>
+        <span class="mx-1 h-4 w-px bg-line" />
+        <button :class="btn" :disabled="busy || !online || running" title="Run the program (F5)" @click="start"><IconRun class="size-4 text-ok" />Run</button>
+        <button :class="btn" :disabled="busy || !running" title="Hold the program (Shift+F8)" @click="stop"><IconStop class="size-4" />Stop</button>
+        <button :class="btn" :disabled="busy || !online" title="Every variable to its initial value, stopped" @click="reset"><IconReset class="size-4" />Reset</button>
+        <span class="mx-1 h-4 w-px bg-line" />
+        <button :class="btn" :disabled="!tab || tab.readOnly" title="Format Document (Shift+Alt+F): capitals, spaces and indentation as CODESYS lays them out" @click="format">
+          <IconFormat class="size-4" />Format
+        </button>
+        <span class="ml-1 flex items-center gap-1.5 text-xs text-muted" role="status" :title="status?.endpoint ? `OPC UA ${status.endpoint}` : ''">
+          <span class="size-2 rounded-full" :class="lamp" />{{ stateLabel
+          }}<template v-if="online && project?.versions">, the {{ status?.version === 'solution' ? 'solution' : 'start' }}</template
+          ><template v-if="online"> · {{ status?.cycles }} cycles</template>
+        </span>
+        <button v-if="online && !status?.connected" :class="btn" :disabled="busy" title="Connect the simulation to this PLC over OPC UA" @click="connect">
+          <IconLink class="size-4" />Connect simulation
+        </button>
+        <span v-else-if="status?.connected" class="text-xs text-muted">· Simulation connected</span>
+      </template>
       <span class="flex-1" />
-      <button v-if="!window" :class="btn" title="Open in a window of its own, beside the simulation" @click="ProgramService.OpenWindow(plc).catch(fail)">
+      <button v-if="!window" :class="btn" title="Open in a window of its own, beside the simulation" @click="ProgramService.OpenWindow(plc, version).catch(fail)">
         <IconWindow class="size-4" />Open in window
       </button>
-      <button v-if="!window" class="t-icon-btn" title="Close the editor" aria-label="Close the editor" @click="emit('close')"><IconClose class="size-4" /></button>
+      <button v-if="!window" class="t-icon-btn" title="Close the editor" aria-label="Close the editor" @click="closeEditor"><IconClose class="size-4" /></button>
     </header>
+    <p v-if="solution && mode === 'edit'" class="m-0 shrink-0 border-0 border-b border-solid border-line bg-accent-soft px-3 py-1 text-xs text-accent-ink">
+      The solution: only you see it, and it is never handed out. Students get the start.
+    </p>
     <p v-if="message" class="m-0 shrink-0 border-0 border-b border-solid border-line bg-s1 px-3 py-1.5 text-danger" role="alert">{{ message }}</p>
     <p v-if="status?.error" class="m-0 shrink-0 border-0 border-b border-solid border-line bg-s1 px-3 py-1.5 text-danger" role="alert">
       The program stopped at {{ status.error.pos.file }}:{{ status.error.pos.line }}: {{ status.error.msg }}. Reset it to start again.
     </p>
-    <div class="flex min-h-0 flex-1">
+    <ProgramDiff v-if="mode === 'diff' && project" ref="diff" :plc="project.plc" :project="project.project" @error="(m: string) => (message = m)" />
+    <div v-else class="flex min-h-0 flex-1">
       <aside class="flex w-56 shrink-0 flex-col border-0 border-r border-solid border-line bg-s1" aria-label="POUs">
         <div class="flex h-9 shrink-0 items-center gap-1 pr-1.5 pl-3">
           <h3 class="t-section-title m-0 flex-1">POUs</h3>
@@ -696,6 +797,8 @@ const btn = 't-btn h-7 gap-1.5 px-2'
             :goto="tab.goto"
             :complete="suggestions"
             :place="tab.place"
+            :other="project?.other ? (others[tab.name] ?? '') : null"
+            :other-label="other === 'solution' ? 'The solution' : 'The start'"
             @save="save(tab)"
             @format="format"
             @prepare="prepare"

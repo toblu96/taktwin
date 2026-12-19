@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
 import { ProgramService } from '../../bindings/github.com/toblu96/taktwin/internal/simapp'
-import { programming, simulation, useSim } from '../sim'
+import { openProgram, plcStates, simulation, useSim } from '../sim'
 import IoTable from './IoTable.vue'
 import PlcConnection from './PlcConnection.vue'
 import IconCode from '~icons/fluent/code-16-regular'
@@ -36,8 +36,10 @@ const hasSignals = computed(() => {
     </dl>
     <p class="m-0 mb-2.5 text-xs text-muted">Structured Text, run by the soft PLC. Watch and force its variables while it runs.</p>
     <div class="flex flex-wrap gap-2">
-      <button class="t-btn" @click="programming = plcId"><IconCode class="size-4" />Edit program</button>
-      <button class="t-btn" title="Beside the simulation, in a window of its own" @click="ProgramService.OpenWindow(plcId)"><IconWindow class="size-4" />Open in window</button>
+      <button class="t-btn" @click="openProgram(plcId, plcStates[plcId]?.version)"><IconCode class="size-4" />Edit program</button>
+      <button class="t-btn" title="Beside the simulation, in a window of its own" @click="ProgramService.OpenWindow(plcId, plcStates[plcId]?.version ?? '')">
+        <IconWindow class="size-4" />Open in window
+      </button>
     </div>
   </section>
   <section v-if="signals && hasSignals" class="t-section">
