@@ -178,11 +178,11 @@ func TestFindFillsInTheCODESYSForm(t *testing.T) {
 func TestTheProgrammingToolChecksFormatsAndRemembers(t *testing.T) {
 	s, _ := newService(t)
 	prog := NewProgramService(s)
-	opened, err := prog.Open("")
+	opened, err := prog.Open("", "")
 	if err != nil {
 		t.Fatal(err)
 	}
-	saved, err := prog.ReadFile("", "PLC_PRG.st")
+	saved, err := prog.ReadFile("", "", "PLC_PRG.st")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -190,17 +190,17 @@ func TestTheProgrammingToolChecksFormatsAndRemembers(t *testing.T) {
 	if !strings.Contains(saved, "END_PROGRAM") {
 		broken = saved + "\nx := ;\n"
 	}
-	res, err := prog.Check("", map[string]string{"PLC_PRG.st": broken})
+	res, err := prog.Check("", "", map[string]string{"PLC_PRG.st": broken})
 	if err != nil {
 		t.Fatal(err)
 	}
 	if res.OK || len(res.Diagnostics) == 0 {
 		t.Errorf("the mistake is not found: %+v", res)
 	}
-	if again, _ := prog.ReadFile("", "PLC_PRG.st"); again != saved {
+	if again, _ := prog.ReadFile("", "", "PLC_PRG.st"); again != saved {
 		t.Error("checking saved the file")
 	}
-	if res, _ := prog.Check("", nil); !res.OK {
+	if res, _ := prog.Check("", "", nil); !res.OK {
 		t.Errorf("the saved project has mistakes: %+v", res.Diagnostics)
 	}
 
@@ -208,11 +208,11 @@ func TestTheProgrammingToolChecksFormatsAndRemembers(t *testing.T) {
 		t.Errorf("formatted: %q %v", out, err)
 	}
 
-	if st := prog.EditorState(""); len(st.Open) != 0 {
+	if st := prog.EditorState("", ""); len(st.Open) != 0 {
 		t.Errorf("a new project remembers editors: %+v", st)
 	}
 	want := EditorState{Open: []string{"PLC_PRG.st", "StepChain.st"}, Active: "StepChain.st", Places: map[string]EditorPlace{"StepChain.st": {Cursor: 120, Top: 40}}}
-	if err := prog.SetEditorState("", want); err != nil {
+	if err := prog.SetEditorState("", "", want); err != nil {
 		t.Fatal(err)
 	}
 	file := s.Project().Path
@@ -220,7 +220,7 @@ func TestTheProgrammingToolChecksFormatsAndRemembers(t *testing.T) {
 	if _, err := s.OpenProjectFile(file, OpenOptions{}); err != nil {
 		t.Fatal(err)
 	}
-	if got := prog.EditorState(""); got.Active != "StepChain.st" || len(got.Open) != 2 || got.Places["StepChain.st"].Cursor != 120 {
+	if got := prog.EditorState("", ""); got.Active != "StepChain.st" || len(got.Open) != 2 || got.Places["StepChain.st"].Cursor != 120 {
 		t.Errorf("not remembered: %+v", got)
 	}
 	if strings.Contains(strings.Join(slices.Collect(maps.Keys(zipFiles(t, file))), " "), "editor") {
@@ -229,7 +229,7 @@ func TestTheProgrammingToolChecksFormatsAndRemembers(t *testing.T) {
 	if _, err := s.NewProject("", Base{Station: "pallet-loading"}); err != nil {
 		t.Fatal(err)
 	}
-	if got := prog.EditorState(""); len(got.Open) != 0 {
+	if got := prog.EditorState("", ""); len(got.Open) != 0 {
 		t.Errorf("another project has them: %+v", got)
 	}
 	_ = opened

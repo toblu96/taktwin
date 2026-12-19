@@ -54,6 +54,9 @@ type CheckState struct {
 	// Paused says that the check paused the station where its line failed, for it to be
 	// looked at as it was.
 	Paused bool `json:"paused,omitempty"`
+	// Version is the version of an exercise's programs that a check of them ran with, the
+	// start or the solution; a check of the PLC as it is connected has none.
+	Version string `json:"version,omitempty"`
 }
 
 // checking is the check that runs, if any.

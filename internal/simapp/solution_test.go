@@ -20,7 +20,7 @@ func sorting(t *testing.T) (*Service, string) {
 		t.Fatal(err)
 	}
 	t.Cleanup(softPLCs.Close)
-	if _, err := NewProgramService(s).LoadExample(""); err != nil {
+	if _, err := NewProgramService(s).LoadExample("", ""); err != nil {
 		t.Fatal(err)
 	}
 	return s, s.Project().Path

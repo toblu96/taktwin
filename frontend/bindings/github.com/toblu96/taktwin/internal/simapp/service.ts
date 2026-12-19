@@ -74,6 +74,15 @@ export function CheckSolution(file: string): $CancellablePromise<$models.CheckSt
 }
 
 /**
+ * CheckStart checks the exercise of a project, by its file, with its start, the programs
+ * students get, as CheckSolution does with the solution: for its author, to see where a
+ * student starts from.
+ */
+export function CheckStart(file: string): $CancellablePromise<$models.CheckState> {
+    return $Call.ByID(1391647022, file);
+}
+
+/**
  * ChooseConnection gives one of the station's PLCs, by its module, its connection of a kind:
  * the one the project kept of that kind, with its form and bindings, or else a new one. The
  * connection it had is kept among the others, so that choosing its kind again brings it back,
@@ -266,6 +275,14 @@ export function KeepMine(): $CancellablePromise<$models.SaveState> {
  */
 export function KeepSolution(): $CancellablePromise<$models.SolutionInfo> {
     return $Call.ByID(1622958812);
+}
+
+/**
+ * KeepSolutionOpen keeps the items the open project's exercise opens to students as they are
+ * now in the station as its solution's, leaving its programs as they are.
+ */
+export function KeepSolutionOpen(): $CancellablePromise<$models.SolutionInfo> {
+    return $Call.ByID(229204252);
 }
 
 /**

@@ -74,7 +74,7 @@ func TestAnExerciseIsHandedOutAsOneFile(t *testing.T) {
 	if _, err := s.NewProject("", Base{Exercise: "load-a-pallet"}); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := NewProgramService(s).Open(""); err != nil {
+	if _, err := NewProgramService(s).Open("", ""); err != nil {
 		t.Fatal(err)
 	}
 	if err := os.WriteFile(filepath.Join(s.proj.dir(), InstructionsFile), []byte("# Load a pallet\n\nWrite the program.\n"), 0o644); err != nil {
@@ -146,7 +146,7 @@ func TestAnExerciseIsHandedOutAsOneFile(t *testing.T) {
 	if _, ok := installed()["lab"]; ok {
 		t.Error("opening the file installed the collection")
 	}
-	if _, err := NewProgramService(s).Open(""); err != nil {
+	if _, err := NewProgramService(s).Open("", ""); err != nil {
 		t.Fatal(err)
 	}
 	s.CloseProject()
@@ -327,7 +327,7 @@ func TestACheckNeedsAConnectedPLC(t *testing.T) {
 func TestACheckGoesTheSameAtEverySpeed(t *testing.T) {
 	s, _ := sorting(t)
 	p := NewProgramService(s)
-	if res, err := p.Download(""); err != nil || !res.OK {
+	if res, err := p.Download("", ""); err != nil || !res.OK {
 		t.Fatalf("%+v, %v", res, err)
 	}
 	if err := p.Start(""); err != nil {

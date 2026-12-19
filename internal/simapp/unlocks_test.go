@@ -416,3 +416,52 @@ func TestAnOpenItemTheStationNoLongerHasIsAProblem(t *testing.T) {
 		t.Errorf("unlocks: %+v", info.Items)
 	}
 }
+
+// A solution edited in place keeps the open items of the station as they are when asked, and
+// its programs stay as they are.
+func TestTheSolutionKeepsTheOpenItemsWhenAsked(t *testing.T) {
+	s := unlockedExercise(t)
+	expertOn(t)
+	if _, err := s.KeepSolutionOpen(); err == nil {
+		t.Error("open items kept with no solution to keep them in")
+	}
+	program := filepath.Join(s.proj.dir(), "programs", "cabinet", "Main.st")
+	if err := os.MkdirAll(filepath.Dir(program), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(program, []byte("PROGRAM Main\nEND_PROGRAM\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := s.KeepSolution(); err != nil {
+		t.Fatal(err)
+	}
+	solved := filepath.Join(s.proj.dir(), "solution", "cabinet", "Main.st")
+	if err := os.WriteFile(solved, []byte("PROGRAM Main\n(* solved *)\nEND_PROGRAM\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	b := NewBuilderService(s)
+	if _, err := b.Edit(); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := b.MovePin("conveyor/io.T", "I2", "I5"); err != nil {
+		t.Fatal(err)
+	}
+	b.Close()
+	if _, err := s.KeepSolutionOpen(); err != nil {
+		t.Fatal(err)
+	}
+	files, err := readTree(s.proj.dir())
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(string(files["solution/cabinet/Main.st"]), "solved") {
+		t.Error("keeping the open items changed the solution's programs")
+	}
+	station, err := solvedStation(files, s.proj.def)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if v, err := viewOf(s.library(), station[StationFile]); err != nil || !strings.Contains(v.facts()["pin:conveyor/io.T.I5"], "B3") {
+		t.Errorf("the solution's station: %v", err)
+	}
+}

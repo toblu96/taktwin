@@ -240,6 +240,12 @@ export interface CheckState {
      * looked at as it was.
      */
     "paused"?: boolean;
+
+    /**
+     * Version is the version of an exercise's programs that a check of them ran with, the
+     * start or the solution; a check of the PLC as it is connected has none.
+     */
+    "version"?: string;
 }
 
 /**
@@ -615,9 +621,23 @@ export interface ProgramProject {
 
     /**
      * Example lists the files of the example program the station's collection has for this
-     * PLC, if it has one.
+     * PLC, if it has one, and if it may be loaded: not by students in an exercise, which it
+     * would solve.
      */
     "example": string[] | null;
+
+    /**
+     * Version is the version of the programs opened, the start or the solution, and Versions
+     * says that the project has both, as an exercise has for an expert.
+     */
+    "version": string;
+    "versions": boolean;
+
+    /**
+     * Other says that the other version has a program, which the editor compares this one with.
+     * A solution is made only when it is opened, so the start of an exercise without one has none.
+     */
+    "other": boolean;
 }
 
 /**
@@ -636,6 +656,11 @@ export interface ProgramStatus {
     "connected": boolean;
     "station": string;
     "project": string;
+
+    /**
+     * Version is the version of the programs the soft PLC has loaded, the start or the solution.
+     */
+    "version": string;
 }
 
 /**
@@ -787,7 +812,8 @@ export interface SignalInfo {
 }
 
 /**
- * SolutionInfo says whether an exercise project has a solution, and what is known of it.
+ * SolutionInfo says whether an exercise project has a solution, and what is known of it, and
+ * of its start.
  */
 export interface SolutionInfo {
     "has": boolean;
@@ -811,6 +837,26 @@ export interface SolutionInfo {
      */
     "programs": boolean;
     "same": boolean;
+
+    /**
+     * Start is what is known of the last check of the start.
+     */
+    "start": StartInfo;
+
+    /**
+     * PLCs are the files of each PLC's start and solution.
+     */
+    "plcs": VersionFiles[] | null;
+}
+
+/**
+ * StartInfo is what is known of the check of an exercise's start, as of its solution.
+ */
+export interface StartInfo {
+    "checked": boolean;
+    "passed": boolean;
+    "at"?: string;
+    "stale": boolean;
 }
 
 /**
@@ -902,6 +948,17 @@ export interface UpdateStatus {
      * Problem is what went wrong last.
      */
     "problem"?: string;
+}
+
+/**
+ * VersionFiles are the files of the start and the solution of one of a station's PLCs, by
+ * name, and those of them that differ.
+ */
+export interface VersionFiles {
+    "plc": string;
+    "start": string[] | null;
+    "solution": string[] | null;
+    "differ": string[] | null;
 }
 
 /**

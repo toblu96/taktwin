@@ -12,25 +12,25 @@ import (
 func TestTheExampleProgramOfTheReferenceStation(t *testing.T) {
 	s, _ := newService(t)
 	p := NewProgramService(s)
-	proj, err := p.Open("")
+	proj, err := p.Open("", "")
 	if err != nil {
 		t.Fatal(err)
 	}
 	if proj.PLC != "cabinet" || len(proj.Example) != 1 || proj.Example[0] != "StepChain.st" {
 		t.Fatalf("the project offers the example: %+v", proj)
 	}
-	if res, err := p.Build(""); err != nil || !res.OK {
+	if res, err := p.Build("", ""); err != nil || !res.OK {
 		t.Fatalf("the template builds: %+v %v", res, err)
 	}
-	written, err := p.LoadExample("")
+	written, err := p.LoadExample("", "")
 	if err != nil || len(written) != 1 {
 		t.Fatalf("loading the example: %v %v", written, err)
 	}
-	src, err := p.ReadFile("", "StepChain.st")
+	src, err := p.ReadFile("", "", "StepChain.st")
 	if err != nil || !strings.Contains(src, "two layers of four") {
 		t.Fatalf("the step chain is the example's: %v", err)
 	}
-	if res, err := p.Build(""); err != nil || !res.OK {
+	if res, err := p.Build("", ""); err != nil || !res.OK {
 		t.Fatalf("the example builds: %+v %v", res, err)
 	}
 }
@@ -40,7 +40,7 @@ func TestTheExampleProgramOfTheReferenceStation(t *testing.T) {
 func TestConnectRunsTheSoftPLCsProgram(t *testing.T) {
 	s, _ := newService(t)
 	p := NewProgramService(s)
-	if _, err := p.LoadExample(""); err != nil {
+	if _, err := p.LoadExample("", ""); err != nil {
 		t.Fatal(err)
 	}
 	if _, err := s.PlanPLCFor("", PLCSoft); err != nil {
@@ -72,7 +72,7 @@ func TestConnectRunsTheSoftPLCsProgram(t *testing.T) {
 func TestConnectSaysWhenTheProgramDoesNotBuild(t *testing.T) {
 	s, _ := newService(t)
 	p := NewProgramService(s)
-	proj, err := p.Open("")
+	proj, err := p.Open("", "")
 	if err != nil {
 		t.Fatal(err)
 	}

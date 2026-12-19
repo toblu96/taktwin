@@ -41,7 +41,7 @@ func TestTheAppStartsWithNoProject(t *testing.T) {
 	if got := s.Exercises(); len(got) != 0 {
 		t.Errorf("exercises: %+v", got)
 	}
-	if _, err := NewProgramService(s).Open(""); err == nil {
+	if _, err := NewProgramService(s).Open("", ""); err == nil {
 		t.Error("a program is opened with no project")
 	}
 	s.SetPaused(true)
@@ -114,10 +114,10 @@ func TestAProjectKeepsItsWork(t *testing.T) {
 		t.Fatal(err)
 	}
 	prog := NewProgramService(s)
-	if _, err := prog.Open(""); err != nil {
+	if _, err := prog.Open("", ""); err != nil {
 		t.Fatal(err)
 	}
-	if res, err := prog.Download(""); err != nil || !res.OK {
+	if res, err := prog.Download("", ""); err != nil || !res.OK {
 		t.Fatalf("the template downloads: %+v %v", res, err)
 	}
 	id := defIn(t, file).ID
@@ -233,14 +233,14 @@ func TestProjectsAreMadeAndManaged(t *testing.T) {
 
 	// A program is saved back into the project it was opened from, while it is open.
 	prog := NewProgramService(s)
-	opened, err := prog.Open("")
+	opened, err := prog.Open("", "")
 	if err != nil {
 		t.Fatal(err)
 	}
 	if opened.Project != in("Load a pallet") {
 		t.Errorf("the program is the project's: %+v", opened)
 	}
-	if err := prog.SaveFile(opened.Project, "cabinet", "Extra.st", "PROGRAM Extra\nEND_PROGRAM\n"); err != nil {
+	if err := prog.SaveFile(opened.Project, "cabinet", "", "Extra.st", "PROGRAM Extra\nEND_PROGRAM\n"); err != nil {
 		t.Fatal(err)
 	}
 	if st := s.SaveProject(); st.State != SaveSaved {
@@ -250,7 +250,7 @@ func TestProjectsAreMadeAndManaged(t *testing.T) {
 		t.Error("saved into the project it came from")
 	}
 	for _, name := range []string{"../x", "a/b", "", "Test", in("Line 1")} {
-		if err := prog.SaveFile(name, "cabinet", "X.st", ""); err == nil {
+		if err := prog.SaveFile(name, "cabinet", "", "X.st", ""); err == nil {
 			t.Errorf("no open project %q", name)
 		}
 	}
@@ -820,11 +820,11 @@ func TestAProjectKeepsItsOriginal(t *testing.T) {
 		if err := s.SetPLCFor("", PLCConfig{Mode: PLCExternal}); err != nil {
 			t.Fatal(err)
 		}
-		opened, err := prog.Open("")
+		opened, err := prog.Open("", "")
 		if err != nil {
 			t.Fatal(err)
 		}
-		if err := prog.SaveFile(opened.Project, "cabinet", "Extra.st", "PROGRAM Extra\nEND_PROGRAM\n"); err != nil {
+		if err := prog.SaveFile(opened.Project, "cabinet", "", "Extra.st", "PROGRAM Extra\nEND_PROGRAM\n"); err != nil {
 			t.Fatal(err)
 		}
 		if _, err := b.Edit(); err != nil {
