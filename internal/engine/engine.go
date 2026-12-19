@@ -313,7 +313,10 @@ func (e *Engine) Run(ctx context.Context, frame time.Duration, emit func(Snapsho
 		select {
 		case <-ctx.Done():
 			return
-		case now := <-ticker.C:
+		case <-ticker.C:
+			// The clock's time, not the tick's: under load a tick can be stamped later than
+			// the next, which would make the time between them negative.
+			now := time.Now()
 			elapsed := min(now.Sub(last), maxFrame)
 			last = now
 			e.mu.Lock()
@@ -417,7 +420,8 @@ func (e *Engine) AdvanceChecking(ctx context.Context, d time.Duration) {
 	for d -= d % TickStep; d > 0; {
 		e.mu.Lock()
 		// In pieces, for others to have a look at the station in between.
-		now := min(d, e.budget-e.budget%TickStep, 10*TickStep)
+		// Never less than nothing, so that the check never runs further than it asks.
+		now := max(0, min(d, e.budget-e.budget%TickStep, 10*TickStep))
 		e.advance(now, 1)
 		e.budget -= now
 		e.mu.Unlock()

@@ -220,6 +220,39 @@ func TestACheckScansThePLCOnTheStationsTime(t *testing.T) {
 	}
 }
 
+// A check moves the station exactly as far as it asks, in as many pieces as the speed allows,
+// also when what it may go is overdrawn, as it was when a late tick of the clock made the time
+// between two ticks negative.
+func TestACheckNeverRunsFurtherThanItAsks(t *testing.T) {
+	e, err := New(mustLoad(t), &own{can: true})
+	if err != nil {
+		t.Fatal(err)
+	}
+	ctx, cancel := context.WithCancel(context.Background())
+	done := make(chan struct{})
+	go func() {
+		defer close(done)
+		e.Run(ctx, 10*time.Millisecond, func(Snapshot) {})
+	}()
+	defer func() {
+		cancel()
+		<-done
+	}()
+	e.SetSpeed(20)
+	e.BeginCheck()
+	e.Reset()
+	for i := range 20 {
+		e.mu.Lock()
+		e.budget = -50 * time.Millisecond
+		e.mu.Unlock()
+		e.AdvanceChecking(ctx, 10*time.Millisecond)
+		if now, want := e.Now(), time.Duration(i+1)*10*time.Millisecond; now != want {
+			t.Fatalf("after %d steps of 10 ms the station is at %v, want %v", i+1, now, want)
+		}
+	}
+	e.EndCheck()
+}
+
 // A PLC that keeps its own time, as one outside the app, holds a check at 1×, also when it
 // takes the place of one that could follow. The speed stays at 1× after the check.
 func TestAPLCWithItsOwnTimeHoldsACheckAtOne(t *testing.T) {

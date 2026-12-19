@@ -11,6 +11,7 @@ import (
 	"time"
 
 	"github.com/toblu96/taktwin/catalog"
+	"github.com/toblu96/taktwin/internal/exercise"
 	"github.com/toblu96/taktwin/internal/plcio"
 )
 
@@ -338,7 +339,7 @@ func TestACheckGoesTheSameAtEverySpeed(t *testing.T) {
 	}
 	defer func() { _ = s.SetPLCFor("", PLCConfig{Mode: PLCNone}) }()
 	waitFor(t, "the connection", func() bool { l := linkOf(s); return l != nil && l.State == plcio.LinkConnected })
-	check := func(speed float64) map[int]float64 {
+	check := func(speed float64) []exercise.Check {
 		t.Helper()
 		s.SetSpeed(speed)
 		if err := s.StartCheck("sort-parcels"); err != nil {
@@ -347,33 +348,33 @@ func TestACheckGoesTheSameAtEverySpeed(t *testing.T) {
 		if snap := s.engine.Snapshot(); snap.Speed != speed || snap.SpeedHeld || !snap.PLCsFollow {
 			t.Errorf("the check runs at %v×, held %v, want %v×", snap.Speed, snap.SpeedHeld, speed)
 		}
-		since := map[int]float64{}
 		st := s.Check()
 		for start := time.Now(); st.Running; st = s.Check() {
-			if st.Current != nil {
-				since[st.Current.Index] = st.Current.Since
-			}
 			if time.Since(start) > time.Minute {
 				t.Fatalf("still checking: %+v", st)
 			}
-			time.Sleep(time.Millisecond)
+			time.Sleep(10 * time.Millisecond)
 		}
 		if !passed(st) || len(st.Lines) != len(st.Planned) {
 			t.Fatalf("at %v× the example program fails: %+v", speed, st.Lines[max(0, len(st.Lines)-1):])
 		}
-		return since
+		return st.Lines
 	}
 	slow, fast := check(5), check(20)
-	seen := 0
-	for line, at := range slow {
-		if other, ok := fast[line]; ok {
-			if seen++; at != other {
-				t.Errorf("line %d starts at %v s at 5×, but at %v s at 20×", line, at, other)
-			}
+	if len(slow) != len(fast) {
+		t.Fatalf("%d lines at 5×, but %d at 20×", len(slow), len(fast))
+	}
+	later := 0
+	for i := range slow {
+		if slow[i].Index != fast[i].Index || slow[i].Since != fast[i].Since {
+			t.Errorf("line %d starts at %v s at 5×, but line %d at %v s at 20×", slow[i].Index, slow[i].Since, fast[i].Index, fast[i].Since)
+		}
+		if i > 0 && slow[i].Since > slow[i-1].Since {
+			later++
 		}
 	}
-	if seen < 3 {
-		t.Errorf("only %d lines were seen at both speeds", seen)
+	if later < 3 {
+		t.Errorf("only %d lines start later than the one before: the times do not show the station moving on", later)
 	}
 }
 

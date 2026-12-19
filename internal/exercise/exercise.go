@@ -45,6 +45,9 @@ type Check struct {
 	// own: it stands before the planned line of its Index.
 	Index int  `json:"index"`
 	Extra bool `json:"extra,omitempty"`
+	// Since is the moment of the station's time, in seconds, at which the check came to the
+	// line. It is the same at every speed, as the check moves the station on in the same steps.
+	Since float64 `json:"since,omitempty"`
 }
 
 // Passed reports whether every line passed.
@@ -232,7 +235,7 @@ func (r *runner) step(s model.StepDef, round map[string]string, at string) bool 
 		return false
 	}
 	line := fill(s.Line, round)
-	c := Check{Step: at, Round: round["kind"]}
+	c := Check{Step: at, Round: round["kind"], Since: r.e.Now().Seconds()}
 	switch {
 	case len(s.Repeat) > 0:
 		for _, kind := range s.Repeat {
