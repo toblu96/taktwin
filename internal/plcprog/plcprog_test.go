@@ -2,6 +2,9 @@ package plcprog
 
 import (
 	"context"
+	"maps"
+	"os"
+	"path/filepath"
 	"slices"
 	"strings"
 	"testing"
@@ -19,10 +22,9 @@ var signals = []Signal{
 	{Name: "G1KF1-2", Address: "QB0Bit00", Description: "Conveyor forward"},
 }
 
-// A new project has the template's structure, with the station's signals in the Bits list and
-// by name in IO_Mapping, and it builds as it is.
-
-func TestANewProjectBuilds(t *testing.T) {
+// A new project has the I/O list, which names the station's signals as it suggests, and
+// PLC_PRG with an empty step chain, and it builds as it is.
+func TestANewProjectHasTheIOListAndAStepChain(t *testing.T) {
 	p, err := Open(t.TempDir(), signals)
 	if err != nil {
 		t.Fatal(err)
@@ -35,16 +37,23 @@ func TestANewProjectBuilds(t *testing.T) {
 	for _, f := range files {
 		names = append(names, f.Name+":"+f.Kind)
 	}
-	if got := strings.Join(names, " "); got != "Bits.st:GVL GVL.st:GVL IO_Mapping.st:PROGRAM PLC_PRG.st:PROGRAM StepChain.st:PROGRAM StepHandler.st:FUNCTION_BLOCK" {
+	if got := strings.Join(names, " "); got != "IO.st:IO PLC_PRG.st:PROGRAM" {
 		t.Errorf("files: %s", got)
 	}
-	bits, _ := p.Read(BitsFile)
-	io, _ := p.Read("IO_Mapping.st")
-	if !strings.Contains(bits, "QB0Bit00 AT %QX0.0 : BOOL; (* G1KF1-2: Conveyor forward *)") || !strings.Contains(io, "partThere := IB0Bit00;") || !strings.Contains(io, "QB0Bit00 := G1KF1_2;") {
-		t.Errorf("the Bits list and IO_Mapping follow the station:\n%s\n%s", bits, io)
+	io, _ := p.Read(IOFile)
+	for _, want := range []string{"partThere AT %IX0.0 : BOOL; (* B1: Workpiece there *)", "G1KF1_2 AT %QX0.0 : BOOL; (* G1KF1-2: Conveyor forward *)"} {
+		if !strings.Contains(io, want) {
+			t.Errorf("the I/O list lacks %s:\n%s", want, io)
+		}
 	}
-	if err := p.Write(BitsFile, "x"); err == nil {
-		t.Error("the Bits list is the station's")
+	if p.Meta.Step != "PLC_PRG.currentStep" {
+		t.Errorf("the simulation shows the step of %q", p.Meta.Step)
+	}
+	if err := p.Write(IOFile, "x"); err == nil {
+		t.Error("the I/O list is no file to write")
+	}
+	if _, err := os.Stat(filepath.Join(p.Dir, BitsFile)); err == nil {
+		t.Error("a project with the I/O list has no Bits list")
 	}
 	prog, diags, err := p.Build()
 	if err != nil || prog == nil {
@@ -58,6 +67,137 @@ func TestANewProjectBuilds(t *testing.T) {
 	}
 }
 
+// The I/O list has a row for every input and output of the PLC, a spare one too, under its
+// connector. A name is the program's: it can be changed, or taken away, after which the
+// program reads the input by its address. A name stays with its address when the station no
+// longer has it.
+func TestTheIOListNamesTheAddresses(t *testing.T) {
+	table := append(slices.Clone(signals), Signal{Address: "IB0Bit01", At: "%IX0.1", Input: true, Bit: 1, Connector: "X1", Pin: "I1"})
+	table[0].Connector, table[0].Pin = "X1", "I0"
+	p, err := Open(t.TempDir(), table)
+	if err != nil {
+		t.Fatal(err)
+	}
+	rows := p.Channels()
+	spare := rows[slices.IndexFunc(rows, func(c Channel) bool { return c.At == "%IX0.1" })]
+	if spare.Variable != "" || spare.Signal != "" || spare.Group != "X1 · inputs, byte 0" || spare.Pin != "I1" {
+		t.Errorf("the spare input: %+v", spare)
+	}
+	for _, bad := range []struct{ at, name, why string }{
+		{"%IX0.1", "start", "a name twice"},
+		{"%IX0.1", "if", "a word of the language"},
+		{"%IX0.1", "2nd", "no name"},
+		{"%IX0.1", "PLC_PRG", "a POU's name"},
+		{"%IX9.0", "far", "an address the PLC does not have"},
+	} {
+		if err := p.SetIO(bad.at, bad.name); err == nil {
+			t.Errorf("%s is refused", bad.why)
+		}
+	}
+	if err := p.SetIO("%IX0.1", "spareIn"); err != nil {
+		t.Fatal(err)
+	}
+	if err := p.SetIO("%IX0.0", ""); err != nil {
+		t.Fatal(err)
+	}
+	if err := p.Write("PLC_PRG.st", "PROGRAM PLC_PRG\nG1KF1_2 := %IX0.0 AND spareIn;\nEND_PROGRAM\n"); err != nil {
+		t.Fatal(err)
+	}
+	if prog, diags, _ := p.Build(); prog == nil {
+		t.Fatalf("an address without a name is read by its address: %v", diags)
+	}
+	again, err := Open(p.Dir, table[:2])
+	if err != nil {
+		t.Fatal(err)
+	}
+	rows = again.Channels()
+	gone := rows[len(rows)-1]
+	if !gone.Gone || gone.At != "%QX0.0" || gone.Variable != "G1KF1_2" {
+		t.Errorf("a name stays with an address the station no longer has: %+v", gone)
+	}
+	if io, _ := again.Read(IOFile); !strings.Contains(io, "G1KF1_2 AT %QX0.0 : BOOL; (* not on the station *)") {
+		t.Errorf("and the program still has it:\n%s", io)
+	}
+}
+
+// A project made before the I/O list keeps its Bits list, IO_Mapping and GVL. Use the I/O
+// list moves it on: the names IO_Mapping gives become the I/O list's, they leave the GVL, and
+// code that read the Bits list reads the names, so that it builds and runs as before.
+func TestAProjectMadeBeforeMovesOntoTheIOList(t *testing.T) {
+	p := &Project{Dir: t.TempDir(), signals: signals}
+	if err := p.Replace(map[string][]byte{"StepChain.st": []byte(`PROGRAM StepChain
+CASE currentStep OF
+	0: G1KF1_2 := GVL.partThere AND IB1Bit00;
+END_CASE
+END_PROGRAM
+`)}); err != nil {
+		t.Fatal(err)
+	}
+	if p.UsesIO() {
+		t.Fatal("a program without a task gets the template before the I/O list")
+	}
+	if prog, diags, _ := p.Build(); prog == nil {
+		t.Fatalf("it builds with the Bits list: %v", diags)
+	}
+	if err := p.UseIOList(); err != nil {
+		t.Fatal(err)
+	}
+	files, _ := p.Files()
+	var names []string
+	for _, f := range files {
+		names = append(names, f.Name)
+	}
+	if got := strings.Join(names, " "); got != "IO.st GVL.st PLC_PRG.st StepChain.st StepHandler.st" {
+		t.Errorf("files: %s", got)
+	}
+	if want := map[string]string{"%IX0.0": "partThere", "%IX1.0": "start", "%QX0.0": "G1KF1_2"}; !maps.Equal(p.Meta.IO, want) {
+		t.Errorf("the names: %v", p.Meta.IO)
+	}
+	gvl, _ := p.Read("GVL.st")
+	chain, _ := p.Read("StepChain.st")
+	prg, _ := p.Read("PLC_PRG.st")
+	if strings.Contains(gvl, "partThere") || !strings.Contains(gvl, "currentStep") {
+		t.Errorf("the GVL keeps only the step chain's:\n%s", gvl)
+	}
+	if !strings.Contains(chain, "G1KF1_2 := partThere AND start;") {
+		t.Errorf("the step chain reads the names:\n%s", chain)
+	}
+	if strings.Contains(prg, "IO_Mapping") {
+		t.Errorf("PLC_PRG no longer calls IO_Mapping:\n%s", prg)
+	}
+	if prog, diags, _ := p.Build(); prog == nil {
+		t.Fatalf("it builds with the I/O list: %v", diags)
+	}
+	if err := p.UseIOList(); err == nil {
+		t.Error("it moves once")
+	}
+}
+
+// A program with a task, as an example program brings, replaces the project's whole, and
+// one without names in it gets those the station suggests.
+func TestAProgramWithATaskReplacesTheProject(t *testing.T) {
+	p, err := Open(t.TempDir(), signals)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := p.Add("Old", "PROGRAM"); err != nil {
+		t.Fatal(err)
+	}
+	if err := p.Replace(map[string][]byte{
+		MetaFile:     []byte(`{"programs": ["PLC_PRG"], "cycle": "T#10ms"}`),
+		"PLC_PRG.st": []byte("PROGRAM PLC_PRG\nG1KF1_2 := partThere;\nEND_PROGRAM\n"),
+	}); err != nil {
+		t.Fatal(err)
+	}
+	files, _ := p.Files()
+	if len(files) != 2 || p.Meta.Cycle != "T#10ms" || p.Meta.IO["%IX0.0"] != "partThere" {
+		t.Errorf("the program is the one given: %+v %+v", files, p.Meta)
+	}
+	if prog, diags, _ := p.Build(); prog == nil {
+		t.Fatalf("it builds: %v", diags)
+	}
+}
+
 // The soft PLC serves its image over OPC UA, so the simulation reaches it as it would any
 // other PLC: what the station sends in, the program answers.
 func TestTheSoftPLCAnswersOverOPCUA(t *testing.T) {
@@ -66,9 +206,10 @@ func TestTheSoftPLCAnswersOverOPCUA(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if err := p.Write("StepChain.st", `PROGRAM StepChain
+	if err := p.Write("PLC_PRG.st", `PROGRAM PLC_PRG
+VAR currentStep : INT; END_VAR
 G1KF1_2 := partThere AND start;
-IF G1KF1_2 THEN nextStep := 42; END_IF
+IF G1KF1_2 THEN currentStep := 42; END_IF
 END_PROGRAM`); err != nil {
 		t.Fatal(err)
 	}
@@ -110,7 +251,7 @@ END_PROGRAM`); err != nil {
 	}
 	for step, _ := s.LinkProgram().Step(); step.Number != 42; step, _ = s.LinkProgram().Step() {
 		if time.Now().After(deadline) {
-			t.Fatalf("the step handler moves on to step 42, which the link shows: %+v", step)
+			t.Fatalf("the program goes to step 42, which the link shows: %+v", step)
 		}
 		time.Sleep(10 * time.Millisecond)
 	}
@@ -118,7 +259,7 @@ END_PROGRAM`); err != nil {
 	if st := s.Status(); st.State != "running" || st.Endpoint == "" {
 		t.Errorf("closing the link leaves the PLC running: %+v", st)
 	}
-	if err := s.Force("GVL.G1KF1_2", "FALSE"); err != nil {
+	if err := s.Force("IO.G1KF1_2", "FALSE"); err != nil {
 		t.Fatal(err)
 	}
 	if st := s.Status(); len(st.Forced) != 1 {
@@ -134,10 +275,10 @@ func TestASoftPLCFollowsTheStation(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if err := p.Write("StepChain.st", `PROGRAM StepChain
-VAR wait : TON; END_VAR
+	if err := p.Write("PLC_PRG.st", `PROGRAM PLC_PRG
+VAR wait : TON; currentStep : INT; END_VAR
 wait(IN := TRUE, PT := T#1S);
-IF wait.Q THEN nextStep := 42; END_IF
+IF wait.Q THEN currentStep := 42; END_IF
 END_PROGRAM`); err != nil {
 		t.Fatal(err)
 	}
@@ -181,8 +322,8 @@ END_PROGRAM`); err != nil {
 	}
 }
 
-// An analogue channel is in the Bits list at its word, and a program reads its raw value
-// by the name the station gives it, and drives an analogue output.
+// An analogue channel is in the I/O list at its word, and a program reads its raw value by the
+// name the station gives it, and drives an analogue output, in the same cycle.
 func TestAProgramReadsAnAnalogueInput(t *testing.T) {
 	analog := append(slices.Clone(signals),
 		Signal{Name: "H1", Address: "AI0", At: "%IW8", Type: "INT", Description: "Height", Input: true},
@@ -192,16 +333,16 @@ func TestAProgramReadsAnAnalogueInput(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	bits, err := p.Read(BitsFile)
+	io, err := p.Read(IOFile)
 	if err != nil {
 		t.Fatal(err)
 	}
-	for _, want := range []string{"AI0 AT %IW8 : INT;", "AQ0 AT %QW8 : INT;", "IB0Bit00 AT %IX0.0 : BOOL;"} {
-		if !strings.Contains(bits, want) {
-			t.Errorf("the Bits list lacks %s:\n%s", want, bits)
+	for _, want := range []string{"H1 AT %IW8 : INT;", "Y1 AT %QW8 : INT;", "partThere AT %IX0.0 : BOOL;"} {
+		if !strings.Contains(io, want) {
+			t.Errorf("the I/O list lacks %s:\n%s", want, io)
 		}
 	}
-	if err := p.Write("StepChain.st", "PROGRAM StepChain\nY1 := H1 / 2;\nEND_PROGRAM"); err != nil {
+	if err := p.Write("PLC_PRG.st", "PROGRAM PLC_PRG\nY1 := H1 / 2;\nEND_PROGRAM"); err != nil {
 		t.Fatal(err)
 	}
 	prog, diags, _ := p.Build()
@@ -217,9 +358,6 @@ func TestAProgramReadsAnAnalogueInput(t *testing.T) {
 	}
 	var in plcio.Image
 	in.SetRaw(plcio.WordAddress(true, 8), 27648)
-	// The template maps the Bits list to the names after the step chain, which so sees an
-	// input one cycle later.
-	s.Scan(in)
 	out := s.Scan(in)
 	if got := out.Raw(plcio.WordAddress(false, 8)); got != 13824 {
 		t.Errorf("the output is %d", got)

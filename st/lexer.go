@@ -50,6 +50,10 @@ func init() {
 	}
 }
 
+// Reserved says whether a name is a reserved word of Structured Text, in any case, such as IF
+// or AND, which no variable can be named.
+func Reserved(name string) bool { return keywords[strings.ToUpper(name)] }
+
 // LexError is a mistake in the characters of a source file.
 type LexError struct {
 	Pos Pos

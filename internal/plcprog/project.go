@@ -20,16 +20,22 @@ import (
 	"github.com/toblu96/taktwin/st"
 )
 
-// BitsFile is the global variable list the app writes from the station's I/O table: the
-// Bits list, as a CODESYS project offers it over OPC UA, with every signal at its address.
+// BitsFile is the global variable list the app writes from the station's I/O table into a
+// project made before the I/O list: the Bits list, as a CODESYS project offers it over OPC UA,
+// with every signal at its address under the name the PLC module gives it.
 const BitsFile = "Bits.st"
+
+// IOFile is the I/O list as the program sees it: a global variable at its address for every
+// input and output the project names. The app makes it from the project's Meta.IO; it is never
+// written into the folder.
+const IOFile = "IO.st"
 
 // MetaFile holds the task of a project, beside its source files.
 const MetaFile = "project.json"
 
 // Signal is a bit of the station's I/O table, as the PLC reaches it.
 type Signal struct {
-	Name        string // such as B1
+	Name        string // such as B1; "" for a spare bit, which nothing is wired to
 	Address     string // such as IB0Bit00, as the PLC module names it
 	At          string // where it is in the image, such as %IX0.0
 	Type        string // BOOL, INT or REAL for an analogue channel, or DINT for a fast counter
@@ -37,21 +43,77 @@ type Signal struct {
 	Description string
 	Input       bool
 	Byte, Bit   int
+	// Connector and Pin are where a bit is wired, as X1 and I0.
+	Connector, Pin string
+}
+
+// at is where a signal is in the image.
+func (s Signal) at() string {
+	dir := "Q"
+	if s.Input {
+		dir = "I"
+	}
+	return cmpOr(s.At, fmt.Sprintf("%%%sX%d.%d", dir, s.Byte, s.Bit))
 }
 
 // Meta is the task of a project: the programs it calls each cycle, its interval, and the
-// variable that holds the step of the sequence, to show in the simulation.
+// variable that holds the step of the sequence, to show in the simulation. IO is the I/O list's
+// names by address, as %IX0.0, for a project that has one: a project made before it has the
+// Bits list instead, and no IO.
 type Meta struct {
-	Programs []string `json:"programs"`
-	Cycle    string   `json:"cycle"`
-	Step     string   `json:"step,omitempty"`
+	Programs []string          `json:"programs"`
+	Cycle    string            `json:"cycle"`
+	Step     string            `json:"step,omitempty"`
+	IO       map[string]string `json:"io,omitempty"`
+}
+
+// metaJSON is a Meta as written: an I/O list without names stays one.
+type metaJSON struct {
+	Programs []string           `json:"programs"`
+	Cycle    string             `json:"cycle"`
+	Step     string             `json:"step,omitempty"`
+	IO       *map[string]string `json:"io,omitempty"`
+}
+
+// writeMeta writes the task of a project into its folder.
+func writeMeta(dir string, m Meta) error {
+	out := metaJSON{Programs: m.Programs, Cycle: m.Cycle, Step: m.Step}
+	if m.IO != nil {
+		out.IO = &m.IO
+	}
+	data, err := json.MarshalIndent(out, "", "  ")
+	if err != nil {
+		return err
+	}
+	return os.WriteFile(filepath.Join(dir, MetaFile), append(data, '\n'), 0o644)
+}
+
+// readMeta reads the task of the project in a folder.
+func readMeta(dir string) (Meta, error) {
+	var m Meta
+	data, err := os.ReadFile(filepath.Join(dir, MetaFile))
+	if err != nil {
+		return m, err
+	}
+	if err := json.Unmarshal(data, &m); err != nil {
+		return m, fmt.Errorf("%s: %w", MetaFile, err)
+	}
+	return m, nil
 }
 
 // Project is a PLC's project in its folder.
 type Project struct {
 	Dir  string
 	Meta Meta
+	// Created says that Open made the project from the template.
+	Created bool
+	// signals are the station's I/O table, as Open was given it.
+	signals []Signal
 }
+
+// UsesIO says whether the project has the I/O list, rather than the Bits list of a project
+// made before it.
+func (p *Project) UsesIO() bool { return p.Meta.IO != nil }
 
 // File is a source file of a project.
 type File struct {
@@ -63,20 +125,26 @@ type File struct {
 
 var fileName = regexp.MustCompile(`^[A-Za-z_][A-Za-z0-9_]*\.st$`)
 
-// Open reads the project in a folder, making it from the template first if there is none.
+// Open reads the project in a folder, making it from the template first if there is none. A
+// project made before the I/O list gets its Bits list written anew from the station's I/O table.
 func Open(dir string, signals []Signal) (*Project, error) {
+	p := &Project{Dir: dir, signals: signals}
 	if _, err := os.Stat(filepath.Join(dir, MetaFile)); errors.Is(err, os.ErrNotExist) {
 		if err := create(dir, signals); err != nil {
 			return nil, err
 		}
+		p.Created = true
 	}
-	data, err := os.ReadFile(filepath.Join(dir, MetaFile))
-	if err != nil {
+	var err error
+	if p.Meta, err = readMeta(dir); err != nil {
 		return nil, err
 	}
-	p := &Project{Dir: dir}
-	if err := json.Unmarshal(data, &p.Meta); err != nil {
-		return nil, fmt.Errorf("%s: %w", MetaFile, err)
+	if p.UsesIO() {
+		// One that an older app wrote into it means nothing here.
+		if err := os.Remove(filepath.Join(dir, BitsFile)); err != nil && !errors.Is(err, os.ErrNotExist) {
+			return nil, err
+		}
+		return p, nil
 	}
 	if err := os.WriteFile(filepath.Join(dir, BitsFile), []byte(bitsList(signals)), 0o644); err != nil {
 		return nil, err
@@ -84,7 +152,7 @@ func Open(dir string, signals []Signal) (*Project, error) {
 	return p, nil
 }
 
-// Files lists the project's source files, the Bits list first.
+// Files lists the project's source files, the I/O list or the Bits list first.
 func (p *Project) Files() ([]File, error) {
 	entries, err := os.ReadDir(p.Dir)
 	if err != nil {
@@ -96,7 +164,13 @@ func (p *Project) Files() ([]File, error) {
 			continue
 		}
 		src, _ := os.ReadFile(filepath.Join(p.Dir, e.Name()))
+		if p.UsesIO() && strings.EqualFold(e.Name(), IOFile) {
+			continue
+		}
 		out = append(out, File{Name: e.Name(), ReadOnly: e.Name() == BitsFile, Kind: kindOf(string(src))})
+	}
+	if p.UsesIO() {
+		out = append(out, File{Name: IOFile, ReadOnly: true, Kind: "IO"})
 	}
 	sort.Slice(out, func(i, j int) bool {
 		if out[i].ReadOnly != out[j].ReadOnly {
@@ -123,10 +197,13 @@ func kindOf(src string) string {
 	return strings.ToUpper(m)
 }
 
-// Read gives a file's source.
+// Read gives a file's source, and for the I/O list what the program sees of it.
 func (p *Project) Read(name string) (string, error) {
 	if !fileName.MatchString(name) {
 		return "", fmt.Errorf("%q is no source file of the project", name)
+	}
+	if p.UsesIO() && name == IOFile {
+		return ioList(p.Meta.IO, p.signals), nil
 	}
 	data, err := os.ReadFile(filepath.Join(p.Dir, name))
 	return string(data), err
@@ -146,6 +223,10 @@ func (p *Project) writable(name string) error {
 	}
 	if strings.EqualFold(name, BitsFile) || strings.EqualFold(name, MetaFile) {
 		return fmt.Errorf("%s comes from the station's I/O table and is written anew on each build", name)
+	}
+	// A project made by SaveFile has not read its task.
+	if m, err := readMeta(p.Dir); err == nil && m.IO != nil && strings.EqualFold(name, IOFile) {
+		return errors.New("IO is the I/O list's name: give the file another")
 	}
 	return nil
 }
@@ -202,16 +283,14 @@ func (p *Project) Rename(name, to string) error {
 	return os.Rename(filepath.Join(p.Dir, name), filepath.Join(p.Dir, to))
 }
 
-// SetMeta saves the task.
+// SetMeta saves the task: its programs, interval and step. The I/O list's names stay as they
+// are, as SetIO changes them.
 func (p *Project) SetMeta(m Meta) error {
 	if _, err := parseCycle(m.Cycle); err != nil {
 		return err
 	}
-	data, err := json.MarshalIndent(m, "", "  ")
-	if err != nil {
-		return err
-	}
-	if err := os.WriteFile(filepath.Join(p.Dir, MetaFile), data, 0o644); err != nil {
+	m.IO = p.Meta.IO
+	if err := writeMeta(p.Dir, m); err != nil {
 		return err
 	}
 	p.Meta = m
@@ -242,6 +321,10 @@ func (p *Project) BuildWith(texts map[string]string) (*st.Program, []st.Diagnost
 	}
 	sources := map[string]string{}
 	for _, f := range files {
+		if p.UsesIO() && f.Name == IOFile {
+			sources[f.Name] = ioList(p.Meta.IO, p.signals)
+			continue
+		}
 		if src, ok := texts[f.Name]; ok {
 			sources[f.Name] = src
 			continue
@@ -281,27 +364,96 @@ func bitsList(signals []Signal) string {
 	var b strings.Builder
 	b.WriteString("(* The Bits list: the station's I/O table, at the addresses of the PLC's image.\n   Taktwin writes it anew from the station on each build; change the names in IO_Mapping. *)\nVAR_GLOBAL\n")
 	for _, s := range signals {
-		dir := "Q"
-		if s.Input {
-			dir = "I"
+		if s.Name == "" {
+			continue
 		}
-		at := cmpOr(s.At, fmt.Sprintf("%%%sX%d.%d", dir, s.Byte, s.Bit))
-		fmt.Fprintf(&b, "\t%s AT %s : %s; (* %s: %s *)\n", s.Address, at, cmpOr(s.Type, "BOOL"), comment(s.Name), comment(s.Description))
+		fmt.Fprintf(&b, "\t%s AT %s : %s; (* %s: %s *)\n", s.Address, s.at(), cmpOr(s.Type, "BOOL"), comment(s.Name), comment(s.Description))
 	}
 	b.WriteString("END_VAR\n")
 	return b.String()
 }
 
-// create makes a new project from the template: the step chain in
-// a program of its own, a step handler that moves on to the next step after the step's
-// delay, the mapping of the Bits list to names, and PLC_PRG calling them in that order.
+// templatePRG is the main program of a new project: a step chain, with the time it has been
+// in its step.
+const templatePRG = `(* The station's sequence as a step chain: each step sets the outputs it needs, and when it
+   is done, goes on to the next one. inStep is how long the chain has been in its step. *)
+PROGRAM PLC_PRG
+VAR
+	currentStep : INT;      (* the step the chain is in: the simulation shows it *)
+	lastStep : INT := -1;
+	inStep : TON;           (* how long the chain has been in its step *)
+END_VAR
+
+(* The time in the step starts again whenever the step changes. *)
+inStep(IN := currentStep = lastStep, PT := T#1h);
+lastStep := currentStep;
+
+CASE currentStep OF
+	0: (* Init *)
+		currentStep := 10;
+
+	10: (* Base position *)
+		;
+
+END_CASE
+END_PROGRAM
+`
+
+// create makes a new project from the template: the I/O list, with the names the station
+// suggests for its signals, and PLC_PRG with an empty step chain.
 func create(dir string, signals []Signal) error {
+	if err := os.MkdirAll(dir, 0o755); err != nil {
+		return err
+	}
+	if err := os.WriteFile(filepath.Join(dir, "PLC_PRG.st"), []byte(templatePRG), 0o644); err != nil {
+		return err
+	}
+	return writeMeta(dir, Meta{Programs: []string{"PLC_PRG"}, Cycle: "T#20ms", Step: "PLC_PRG.currentStep", IO: suggested(signals)})
+}
+
+// suggested names the station's signals as it suggests: by the variable it gives one, or else
+// by its name, each name once.
+func suggested(signals []Signal) map[string]string {
+	out := map[string]string{}
+	taken := map[string]bool{}
+	for _, s := range signals {
+		if s.Name == "" {
+			continue
+		}
+		n := identifier(cmpOr(s.Variable, s.Name))
+		if taken[strings.ToUpper(n)] || st.Reserved(n) {
+			continue
+		}
+		taken[strings.ToUpper(n)] = true
+		out[s.at()] = n
+	}
+	return out
+}
+
+// Suggestion is the name the station suggests for the signal at an address, "" for none.
+func Suggestion(signals []Signal, at string) string {
+	for _, s := range signals {
+		if s.at() == at && s.Name != "" {
+			return identifier(cmpOr(s.Variable, s.Name))
+		}
+	}
+	return ""
+}
+
+// createLegacy makes a project from the template before the I/O list, for an example program
+// that was written for it: the step chain in a program of its own, a step handler that moves
+// on to the next step after the step's delay, the mapping of the Bits list to names in a
+// global variable list, and PLC_PRG calling them in that order.
+func createLegacy(dir string, signals []Signal) error {
 	if err := os.MkdirAll(dir, 0o755); err != nil {
 		return err
 	}
 	var names []string
 	named := map[string]string{} // address to name
 	for _, s := range signals {
+		if s.Name == "" {
+			continue
+		}
 		n := identifier(cmpOr(s.Variable, s.Name))
 		if slices.ContainsFunc(names, func(o string) bool { return strings.EqualFold(o, n) }) || strings.EqualFold(n, s.Address) {
 			continue
@@ -390,8 +542,7 @@ END_PROGRAM
 			return err
 		}
 	}
-	data, _ := json.MarshalIndent(Meta{Programs: []string{"PLC_PRG"}, Cycle: "T#20ms", Step: "GVL.currentStep"}, "", "  ")
-	return os.WriteFile(filepath.Join(dir, MetaFile), data, 0o644)
+	return writeMeta(dir, Meta{Programs: []string{"PLC_PRG"}, Cycle: "T#20ms", Step: "GVL.currentStep"})
 }
 
 func cmpOr(a, b string) string {
@@ -401,15 +552,13 @@ func cmpOr(a, b string) string {
 	return b
 }
 
-// Signals is the I/O table of one of a station's PLCs, as the Bits list declares it: each
-// signal by the name the PLC module gives the variable at its address, the analogue
-// channels by the name it gives analogue inputs (AI0 without one) and outputs as AQ0, and
-// the fast counters as Counter1.
+// Signals is the I/O table of one of a station's PLCs: every bit on its connectors, a spare
+// one without a name, by the name the PLC module gives the variable at its address, as the
+// Bits list declares it; the analogue channels by the name it gives analogue inputs (AI0
+// without one) and outputs as AQ0; and the fast counters as Counter1.
 func Signals(p model.ScenePLC) []Signal {
 	var out []Signal
-	for _, s := range p.Inputs {
-		out = append(out, Signal{Name: s.Name, Address: p.Naming.Input(plcio.Addr{Byte: s.Byte, Bit: s.Bit}), At: s.Address, Type: "BOOL", Variable: s.Variable, Description: s.Description, Input: true, Byte: int(s.Byte), Bit: int(s.Bit)})
-	}
+	out = append(out, bits(p, p.Inputs, true)...)
 	for _, a := range p.Analog {
 		name := cmpOr(p.Naming.AnalogInput(a.Channel), fmt.Sprintf("AI%d", a.Channel))
 		out = append(out, Signal{Name: a.Name, Address: name, At: a.Address, Type: a.Type, Description: analogDescription(a), Input: true})
@@ -424,11 +573,41 @@ func Signals(p model.ScenePLC) []Signal {
 		}
 		out = append(out, Signal{Name: c.Name, Address: fmt.Sprintf("Counter%d", c.Channel+1), At: c.Address, Type: "DINT", Variable: c.Variable, Description: description, Input: true})
 	}
-	for _, s := range p.Outputs {
-		out = append(out, Signal{Name: s.Name, Address: p.Naming.Output(plcio.Addr{Byte: s.Byte, Bit: s.Bit}), At: s.Address, Type: "BOOL", Variable: s.Variable, Description: s.Description, Byte: int(s.Byte), Bit: int(s.Bit)})
-	}
+	out = append(out, bits(p, p.Outputs, false)...)
 	for _, a := range p.AnalogOutputs {
 		out = append(out, Signal{Name: a.Name, Address: fmt.Sprintf("AQ%d", a.Channel), At: a.Address, Type: a.Type, Description: analogDescription(a)})
+	}
+	return out
+}
+
+// bits are a PLC's input or output bits, in the order of their addresses, each with its signal
+// if it has one. A station resolved without its channels has only its signals.
+func bits(p model.ScenePLC, signals []model.SceneSignal, input bool) []Signal {
+	name := p.Naming.Output
+	if input {
+		name = p.Naming.Input
+	}
+	of := func(s model.SceneSignal) Signal {
+		return Signal{Name: s.Name, Address: name(plcio.Addr{Byte: s.Byte, Bit: s.Bit}), At: s.Address, Type: "BOOL", Variable: s.Variable, Description: s.Description, Input: input, Byte: int(s.Byte), Bit: int(s.Bit)}
+	}
+	var out []Signal
+	at := map[string]int{}
+	for _, c := range p.Channels {
+		if c.Input != input {
+			continue
+		}
+		at[c.Address] = len(out)
+		out = append(out, Signal{Address: name(plcio.Addr{Byte: c.Byte, Bit: c.Bit}), At: c.Address, Type: "BOOL", Input: input, Byte: int(c.Byte), Bit: int(c.Bit), Connector: c.Connector, Pin: c.Pin})
+	}
+	for _, s := range signals {
+		i, ok := at[s.Address]
+		if !ok {
+			out = append(out, of(s))
+			continue
+		}
+		sig := of(s)
+		sig.Connector, sig.Pin = out[i].Connector, out[i].Pin
+		out[i] = sig
 	}
 	return out
 }
