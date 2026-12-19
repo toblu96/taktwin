@@ -346,7 +346,7 @@ func (p *ProgramService) Download(plc, version string) (BuildResult, error) {
 	if err := soft.Serve(p.sim.ctx); err != nil {
 		return BuildResult{}, err
 	}
-	if err := soft.Download(prog, proj.Meta.Step); err != nil {
+	if err := soft.Load(proj, prog); err != nil {
 		return BuildResult{}, err
 	}
 	setLoadedVersion(key, id, version)
@@ -374,6 +374,74 @@ func (p *ProgramService) Run(plc, version string) (BuildResult, error) {
 		return r, err
 	}
 	return r, p.Start(plc)
+}
+
+// RunLatest runs a version of a PLC's program as it is saved, with the simulation connected to
+// it: the programming tool's Run, one step from any state. It loads the program again only when
+// it has to: when none is loaded, another version is, the files or the task have changed since,
+// or the program stopped on an error. Otherwise what runs goes on with its variables, or starts
+// again from where it was held. Loaded says whether it was loaded, with every variable at its
+// start value.
+func (p *ProgramService) RunLatest(plc, version string) (RunResult, error) {
+	changed, err := p.Changed(plc, version)
+	if err != nil {
+		return RunResult{}, err
+	}
+	s, err := p.soft(plc)
+	if err != nil {
+		return RunResult{}, err
+	}
+	out := RunResult{OK: true, Diagnostics: []st.Diagnostic{}}
+	if status := s.Status(); changed || !status.Loaded || status.State == string(st.Failed) {
+		r, err := p.Download(plc, version)
+		if err != nil || !r.OK {
+			return RunResult{Diagnostics: r.Diagnostics}, err
+		}
+		out = RunResult{OK: true, Diagnostics: r.Diagnostics, Loaded: true}
+	}
+	now, err := p.Status(plc)
+	if err != nil {
+		return out, err
+	}
+	if !now.Connected {
+		if err := p.Connect(plc); err != nil {
+			return out, err
+		}
+	}
+	if s.Status().State == string(st.Running) {
+		return out, nil
+	}
+	return out, p.Start(plc)
+}
+
+// RunResult is what Run in the programming tool did: whether the program built, with what its
+// building said, and whether it was loaded anew.
+type RunResult struct {
+	OK          bool            `json:"ok"`
+	Diagnostics []st.Diagnostic `json:"diagnostics"`
+	Loaded      bool            `json:"loaded"`
+}
+
+// Changed says whether a version of a PLC's program differs from what its soft PLC has
+// loaded: its files or its task have changed since, or the other version is loaded. With
+// nothing loaded, nothing has changed.
+func (p *ProgramService) Changed(plc, version string) (bool, error) {
+	proj, key, _, id, err := p.project(plc, version)
+	if err != nil {
+		return false, err
+	}
+	soft := softPLCs.Get(key, id)
+	if !soft.Status().Loaded {
+		return false, nil
+	}
+	if version == "" {
+		version = VersionStart
+	}
+	if loadedVersion(key, id) != version {
+		return true, nil
+	}
+	same, err := soft.Loaded(proj)
+	return !same, err
 }
 
 func (p *ProgramService) soft(plc string) (*plcprog.Soft, error) {

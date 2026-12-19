@@ -38,8 +38,9 @@ type Soft struct {
 	following bool
 	at        time.Duration
 	out       plcio.Image
-	// loaded is when the program was downloaded.
+	// loaded is when the program was downloaded, and sum what it was built from.
 	loaded time.Time
+	sum    string
 }
 
 // NewSoft makes a soft PLC without a program, named as the simulation shows it.
@@ -158,8 +159,32 @@ func (s *Soft) Step() plcio.StepInfo {
 // as a programming tool's login with download does. The step is the path of the variable
 // that holds the sequence's step, or empty.
 func (s *Soft) Download(prog *st.Program, step string) error {
+	return s.download(prog, step, "")
+}
+
+// Load downloads the program a project's last Build gave, keeping what it was built from, so
+// that Loaded can tell whether the project has changed since.
+func (s *Soft) Load(p *Project, prog *st.Program) error {
+	return s.download(prog, p.Meta.Step, p.built)
+}
+
+// Loaded says whether the soft PLC has the program that the project builds now: it has one, and
+// it was loaded from the project's sources and task as they are saved.
+func (s *Soft) Loaded(p *Project) (bool, error) {
 	s.mu.Lock()
-	s.prog, s.rt, s.step, s.loaded = prog, st.NewRuntime(prog), step, time.Now()
+	sum := s.sum
+	has := s.rt != nil
+	s.mu.Unlock()
+	if !has || sum == "" {
+		return false, nil
+	}
+	now, err := p.Sum()
+	return now == sum, err
+}
+
+func (s *Soft) download(prog *st.Program, step, sum string) error {
+	s.mu.Lock()
+	s.prog, s.rt, s.step, s.loaded, s.sum = prog, st.NewRuntime(prog), step, time.Now(), sum
 	restart := s.server != nil && prog.Cycle() != s.cycle
 	s.cycle = prog.Cycle()
 	ctx := s.ctx
