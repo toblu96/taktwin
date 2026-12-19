@@ -1,8 +1,10 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue'
-import { Service } from '../../bindings/github.com/toblu96/taktwin/internal/simapp'
+import { ProgramService, Service } from '../../bindings/github.com/toblu96/taktwin/internal/simapp'
 import { ask } from '../ask'
-import { changedSince, connectAsPlanned, disconnectPlc, plcStates, programming, project, refreshProject, simulation } from '../sim'
+import { expert } from '../expert'
+import { changedSince, connectAsPlanned, disconnectPlc, openProgram, plcStates, project, refreshPlcs, refreshProject, simulation } from '../sim'
+import UiSegmented from '../ui/UiSegmented.vue'
 import StationDock from './StationDock.vue'
 import IconCode from '~icons/fluent/code-16-regular'
 import IconConnect from '~icons/fluent/plug-connected-16-regular'
@@ -16,6 +18,8 @@ import IconSetUp from '~icons/fluent/settings-16-regular'
 // shows it on the right, where how it connects is chosen. Its card is the one place that connects
 // it: Connect as the project means it to be, Reconnect after its connection changed, Disconnect,
 // or Set up… while it has no mode yet, which shows its panel; and it opens the soft PLC's program.
+// On an exercise, its author also chooses there which version of the program the soft PLC runs:
+// the start, which students get, or the solution.
 const { scene, snapshot, selection } = simulation
 
 // The exercise the project is on, or else its station, with what it is about.
@@ -53,6 +57,7 @@ const plcs = computed(() => {
       step: view?.step ?? null,
       testing: !!snapshot.value?.ioTest,
       planned: plcStates.value[i > 0 ? (p.module ?? '') : '']?.planned.mode ?? 'none',
+      version: plcStates.value[i > 0 ? (p.module ?? '') : '']?.version ?? '',
       action: action(i > 0 ? (p.module ?? '') : '', !!(link || runs)),
     }
   })
@@ -119,6 +124,26 @@ async function update() {
   }
 }
 
+// An exercise's author runs either version of a soft PLC's program on the station.
+const versions = computed(() => expert.value && !!project.value?.exercise)
+const versionOptions = [
+  { value: 'start', label: 'Start', title: 'The program students get' },
+  { value: 'solution', label: 'Solution', title: 'Your solution, which is never handed out' },
+]
+async function runVersion(id: string, version: string) {
+  busy.value = id
+  cardProblem.value = { ...cardProblem.value, [id]: '' }
+  try {
+    const r = await ProgramService.Run(id, version)
+    if (!r.ok) throw new Error(`The ${version} does not build: open it with Program to see why`)
+  } catch (e) {
+    cardProblem.value = { ...cardProblem.value, [id]: (e as Error).message ?? String(e) }
+  } finally {
+    busy.value = null
+    await refreshPlcs()
+  }
+}
+
 const hasControls = computed(() => (scene.value?.docks ?? []).some((d) => d.widgets?.length))
 </script>
 
@@ -166,9 +191,18 @@ const hasControls = computed(() => (scene.value?.docks ?? []).some((d) => d.widg
               >
                 <component :is="ACTIONS[p.action].icon" class="size-3.5" />{{ ACTIONS[p.action].label }}
               </button>
-              <button v-if="p.planned === 'soft'" class="t-btn h-6 px-2 text-xs" :title="`Write the program of ${p.name}`" @click="programming = p.id">
+              <button v-if="p.planned === 'soft'" class="t-btn h-6 px-2 text-xs" :title="`Write the program of ${p.name}`" @click="openProgram(p.id, p.version || '')">
                 <IconCode class="size-3.5" />Program
               </button>
+            </div>
+            <div v-if="versions && p.planned === 'soft'" class="flex items-center gap-2 border-0 border-t border-solid border-line px-2.5 py-2">
+              <span class="flex-1 text-xs" :class="p.version === 'solution' ? 'text-accent-ink' : 'text-muted'">Runs</span>
+              <UiSegmented
+                :model-value="p.version || 'start'"
+                :options="versionOptions"
+                :label="`Which program ${p.name} runs`"
+                @update:model-value="(v: string) => runVersion(p.id, v)"
+              />
             </div>
             <p v-if="cardProblem[p.id]" class="m-0 px-2.5 pb-2 text-xs text-danger" role="alert">{{ cardProblem[p.id] }}</p>
           </div>

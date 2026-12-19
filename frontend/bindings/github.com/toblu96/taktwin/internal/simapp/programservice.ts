@@ -5,7 +5,8 @@
  * ProgramService is the frontend's programming tool for the PLCs of the station in the
  * simulation: their Structured Text projects, building and downloading them into the soft
  * PLC, and watching, writing and forcing its variables online. Each method takes the PLC
- * by its module, the station's first for "".
+ * by its module, the station's first for "", and those on its files the version of its
+ * programs, the start or, for an expert on an exercise, the solution: "" is the start.
  * @module
  */
 
@@ -28,23 +29,23 @@ import * as $models from "./models.js";
  * AddFile makes a new file of a kind: PROGRAM, FUNCTION_BLOCK, FUNCTION, GVL or TYPE. It
  * gives the file's name.
  */
-export function AddFile(plc: string, name: string, kind: string): $CancellablePromise<string> {
-    return $Call.ByID(2796790445, plc, name, kind);
+export function AddFile(plc: string, version: string, name: string, kind: string): $CancellablePromise<string> {
+    return $Call.ByID(2796790445, plc, version, name, kind);
 }
 
 /**
  * Build compiles the project as saved, and says what is wrong with it.
  */
-export function Build(plc: string): $CancellablePromise<$models.BuildResult> {
-    return $Call.ByID(2011867248, plc);
+export function Build(plc: string, version: string): $CancellablePromise<$models.BuildResult> {
+    return $Call.ByID(2011867248, plc, version);
 }
 
 /**
  * Check compiles the project with the files being typed as they are now, by name, without
  * saving them, and says what is wrong: the editor underlines it while typing.
  */
-export function Check(plc: string, texts: { [_ in string]?: string } | null): $CancellablePromise<$models.BuildResult> {
-    return $Call.ByID(857284616, plc, texts);
+export function Check(plc: string, version: string, texts: { [_ in string]?: string } | null): $CancellablePromise<$models.BuildResult> {
+    return $Call.ByID(857284616, plc, version, texts);
 }
 
 /**
@@ -58,16 +59,16 @@ export function Connect(plc: string): $CancellablePromise<void> {
  * Download builds the project and loads it into the soft PLC, stopped with every variable
  * at its initial value, as a login with download does.
  */
-export function Download(plc: string): $CancellablePromise<$models.BuildResult> {
-    return $Call.ByID(2030330144, plc);
+export function Download(plc: string, version: string): $CancellablePromise<$models.BuildResult> {
+    return $Call.ByID(2030330144, plc, version);
 }
 
 /**
  * EditorState says where the programming tool of one of the station's PLCs was left in the
  * open project, empty for none.
  */
-export function EditorState(plc: string): $CancellablePromise<$models.EditorState> {
-    return $Call.ByID(717034986, plc);
+export function EditorState(plc: string, version: string): $CancellablePromise<$models.EditorState> {
+    return $Call.ByID(717034986, plc, version);
 }
 
 /**
@@ -86,33 +87,34 @@ export function Format(name: string, src: string): $CancellablePromise<string> {
 }
 
 /**
- * LoadExample copies the example program of the station's collection into the project of a
- * PLC, over the files of the same names. It gives the files it wrote.
+ * LoadExample copies the example program of the station's collection into a version of the
+ * program of a PLC, over the files of the same names. It gives the files it wrote. A student
+ * in an exercise has none, as it would solve it.
  */
-export function LoadExample(plc: string): $CancellablePromise<string[] | null> {
-    return $Call.ByID(334261506, plc);
+export function LoadExample(plc: string, version: string): $CancellablePromise<string[] | null> {
+    return $Call.ByID(334261506, plc, version);
 }
 
 /**
- * Open opens the project of a PLC, making it from the template the first time.
+ * Open opens a version of the program of a PLC, making it from the template the first time.
  */
-export function Open(plc: string): $CancellablePromise<$models.ProgramProject> {
-    return $Call.ByID(4259663032, plc);
+export function Open(plc: string, version: string): $CancellablePromise<$models.ProgramProject> {
+    return $Call.ByID(4259663032, plc, version);
 }
 
 /**
  * OpenWindow opens the programming tool of a PLC in a window of its own, to have it beside
  * the simulation.
  */
-export function OpenWindow(plc: string): $CancellablePromise<void> {
-    return $Call.ByID(3665033284, plc);
+export function OpenWindow(plc: string, version: string): $CancellablePromise<void> {
+    return $Call.ByID(3665033284, plc, version);
 }
 
 /**
  * ReadFile gives a source file.
  */
-export function ReadFile(plc: string, name: string): $CancellablePromise<string> {
-    return $Call.ByID(4254880754, plc, name);
+export function ReadFile(plc: string, version: string, name: string): $CancellablePromise<string> {
+    return $Call.ByID(4254880754, plc, version, name);
 }
 
 /**
@@ -125,15 +127,15 @@ export function Release(plc: string, path: string): $CancellablePromise<void> {
 /**
  * RemoveFile deletes a file.
  */
-export function RemoveFile(plc: string, name: string): $CancellablePromise<void> {
-    return $Call.ByID(3361130158, plc, name);
+export function RemoveFile(plc: string, version: string, name: string): $CancellablePromise<void> {
+    return $Call.ByID(3361130158, plc, version, name);
 }
 
 /**
  * RenameFile renames a file.
  */
-export function RenameFile(plc: string, name: string, to: string): $CancellablePromise<void> {
-    return $Call.ByID(279472372, plc, name, to);
+export function RenameFile(plc: string, version: string, name: string, to: string): $CancellablePromise<void> {
+    return $Call.ByID(279472372, plc, version, name, to);
 }
 
 /**
@@ -144,26 +146,35 @@ export function Reset(plc: string, cold: boolean): $CancellablePromise<void> {
 }
 
 /**
+ * Run builds a version of a PLC's program, loads it into the soft PLC and runs it, with the
+ * simulation connected to it: Run in simulation, which tries the start or the solution of an
+ * exercise on the station.
+ */
+export function Run(plc: string, version: string): $CancellablePromise<$models.BuildResult> {
+    return $Call.ByID(693134725, plc, version);
+}
+
+/**
  * SaveFile saves a source file of the program of a PLC, by the key of its project and the
  * PLC, as ProgramProject names them: the file goes back to the project it was opened from,
  * while that project is open.
  */
-export function SaveFile(project: string, plc: string, name: string, src: string): $CancellablePromise<void> {
-    return $Call.ByID(2852879915, project, plc, name, src);
+export function SaveFile(project: string, plc: string, version: string, name: string, src: string): $CancellablePromise<void> {
+    return $Call.ByID(2852879915, project, plc, version, name, src);
 }
 
 /**
  * SetEditorState remembers where the programming tool of one of the station's PLCs is left.
  */
-export function SetEditorState(plc: string, st: $models.EditorState): $CancellablePromise<void> {
-    return $Call.ByID(3918253178, plc, st);
+export function SetEditorState(plc: string, version: string, st: $models.EditorState): $CancellablePromise<void> {
+    return $Call.ByID(3918253178, plc, version, st);
 }
 
 /**
  * SetTask changes the task: its programs, interval and step variable.
  */
-export function SetTask(plc: string, meta: plcprog$0.Meta): $CancellablePromise<void> {
-    return $Call.ByID(362429845, plc, meta);
+export function SetTask(plc: string, version: string, meta: plcprog$0.Meta): $CancellablePromise<void> {
+    return $Call.ByID(362429845, plc, version, meta);
 }
 
 /**

@@ -4,11 +4,14 @@ import { defaultKeymap, history, historyKeymap, indentWithTab } from '@codemirro
 import { bracketMatching, foldGutter, foldKeymap, indentOnInput, indentUnit } from '@codemirror/language'
 import { lintGutter, lintKeymap, setDiagnostics, type Action, type Diagnostic } from '@codemirror/lint'
 import { highlightSelectionMatches, searchKeymap } from '@codemirror/search'
-import { Compartment, EditorSelection, EditorState, Prec, StateEffect, StateField, type Range } from '@codemirror/state'
+import { Chunk } from '@codemirror/merge'
+import { Compartment, EditorSelection, EditorState, Prec, RangeSet, StateEffect, StateField, Text, type Range } from '@codemirror/state'
 import {
   Decoration,
   drawSelection,
   EditorView,
+  gutter,
+  GutterMarker,
   highlightActiveLine,
   highlightActiveLineGutter,
   highlightSpecialChars,
@@ -24,6 +27,7 @@ import {
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, shallowRef, watch } from 'vue'
 import type { Completion } from './complete'
 import { tokenize, wordAt, type Monitored } from './st'
+import { editorTheme as theme } from './setup'
 import { closeBlock, structuredText } from './stLanguage'
 
 // A code editor for Structured Text, on CodeMirror: what VS Code does with text, such as moving
@@ -50,6 +54,10 @@ const props = defineProps<{
   complete?: (text: string, offset: number) => Completion | null
   // place is where the cursor and the view were left, to come back to.
   place?: { cursor: number; top: number } | null
+  // other is the same file of the other version of the program, whose lines that differ are
+  // marked beside them, and otherLabel what that version is called.
+  other?: string | null
+  otherLabel?: string
 }>()
 const emit = defineEmits<{
   'update:modelValue': [string]
@@ -175,6 +183,58 @@ function prepareDone(keep: boolean) {
   view.value?.focus()
 }
 
+// --- The lines that differ from the other version, marked beside them.
+
+class OtherMark extends GutterMarker {
+  constructor(readonly text: string) {
+    super()
+  }
+  eq(o: OtherMark) {
+    return o.text === this.text
+  }
+  toDOM() {
+    const el = document.createElement('span')
+    el.className = 'cm-otherMark'
+    el.title = this.text
+    return el
+  }
+}
+
+const setOther = StateEffect.define<RangeSet<GutterMarker>>()
+const otherField = StateField.define<RangeSet<GutterMarker>>({
+  create: () => RangeSet.empty,
+  update(marks, tr) {
+    for (const e of tr.effects) if (e.is(setOther)) return e.value
+    return marks.map(tr.changes)
+  },
+})
+const otherGutter = [otherField, gutter({ class: 'cm-otherGutter', markers: (v) => v.state.field(otherField) })]
+
+// otherMarks marks each line of a chunk that differs, with what the other version has there.
+function otherMarks(doc: Text) {
+  if (props.other == null) return RangeSet.empty
+  const theirs = Text.of(props.other.split('\n'))
+  const marks: Range<GutterMarker>[] = []
+  for (const c of Chunk.build(theirs, doc)) {
+    const text = c.fromA < c.toA ? theirs.sliceString(c.fromA, c.endA) : ''
+    const mark = new OtherMark(text ? `${props.otherLabel ?? 'The other version'} has here:\n${text}` : `${props.otherLabel ?? 'The other version'} has nothing here`)
+    const first = doc.lineAt(Math.min(c.fromB, doc.length)).number
+    const last = c.fromB < c.toB ? doc.lineAt(c.endB).number : first
+    for (let n = first; n <= last; n++) marks.push(mark.range(doc.line(n).from))
+  }
+  return RangeSet.of(marks, true)
+}
+
+let otherTimer = 0
+function markOther() {
+  window.clearTimeout(otherTimer)
+  otherTimer = window.setTimeout(() => {
+    const v = view.value
+    if (v) v.dispatch({ effects: setOther.of(otherMarks(v.state.doc)) })
+  }, 300)
+}
+watch(() => props.other, markOther)
+
 // --- Completion, as CODESYS lists components.
 
 const KINDS = ['local', 'member', 'io', 'global', 'program', 'fb', 'function', 'type', 'value', 'keyword']
@@ -285,83 +345,6 @@ watch(
 
 // --- The editor.
 
-const theme = EditorView.theme({
-  '&': { height: '100%', backgroundColor: 'var(--t-s0)', color: 'var(--t-fg)', fontSize: '13px' },
-  '&.cm-focused': { outline: 'none' },
-  '.cm-scroller': { fontFamily: 'var(--font-mono)', lineHeight: '19px' },
-  '.cm-content': { caretColor: 'var(--t-accent)', padding: '8px 0' },
-  '.cm-cursor, .cm-dropCursor': { borderLeftColor: 'var(--t-accent)', borderLeftWidth: '2px' },
-  '.cm-gutters': { backgroundColor: 'var(--t-s0)', color: 'var(--t-faint)', borderRight: '1px solid var(--t-line)' },
-  '.cm-activeLine': { backgroundColor: 'var(--t-hover)' },
-  '.cm-activeLineGutter': { backgroundColor: 'var(--t-hover)', color: 'var(--t-fg)' },
-  '&.cm-focused > .cm-scroller > .cm-selectionLayer .cm-selectionBackground, .cm-selectionBackground, .cm-content ::selection': {
-    backgroundColor: 'var(--t-select)',
-  },
-  '.cm-selectionMatch': { backgroundColor: 'var(--t-accent-soft)' },
-  '.cm-searchMatch': { backgroundColor: 'var(--t-accent-soft)', outline: '1px solid var(--t-accent)' },
-  '.cm-searchMatch.cm-searchMatch-selected': { backgroundColor: 'var(--t-select)' },
-  '&.cm-focused .cm-matchingBracket': { backgroundColor: 'var(--t-select)', outline: '1px solid var(--t-focus)' },
-  '&.cm-focused .cm-nonmatchingBracket': { outline: '1px solid var(--t-danger)' },
-  '.cm-foldGutter .cm-gutterElement': { color: 'var(--t-faint)', cursor: 'default' },
-  '.cm-foldPlaceholder': { backgroundColor: 'var(--t-s3)', border: 'none', color: 'var(--t-muted)', padding: '0 4px' },
-  '.cm-tooltip': { backgroundColor: 'var(--t-s2)', border: '1px solid var(--t-line)', borderRadius: '6px', boxShadow: 'var(--t-shadow)', color: 'var(--t-fg)' },
-  '.cm-tooltip-autocomplete > ul': { fontFamily: 'var(--font-mono)', maxHeight: '18em' },
-  '.cm-tooltip-autocomplete > ul > li': { padding: '2px 8px 2px 4px', lineHeight: '19px' },
-  '.cm-tooltip-autocomplete > ul > li[aria-selected]': { backgroundColor: 'var(--t-highlight)', color: 'var(--t-fg)' },
-  '.cm-completionDetail': { color: 'var(--t-muted)', fontStyle: 'normal', marginLeft: '12px' },
-  '.cm-completionMatchedText': { textDecoration: 'none', color: 'var(--t-accent-ink)' },
-  '.cm-completionInfo': { padding: '6px 8px', maxWidth: '360px', fontFamily: 'var(--font-sans)', fontSize: '12px' },
-  '.cm-completionIcon': { width: '3.2em', opacity: '1', paddingRight: '6px', fontSize: '10px', fontFamily: 'var(--font-sans)', color: 'var(--t-muted)', textAlign: 'right' },
-  '.cm-completionIcon-local:after, .cm-completionIcon-member:after': { content: '"VAR"' },
-  '.cm-completionIcon-io:after': { content: '"I/O"' },
-  '.cm-completionIcon-global:after': { content: '"GVL"' },
-  '.cm-completionIcon-program:after': { content: '"PRG"' },
-  '.cm-completionIcon-fb:after': { content: '"FB"' },
-  '.cm-completionIcon-function:after': { content: '"FUN"' },
-  '.cm-completionIcon-type:after': { content: '"TYPE"' },
-  '.cm-completionIcon-value:after': { content: '"ENUM"' },
-  '.cm-completionIcon-keyword:after': { content: '"KW"' },
-  '.cm-hover': { padding: '4px 8px', fontFamily: 'var(--font-mono)', fontSize: '12px', whiteSpace: 'pre-wrap', maxWidth: '480px' },
-  '.cm-diagnostic': { padding: '4px 8px', fontFamily: 'var(--font-sans)', fontSize: '12px' },
-  '.cm-diagnostic-error': { borderLeft: '3px solid var(--t-danger)' },
-  '.cm-diagnostic-warning': { borderLeft: '3px solid var(--t-accent)' },
-  '.cm-diagnosticAction': { backgroundColor: 'var(--t-s3)', color: 'var(--t-fg)', border: '1px solid var(--t-control)', borderRadius: '4px', padding: '1px 6px' },
-  '.cm-lintRange-error': { backgroundImage: 'none', textDecoration: 'underline wavy var(--t-danger)', textUnderlineOffset: '3px' },
-  '.cm-lintRange-warning': { backgroundImage: 'none', textDecoration: 'underline wavy var(--t-accent)', textUnderlineOffset: '3px' },
-  '.cm-lint-marker': { width: '0.8em', height: '0.8em' },
-  '.cm-panels': { backgroundColor: 'var(--t-s1)', color: 'var(--t-fg)' },
-  '.cm-panels.cm-panels-top': { borderBottom: '1px solid var(--t-line)' },
-  '.cm-panels.cm-panels-bottom': { borderTop: '1px solid var(--t-line)' },
-  '.cm-search': { fontFamily: 'var(--font-sans)', fontSize: '12px', padding: '6px 8px' },
-  '.cm-textfield': { backgroundColor: 'var(--t-s0)', color: 'var(--t-fg)', border: '1px solid var(--t-control)', borderRadius: '4px', padding: '2px 6px' },
-  '.cm-button': { backgroundImage: 'none', backgroundColor: 'var(--t-s3)', color: 'var(--t-fg)', border: '1px solid var(--t-control)', borderRadius: '4px', padding: '2px 8px' },
-  '.cm-panel button[name=close]': { color: 'var(--t-muted)' },
-  '.cm-value': {
-    display: 'inline-block',
-    margin: '0 2px 0 3px',
-    padding: '0 4px',
-    border: '1px solid var(--t-value-edge)',
-    borderRadius: '2px',
-    backgroundColor: 'var(--t-value-bg)',
-    color: 'var(--t-value-fg)',
-    fontSize: '11px',
-    lineHeight: '14px',
-    verticalAlign: '1px',
-    userSelect: 'none',
-  },
-  '.cm-value.writable': { cursor: 'pointer' },
-  '.cm-value.on': { backgroundColor: 'var(--t-value-on)', borderColor: 'var(--t-value-on)', color: 'var(--t-value-on-fg)' },
-  '.cm-value.forced:before': {
-    content: '"F"',
-    backgroundColor: 'var(--t-value-forced)',
-    color: 'var(--t-value-on-fg)',
-    borderRadius: '2px',
-    fontWeight: '700',
-    marginRight: '3px',
-    padding: '0 2px',
-  },
-})
-
 let placeTimer = 0
 function reportPlace(v: EditorView) {
   window.clearTimeout(placeTimer)
@@ -415,6 +398,7 @@ onMounted(() => {
       indentUnit.of('\t'),
       structuredText(),
       valuesField,
+      otherGutter,
       readOnlyConf.of(EditorState.readOnly.of(!!props.readOnly)),
       Prec.highest(keymap.of(keys)),
       Prec.highest(byKey),
@@ -424,6 +408,7 @@ onMounted(() => {
       EditorView.contentAttributes.of({ 'aria-label': 'Structured Text', spellcheck: 'false', autocapitalize: 'off', autocorrect: 'off', tabindex: '0' }),
       EditorView.updateListener.of((u) => {
         if (u.docChanged) emit('update:modelValue', u.state.doc.toString())
+        if (u.docChanged && props.other != null) markOther()
         if (u.docChanged || u.selectionSet) reportPlace(u.view)
       }),
       EditorView.domEventHandlers({
@@ -443,10 +428,12 @@ onMounted(() => {
   v.dispatch(setDiagnostics(v.state, diagnostics()))
   if (values.value.length) v.dispatch({ effects: setValues.of(values.value.map((x) => Decoration.widget({ widget: new ValueWidget(x.m, x.prepared), side: 1 }).range(x.at))) })
   if (props.place) requestAnimationFrame(() => (v.scrollDOM.scrollTop = props.place?.top ?? 0))
+  if (props.other != null) v.dispatch({ effects: setOther.of(otherMarks(v.state.doc)) })
 })
 
 onBeforeUnmount(() => {
   window.clearTimeout(placeTimer)
+  window.clearTimeout(otherTimer)
   view.value?.destroy()
 })
 

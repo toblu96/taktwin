@@ -269,3 +269,31 @@ func TestAnExerciseWithItsOwnDocksCanBeMadeYourOwn(t *testing.T) {
 		t.Errorf("project: %+v", p)
 	}
 }
+
+// An exercise being written has its problems before it is saved: a step that is not complete
+// yet leaves the rest to be looked at, so that rules no step uses are still said to be unused.
+func TestAnExerciseNotCompleteYetStillHasItsProblems(t *testing.T) {
+	s, _ := sorting(t)
+	d, err := s.ExerciseDraft()
+	if err != nil {
+		t.Fatal(err)
+	}
+	def := d.Exercise
+	def.Rules = []model.RuleDef{{Kind: "parcel-b", EndsOn: "chuteB.rollers"}}
+	def.Steps = []model.StepDef{{Line: "Not written yet", Until: ""}, {Line: "A name the station lacks", Until: "in.NOPE", Within: 1}}
+	got, err := s.ExerciseProblems(def)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var unused, unknown bool
+	for _, p := range got {
+		unused = unused || p.Section == "rules" && p.Path == "1" && strings.Contains(p.Text, "no step uses the rules")
+		unknown = unknown || p.Section == "steps" && p.Path == "2"
+		if p.Section == "steps" && p.Path == "1" {
+			t.Errorf("the step not written yet has a problem of the station's: %+v", p)
+		}
+	}
+	if !unused || !unknown {
+		t.Errorf("the problems of an exercise not complete yet: %+v", got)
+	}
+}

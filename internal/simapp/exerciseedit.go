@@ -186,19 +186,45 @@ func (s *Service) draft() (ExerciseDraft, error) {
 	d.Instructions = instructionsOf(p)
 	d.Collection = s.exerciseCollection()
 	d.Own = d.Collection == ""
+	d.Problems = s.exerciseProblems(ex)
+	return d, nil
+}
+
+// exerciseProblems lists what in an exercise does not fit the open project's station, under
+// s.mu: in its conditions, rules and steps, and the items it opens to students that the
+// station no longer has.
+func (s *Service) exerciseProblems(ex *model.ExerciseDef) []exercise.Problem {
+	out := []exercise.Problem{}
 	if s.engine != nil {
-		d.Problems = exercise.Problems(s.engine.Plan(), ex)
+		out = exercise.Problems(s.engine.Plan(), ex)
 	}
 	if !ex.Unlocks.Empty() {
 		if info, err := s.unlocks(); err == nil {
 			for _, it := range info.Items {
 				if it.Problem != "" {
-					d.Problems = append(d.Problems, exercise.Problem{Section: "unlocks", Path: itemKey(it.Kind, it.Ref), Text: fmt.Sprintf("%s: %s", it.Ref, it.Problem)})
+					out = append(out, exercise.Problem{Section: "unlocks", Path: itemKey(it.Kind, it.Ref), Text: fmt.Sprintf("%s: %s", it.Ref, it.Problem)})
 				}
 			}
 		}
 	}
-	return d, nil
+	return out
+}
+
+// ExerciseProblems lists what does not fit the station in an exercise as it is being written,
+// before it is saved: one that is not complete yet cannot be saved, and the rest of it still
+// has its problems. Its items open to students are the saved exercise's.
+func (s *Service) ExerciseProblems(def model.ExerciseDef) ([]exercise.Problem, error) {
+	if err := expertOnly(); err != nil {
+		return nil, err
+	}
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	d, err := s.draft()
+	if err != nil {
+		return nil, err
+	}
+	def.Unlocks = d.Exercise.Unlocks
+	return s.exerciseProblems(&def), nil
 }
 
 // exerciseCollection says which collection has the open project's exercise, besides the

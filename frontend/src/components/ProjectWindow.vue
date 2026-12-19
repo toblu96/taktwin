@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, defineAsyncComponent, onMounted, onUnmounted, ref } from 'vue'
 import { useRoute } from 'vue-router'
-import { editingConnection, programming, simulation } from '../sim'
+import { editingConnection, programming, programmingMode, programmingOn, programmingVersion, simulation } from '../sim'
 import { detailsWidth as details, treeWidth as tree } from '../layout'
 import UiSash from '../ui/UiSash.vue'
 import StationViewer from '../viewer/StationViewer.vue'
@@ -60,10 +60,16 @@ onUnmounted(() => keysOff?.())
         <StationViewer :active="active()" />
         <StageAlerts />
       </div>
-      <PagePanel :tabs="panelTabs" :covered="programming !== null">
+      <PagePanel :tabs="panelTabs" :covered="programming !== null && programmingOn === 'simulation'">
         <template #events><EventsPanel /></template>
       </PagePanel>
-      <ProgramIde v-if="programming !== null" :plc="programming" @close="programming = null" />
+      <ProgramIde
+        v-if="programming !== null && programmingOn === 'simulation'"
+        :plc="programming"
+        :version="programmingVersion"
+        :mode="programmingMode"
+        @close="programming = null"
+      />
     </div>
 
     <div class="relative shrink-0 border-l border-line" :style="{ width: `${details}px` }">

@@ -1,6 +1,7 @@
 package simapp
 
 import (
+	"errors"
 	"fmt"
 	"maps"
 	"net/url"
@@ -22,7 +23,8 @@ var softPLCs plcprog.Manager
 // ProgramService is the frontend's programming tool for the PLCs of the station in the
 // simulation: their Structured Text projects, building and downloading them into the soft
 // PLC, and watching, writing and forcing its variables online. Each method takes the PLC
-// by its module, the station's first for "".
+// by its module, the station's first for "", and those on its files the version of its
+// programs, the start or, for an expert on an exercise, the solution: "" is the start.
 type ProgramService struct {
 	sim *Service
 }
@@ -42,8 +44,16 @@ type ProgramProject struct {
 	Status  ProgramStatus  `json:"status"`
 	Folder  string         `json:"folder"`
 	// Example lists the files of the example program the station's collection has for this
-	// PLC, if it has one.
+	// PLC, if it has one, and if it may be loaded: not by students in an exercise, which it
+	// would solve.
 	Example []string `json:"example"`
+	// Version is the version of the programs opened, the start or the solution, and Versions
+	// says that the project has both, as an exercise has for an expert.
+	Version  string `json:"version"`
+	Versions bool   `json:"versions"`
+	// Other says that the other version has a program, which the editor compares this one with.
+	// A solution is made only when it is opened, so the start of an exercise without one has none.
+	Other bool `json:"other"`
 }
 
 // ProgramStatus is the soft PLC's state, whether the simulation is connected to it, and the
@@ -53,6 +63,8 @@ type ProgramStatus struct {
 	Connected bool   `json:"connected"`
 	Station   string `json:"station"`
 	Project   string `json:"project"`
+	// Version is the version of the programs the soft PLC has loaded, the start or the solution.
+	Version string `json:"version"`
 }
 
 // BuildResult is what building a project says.
@@ -61,12 +73,20 @@ type BuildResult struct {
 	Diagnostics []st.Diagnostic `json:"diagnostics"`
 }
 
-// program opens the program of a PLC of the simulation's station, in the project the
-// simulation works in, writing its Bits list from the station's I/O table. It gives the
-// project's key, the station and the PLC.
-func (p *ProgramService) project(plc string) (*plcprog.Project, string, string, string, error) {
+// project opens a version of the program of a PLC of the simulation's station, in the project
+// the simulation works in, writing its Bits list from the station's I/O table. The solution is
+// made from the start the first time. It gives the project's key, the station and the PLC.
+func (p *ProgramService) project(plc, version string) (*plcprog.Project, string, string, string, error) {
 	p.sim.mu.Lock()
 	station, id, err := p.sim.plcOf(plc)
+	if err != nil {
+		p.sim.mu.Unlock()
+		return nil, "", "", "", err
+	}
+	folder, err := p.sim.versionFolder(version)
+	if err == nil && version == VersionSolution {
+		err = p.sim.seedSolution(id)
+	}
 	if err != nil {
 		p.sim.mu.Unlock()
 		return nil, "", "", "", err
@@ -74,13 +94,13 @@ func (p *ProgramService) project(plc string) (*plcprog.Project, string, string, 
 	scene := p.sim.engine.Plan().Scene
 	key, dir := p.sim.proj.key(), p.sim.proj.dir()
 	p.sim.mu.Unlock()
-	proj, err := plcprog.Open(filepath.Join(dir, "programs", id), plcprog.Signals(signalTable(scene, id)))
+	proj, err := plcprog.Open(filepath.Join(dir, folder, id), plcprog.Signals(signalTable(scene, id)))
 	return proj, key, station, id, err
 }
 
-// Open opens the project of a PLC, making it from the template the first time.
-func (p *ProgramService) Open(plc string) (ProgramProject, error) {
-	proj, key, station, id, err := p.project(plc)
+// Open opens a version of the program of a PLC, making it from the template the first time.
+func (p *ProgramService) Open(plc, version string) (ProgramProject, error) {
+	proj, key, station, id, err := p.project(plc, version)
 	if err != nil {
 		return ProgramProject{}, err
 	}
@@ -93,23 +113,35 @@ func (p *ProgramService) Open(plc string) (ProgramProject, error) {
 	if p.sim.bundle != nil {
 		name = p.sim.bundle.Station.Name
 	}
+	versions, student := p.sim.versions(), p.sim.proj.def.Base.Exercise != "" && expertOnly() != nil
+	other := versions && p.sim.hasVersion(otherVersion(version), id)
 	p.sim.mu.Unlock()
-	example, _ := p.sim.library().Folder(exampleDir(station, id))
-	names := slices.Sorted(maps.Keys(example))
-	if names == nil {
-		names = []string{}
+	names := []string{}
+	if !student {
+		example, _ := p.sim.library().Folder(exampleDir(station, id))
+		names = append(names, slices.Sorted(maps.Keys(example))...)
+	}
+	if version == "" {
+		version = VersionStart
 	}
 	return ProgramProject{Project: key, Station: station, PLC: id, Title: fmt.Sprintf("%s – %s", name, id), Files: files, Meta: proj.Meta,
-		Status: p.status(key, station, id, plc), Folder: proj.Dir, Example: names}, nil
+		Status: p.status(key, station, id, plc), Folder: proj.Dir, Example: names, Version: version, Versions: versions, Other: other}, nil
 }
 
 // exampleDir is where a collection keeps the example program for a PLC of a station.
 func exampleDir(station, plc string) string { return path.Join("programs", station, plc) }
 
-// LoadExample copies the example program of the station's collection into the project of a
-// PLC, over the files of the same names. It gives the files it wrote.
-func (p *ProgramService) LoadExample(plc string) ([]string, error) {
-	proj, _, station, id, err := p.project(plc)
+// LoadExample copies the example program of the station's collection into a version of the
+// program of a PLC, over the files of the same names. It gives the files it wrote. A student
+// in an exercise has none, as it would solve it.
+func (p *ProgramService) LoadExample(plc, version string) ([]string, error) {
+	p.sim.mu.Lock()
+	student := p.sim.proj.def.Base.Exercise != "" && expertOnly() != nil
+	p.sim.mu.Unlock()
+	if student {
+		return nil, errors.New("an exercise has no example program to load")
+	}
+	proj, _, station, id, err := p.project(plc, version)
 	if err != nil {
 		return nil, err
 	}
@@ -130,8 +162,8 @@ func (p *ProgramService) LoadExample(plc string) ([]string, error) {
 }
 
 // ReadFile gives a source file.
-func (p *ProgramService) ReadFile(plc, name string) (string, error) {
-	proj, _, _, _, err := p.project(plc)
+func (p *ProgramService) ReadFile(plc, version, name string) (string, error) {
+	proj, _, _, _, err := p.project(plc, version)
 	if err != nil {
 		return "", err
 	}
@@ -141,14 +173,18 @@ func (p *ProgramService) ReadFile(plc, name string) (string, error) {
 // SaveFile saves a source file of the program of a PLC, by the key of its project and the
 // PLC, as ProgramProject names them: the file goes back to the project it was opened from,
 // while that project is open.
-func (p *ProgramService) SaveFile(project, plc, name, src string) error {
+func (p *ProgramService) SaveFile(project, plc, version, name, src string) error {
 	p.sim.mu.Lock()
 	open, dir := p.sim.proj.key(), p.sim.proj.dir()
+	folder, err := p.sim.versionFolder(version)
 	p.sim.mu.Unlock()
+	if err != nil {
+		return err
+	}
 	if project == "" || project != open || !folderName(plc) {
 		return fmt.Errorf("the program for %q is not of the open project: it was closed", plc)
 	}
-	proj := &plcprog.Project{Dir: filepath.Join(dir, "programs", plc)}
+	proj := &plcprog.Project{Dir: filepath.Join(dir, folder, plc)}
 	return proj.Write(name, src)
 }
 
@@ -160,8 +196,8 @@ func folderName(s string) bool {
 
 // AddFile makes a new file of a kind: PROGRAM, FUNCTION_BLOCK, FUNCTION, GVL or TYPE. It
 // gives the file's name.
-func (p *ProgramService) AddFile(plc, name, kind string) (string, error) {
-	proj, _, _, _, err := p.project(plc)
+func (p *ProgramService) AddFile(plc, version, name, kind string) (string, error) {
+	proj, _, _, _, err := p.project(plc, version)
 	if err != nil {
 		return "", err
 	}
@@ -169,8 +205,8 @@ func (p *ProgramService) AddFile(plc, name, kind string) (string, error) {
 }
 
 // RemoveFile deletes a file.
-func (p *ProgramService) RemoveFile(plc, name string) error {
-	proj, _, _, _, err := p.project(plc)
+func (p *ProgramService) RemoveFile(plc, version, name string) error {
+	proj, _, _, _, err := p.project(plc, version)
 	if err != nil {
 		return err
 	}
@@ -178,8 +214,8 @@ func (p *ProgramService) RemoveFile(plc, name string) error {
 }
 
 // RenameFile renames a file.
-func (p *ProgramService) RenameFile(plc, name, to string) error {
-	proj, _, _, _, err := p.project(plc)
+func (p *ProgramService) RenameFile(plc, version, name, to string) error {
+	proj, _, _, _, err := p.project(plc, version)
 	if err != nil {
 		return err
 	}
@@ -187,8 +223,8 @@ func (p *ProgramService) RenameFile(plc, name, to string) error {
 }
 
 // SetTask changes the task: its programs, interval and step variable.
-func (p *ProgramService) SetTask(plc string, meta plcprog.Meta) error {
-	proj, _, _, _, err := p.project(plc)
+func (p *ProgramService) SetTask(plc, version string, meta plcprog.Meta) error {
+	proj, _, _, _, err := p.project(plc, version)
 	if err != nil {
 		return err
 	}
@@ -196,8 +232,8 @@ func (p *ProgramService) SetTask(plc string, meta plcprog.Meta) error {
 }
 
 // Build compiles the project as saved, and says what is wrong with it.
-func (p *ProgramService) Build(plc string) (BuildResult, error) {
-	proj, _, _, _, err := p.project(plc)
+func (p *ProgramService) Build(plc, version string) (BuildResult, error) {
+	proj, _, _, _, err := p.project(plc, version)
 	if err != nil {
 		return BuildResult{}, err
 	}
@@ -213,8 +249,8 @@ func (p *ProgramService) Build(plc string) (BuildResult, error) {
 
 // Check compiles the project with the files being typed as they are now, by name, without
 // saving them, and says what is wrong: the editor underlines it while typing.
-func (p *ProgramService) Check(plc string, texts map[string]string) (BuildResult, error) {
-	proj, _, _, _, err := p.project(plc)
+func (p *ProgramService) Check(plc, version string, texts map[string]string) (BuildResult, error) {
+	proj, _, _, _, err := p.project(plc, version)
 	if err != nil {
 		return BuildResult{}, err
 	}
@@ -234,8 +270,8 @@ func (p *ProgramService) Format(name, src string) (string, error) { return st.Fo
 
 // Download builds the project and loads it into the soft PLC, stopped with every variable
 // at its initial value, as a login with download does.
-func (p *ProgramService) Download(plc string) (BuildResult, error) {
-	proj, key, _, id, err := p.project(plc)
+func (p *ProgramService) Download(plc, version string) (BuildResult, error) {
+	proj, key, _, id, err := p.project(plc, version)
 	if err != nil {
 		return BuildResult{}, err
 	}
@@ -260,7 +296,31 @@ func (p *ProgramService) Download(plc string) (BuildResult, error) {
 	if err := soft.Download(prog, proj.Meta.Step); err != nil {
 		return BuildResult{}, err
 	}
+	setLoadedVersion(key, id, version)
 	return BuildResult{OK: true, Diagnostics: diags}, nil
+}
+
+// Run builds a version of a PLC's program, loads it into the soft PLC and runs it, with the
+// simulation connected to it: Run in simulation, which tries the start or the solution of an
+// exercise on the station.
+func (p *ProgramService) Run(plc, version string) (BuildResult, error) {
+	r, err := p.Download(plc, version)
+	if err != nil || !r.OK {
+		return r, err
+	}
+	now, err := p.Status(plc)
+	if err != nil {
+		return r, err
+	}
+	if !now.Connected {
+		if err := p.Connect(plc); err != nil {
+			return r, err
+		}
+	}
+	if now, err = p.Status(plc); err != nil || now.State == string(st.Running) {
+		return r, err
+	}
+	return r, p.Start(plc)
 }
 
 func (p *ProgramService) soft(plc string) (*plcprog.Soft, error) {
@@ -316,7 +376,11 @@ func (p *ProgramService) Status(plc string) (ProgramStatus, error) {
 }
 
 func (p *ProgramService) status(key, station, id, plc string) ProgramStatus {
-	return ProgramStatus{Status: softPLCs.Get(key, id).Status(), Connected: p.sim.PLCFor(plc).Mode == PLCSoft, Station: station, Project: key}
+	st := ProgramStatus{Status: softPLCs.Get(key, id).Status(), Connected: p.sim.PLCFor(plc).Mode == PLCSoft, Station: station, Project: key}
+	if st.Loaded {
+		st.Version = loadedVersion(key, id)
+	}
+	return st
 }
 
 // Variables lists the program's variables with their values, online.
@@ -363,16 +427,16 @@ func (p *ProgramService) Connect(plc string) error {
 
 // OpenWindow opens the programming tool of a PLC in a window of its own, to have it beside
 // the simulation.
-func (p *ProgramService) OpenWindow(plc string) error {
+func (p *ProgramService) OpenWindow(plc, version string) error {
 	app := application.Get()
 	if app == nil {
 		return fmt.Errorf("there is no app to open a window in")
 	}
-	proj, err := p.Open(plc)
+	proj, err := p.Open(plc, version)
 	if err != nil {
 		return err
 	}
-	q := url.Values{"ide": {proj.PLC}, "station": {proj.Station}}
+	q := url.Values{"ide": {proj.PLC}, "station": {proj.Station}, "version": {proj.Version}}
 	app.Window.NewWithOptions(application.WebviewWindowOptions{
 		Title:            "PLC " + proj.Title,
 		Width:            1280,

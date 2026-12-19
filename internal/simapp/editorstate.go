@@ -28,9 +28,9 @@ func editorFile(id string) string { return filepath.Join(configDir(), "editors",
 
 // EditorState says where the programming tool of one of the station's PLCs was left in the
 // open project, empty for none.
-func (p *ProgramService) EditorState(plc string) EditorState {
+func (p *ProgramService) EditorState(plc, version string) EditorState {
 	all := p.editorStates()
-	st := all[p.editorKey(plc)]
+	st := all[p.editorKey(plc, version)]
 	if st.Open == nil {
 		st.Open = []string{}
 	}
@@ -38,7 +38,7 @@ func (p *ProgramService) EditorState(plc string) EditorState {
 }
 
 // SetEditorState remembers where the programming tool of one of the station's PLCs is left.
-func (p *ProgramService) SetEditorState(plc string, st EditorState) error {
+func (p *ProgramService) SetEditorState(plc, version string, st EditorState) error {
 	p.sim.mu.Lock()
 	id := p.sim.proj.def.ID
 	p.sim.mu.Unlock()
@@ -46,7 +46,7 @@ func (p *ProgramService) SetEditorState(plc string, st EditorState) error {
 		return errNoProject
 	}
 	all := p.editorStates()
-	all[p.editorKey(plc)] = st
+	all[p.editorKey(plc, version)] = st
 	data, err := json.MarshalIndent(all, "", "  ")
 	if err != nil {
 		return err
@@ -72,12 +72,16 @@ func (p *ProgramService) editorStates() map[string]EditorState {
 	return all
 }
 
-// editorKey is the PLC's module, "" being the station's first.
-func (p *ProgramService) editorKey(plc string) string {
+// editorKey is the PLC's module, "" being the station's first, and for the solution of an
+// exercise "@solution" after it, as its editor has files of its own.
+func (p *ProgramService) editorKey(plc, version string) string {
 	p.sim.mu.Lock()
 	defer p.sim.mu.Unlock()
 	if _, id, err := p.sim.plcOf(plc); err == nil {
-		return id
+		plc = id
+	}
+	if version == VersionSolution {
+		return plc + "@" + VersionSolution
 	}
 	return plc
 }

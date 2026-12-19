@@ -74,6 +74,9 @@ type ProjectDef struct {
 	// Solution is set for an exercise whose author keeps a solution in solution/, and says how
 	// its last check went. It is never handed out.
 	Solution *SolutionResult `json:"solution,omitempty"`
+	// StartCheck says how the last check of the start, the programs students get, went, for
+	// an exercise's author. It is never handed out either.
+	StartCheck *SolutionResult `json:"startCheck,omitempty"`
 	// Collections are those the project carries, each as a .taktwin file in collections/,
 	// in the version it was made with or last updated to: every collection its station,
 	// exercise and their example programs come from, the app's own among them.

@@ -9,6 +9,7 @@ import (
 	"maps"
 	"path/filepath"
 	"slices"
+	"strings"
 	"sync"
 	"time"
 
@@ -247,7 +248,13 @@ func (s *Service) readySoft(plc string) error {
 	}
 	soft := softPLCs.Get(s.proj.key(), id)
 	if !soft.Status().Loaded {
-		proj, err := plcprog.Open(filepath.Join(s.proj.dir(), "programs", id), plcprog.Signals(signalTable(s.engine.Plan().Scene, id)))
+		// The version that ran last, for an exercise's author who tried the solution.
+		version := loadedVersion(s.proj.key(), id)
+		folder, err := s.versionFolder(version)
+		if err != nil {
+			version, folder = VersionStart, strings.TrimSuffix(programsDir, "/")
+		}
+		proj, err := plcprog.Open(filepath.Join(s.proj.dir(), folder, id), plcprog.Signals(signalTable(s.engine.Plan().Scene, id)))
 		if err != nil {
 			return err
 		}
@@ -261,6 +268,7 @@ func (s *Service) readySoft(plc string) error {
 		if err := soft.Download(prog, proj.Meta.Step); err != nil {
 			return err
 		}
+		setLoadedVersion(s.proj.key(), id, version)
 	}
 	if soft.Status().State == string(st.Running) {
 		return nil

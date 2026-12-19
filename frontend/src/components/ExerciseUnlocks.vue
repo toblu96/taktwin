@@ -71,13 +71,14 @@ const problemsOf = (i: UnlockItem) =>
         </p>
         <h4>Start and solution</h4>
         <p>
-          An item starts as it was when you opened it: that is how students get it. What you change of it afterwards is your solution's, and goes with the solution when you keep
-          it. Students can put the open items back to their start.
+          An item starts as it was when you opened it: that is how students get it. What you change of it afterwards is your solution's:
+          <strong>Keep the open parts as the solution's</strong>, in the <strong>⋯</strong> of the solution in <strong>Programs</strong>, keeps it. Students can put the open items
+          back to their start.
         </p>
         <h4>Example, on a pallet station</h4>
         <p>
           “The end sensor B3 is wired to the wrong input: wire it to I5 and name it B3_END.” Open the pins I2 and I5 of the conveyor's I/O block and the name of B3, then wire it as
-          the solution should be and keep the solution. A line such as “The conveyor stops at the end”: <code>!out.M1</code> within 20 s, checks their wiring.
+          the solution should be and keep the open parts as the solution's. A line such as “The conveyor stops at the end”: <code>!out.M1</code> within 20 s, checks their wiring.
         </p>
       </template>
     </ExerciseHelp>

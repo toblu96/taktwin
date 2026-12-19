@@ -4,9 +4,10 @@ import { Service, type CheckState } from '../bindings/github.com/toblu96/taktwin
 import type { SolutionInfo } from '../bindings/github.com/toblu96/taktwin/internal/simapp/models'
 import { programming, project } from './sim'
 
-// The reference solution of an exercise: programs its author keeps in the project beside the
-// students' own, which are never handed out, and their check, which runs on a station of its
-// own in the app. It is checked in Exercise › Edit, and before the exercise is handed out.
+// The programs of an exercise: its start, the project's own programs, which students get, and
+// its solution, programs its author keeps in the project beside them, which are never handed
+// out. Either is checked on a station of its own in the app, in Exercise › Edit; the solution
+// also before the exercise is handed out. solutionCheck is the last check of either.
 
 export const solution = ref<SolutionInfo | null>(null)
 export const solutionCheck = ref<CheckState | null>(null)
@@ -32,6 +33,10 @@ export async function keepSolution() {
   solution.value = await Service.KeepSolution()
   solutionCheck.value = null
 }
+export async function keepSolutionOpen() {
+  solution.value = await Service.KeepSolutionOpen()
+  solutionCheck.value = null
+}
 export async function dropSolution() {
   solution.value = await Service.DropSolution()
   solutionCheck.value = null
@@ -45,6 +50,13 @@ export async function applySolution() {
 // Checks the solution of a project and gives how it went.
 export async function checkSolution(path: string): Promise<CheckState> {
   const st = await Service.CheckSolution(path)
+  solutionCheck.value = st
+  if (path === project.value?.path) await refreshSolution()
+  return st
+}
+// Checks the start of the open project, which students get, and gives how it went.
+export async function checkStart(path: string): Promise<CheckState> {
+  const st = await Service.CheckStart(path)
   solutionCheck.value = st
   if (path === project.value?.path) await refreshSolution()
   return st

@@ -24,8 +24,8 @@ import (
 // Bits list, as a CODESYS project offers it over OPC UA, with every signal at its address.
 const BitsFile = "Bits.st"
 
-// metaFile holds the task of a project.
-const metaFile = "project.json"
+// MetaFile holds the task of a project, beside its source files.
+const MetaFile = "project.json"
 
 // Signal is a bit of the station's I/O table, as the PLC reaches it.
 type Signal struct {
@@ -65,18 +65,18 @@ var fileName = regexp.MustCompile(`^[A-Za-z_][A-Za-z0-9_]*\.st$`)
 
 // Open reads the project in a folder, making it from the template first if there is none.
 func Open(dir string, signals []Signal) (*Project, error) {
-	if _, err := os.Stat(filepath.Join(dir, metaFile)); errors.Is(err, os.ErrNotExist) {
+	if _, err := os.Stat(filepath.Join(dir, MetaFile)); errors.Is(err, os.ErrNotExist) {
 		if err := create(dir, signals); err != nil {
 			return nil, err
 		}
 	}
-	data, err := os.ReadFile(filepath.Join(dir, metaFile))
+	data, err := os.ReadFile(filepath.Join(dir, MetaFile))
 	if err != nil {
 		return nil, err
 	}
 	p := &Project{Dir: dir}
 	if err := json.Unmarshal(data, &p.Meta); err != nil {
-		return nil, fmt.Errorf("%s: %w", metaFile, err)
+		return nil, fmt.Errorf("%s: %w", MetaFile, err)
 	}
 	if err := os.WriteFile(filepath.Join(dir, BitsFile), []byte(bitsList(signals)), 0o644); err != nil {
 		return nil, err
@@ -144,7 +144,7 @@ func (p *Project) writable(name string) error {
 	if !fileName.MatchString(name) {
 		return fmt.Errorf("%q is no name for a source file: letters, digits and _, ending in .st", name)
 	}
-	if strings.EqualFold(name, BitsFile) || strings.EqualFold(name, metaFile) {
+	if strings.EqualFold(name, BitsFile) || strings.EqualFold(name, MetaFile) {
 		return fmt.Errorf("%s comes from the station's I/O table and is written anew on each build", name)
 	}
 	return nil
@@ -211,7 +211,7 @@ func (p *Project) SetMeta(m Meta) error {
 	if err != nil {
 		return err
 	}
-	if err := os.WriteFile(filepath.Join(p.Dir, metaFile), data, 0o644); err != nil {
+	if err := os.WriteFile(filepath.Join(p.Dir, MetaFile), data, 0o644); err != nil {
 		return err
 	}
 	p.Meta = m
@@ -391,7 +391,7 @@ END_PROGRAM
 		}
 	}
 	data, _ := json.MarshalIndent(Meta{Programs: []string{"PLC_PRG"}, Cycle: "T#20ms", Step: "GVL.currentStep"}, "", "  ")
-	return os.WriteFile(filepath.Join(dir, metaFile), data, 0o644)
+	return os.WriteFile(filepath.Join(dir, MetaFile), data, 0o644)
 }
 
 func cmpOr(a, b string) string {
