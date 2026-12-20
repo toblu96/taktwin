@@ -33,7 +33,8 @@ import { closeBlock, structuredText } from './stLanguage'
 // A code editor for Structured Text, on CodeMirror: what VS Code does with text, such as moving
 // lines (Alt+↑/↓), several cursors, search and replace, folding and comments (Ctrl/⌘+/), with
 // CODESYS's completion (Ctrl+Space), Format Document (Shift+Alt+F), mistakes underlined as they
-// are typed, a quick fix to declare a name, and blocks closed as they are opened.
+// are typed, quick fixes such as declaring a name or adding a missing ;, Fix mistakes for all of
+// them (Shift+Alt+.), and blocks closed as they are opened.
 //
 // Online it shows the program as CODESYS does: the value of each variable in a box after its
 // name, while the code can still be edited. A click on a value prepares one to write or force.
@@ -64,6 +65,7 @@ const emit = defineEmits<{
   'update:modelValue': [string]
   save: []
   format: []
+  fix: []
   prepare: [path: string, value: string | null]
   place: [place: { cursor: number; top: number }]
 }>()
@@ -400,6 +402,12 @@ onMounted(() => {
         // Format Document, as VS Code has it.
         e.preventDefault()
         emit('format')
+        return true
+      }
+      if (e.code === 'Period' && e.altKey && e.shiftKey && plain) {
+        // Fix mistakes, beside Format Document: what the compiler can mend in the file.
+        e.preventDefault()
+        emit('fix')
         return true
       }
       if (e.code === 'Digit7' && e.shiftKey && (e.metaKey || e.ctrlKey) && !e.altKey) {

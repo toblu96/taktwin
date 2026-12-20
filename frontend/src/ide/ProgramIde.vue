@@ -1478,11 +1478,11 @@ defineExpose({ closeEditor, title, solution })
               <button
                 class="t-icon-btn size-7"
                 :disabled="!fixable"
-                :aria-label="fixable ? `Fix ${fixable === 1 ? 'the mistake' : `${fixable} mistakes`} the compiler can mend` : 'Fix mistakes'"
+                :aria-label="fixable ? `Fix ${fixable === 1 ? 'the mistake' : `${fixable} mistakes`} the compiler can mend (Shift+Alt+.)` : 'Fix mistakes (Shift+Alt+.)'"
                 :title="
                   fixable
-                    ? `Fix ${fixable === 1 ? 'the mistake' : `${fixable} mistakes`} the compiler can mend: a missing ; THEN, DO or OF at the end of a line, and = for :=`
-                    : 'Fix mistakes: nothing here that the compiler can mend'
+                    ? `Fix ${fixable === 1 ? 'the mistake' : `${fixable} mistakes`} the compiler can mend (Shift+Alt+.): a missing ; THEN, DO or OF at the end of a line, and = for :=`
+                    : 'Fix mistakes (Shift+Alt+.): nothing here that the compiler can mend'
                 "
                 @click="fixAll"
               >
@@ -1569,6 +1569,7 @@ defineExpose({ closeEditor, title, solution })
               :other-label="other === 'solution' ? 'The solution' : 'The start'"
               @save="save(tab)"
               @format="format"
+              @fix="fixAll"
               @prepare="prepare"
               @place="(p) => (tab!.place = p)"
             />
