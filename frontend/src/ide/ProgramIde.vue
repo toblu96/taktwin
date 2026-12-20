@@ -1568,25 +1568,25 @@ defineExpose({ closeEditor, title, solution })
                     <button :class="btn" :disabled="busy || !Object.keys(prepared).length" @click="forceAll">Force all</button>
                     <button :class="btn" :disabled="busy || !status?.forced?.length" @click="release('')">Release all ({{ status?.forced?.length ?? 0 }})</button>
                   </div>
-                  <div class="min-h-0 flex-1 overflow-auto px-3 pb-2">
-                    <!-- The heading of the columns sticks at the top as the list scrolls, as the I/O
-                         list's does; the list has the same heading for screen readers. -->
-                    <div class="sticky top-0 z-10 -mx-3 bg-s1 px-3 shadow-[inset_0_-1px_0_var(--t-line),inset_0_1px_0_var(--t-line)]">
-                      <table class="w-full table-fixed border-collapse text-[13px]" aria-hidden="true">
-                        <colgroup>
-                          <col />
-                          <col class="w-36" />
-                          <col class="w-72" />
-                        </colgroup>
-                        <thead>
-                          <tr class="text-left text-xs text-muted">
-                            <th class="px-1.5 py-1.5 font-medium">Expression</th>
-                            <th class="px-1.5 py-1.5 font-medium">Type</th>
-                            <th class="px-1.5 py-1.5 font-medium">Value</th>
-                          </tr>
-                        </thead>
-                      </table>
-                    </div>
+                  <!-- The heading of the columns stands above the list, as the I/O list's does, with
+                       the same room for a scrollbar; the list has it too, for screen readers. -->
+                  <div class="shrink-0 [scrollbar-gutter:stable] overflow-y-hidden bg-s1 px-3 shadow-[inset_0_-1px_0_var(--t-line),inset_0_1px_0_var(--t-line)]">
+                    <table class="w-full table-fixed border-collapse text-[13px]" aria-hidden="true">
+                      <colgroup>
+                        <col />
+                        <col class="w-36" />
+                        <col class="w-72" />
+                      </colgroup>
+                      <thead>
+                        <tr class="text-left text-xs text-muted">
+                          <th class="px-1.5 py-1.5 font-medium">Expression</th>
+                          <th class="px-1.5 py-1.5 font-medium">Type</th>
+                          <th class="px-1.5 py-1.5 font-medium">Value</th>
+                        </tr>
+                      </thead>
+                    </table>
+                  </div>
+                  <div class="min-h-0 flex-1 [scrollbar-gutter:stable] overflow-auto px-3 pb-2">
                     <table class="w-full table-fixed border-collapse text-[13px]" aria-label="Watched variables">
                       <colgroup>
                         <col />

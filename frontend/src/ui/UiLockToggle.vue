@@ -12,7 +12,7 @@ const open = defineModel<boolean>({ required: true })
 <template>
   <button
     type="button"
-    class="t-icon-btn size-6 shrink-0 disabled:opacity-45"
+    class="t-icon-btn size-6 shrink-0"
     :class="open ? 'text-accent-ink hover:text-accent-ink' : ''"
     :aria-pressed="open"
     :aria-label="`Open to students: ${props.label}`"

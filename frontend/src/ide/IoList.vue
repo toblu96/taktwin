@@ -105,33 +105,34 @@ function station(r: Channel) {
         <IconRelease class="size-4" />Release all forced ({{ forced.length }})
       </button>
     </div>
-    <div class="min-h-0 flex-1 overflow-auto pb-4">
-      <!-- The heading of the columns, on a surface of its own with a line under it, stays at the
-           top as the list scrolls: a block that sticks, as a table's own heading can leave a gap
-           above it in WebKit. The list has the same heading for screen readers. -->
-      <div class="sticky top-0 z-10 bg-s1 shadow-[inset_0_-1px_0_var(--t-line)]">
-        <table
-          class="w-full shrink-0 table-fixed border-collapse bg-s1 text-[13px] shadow-[inset_0_-1px_0_var(--t-line)] [&_td:first-child]:pl-4.5 [&_td:last-child]:pr-4.5 [&_th:first-child]:pl-4.5 [&_th:last-child]:pr-4.5"
-          aria-hidden="true"
-        >
-          <colgroup>
-            <col class="w-48" />
-            <col class="w-24" />
-            <col class="w-16" />
-            <col class="w-60" />
-            <col />
-          </colgroup>
-          <thead>
-            <tr class="text-left text-xs text-muted">
-              <th class="px-1.5 py-2 font-medium">Variable</th>
-              <th class="px-1.5 py-2 font-medium">Address</th>
-              <th class="px-1.5 py-2 font-medium">Type</th>
-              <th class="px-1.5 py-2 font-medium">Value</th>
-              <th class="px-1.5 py-2 font-medium">On the station</th>
-            </tr>
-          </thead>
-        </table>
-      </div>
+    <!-- The heading of the columns, on a surface of its own with a line under it, stands above
+         the list rather than sticking in it, so that nothing of the list can show above it, as a
+         sticky one can while WebKit scrolls. Both keep room for a scrollbar, so that the columns
+         line up; the list has the same heading for screen readers. -->
+    <div class="shrink-0 [scrollbar-gutter:stable] overflow-y-hidden bg-s1 shadow-[inset_0_-1px_0_var(--t-line)]">
+      <table
+        class="w-full shrink-0 table-fixed border-collapse bg-s1 text-[13px] shadow-[inset_0_-1px_0_var(--t-line)] [&_td:first-child]:pl-4.5 [&_td:last-child]:pr-4.5 [&_th:first-child]:pl-4.5 [&_th:last-child]:pr-4.5"
+        aria-hidden="true"
+      >
+        <colgroup>
+          <col class="w-48" />
+          <col class="w-24" />
+          <col class="w-16" />
+          <col class="w-60" />
+          <col />
+        </colgroup>
+        <thead>
+          <tr class="text-left text-xs text-muted">
+            <th class="px-1.5 py-2 font-medium">Variable</th>
+            <th class="px-1.5 py-2 font-medium">Address</th>
+            <th class="px-1.5 py-2 font-medium">Type</th>
+            <th class="px-1.5 py-2 font-medium">Value</th>
+            <th class="px-1.5 py-2 font-medium">On the station</th>
+          </tr>
+        </thead>
+      </table>
+    </div>
+    <div class="min-h-0 flex-1 [scrollbar-gutter:stable] overflow-auto pb-4">
       <table
         class="w-full table-fixed border-collapse text-[13px] [&_td:first-child]:pl-4.5 [&_td:last-child]:pr-4.5 [&_th:first-child]:pl-4.5 [&_th:last-child]:pr-4.5"
         aria-label="I/O list"
