@@ -270,21 +270,31 @@
     @apply text-xs font-medium text-muted;
   }
   /*
-    A tab as VS Code draws them: quiet ones apart by a hairline, and the one in front with
-    rounded top corners, an edge, and a teal line at its foot, in the colour of what it shows,
-    which --t-tab-bg gives where that is not s0. UiTabs marks it with data-selected; a tab of
-    the program editor, with buttons inside, with t-tab-on.
+    A tab as VS Code draws them, in a row (t-tabs) as high as the tabs with a line along its foot: quiet
+    ones apart by a hairline, lighter under the pointer, and the one in front with an edge on
+    either side, open below onto what it shows, whose colour it has (--t-tab-bg where that is not
+    s0), with a teal line at its foot. The first starts at the edge of its section, which is its
+    own edge there. UiTabs marks it with data-selected; a tab of the program editor, with buttons
+    inside, with t-tab-on.
   */
   .t-tab {
-    @apply relative flex h-[30px] shrink-0 cursor-default items-center gap-1.5 rounded-t-[7px] border border-b-0 border-solid border-transparent bg-transparent px-3 text-[13px] text-muted select-none hover:text-fg;
+    @apply relative flex shrink-0 cursor-default items-center gap-1.5 border-0 border-x border-solid border-transparent bg-transparent px-3 text-[13px] text-muted select-none hover:bg-hover hover:text-fg;
   }
   .t-tab:not([data-selected], .t-tab-on) + .t-tab:not([data-selected], .t-tab-on)::before {
     @apply absolute top-2 bottom-2 -left-px w-px bg-line content-[''];
   }
   .t-tab[data-selected],
   .t-tab.t-tab-on {
-    @apply border-line text-fg after:absolute after:inset-x-2 after:bottom-0 after:h-0.5 after:rounded-full after:bg-focus after:content-[''];
+    @apply z-10 border-line text-fg after:absolute after:inset-x-2 after:bottom-0 after:h-0.5 after:rounded-full after:bg-focus after:content-[''] hover:text-fg;
     background: var(--t-tab-bg, var(--t-s0));
+  }
+  .t-tab:first-child {
+    @apply border-l-transparent;
+  }
+  /* The line along the foot of a row of tabs lies under them, so that the one in front covers it. */
+  .t-tabs {
+    @apply flex h-9 shrink-0 items-stretch;
+    box-shadow: inset 0 -1px 0 var(--t-line);
   }
 }
 

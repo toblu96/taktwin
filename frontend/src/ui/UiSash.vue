@@ -5,8 +5,9 @@ import { computed } from 'vue'
 // over the border line, wider than it so that it is easy to catch, and turns teal while hovered
 // or dragged. The keyboard reaches it too: arrows resize in steps, Home and End go to the limits.
 // The model is the size in pixels of the area on the side named, which the sash grows by moving
-// away from it.
-const props = defineProps<{ side: 'left' | 'right' | 'bottom'; min: number; max: number; label: string }>()
+// away from it. Between sections that stand apart, as the program editor's do, gap lays it over
+// the gap of 6px beside the area instead, and the line along the middle of the gap turns teal.
+const props = defineProps<{ side: 'left' | 'right' | 'bottom'; min: number; max: number; label: string; gap?: boolean }>()
 const size = defineModel<number>({ required: true })
 
 const across = computed(() => props.side === 'bottom')
@@ -53,9 +54,13 @@ function key(e: KeyboardEvent) {
     :aria-valuemax="max"
     class="absolute z-20 touch-none outline-none select-none after:absolute after:bg-transparent hover:after:bg-focus focus-visible:after:bg-focus active:after:bg-focus"
     :class="
-      across
-        ? 'inset-x-0 -top-0.5 h-1 cursor-row-resize after:inset-x-0 after:top-px after:h-0.5'
-        : [side === 'left' ? '-right-0.5' : '-left-0.5', 'inset-y-0 w-1 cursor-col-resize after:inset-y-0 after:left-px after:w-0.5']
+      gap
+        ? across
+          ? 'inset-x-0 -top-1.5 h-1.5 cursor-row-resize after:inset-x-1 after:top-0.5 after:h-0.5 after:rounded-full'
+          : [side === 'left' ? '-right-1.5' : '-left-1.5', 'inset-y-0 w-1.5 cursor-col-resize after:inset-y-1 after:left-0.5 after:w-0.5 after:rounded-full']
+        : across
+          ? 'inset-x-0 -top-0.5 h-1 cursor-row-resize after:inset-x-0 after:top-px after:h-0.5'
+          : [side === 'left' ? '-right-0.5' : '-left-0.5', 'inset-y-0 w-1 cursor-col-resize after:inset-y-0 after:left-px after:w-0.5']
     "
     @pointerdown="start"
     @keydown="key"

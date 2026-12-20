@@ -129,6 +129,7 @@ const focusPlc = ref('')
 const bottom = ref<'problems' | 'watch'>('problems')
 const panelOpen = stored('program.panel', true)
 const panelHeight = stored('program.panelHeight', 240)
+const treeWidth = stored('program.treeWidth', 240)
 const open = reactive(new Set<string>())
 // The New POU dialog, the PLC it is for and the kind it starts with.
 const adding = ref(false)
@@ -1272,7 +1273,8 @@ defineExpose({ closeEditor, title, solution })
       The program stopped at {{ status.error.pos.file }}:{{ status.error.pos.line }}: {{ status.error.msg }}. Run loads it again, or Reset puts it back.
     </p>
     <div class="flex min-h-0 flex-1 gap-1.5 px-1.5">
-      <aside class="flex w-60 shrink-0 flex-col overflow-hidden rounded-card bg-s0" aria-label="Programs">
+      <aside class="relative flex shrink-0 flex-col rounded-card border border-solid border-line bg-s0" :style="{ width: `${treeWidth}px` }" aria-label="Programs">
+        <UiSash v-model="treeWidth" side="left" gap :min="180" :max="480" label="Width of the programs" />
         <div class="group flex h-9 shrink-0 items-center gap-0.5 pr-1.5 pl-3">
           <h3 class="t-section-title m-0 min-w-0 flex-1 truncate">{{ title }}</h3>
           <!-- As VS Code's, the explorer's buttons show while the pointer or the focus is there. -->
@@ -1299,14 +1301,10 @@ defineExpose({ closeEditor, title, solution })
         </UiContextMenu>
       </aside>
       <div class="flex min-w-0 flex-1 flex-col gap-1.5">
-        <section class="flex min-h-0 flex-1 flex-col overflow-hidden rounded-card bg-s0" aria-label="Open files">
-          <div class="flex h-9 shrink-0 items-end border-0 border-b border-solid border-line pl-1.5">
+        <section class="flex min-h-0 flex-1 flex-col overflow-hidden rounded-card border border-solid border-line bg-s0" aria-label="Open files">
+          <div class="t-tabs">
             <UiContextMenu :items="tabMenu" @target="(el: Element) => (tabTarget = rowOf(el)?.dataset.tab ?? '')">
-              <nav
-                class="flex h-full min-w-0 flex-1 [scrollbar-width:none] items-end overflow-x-auto overflow-y-hidden hover:[scrollbar-width:thin]"
-                aria-label="Tabs"
-                @wheel="scrollTabs"
-              >
+              <nav class="flex min-w-0 flex-1 scrollbar-none items-stretch overflow-x-auto overflow-y-hidden hover:scrollbar-thin" aria-label="Tabs" @wheel="scrollTabs">
                 <div
                   v-for="t in tabs"
                   :key="keyOf(t)"
@@ -1413,61 +1411,63 @@ defineExpose({ closeEditor, title, solution })
             <p v-else class="m-0 p-6 text-muted">Open the I/O list, the task or a POU on the left.</p>
           </div>
         </section>
-        <section v-if="panelOpen" class="relative max-h-[70%] shrink-0 overflow-hidden rounded-card bg-s0" :style="{ height: `${panelHeight}px` }" aria-label="Panel">
-          <UiSash v-model="panelHeight" side="bottom" :min="100" :max="640" label="Height of the panel" />
-          <UiTabs v-model="bottom" :tabs="bottomTabs" label="Problems and watch" class="h-full">
-            <template #actions>
-              <button class="t-icon-btn size-6" aria-label="Close the panel (⌘J or Ctrl+J)" title="Close the panel (⌘J or Ctrl+J)" @click="panelOpen = false">
-                <IconClose class="size-4" />
-              </button>
-            </template>
-            <template #problems>
-              <p v-if="anyBuilt && allOk && !problems.length" class="m-0 text-ok">No problems in the {{ many ? 'programs' : 'program' }}.</p>
-              <p v-else-if="!anyBuilt" class="m-0 text-muted">The program is checked as you type.</p>
-              <ul class="m-0 flex list-none flex-col p-0">
-                <li v-for="(x, i) in problems" :key="i">
-                  <button
-                    class="flex w-full cursor-default items-baseline gap-2 rounded-sm border-0 bg-transparent px-1.5 py-1 text-left text-fg hover:bg-hover focus-visible:-outline-offset-2"
-                    @click="jump(x.plc, x.d)"
-                  >
-                    <span class="w-14 shrink-0 text-xs font-semibold" :class="x.d.severity === 'error' ? 'text-danger' : 'text-accent-ink'">{{ x.d.severity }}</span>
-                    <span class="shrink-0 font-mono text-xs text-muted"
-                      ><template v-if="many">{{ nameOf(x.plc) }} › </template>{{ x.d.pos.file }}{{ x.d.pos.line ? `:${x.d.pos.line}:${x.d.pos.col}` : '' }}</span
-                    >
-                    <span>{{ x.d.msg }}</span>
-                  </button>
-                </li>
-              </ul>
-            </template>
-            <template #watch>
-              <p v-if="!online" class="m-0 text-muted">Run the program to watch its variables.</p>
-              <template v-else>
-                <div class="mb-2 flex flex-wrap items-center gap-2">
-                  <span class="flex-1 text-xs text-muted"
-                    >Prepare a value here or by clicking it in the code, then write it once (Ctrl+F7) or force it (F7). Alt+F7 releases all.</span
-                  >
-                  <button :class="btn" :disabled="busy || !Object.keys(prepared).length" @click="writeAll">Write all</button>
-                  <button :class="btn" :disabled="busy || !Object.keys(prepared).length" @click="forceAll">Force all</button>
-                  <button v-if="status?.forced?.length" :class="btn" @click="release('')">Release all ({{ status.forced.length }})</button>
-                </div>
-                <table class="w-full border-collapse text-[13px]">
-                  <thead>
-                    <tr class="text-left text-xs text-muted">
-                      <th class="px-1.5 py-1 font-medium">Expression</th>
-                      <th class="px-1.5 py-1 font-medium">Type</th>
-                      <th class="px-1.5 py-1 font-medium">Value</th>
-                      <th class="px-1.5 py-1 font-medium">Prepared value</th>
-                      <th class="px-1.5 py-1"><span class="sr-only">Actions</span></th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    <WatchTree :vars="vars" :depth="0" :open="open" :prepared="prepared" @toggle="toggle" @write="write" @force="force" @release="release" />
-                  </tbody>
-                </table>
+        <div v-if="panelOpen" class="relative max-h-[70%] shrink-0" :style="{ height: `${panelHeight}px` }">
+          <UiSash v-model="panelHeight" side="bottom" gap :min="100" :max="640" label="Height of the panel" />
+          <section class="h-full overflow-hidden rounded-card border border-solid border-line bg-s0" aria-label="Panel">
+            <UiTabs v-model="bottom" :tabs="bottomTabs" label="Problems and watch" class="h-full">
+              <template #actions>
+                <button class="t-icon-btn size-6" aria-label="Close the panel (⌘J or Ctrl+J)" title="Close the panel (⌘J or Ctrl+J)" @click="panelOpen = false">
+                  <IconClose class="size-4" />
+                </button>
               </template>
-            </template>
-          </UiTabs>
-        </section>
+              <template #problems>
+                <p v-if="anyBuilt && allOk && !problems.length" class="m-0 text-ok">No problems in the {{ many ? 'programs' : 'program' }}.</p>
+                <p v-else-if="!anyBuilt" class="m-0 text-muted">The program is checked as you type.</p>
+                <ul class="m-0 flex list-none flex-col p-0">
+                  <li v-for="(x, i) in problems" :key="i">
+                    <button
+                      class="flex w-full cursor-default items-baseline gap-2 rounded-sm border-0 bg-transparent px-1.5 py-1 text-left text-fg hover:bg-hover focus-visible:-outline-offset-2"
+                      @click="jump(x.plc, x.d)"
+                    >
+                      <span class="w-14 shrink-0 text-xs font-semibold" :class="x.d.severity === 'error' ? 'text-danger' : 'text-accent-ink'">{{ x.d.severity }}</span>
+                      <span class="shrink-0 font-mono text-xs text-muted"
+                        ><template v-if="many">{{ nameOf(x.plc) }} › </template>{{ x.d.pos.file }}{{ x.d.pos.line ? `:${x.d.pos.line}:${x.d.pos.col}` : '' }}</span
+                      >
+                      <span>{{ x.d.msg }}</span>
+                    </button>
+                  </li>
+                </ul>
+              </template>
+              <template #watch>
+                <p v-if="!online" class="m-0 text-muted">Run the program to watch its variables.</p>
+                <template v-else>
+                  <div class="mb-2 flex flex-wrap items-center gap-2">
+                    <span class="flex-1 text-xs text-muted"
+                      >Prepare a value here or by clicking it in the code, then write it once (Ctrl+F7) or force it (F7). Alt+F7 releases all.</span
+                    >
+                    <button :class="btn" :disabled="busy || !Object.keys(prepared).length" @click="writeAll">Write all</button>
+                    <button :class="btn" :disabled="busy || !Object.keys(prepared).length" @click="forceAll">Force all</button>
+                    <button v-if="status?.forced?.length" :class="btn" @click="release('')">Release all ({{ status.forced.length }})</button>
+                  </div>
+                  <table class="w-full border-collapse text-[13px]">
+                    <thead>
+                      <tr class="text-left text-xs text-muted">
+                        <th class="px-1.5 py-1 font-medium">Expression</th>
+                        <th class="px-1.5 py-1 font-medium">Type</th>
+                        <th class="px-1.5 py-1 font-medium">Value</th>
+                        <th class="px-1.5 py-1 font-medium">Prepared value</th>
+                        <th class="px-1.5 py-1"><span class="sr-only">Actions</span></th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      <WatchTree :vars="vars" :depth="0" :open="open" :prepared="prepared" @toggle="toggle" @write="write" @force="force" @release="release" />
+                    </tbody>
+                  </table>
+                </template>
+              </template>
+            </UiTabs>
+          </section>
+        </div>
       </div>
     </div>
     <NewPou v-model:open="adding" :plc="addingPlc" :version="version" :kind="addingKind" :where="many ? nameOf(addingPlc) : ''" @added="added" />
