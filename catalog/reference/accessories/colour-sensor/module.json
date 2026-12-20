@@ -246,17 +246,5 @@
         ]
       }
     ]
-  },
-  "controls": [
-    {
-      "type": "lamp",
-      "label": "Cup",
-      "state": "cup.detected"
-    },
-    {
-      "type": "value",
-      "label": "Colour seen",
-      "state": "colour.value"
-    }
-  ]
+  }
 }

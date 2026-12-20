@@ -55,3 +55,12 @@ export function fillLevel(cavity: Cavity, volume: number, top: number) {
   }
   return top
 }
+
+// The side of a filling from the floor of a cavity up to level, as points of radius and height
+// from the bottom up, a little inside the wall so that the wall does not cover it: where the
+// inside narrows towards its floor, the filling narrows with it.
+export function fillingSide(cavity: Cavity, level: number, inset = 0.3): Outline {
+  const heights = new Set([cavity.floor, level])
+  for (const [, z] of cavity.wall) if (z > cavity.floor && z < level) heights.add(z)
+  return [...heights].sort((a, b) => a - b).map((z) => [Math.max(widest(cavity.wall, z, z) - inset, 0), z])
+}

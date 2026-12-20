@@ -205,17 +205,5 @@
         ]
       }
     ]
-  },
-  "controls": [
-    {
-      "type": "lamp",
-      "label": "Cup",
-      "state": "cup.detected"
-    },
-    {
-      "type": "lamp",
-      "label": "Filled",
-      "state": "level.detected"
-    }
-  ]
+  }
 }

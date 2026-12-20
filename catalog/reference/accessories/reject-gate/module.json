@@ -282,12 +282,5 @@
         ]
       }
     ]
-  },
-  "controls": [
-    {
-      "type": "lamp",
-      "label": "Blade in",
-      "state": "in.on"
-    }
-  ]
+  }
 }

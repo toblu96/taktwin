@@ -250,12 +250,5 @@
         ]
       }
     ]
-  },
-  "controls": [
-    {
-      "type": "lamp",
-      "label": "Cup at the stop",
-      "state": "cup.detected"
-    }
-  ]
+  }
 }
