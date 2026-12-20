@@ -91,6 +91,9 @@ export const diffTheme = EditorView.theme({
   '&.cm-merge-b .cm-changedLine': { backgroundColor: 'color-mix(in srgb, var(--t-ok) 10%, transparent)' },
   '&.cm-merge-a .cm-changedText': { background: 'color-mix(in srgb, var(--t-danger) 30%, transparent)' },
   '&.cm-merge-b .cm-changedText': { background: 'color-mix(in srgb, var(--t-ok) 30%, transparent)' },
+  // On a changed word's tint, the code's colours, such as a comment's grey, fall below 4.5:1, so
+  // what changed is in the text's own colour: the tint says that it changed.
+  '.cm-changedText, .cm-changedText *': { color: 'var(--t-fg)' },
   '&.cm-merge-a .cm-changedLineGutter': { background: 'var(--t-danger)' },
   '&.cm-merge-b .cm-changedLineGutter': { background: 'var(--t-ok)' },
   '.cm-changeGutter': { width: '3px', paddingLeft: '1px' },
