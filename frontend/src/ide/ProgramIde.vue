@@ -1502,6 +1502,8 @@ defineExpose({ closeEditor, title, solution })
               :online="!!progs[tab.plc].status?.loaded"
               :prepared="progs[tab.plc].prepared"
               @changed="ioChanged(progs[tab.plc])"
+              @write="write"
+              @force="force"
               @release="release"
               @error="(m: string) => (message = m)"
             />
@@ -1564,9 +1566,16 @@ defineExpose({ closeEditor, title, solution })
                     >
                     <button :class="btn" :disabled="busy || !Object.keys(prepared).length" @click="writeAll">Write all</button>
                     <button :class="btn" :disabled="busy || !Object.keys(prepared).length" @click="forceAll">Force all</button>
-                    <button v-if="status?.forced?.length" :class="btn" @click="release('')">Release all ({{ status.forced.length }})</button>
+                    <button :class="btn" :disabled="busy || !status?.forced?.length" @click="release('')">Release all ({{ status?.forced?.length ?? 0 }})</button>
                   </div>
-                  <table class="w-full border-collapse text-[13px]">
+                  <table class="w-full table-fixed border-collapse text-[13px]">
+                    <colgroup>
+                      <col />
+                      <col class="w-36" />
+                      <col class="w-48" />
+                      <col class="w-44" />
+                      <col class="w-[5.5rem]" />
+                    </colgroup>
                     <thead>
                       <tr class="text-left text-xs text-muted">
                         <th class="px-1.5 py-1 font-medium">Expression</th>
