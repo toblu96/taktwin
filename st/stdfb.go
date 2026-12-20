@@ -142,5 +142,38 @@ func standardFBs() []*POU {
 	rs := nativeFB("RS", []fbVar{{"S", in, tBool}, {"R1", in, tBool}, {"Q1", out, tBool}}, func(_ *Runtime, v []Value) {
 		set(&v[2], v[1].I == 0 && (v[0].I != 0 || v[2].I != 0))
 	})
-	return []*POU{ton, tof, tp, rtrig, ftrig, ctu, ctd, ctud, sr, rs}
+	return []*POU{ton, tof, tp, rtrig, ftrig, ctu, ctd, ctud, sr, rs, blink()}
+}
+
+// blink is BLINK of CODESYS's Util library: while ENABLE is on, OUT is FALSE for TIMELOW and
+// TRUE for TIMEHIGH, starting FALSE; switched off, OUT keeps its value, and switched on again it
+// starts timing afresh from that value. OUT switches in the first cycle after a phase has run
+// out, and the next phase counts from when that one should have ended, so that a 2 Hz lamp stays
+// at 2 Hz whatever the cycle; more than a whole period behind, it counts from now instead. It
+// switches at most once a cycle, also with times of zero.
+func blink() *POU {
+	in, out, local := VarInput, VarOutput, VarLocal
+	const enable, low, high, outQ, running, start = 0, 1, 2, 3, 4, 5
+	return nativeFB("BLINK", []fbVar{{"ENABLE", in, tBool}, {"TIMELOW", in, tTime}, {"TIMEHIGH", in, tTime}, {"OUT", out, tBool}, {"_running", local, tBool}, {"_start", local, tTime}},
+		func(rt *Runtime, v []Value) {
+			if v[enable].I == 0 {
+				v[running].I = 0
+				return
+			}
+			if v[running].I == 0 {
+				v[running].I, v[start].I = 1, rt.nowMs
+			}
+			phase := max(v[low].I, 0)
+			if v[outQ].I != 0 {
+				phase = max(v[high].I, 0)
+			}
+			if rt.nowMs-v[start].I < phase {
+				return
+			}
+			set(&v[outQ], v[outQ].I == 0)
+			v[start].I += phase
+			if rt.nowMs-v[start].I > max(v[low].I, 0)+max(v[high].I, 0) {
+				v[start].I = rt.nowMs
+			}
+		})
 }

@@ -236,6 +236,13 @@ STD_FB.RS = [
   ['RESET1', 'BOOL', 'VAR_INPUT'],
   ['Q1', 'BOOL', 'VAR_OUTPUT'],
 ]
+// BLINK of CODESYS's Util library, which the soft PLC always has.
+STD_FB.BLINK = [
+  ['ENABLE', 'BOOL', 'VAR_INPUT'],
+  ['TIMELOW', 'TIME', 'VAR_INPUT'],
+  ['TIMEHIGH', 'TIME', 'VAR_INPUT'],
+  ['OUT', 'BOOL', 'VAR_OUTPUT'],
+]
 
 const STD_FB_DOC: Record<string, string> = {
   TON: 'On delay: Q follows IN after PT',
@@ -248,6 +255,7 @@ const STD_FB_DOC: Record<string, string> = {
   CTUD: 'Counts up and down',
   SR: 'Flip-flop, set dominant',
   RS: 'Flip-flop, reset dominant',
+  BLINK: 'Blinks while ENABLE: OUT is FALSE for TIMELOW, then TRUE for TIMEHIGH (Util)',
 }
 
 const ELEMENTARY = 'BOOL SINT INT DINT LINT USINT UINT UDINT ULINT BYTE WORD DWORD LWORD REAL LREAL TIME STRING WSTRING ARRAY'.split(' ')
