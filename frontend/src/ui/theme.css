@@ -133,6 +133,12 @@
   --color-ok: var(--t-ok);
   --color-lamp-in: var(--t-lamp-in);
   --color-lamp-out: var(--t-lamp-out);
+  --color-value-bg: var(--t-value-bg);
+  --color-value-fg: var(--t-value-fg);
+  --color-value-edge: var(--t-value-edge);
+  --color-value-on: var(--t-value-on);
+  --color-value-on-fg: var(--t-value-on-fg);
+  --color-value-forced: var(--t-value-forced);
   --shadow-pop: var(--t-shadow);
   --radius-control: 6px;
   --radius-card: 8px;
@@ -225,21 +231,23 @@
 /* What the components share. Interactive controls carry the control edge, which keeps 3:1. */
 @layer components {
   .t-btn {
-    @apply inline-flex h-7 cursor-default items-center gap-1.5 rounded-control border border-control bg-s2 px-2.5 text-[13px] font-medium whitespace-nowrap text-fg select-none hover:bg-s3 disabled:opacity-45;
+    @apply inline-flex h-7 cursor-default items-center gap-1.5 rounded-control border border-control bg-s2 px-2.5 text-[13px] font-medium whitespace-nowrap text-fg select-none enabled:hover:bg-s3 disabled:opacity-45;
   }
   .t-btn-primary {
     --t-ring-color: var(--t-accent-ring);
-    @apply border-transparent bg-accent text-on-accent hover:bg-accent hover:brightness-105;
+    @apply border-transparent bg-accent text-on-accent enabled:hover:bg-accent enabled:hover:brightness-105;
   }
   .t-btn-danger {
     --t-ring-color: var(--t-danger);
-    @apply border-transparent bg-danger text-on-danger hover:bg-danger hover:brightness-105;
+    @apply border-transparent bg-danger text-on-danger enabled:hover:bg-danger enabled:hover:brightness-105;
   }
   .t-btn-ghost {
-    @apply border-transparent bg-transparent text-muted hover:bg-hover hover:text-fg;
+    @apply border-transparent bg-transparent text-muted enabled:hover:bg-hover enabled:hover:text-fg;
   }
+  /* A disabled one is faded, as a disabled t-btn is, and lights up under the pointer no more, so
+     that it reads as off without pointing at it. */
   .t-icon-btn {
-    @apply inline-flex size-7 cursor-default items-center justify-center rounded-control border-0 bg-transparent p-0 text-muted hover:bg-hover hover:text-fg;
+    @apply inline-flex size-7 cursor-default items-center justify-center rounded-control border-0 bg-transparent p-0 text-muted enabled:hover:bg-hover enabled:hover:text-fg disabled:opacity-35;
   }
   .t-popup {
     @apply z-50 min-w-44 rounded-card border border-line bg-s2 p-1 text-fg shadow-pop;

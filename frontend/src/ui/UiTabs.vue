@@ -6,8 +6,10 @@ import { Tabs, TabsList, TabsPanel, TabsTab } from '@ui-sdk/vue/tabs'
 // onto the content below it and in its colour, so that the two read as one: s0 for a panel of
 // its own, or for a flush one, which has no padding, the s1 of the side bar it is in. Each tab's
 // content goes into the slot of its value; the slot actions sits at the end of the row, outside
-// the list of tabs, for buttons such as closing a panel.
-defineProps<{ tabs: { value: string; label: string; count?: number }[]; label: string; flush?: boolean }>()
+// the list of tabs, for buttons such as closing a panel. A tab with fill gets the whole panel,
+// without padding or scrolling, for content that keeps a part of itself still while the rest
+// scrolls, such as the heading of a table.
+defineProps<{ tabs: { value: string; label: string; count?: number; fill?: boolean }[]; label: string; flush?: boolean }>()
 const model = defineModel<string>({ required: true })
 </script>
 
@@ -26,8 +28,8 @@ const model = defineModel<string>({ required: true })
       v-for="t in tabs"
       :key="t.value"
       :value="t.value"
-      :class="flush ? 'bg-transparent p-0' : 'bg-s0 p-3'"
-      class="min-h-0 flex-1 overflow-auto focus-visible:-outline-offset-2"
+      :class="[flush ? 'bg-transparent p-0' : 'bg-s0 p-3', t.fill ? 'flex flex-col overflow-hidden p-0' : 'overflow-auto']"
+      class="min-h-0 flex-1 focus-visible:-outline-offset-2"
     >
       <slot :name="t.value" />
     </TabsPanel>

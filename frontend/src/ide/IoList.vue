@@ -5,15 +5,18 @@ import type { Channel } from '../../bindings/github.com/toblu96/taktwin/internal
 import type { WatchVar } from '../../bindings/github.com/toblu96/taktwin/st/models'
 import IconSuggest from '~icons/fluent/arrow-import-16-regular'
 import IconDelete from '~icons/fluent/delete-16-regular'
+import IconRelease from '~icons/fluent/lock-open-16-regular'
+import ValueEdit from './ValueEdit.vue'
 
 // The I/O list of a PLC's program, as CODESYS's I/O mapping shows it: every input and output of
 // the PLC by its address, under the connector it is wired to, with the name the program gives
 // it. A name typed here is what the program uses; one without a name is read by its address.
 // What the station has wired there is shown beside it, greyed: it is the station's, and the
-// program cannot change it. Online, each named one shows its value, which a click prepares
-// for a BOOL, as in the code, for F7 to force.
+// program cannot change it. Online, each named one shows its value, with a new one to prepare
+// and write once or force (ValueEdit); above the list, all forces go at once. The heading of the
+// columns stands above the list rather than in it, so that it never scrolls.
 const props = defineProps<{ plc: string; version: string; vars: WatchVar[]; online: boolean; prepared: Record<string, string> }>()
-const emit = defineEmits<{ changed: []; error: [message: string] }>()
+const emit = defineEmits<{ changed: []; error: [message: string]; write: [path: string]; force: [path: string]; release: [path: string] }>()
 
 const rows = ref<Channel[]>([])
 // What is being typed, by address, and what is wrong with it.
@@ -47,6 +50,8 @@ const values = computed(() => {
   for (const v of props.vars.find((l) => l.type === 'GVL' && l.name.toUpperCase() === 'IO')?.children ?? []) m.set(v.name.toUpperCase(), v)
   return m
 })
+// The variables of the list that are forced now.
+const forced = computed(() => (props.online ? [...values.value.values()].filter((v) => v.forced) : []))
 const valueOf = (r: Channel) => (props.online && r.variable ? values.value.get(r.variable.toUpperCase()) : undefined)
 
 async function set(r: Channel, name: string) {
@@ -76,12 +81,6 @@ function revert(r: Channel, e: KeyboardEvent) {
   ;(e.target as HTMLInputElement).blur()
 }
 
-// A click on a BOOL's value prepares the other one, and a second click takes it back.
-function prepareBool(v: WatchVar) {
-  if (props.prepared[v.path] !== undefined) delete props.prepared[v.path]
-  else props.prepared[v.path] = v.value === 'TRUE' ? 'FALSE' : 'TRUE'
-}
-
 function station(r: Channel) {
   if (r.gone) return 'Not on the station any more'
   if (!r.signal) return 'spare, nothing wired'
@@ -91,18 +90,66 @@ function station(r: Channel) {
 
 <template>
   <div class="flex h-full min-h-0 flex-col">
-    <p class="m-0 shrink-0 border-0 border-b border-solid border-line px-4 py-2 text-xs text-muted">
-      The PLC's inputs and outputs by address, under the connector they are wired to. Give one a name to use it by that name; one without a name is read by its address, as
-      <code>%IX0.5</code>. On the station says what is wired there: it is the station's, and the program cannot change it.
-    </p>
-    <div class="min-h-0 flex-1 overflow-auto px-3 pb-4">
-      <table class="w-full border-collapse text-[13px]" aria-label="I/O list">
-        <thead class="sticky top-0 z-10 bg-s0">
+    <div class="flex shrink-0 items-center gap-3 border-0 border-b border-solid border-line px-4 py-2">
+      <p class="m-0 flex-1 text-xs text-muted">
+        The PLC's inputs and outputs by address, under the connector they are wired to. Give one a name to use it by that name; one without a name is read by its address, as
+        <code>%IX0.5</code>. On the station says what is wired there: it is the station's, and the program cannot change it.
+      </p>
+      <button
+        v-if="online"
+        :disabled="!forced.length"
+        class="t-btn h-7 shrink-0 gap-1.5 px-2.5 text-xs"
+        title="Let every forced variable go: the program sets them again (Alt+F7)"
+        @click="emit('release', '')"
+      >
+        <IconRelease class="size-4" />Release all forced ({{ forced.length }})
+      </button>
+    </div>
+    <!-- The heading of the columns, on a surface of its own with a line under it, stands above
+         the list rather than sticking in it, so that nothing of the list can show above it, as a
+         sticky one can while WebKit scrolls. Both keep room for a scrollbar, so that the columns
+         line up; the list has the same heading for screen readers. -->
+    <div class="shrink-0 [scrollbar-gutter:stable] overflow-y-hidden bg-s1 shadow-[inset_0_-1px_0_var(--t-line)]">
+      <table
+        class="w-full shrink-0 table-fixed border-collapse bg-s1 text-[13px] shadow-[inset_0_-1px_0_var(--t-line)] [&_td:first-child]:pl-4.5 [&_td:last-child]:pr-4.5 [&_th:first-child]:pl-4.5 [&_th:last-child]:pr-4.5"
+        aria-hidden="true"
+      >
+        <colgroup>
+          <col class="w-48" />
+          <col class="w-24" />
+          <col class="w-16" />
+          <col class="w-60" />
+          <col />
+        </colgroup>
+        <thead>
           <tr class="text-left text-xs text-muted">
-            <th class="w-48 px-1.5 py-2 font-medium">Variable</th>
-            <th class="w-24 px-1.5 py-2 font-medium">Address</th>
-            <th class="w-16 px-1.5 py-2 font-medium">Type</th>
-            <th class="w-36 px-1.5 py-2 font-medium">Value</th>
+            <th class="px-1.5 py-2 font-medium">Variable</th>
+            <th class="px-1.5 py-2 font-medium">Address</th>
+            <th class="px-1.5 py-2 font-medium">Type</th>
+            <th class="px-1.5 py-2 font-medium">Value</th>
+            <th class="px-1.5 py-2 font-medium">On the station</th>
+          </tr>
+        </thead>
+      </table>
+    </div>
+    <div class="min-h-0 flex-1 [scrollbar-gutter:stable] overflow-auto pb-4">
+      <table
+        class="w-full table-fixed border-collapse text-[13px] [&_td:first-child]:pl-4.5 [&_td:last-child]:pr-4.5 [&_th:first-child]:pl-4.5 [&_th:last-child]:pr-4.5"
+        aria-label="I/O list"
+      >
+        <colgroup>
+          <col class="w-48" />
+          <col class="w-24" />
+          <col class="w-16" />
+          <col class="w-60" />
+          <col />
+        </colgroup>
+        <thead class="sr-only">
+          <tr class="text-left text-xs text-muted">
+            <th class="px-1.5 py-2 font-medium">Variable</th>
+            <th class="px-1.5 py-2 font-medium">Address</th>
+            <th class="px-1.5 py-2 font-medium">Type</th>
+            <th class="px-1.5 py-2 font-medium">Value</th>
             <th class="px-1.5 py-2 font-medium">On the station</th>
           </tr>
         </thead>
@@ -142,26 +189,21 @@ function station(r: Channel) {
                   </button>
                 </span>
               </td>
-              <td class="px-1.5 py-1 font-mono whitespace-nowrap">{{ r.at }}</td>
-              <td class="px-1.5 py-1 font-mono whitespace-nowrap text-muted">{{ r.type }}</td>
-              <td class="px-1.5 py-1 font-mono whitespace-nowrap">
-                <template v-if="valueOf(r)">
-                  <button
-                    v-if="valueOf(r)!.type === 'BOOL' && valueOf(r)!.writable"
-                    class="t-btn h-6 gap-1 px-1.5 font-mono text-xs"
-                    :class="valueOf(r)!.forced ? 'text-accent-ink' : valueOf(r)!.value === 'TRUE' ? 'text-ok' : ''"
-                    :title="`Prepare the other value for ${r.variable}: F7 forces it, Ctrl+F7 writes it once`"
-                    :aria-label="`Value of ${r.variable}: ${valueOf(r)!.value}`"
-                    @click="prepareBool(valueOf(r)!)"
-                  >
-                    <span v-if="valueOf(r)!.forced" class="rounded-sm bg-accent px-1 text-[10px] font-bold text-on-accent" title="Forced">F</span>{{ valueOf(r)!.value }}
-                    <span v-if="prepared[valueOf(r)!.path] !== undefined" class="text-muted">→ {{ prepared[valueOf(r)!.path] }}</span>
-                  </button>
-                  <span v-else :class="valueOf(r)!.forced ? 'text-accent-ink' : ''">{{ valueOf(r)!.value }}</span>
-                </template>
-                <span v-else-if="online" class="text-muted" title="Give it a name to watch it here">—</span>
+              <td class="truncate px-1.5 py-1 font-mono">{{ r.at }}</td>
+              <td class="truncate px-1.5 py-1 font-mono text-muted">{{ r.type }}</td>
+              <td class="px-1.5 py-1 whitespace-nowrap">
+                <ValueEdit
+                  v-if="valueOf(r)"
+                  :v="valueOf(r)!"
+                  :name="r.variable"
+                  :prepared="prepared"
+                  @write="emit('write', $event)"
+                  @force="emit('force', $event)"
+                  @release="emit('release', $event)"
+                />
+                <span v-else-if="online" class="px-1 text-muted" title="Give it a name to watch it here">—</span>
               </td>
-              <td class="px-1.5 py-1 text-muted">
+              <td class="truncate px-1.5 py-1 text-muted" :title="r.signal ? `${r.signal}${r.description ? ` · ${r.description}` : ''}` : undefined">
                 <template v-if="r.signal && !r.gone"><span class="text-fg">{{ r.signal }}</span><template v-if="r.description"> · {{ r.description }}</template></template>
                 <template v-else>{{ station(r) }}</template>
               </td>
