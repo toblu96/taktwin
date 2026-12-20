@@ -26,38 +26,156 @@ type StructInit struct {
 func (e *ArrayInit) exprPos() Pos  { return e.Pos }
 func (e *StructInit) exprPos() Pos { return e.Pos }
 
-// SyntaxError is a mistake in the structure of a source file.
+// SyntaxError is a mistake in the structure of a source file. Fix, where it is set, mends it.
 type SyntaxError struct {
 	Pos Pos
 	Msg string
+	Fix *Fix
 }
 
 func (e *SyntaxError) Error() string { return e.Pos.String() + ": " + e.Msg }
 
-// Parse reads one source file.
+// Fix is a change that mends a mistake: at the mistake's place, Delete characters make way
+// for Insert. Title says what it does, as a button would.
+type Fix struct {
+	Title  string `json:"title"`
+	Delete int    `json:"delete"`
+	Insert string `json:"insert"`
+}
+
+// Parse reads one source file. With mistakes in it, it gives the first.
 func Parse(name, src string) (*File, error) {
-	toks, err := Lex(name, src)
+	f, errs, err := parseAll(name, src)
 	if err != nil {
 		return nil, err
 	}
-	p := &parser{toks: toks}
-	f, err := p.file(name)
-	if err != nil {
-		return nil, err
+	if len(errs) > 0 {
+		return nil, errs[0]
 	}
 	return f, nil
 }
 
+// parseAll reads one source file and gives all its mistakes, in order: after one, it reads on
+// from the next statement or declaration. A mistake in its characters, such as a comment that
+// is not closed, stops it, and is the error.
+func parseAll(name, src string) (*File, []*SyntaxError, error) {
+	toks, err := Lex(name, src)
+	if err != nil {
+		return nil, nil, err
+	}
+	p := &parser{toks: toks}
+	f := p.file(name)
+	return f, p.errs, nil
+}
+
+// maxErrors is how many mistakes of a file are reported: past them, the rest likely follow
+// from the first.
+const maxErrors = 50
+
 type parser struct {
 	toks []Token
 	i    int
+	errs []*SyntaxError
 }
 
-// bail stops parsing at the first mistake, which is reported with its place.
+// bail stops reading a statement or declaration at a mistake, which is reported with its place.
 type bail struct{ err *SyntaxError }
+
+// tooMany stops reading a file with too many mistakes.
+type tooMany struct{}
 
 func (p *parser) fail(pos Pos, format string, args ...any) {
 	panic(bail{&SyntaxError{Pos: pos, Msg: fmt.Sprintf(format, args...)}})
+}
+
+// note keeps a mistake and reads on. One at the same place as the last is the same mistake
+// found again, as at the end of a file that misses the end of two blocks.
+func (p *parser) note(e *SyntaxError) {
+	if n := len(p.errs); n > 0 && p.errs[n-1].Pos == e.Pos {
+		return
+	}
+	p.errs = append(p.errs, e)
+	if len(p.errs) >= maxErrors {
+		panic(tooMany{})
+	}
+}
+
+// attempt reads with read. After a mistake in it, it keeps the mistake, goes past at least
+// one token, and skips on with skip to where reading can go on.
+func (p *parser) attempt(read func(), skip func()) {
+	start := p.i
+	defer func() {
+		r := recover()
+		if r == nil {
+			return
+		}
+		b, ok := r.(bail)
+		if !ok {
+			panic(r)
+		}
+		p.note(b.err)
+		if p.i == start {
+			p.move()
+		}
+		skip()
+	}()
+	read()
+}
+
+// blockWords start or end a statement's block, or a POU: a statement with a mistake ends
+// before them at the latest.
+var blockWords = map[string]bool{
+	"IF": true, "ELSIF": true, "ELSE": true, "END_IF": true, "CASE": true, "END_CASE": true, "FOR": true, "END_FOR": true,
+	"WHILE": true, "END_WHILE": true, "REPEAT": true, "UNTIL": true, "END_REPEAT": true, "EXIT": true, "CONTINUE": true,
+	"RETURN": true, "END_PROGRAM": true, "END_FUNCTION": true, "END_FUNCTION_BLOCK": true, "END_VAR": true,
+	"PROGRAM": true, "FUNCTION": true, "FUNCTION_BLOCK": true, "VAR_GLOBAL": true, "TYPE": true,
+}
+
+// newLine reports whether the current token starts a line.
+func (p *parser) newLine() bool {
+	return p.i > 0 && p.tok().Pos.Line > p.toks[p.i-1].Pos.Line
+}
+
+// skipStmt goes past the rest of a statement with a mistake: up to and past its ;, or up to a
+// word that starts or ends a block, a case label, or a name or address that starts a line,
+// where the next statement likely begins.
+func (p *parser) skipStmt() {
+	for {
+		t := p.tok()
+		switch {
+		case t.Kind == tokEOF, t.Kind == tokKeyword && blockWords[t.Text]:
+			return
+		case p.accept(";"):
+			return
+		case p.newLine() && (t.Kind == tokIdent || t.Kind == tokAddress || p.atCaseLabel()):
+			return
+		}
+		p.move()
+	}
+}
+
+// skipDecl goes past the rest of a declaration with a mistake: up to and past its ;, or up to
+// END_VAR or a name that starts a line.
+func (p *parser) skipDecl() {
+	for {
+		t := p.tok()
+		switch {
+		case t.Kind == tokEOF, t.Kind == tokKeyword && blockWords[t.Text]:
+			return
+		case p.accept(";"):
+			return
+		case p.newLine() && t.Kind == tokIdent:
+			return
+		}
+		p.move()
+	}
+}
+
+// skipTop goes on to the next POU, global variable list or type.
+func (p *parser) skipTop() {
+	for p.tok().Kind != tokEOF && !p.is("PROGRAM") && !p.is("FUNCTION_BLOCK") && !p.is("FUNCTION") && !p.is("VAR_GLOBAL") && !p.is("TYPE") {
+		p.move()
+	}
 }
 
 func (p *parser) tok() Token     { return p.toks[p.i] }
@@ -84,21 +202,35 @@ func (p *parser) accept(s string) bool {
 	return false
 }
 
+// expect reads the keyword or operator s. Where it is missing at the end of a line, as a ; or
+// the THEN of an IF often is, the mistake is kept with its fix, and reading goes on as if it
+// were there; a ; is also taken as missing before the end of a block on the same line.
 func (p *parser) expect(s string) Token {
-	if !p.is(s) {
-		// A missing ; belongs right after what comes before it, not to the next line.
-		if s == ";" && p.i > 0 {
-			prev := p.toks[p.i-1]
-			end := prev.Pos
-			end.Col += len([]rune(prev.Text))
-			if prev.Kind == tokString {
-				end.Col++
-			}
-			p.fail(end, "; expected after %s", describe(prev))
-		}
-		p.fail(p.tok().Pos, "%s expected, found %s", s, describe(p.tok()))
+	if p.is(s) {
+		return p.move()
 	}
-	return p.move()
+	if p.i > 0 {
+		// A missing word belongs right after what comes before it, not to the next line.
+		prev := p.toks[p.i-1]
+		end := prev.Pos
+		end.Col += len([]rune(prev.Text))
+		if prev.Kind == tokString {
+			end.Col++
+		}
+		atEnd := p.newLine() || p.tok().Kind == tokEOF
+		switch {
+		case s == ";" && (atEnd || p.tok().Kind == tokKeyword && blockWords[p.tok().Text]):
+			p.note(&SyntaxError{Pos: end, Msg: "; expected after " + describe(prev), Fix: &Fix{Title: "Add ;", Insert: ";"}})
+			return Token{Kind: tokOp, Text: s, Pos: end}
+		case s == ";":
+			p.fail(end, "; expected after %s", describe(prev))
+		case (s == "THEN" || s == "DO" || s == "OF") && atEnd:
+			p.note(&SyntaxError{Pos: end, Msg: s + " expected after " + describe(prev), Fix: &Fix{Title: "Add " + s, Insert: " " + s}})
+			return Token{Kind: tokKeyword, Text: s, Pos: end}
+		}
+	}
+	p.fail(p.tok().Pos, "%s expected, found %s", s, describe(p.tok()))
+	return Token{}
 }
 
 func (p *parser) ident() (string, Pos) {
@@ -123,31 +255,31 @@ func describe(t Token) string {
 	return fmt.Sprintf("%q", strings.TrimPrefix(t.Text, "'"))
 }
 
-func (p *parser) file(name string) (f *File, err error) {
+func (p *parser) file(name string) (f *File) {
+	f = &File{Name: name}
 	defer func() {
 		if r := recover(); r != nil {
-			b, ok := r.(bail)
-			if !ok {
+			if _, ok := r.(tooMany); !ok {
 				panic(r)
 			}
-			err = b.err
 		}
 	}()
-	f = &File{Name: name}
 	for p.tok().Kind != tokEOF {
-		t := p.tok()
-		switch {
-		case p.is("PROGRAM"), p.is("FUNCTION_BLOCK"), p.is("FUNCTION"):
-			f.Decls = append(f.Decls, p.pou())
-		case p.is("VAR_GLOBAL"):
-			f.Decls = append(f.Decls, &GlobalDecl{Pos: t.Pos, Vars: p.varBlock()})
-		case p.is("TYPE"):
-			f.Decls = append(f.Decls, p.typeDecl())
-		default:
-			p.fail(t.Pos, "PROGRAM, FUNCTION_BLOCK, FUNCTION, VAR_GLOBAL or TYPE expected, found %s", describe(t))
-		}
+		p.attempt(func() {
+			t := p.tok()
+			switch {
+			case p.is("PROGRAM"), p.is("FUNCTION_BLOCK"), p.is("FUNCTION"):
+				f.Decls = append(f.Decls, p.pou())
+			case p.is("VAR_GLOBAL"):
+				f.Decls = append(f.Decls, &GlobalDecl{Pos: t.Pos, Vars: p.varBlock()})
+			case p.is("TYPE"):
+				f.Decls = append(f.Decls, p.typeDecl())
+			default:
+				p.fail(t.Pos, "PROGRAM, FUNCTION_BLOCK, FUNCTION, VAR_GLOBAL or TYPE expected, found %s", describe(t))
+			}
+		}, p.skipTop)
 	}
-	return f, nil
+	return f
 }
 
 func (p *parser) pou() *POUDecl {
@@ -222,7 +354,7 @@ func (p *parser) varBlock() *VarBlock {
 		if p.tok().Kind == tokEOF {
 			p.fail(t.Pos, "this %s is not closed with END_VAR", t.Text)
 		}
-		b.Vars = append(b.Vars, p.varDecl())
+		p.attempt(func() { b.Vars = append(b.Vars, p.varDecl()) }, p.skipDecl)
 	}
 	p.move()
 	p.accept(";")
@@ -396,8 +528,16 @@ func (p *parser) stmts(ends ...string) []Stmt {
 		if p.tok().Kind == tokEOF {
 			p.fail(p.tok().Pos, "%s expected before the end of the file", strings.Join(ends, " or "))
 		}
-		out = append(out, p.stmt())
+		out = append(out, p.stmtOrSkip())
 	}
+}
+
+// stmtOrSkip reads a statement. After a mistake in it, it keeps the mistake and skips to where
+// the next statement likely begins, so that the mistakes after it are found too.
+func (p *parser) stmtOrSkip() Stmt {
+	var s Stmt = &EmptyStmt{Pos: p.tok().Pos}
+	p.attempt(func() { s = p.stmt() }, p.skipStmt)
+	return s
 }
 
 func (p *parser) stmt() Stmt {
@@ -506,7 +646,12 @@ func (p *parser) stmt() Stmt {
 		return &CallStmt{Pos: t.Pos, Call: call}
 	}
 	if p.is("=") {
-		p.fail(p.tok().Pos, "= compares; to assign a value, write :=")
+		// A comparison is no statement: this is an assignment written as in other languages.
+		eq := p.move()
+		p.note(&SyntaxError{Pos: eq.Pos, Msg: "= compares; to assign a value, write :=", Fix: &Fix{Title: "Write :=", Delete: 1, Insert: ":="}})
+		s := &AssignStmt{Pos: t.Pos, Target: target, Value: p.expr()}
+		p.expect(";")
+		return s
 	}
 	p.fail(p.tok().Pos, ":= or a call expected after %s, found %s", exprText(target), describe(p.tok()))
 	return nil
@@ -520,7 +665,7 @@ func (p *parser) caseBody() []Stmt {
 		if p.is("ELSE") || p.is("END_CASE") || p.tok().Kind == tokEOF || p.atCaseLabel() {
 			return out
 		}
-		out = append(out, p.stmt())
+		out = append(out, p.stmtOrSkip())
 	}
 }
 

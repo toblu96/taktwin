@@ -89,6 +89,14 @@ export function EditorState(plc: string, version: string): $CancellablePromise<$
 }
 
 /**
+ * FixAll mends the mistakes of a source file that the compiler knows how to mend, such as a
+ * ; or a THEN missing at the end of a line. The others stay for the programmer.
+ */
+export function FixAll(name: string, src: string): $CancellablePromise<$models.FixResult> {
+    return $Call.ByID(3638728270, name, src);
+}
+
+/**
  * Force holds a variable at a value until it is released.
  */
 export function Force(plc: string, path: string, value: string): $CancellablePromise<void> {

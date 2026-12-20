@@ -7,6 +7,7 @@ export {
 
 export type {
     Diagnostic,
+    Fix,
     Pos,
     RuntimeError,
     WatchVar

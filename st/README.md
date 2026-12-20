@@ -9,7 +9,7 @@ rt.Start()
 out := rt.Scan(in, now) // one cycle: inputs, forces, programs, forces, outputs
 ```
 
-Each message from `Compile` has a file, line and column. While any error is left, `Compile` gives no program. Runtime faults stop the PLC with the place they happened and switch every output off. Faults include division by zero, an array index out of its bounds, and a cycle that runs past its watchdog.
+Each message from `Compile` has a file, line and column. While any error is left, `Compile` gives no program. The parser reads on past a syntax error, from the next statement or declaration, so a file's syntax errors come all at once; while there are any, the checks of names and types wait. A mistake it can mend carries a `Fix`: a `;`, `THEN`, `DO` or `OF` missing at the end of a line, or `=` written for `:=` as a statement. `FixAll` makes every such fix in a file, and those that the first fixes bring to light. Runtime faults stop the PLC with the place they happened and switch every output off. Faults include division by zero, an array index out of its bounds, and a cycle that runs past its watchdog.
 
 ## What it supports
 

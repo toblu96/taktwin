@@ -40,7 +40,8 @@ import { closeBlock, structuredText } from './stLanguage'
 const props = defineProps<{
   modelValue: string
   readOnly?: boolean
-  marks?: { line: number; col?: number; severity: string; msg: string }[]
+  // A mark's fix, where it has one, mends it at its place: delete characters make way for insert.
+  marks?: { line: number; col?: number; severity: string; msg: string; fix?: { title: string; delete: number; insert: string } }[]
   // monitor finds a variable by its name as the code writes it; set while online.
   monitor?: (name: string) => Monitored | null
   prepared?: Record<string, string>
@@ -361,8 +362,14 @@ function diagnostics(): Diagnostic[] {
     while (to < line.to && /[A-Za-z0-9_.%#]/.test(doc.sliceString(to, to + 1))) to++
     if (to === from) to = from === line.to ? from : from + 1
     const undeclared = /^(.+) is not declared$/.exec(m.msg)
-    const actions: Action[] =
-      undeclared && !props.readOnly ? ['BOOL', 'INT', 'TIME'].map((type) => ({ name: `Declare as ${type}`, apply: (view: EditorView) => declare(view, undeclared[1], type) })) : []
+    const fix = m.fix
+    const actions: Action[] = props.readOnly
+      ? []
+      : fix
+        ? [{ name: fix.title, apply: (view: EditorView, at: number) => view.dispatch({ changes: { from: at, to: at + fix.delete, insert: fix.insert }, userEvent: 'input' }) }]
+        : undeclared
+          ? ['BOOL', 'INT', 'TIME'].map((type) => ({ name: `Declare as ${type}`, apply: (view: EditorView) => declare(view, undeclared[1], type) }))
+          : []
     return [{ from, to, severity: m.severity === 'error' ? 'error' : 'warning', message: m.msg, actions }]
   })
 }

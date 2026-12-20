@@ -371,6 +371,19 @@ func (p *ProgramService) Check(plc, version string, texts map[string]string) (Bu
 // error stays as it is, and the error says why.
 func (p *ProgramService) Format(name, src string) (string, error) { return st.Format(name, src) }
 
+// FixResult is a source file with its mistakes mended, and how many were.
+type FixResult struct {
+	Text  string `json:"text"`
+	Fixed int    `json:"fixed"`
+}
+
+// FixAll mends the mistakes of a source file that the compiler knows how to mend, such as a
+// ; or a THEN missing at the end of a line. The others stay for the programmer.
+func (p *ProgramService) FixAll(name, src string) FixResult {
+	text, n := st.FixAll(name, src)
+	return FixResult{Text: text, Fixed: n}
+}
+
 // Download builds the project and loads it into the soft PLC, stopped with every variable
 // at its initial value, as a login with download does.
 func (p *ProgramService) Download(plc, version string) (BuildResult, error) {

@@ -25,6 +25,7 @@ import IconRun from '~icons/fluent/play-16-filled'
 import IconStop from '~icons/fluent/stop-16-filled'
 import IconReset from '~icons/fluent/arrow-counterclockwise-16-regular'
 import IconFormat from '~icons/fluent/text-align-left-16-regular'
+import IconFix from '~icons/fluent/wand-16-regular'
 import IconCompare from '~icons/fluent/split-vertical-16-regular'
 import IconTask from '~icons/fluent/timer-16-regular'
 import IconWindow from '~icons/fluent/window-new-16-regular'
@@ -127,6 +128,10 @@ const progs = reactive<Record<string, Prog>>({})
 const tabs = ref<Tab[]>([])
 const active = ref('')
 const message = ref('')
+// editMessage is set while the message is about the file being edited, as Format Document's
+// is: changing the file clears it.
+const editMessage = ref(false)
+watch(message, () => (editMessage.value = false), { flush: 'sync' })
 const busy = ref(false)
 // The PLC chosen in the tree when no tab of it is in front.
 const focusPlc = ref('')
@@ -157,6 +162,13 @@ function parseKey(key: string) {
 // The PLC the editor was opened for, the station's first for "".
 const home = computed(() => props.plc || station.value?.plcs?.[0]?.id || '')
 const tab = computed(() => tabs.value.find((t) => keyOf(t) === active.value) ?? null)
+// An edit clears a message about the file in front, which no longer holds.
+watch(
+  () => tab.value?.text,
+  () => {
+    if (editMessage.value) message.value = ''
+  },
+)
 // The PLC whose program is in front: Run, Stop, the status bar and Watch are its.
 const cur = computed(() => tab.value?.plc ?? (focusPlc.value || home.value))
 const prog = computed<Prog | null>(() => progs[cur.value] ?? null)
@@ -480,8 +492,24 @@ async function format() {
   if (!t || t.readOnly) return
   try {
     t.text = await ProgramService.Format(t.name, t.text)
+    if (editMessage.value) message.value = ''
+  } catch {
+    message.value = 'Format Document needs code without syntax errors: Problems lists them.'
+    editMessage.value = true
+    showPanel('problems')
+  }
+}
+
+// fixAll mends the mistakes of the file in front that the compiler knows how to mend, such as
+// a ; missing at the end of a line, as one change that Undo takes back.
+async function fixAll() {
+  const t = tab.value
+  if (!t || t.readOnly) return
+  try {
+    const r = await ProgramService.FixAll(t.name, t.text)
+    if (r.fixed) t.text = r.text
   } catch (e) {
-    message.value = `Format Document needs code without syntax errors: ${(e as Error).message ?? e}`
+    fail(e)
   }
 }
 
@@ -628,7 +656,12 @@ async function jump(plc: string, d: Diagnostic) {
 }
 
 const marksOf = (t: Tab) =>
-  (progs[t.plc]?.diagnostics ?? []).filter((d) => d.pos.file === t.name).map((d) => ({ line: d.pos.line, col: d.pos.col, severity: d.severity as string, msg: d.msg }))
+  (progs[t.plc]?.diagnostics ?? [])
+    .filter((d) => d.pos.file === t.name)
+    .map((d) => ({ line: d.pos.line, col: d.pos.col, severity: d.severity as string, msg: d.msg, fix: d.fix ?? undefined }))
+
+// fixable counts the mistakes of the file in front that the compiler knows how to mend.
+const fixable = computed(() => (tab.value && !tab.value.readOnly ? marksOf(tab.value).filter((m) => m.fix).length : 0))
 
 // Every PLC's problems, each with its PLC.
 const problems = computed(() => Object.values(progs).flatMap((g) => g.diagnostics.map((d) => ({ plc: g.id, d }))))
@@ -1367,7 +1400,10 @@ defineExpose({ closeEditor, title, solution })
       </button>
       <button v-if="!window" class="t-icon-btn" aria-label="Close (Esc)" title="Close (Esc)" @click="closeEditor"><IconClose class="size-4" /></button>
     </header>
-    <p v-if="message" class="mx-1.5 mt-0 mb-1.5 shrink-0 rounded-card bg-s0 px-3 py-1.5 text-danger" role="alert">{{ message }}</p>
+    <div v-if="message" class="mx-1.5 mb-1.5 flex shrink-0 items-start gap-2 rounded-card bg-s0 py-1 pr-1 pl-3" role="alert">
+      <p class="m-0 min-w-0 flex-1 py-0.5 text-danger select-text">{{ message }}</p>
+      <button class="t-icon-btn size-6 shrink-0" aria-label="Dismiss the message" title="Dismiss the message" @click="message = ''"><IconClose class="size-3.5" /></button>
+    </div>
     <p v-if="status?.error" class="mx-1.5 mt-0 mb-1.5 shrink-0 rounded-card bg-s0 px-3 py-1.5 text-danger" role="alert">
       The program stopped at {{ status.error.pos.file }}:{{ status.error.pos.line }}: {{ status.error.msg }}. Run loads it again, or Reset puts it back.
     </p>
@@ -1438,7 +1474,20 @@ defineExpose({ closeEditor, title, solution })
                 </div>
               </nav>
             </UiContextMenu>
-            <div class="flex h-full shrink-0 items-center px-1.5">
+            <div class="flex h-full shrink-0 items-center gap-0.5 px-1.5">
+              <button
+                class="t-icon-btn size-7"
+                :disabled="!fixable"
+                :aria-label="fixable ? `Fix ${fixable === 1 ? 'the mistake' : `${fixable} mistakes`} the compiler can mend` : 'Fix mistakes'"
+                :title="
+                  fixable
+                    ? `Fix ${fixable === 1 ? 'the mistake' : `${fixable} mistakes`} the compiler can mend: a missing ; THEN, DO or OF at the end of a line, and = for :=`
+                    : 'Fix mistakes: nothing here that the compiler can mend'
+                "
+                @click="fixAll"
+              >
+                <IconFix class="size-4" />
+              </button>
               <button
                 class="t-icon-btn size-7"
                 :disabled="!tab || tab.readOnly"
