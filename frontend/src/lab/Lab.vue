@@ -22,6 +22,7 @@ import UiField from '../ui/UiField.vue'
 import UiExpression, { type ExpressionName } from '../ui/UiExpression.vue'
 import IconHand from '~icons/fluent/hand-point-16-filled'
 import IconEdit from '~icons/fluent/edit-16-regular'
+import IconEditFilled from '~icons/fluent/edit-16-filled'
 import UiTabs from '../ui/UiTabs.vue'
 import UiTree, { type TreeHeading, type TreeRow } from '../ui/UiTree.vue'
 import IconCube from '~icons/fluent/cube-16-regular'
@@ -168,7 +169,7 @@ const evaluateLab = async (e: string) => (e.includes('nope') ? { value: 0, error
           <UiSwitch v-model="testing" label="An amber switch with an icon" :icon="IconHand" hide-label accent />
           <UiCheckbox v-model="ticked" label="A checkbox" />
           <UiProgress class="w-40" :value="tick % 100" :max="100" label="Progress" />
-          <UiSwitch v-model="editMode" label="Edit" :icon="IconEdit" />
+          <UiSwitch v-model="editMode" label="Edit" :icon="IconEditFilled" />
           <UiLockToggle v-model="unlocked" label="Pin I5" />
           <UiLockToggle :model-value="false" label="A locked toggle that cannot change" disabled />
         </section>

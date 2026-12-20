@@ -9,7 +9,8 @@ import { Switch, SwitchThumb } from '@ui-sdk/vue/switch'
 // colours change at once.
 //
 // Given an icon, it is a switch for a toolbar, such as the I/O test's: as tall as a button, and
-// the icon in its thumb says what is switched. hideLabel leaves the label to screen readers and
+// the icon in its thumb says what is switched: a filled one, as every switch's is, dark on the
+// thumb in the dark theme and white in the light one. hideLabel leaves the label to screen readers and
 // the tooltip. accent makes it amber while on, with an amber focus ring, for a mode that changes
 // how everything runs, as the I/O test does.
 const props = defineProps<{ label: string; disabled?: boolean; trailing?: boolean; icon?: Component; hideLabel?: boolean; title?: string; accent?: boolean }>()

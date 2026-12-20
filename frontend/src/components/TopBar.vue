@@ -6,7 +6,7 @@ import { closeProject, newExercise, project, saveProjectAs, saveState, simulatio
 import { expert } from '../expert'
 import { setEditing } from '../project-view'
 import { editing, viewProblem } from '../router'
-import IconEdit from '~icons/fluent/edit-16-regular'
+import IconEdit from '~icons/fluent/edit-16-filled'
 import UiSegmented from '../ui/UiSegmented.vue'
 import IconChevron from '~icons/fluent/chevron-right-16-regular'
 import IconPause from '~icons/fluent/pause-20-filled'
