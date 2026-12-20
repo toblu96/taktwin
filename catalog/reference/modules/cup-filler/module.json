@@ -841,21 +841,6 @@
       "type": "value",
       "label": "Weight in g",
       "state": "scale.mass"
-    },
-    {
-      "type": "lamp",
-      "label": "Cup at the stop",
-      "state": "present.detected"
-    },
-    {
-      "type": "lamp",
-      "label": "Coarse",
-      "state": "coarseFlow.on"
-    },
-    {
-      "type": "lamp",
-      "label": "Fine",
-      "state": "fineFlow.on"
     }
   ]
 }

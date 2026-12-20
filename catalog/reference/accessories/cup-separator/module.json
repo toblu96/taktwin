@@ -336,12 +336,5 @@
         ]
       }
     ]
-  },
-  "controls": [
-    {
-      "type": "lamp",
-      "label": "Cup waiting",
-      "state": "cup.detected"
-    }
-  ]
+  }
 }
