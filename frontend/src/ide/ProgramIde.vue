@@ -1301,7 +1301,7 @@ const lamp = computed(() => lampOf(status.value))
 
 const bottomTabs = computed(() => [
   { value: 'problems', label: 'Problems', count: problems.value.length },
-  { value: 'watch', label: 'Watch' },
+  { value: 'watch', label: 'Watch', fill: true },
 ])
 const btn = 't-btn h-7 gap-1.5 px-2'
 // As the app's status bar has them.
@@ -1558,37 +1558,53 @@ defineExpose({ closeEditor, title, solution })
                 </ul>
               </template>
               <template #watch>
-                <p v-if="!online" class="m-0 text-muted">Run the program to watch its variables.</p>
+                <p v-if="!online" class="m-0 p-3 text-muted">Run the program to watch its variables.</p>
                 <template v-else>
-                  <div class="mb-2 flex flex-wrap items-center gap-2">
+                  <div class="flex shrink-0 flex-wrap items-center gap-2 px-3 py-2">
                     <span class="flex-1 text-xs text-muted"
-                      >Prepare a value here or by clicking it in the code, then write it once (Ctrl+F7) or force it (F7). Alt+F7 releases all.</span
+                      >Click a value to prepare a new one, here or in the code, then write it once (Ctrl+F7) or force it (F7). Alt+F7 releases all.</span
                     >
                     <button :class="btn" :disabled="busy || !Object.keys(prepared).length" @click="writeAll">Write all</button>
                     <button :class="btn" :disabled="busy || !Object.keys(prepared).length" @click="forceAll">Force all</button>
                     <button :class="btn" :disabled="busy || !status?.forced?.length" @click="release('')">Release all ({{ status?.forced?.length ?? 0 }})</button>
                   </div>
-                  <table class="w-full table-fixed border-collapse text-[13px]">
-                    <colgroup>
-                      <col />
-                      <col class="w-36" />
-                      <col class="w-48" />
-                      <col class="w-44" />
-                      <col class="w-[5.5rem]" />
-                    </colgroup>
-                    <thead>
-                      <tr class="text-left text-xs text-muted">
-                        <th class="px-1.5 py-1 font-medium">Expression</th>
-                        <th class="px-1.5 py-1 font-medium">Type</th>
-                        <th class="px-1.5 py-1 font-medium">Value</th>
-                        <th class="px-1.5 py-1 font-medium">Prepared value</th>
-                        <th class="px-1.5 py-1"><span class="sr-only">Actions</span></th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      <WatchTree :vars="vars" :depth="0" :open="open" :prepared="prepared" @toggle="toggle" @write="write" @force="force" @release="release" />
-                    </tbody>
-                  </table>
+                  <div class="min-h-0 flex-1 overflow-auto px-3 pb-2">
+                    <!-- The heading of the columns sticks at the top as the list scrolls, as the I/O
+                         list's does; the list has the same heading for screen readers. -->
+                    <div class="sticky top-0 z-10 -mx-3 bg-s1 px-3 shadow-[inset_0_-1px_0_var(--t-line),inset_0_1px_0_var(--t-line)]">
+                      <table class="w-full table-fixed border-collapse text-[13px]" aria-hidden="true">
+                        <colgroup>
+                          <col />
+                          <col class="w-36" />
+                          <col class="w-72" />
+                        </colgroup>
+                        <thead>
+                          <tr class="text-left text-xs text-muted">
+                            <th class="px-1.5 py-1.5 font-medium">Expression</th>
+                            <th class="px-1.5 py-1.5 font-medium">Type</th>
+                            <th class="px-1.5 py-1.5 font-medium">Value</th>
+                          </tr>
+                        </thead>
+                      </table>
+                    </div>
+                    <table class="w-full table-fixed border-collapse text-[13px]" aria-label="Watched variables">
+                      <colgroup>
+                        <col />
+                        <col class="w-36" />
+                        <col class="w-72" />
+                      </colgroup>
+                      <thead class="sr-only">
+                        <tr>
+                          <th>Expression</th>
+                          <th>Type</th>
+                          <th>Value</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        <WatchTree :vars="vars" :depth="0" :open="open" :prepared="prepared" @toggle="toggle" @write="write" @force="force" @release="release" />
+                      </tbody>
+                    </table>
+                  </div>
                 </template>
               </template>
             </UiTabs>
