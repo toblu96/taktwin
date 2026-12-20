@@ -15,14 +15,12 @@ import UiSelect from '../ui/UiSelect.vue'
 import UiSwitch from '../ui/UiSwitch.vue'
 import UiCheckbox from '../ui/UiCheckbox.vue'
 import UiProgress from '../ui/UiProgress.vue'
-import UiModeToggle from '../ui/UiModeToggle.vue'
 import UiLockToggle from '../ui/UiLockToggle.vue'
 import UiListRow from '../ui/UiListRow.vue'
 import { moveIn, useListOrder } from '../ui/list'
 import UiField from '../ui/UiField.vue'
 import UiExpression, { type ExpressionName } from '../ui/UiExpression.vue'
 import IconHand from '~icons/fluent/hand-point-16-filled'
-import IconRun from '~icons/fluent/play-16-regular'
 import IconEdit from '~icons/fluent/edit-16-regular'
 import UiTabs from '../ui/UiTabs.vue'
 import UiTree, { type TreeHeading, type TreeRow } from '../ui/UiTree.vue'
@@ -170,7 +168,7 @@ const evaluateLab = async (e: string) => (e.includes('nope') ? { value: 0, error
           <UiSwitch v-model="testing" label="An amber switch with an icon" :icon="IconHand" hide-label accent />
           <UiCheckbox v-model="ticked" label="A checkbox" />
           <UiProgress class="w-40" :value="tick % 100" :max="100" label="Progress" />
-          <UiModeToggle v-model="editMode" label="Edit" :off="{ icon: IconRun, label: 'Running' }" :on="{ icon: IconEdit, label: 'Editing' }" />
+          <UiSwitch v-model="editMode" label="Edit" :icon="IconEdit" />
           <UiLockToggle v-model="unlocked" label="Pin I5" />
           <UiLockToggle :model-value="false" label="A locked toggle that cannot change" disabled />
         </section>

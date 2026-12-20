@@ -6,8 +6,6 @@ import { closeProject, newExercise, project, saveProjectAs, saveState, simulatio
 import { expert } from '../expert'
 import { setEditing } from '../project-view'
 import { editing, viewProblem } from '../router'
-import UiModeToggle from '../ui/UiModeToggle.vue'
-import IconRun from '~icons/fluent/play-16-regular'
 import IconEdit from '~icons/fluent/edit-16-regular'
 import UiSegmented from '../ui/UiSegmented.vue'
 import IconChevron from '~icons/fluent/chevron-right-16-regular'
@@ -94,6 +92,7 @@ const route = useRoute()
 const running = computed(() => route.name === 'simulate')
 
 const edit = computed({ get: () => editing.value, set: (on: boolean) => void setEditing(on) })
+const editTitle = computed(() => (edit.value ? 'Editing: switch off to run the station again' : 'Edit: change the station and its wiring'))
 
 // A student edits only where the exercise opens something: the wiring for pins, cables and
 // names, the simulation for settings.
@@ -194,7 +193,6 @@ const speeds = computed(() =>
         v-model="testing"
         label="I/O test"
         :icon="IconTest"
-        hide-label
         accent
         class="shrink-0"
         :title="testing ? 'I/O test: on. Switch off to give the outputs back to the programs' : 'I/O test: switch the outputs of every PLC by hand, without their programs'"
@@ -202,22 +200,22 @@ const speeds = computed(() =>
     </template>
     <template v-if="expert">
       <span class="mx-1 h-4 w-px bg-line" />
-      <UiModeToggle v-model="edit" label="Edit" :off="{ icon: IconRun, label: 'Running' }" :on="{ icon: IconEdit, label: 'Editing' }" />
+      <UiSwitch v-model="edit" label="Edit" :icon="IconEdit" class="shrink-0" :title="editTitle" />
     </template>
     <template v-else-if="studentEdits">
       <span class="mx-1 h-4 w-px bg-line" />
-      <UiModeToggle
+      <UiSwitch
         v-model="edit"
         label="Edit"
-        :off="{ icon: IconRun, label: 'Running' }"
-        :on="{ icon: IconEdit, label: 'Editing' }"
+        :icon="IconEdit"
+        class="shrink-0"
         :disabled="!studentView && !edit"
         :title="
           !studentView && !edit
             ? unlocks?.wiring
               ? 'The exercise lets you change parts of its wiring: edit them in Wiring'
               : 'The exercise lets you change settings of its station: edit them in Simulation'
-            : undefined
+            : editTitle
         "
       />
     </template>

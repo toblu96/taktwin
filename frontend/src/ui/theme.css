@@ -125,6 +125,7 @@
   --color-on-accent: var(--t-on-accent);
   --color-accent-soft: var(--t-accent-soft);
   --color-accent-ink: var(--t-accent-ink);
+  --color-accent-ring: var(--t-accent-ring);
   --color-focus: var(--t-focus);
   --color-select: var(--t-select);
   --color-highlight: var(--t-highlight);
