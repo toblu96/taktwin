@@ -72,3 +72,31 @@ func TestFeet(t *testing.T) {
 		t.Errorf("box foot %+v", box)
 	}
 }
+
+// A cup's level comes from its inside summed once, and is the same as summing the inside up
+// slice by slice each time: at the floor, partway up the narrow foot, near the rim and above it.
+func TestAFillLevelIsTheInsideSummedUp(t *testing.T) {
+	pr := profile{{0, 0}, {28, 0}, {37, 78}, {38.5, 78}, {38.5, 80}, {36, 80}, {27, 1.5}, {0, 1.5}}
+	cv, ok := cavityOf(pr, 80)
+	if !ok {
+		t.Fatal("the cup has no inside")
+	}
+	slow := func(volume, top float64) float64 {
+		z, v := cv.floor, 0.0
+		for z < top {
+			r := cv.wall.widest(z+volumeStep/2, z+volumeStep/2)
+			dv := math.Pi * r * r * volumeStep
+			if v+dv >= volume {
+				return math.Min(top, z+volumeStep*(volume-v)/dv)
+			}
+			v, z = v+dv, z+volumeStep
+		}
+		return top
+	}
+	for _, ml := range []float64{0.001, 1, 20, 100, 200, 300, 330, 1000} {
+		volume := ml * 1000
+		if got, want := cv.fillLevel(volume, 79.5), slow(volume, 79.5); math.Abs(got-want) > 1e-6 {
+			t.Errorf("%v ml: level %v, not %v", ml, got, want)
+		}
+	}
+}

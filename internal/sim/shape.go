@@ -2,6 +2,7 @@ package sim
 
 import (
 	"math"
+	"sort"
 
 	"github.com/toblu96/taktwin/internal/model"
 )
@@ -194,28 +195,48 @@ func (pr profile) turned(height float64) profile {
 }
 
 // cavity is the inside of a cup-shaped body: the height of its floor, and its inner wall
-// from the floor up to the rim, as a profile.
+// from the floor up to the rim, as a profile. sums holds how many mm³ it holds below each
+// step of volumeStep above its floor, summed once, as a level is asked for in every step of
+// the simulation, for every sensor that looks at a filled workpiece.
 type cavity struct {
 	floor float64
 	wall  profile
+	sums  []float64
 }
 
 // volumeStep is the step in which the inside of a cavity is summed up, in mm.
 const volumeStep = 0.1
 
+// summed is the cavity with the mm³ it holds below each step, up to its rim.
+func (cv cavity) summed() cavity {
+	rim := cv.floor
+	for _, pt := range cv.wall {
+		rim = math.Max(rim, pt[1])
+	}
+	n := int(math.Ceil((rim - cv.floor) / volumeStep))
+	cv.sums = make([]float64, n+1)
+	for i := range n {
+		z := cv.floor + float64(i)*volumeStep
+		r := cv.wall.widest(z+volumeStep/2, z+volumeStep/2)
+		cv.sums[i+1] = cv.sums[i] + math.Pi*r*r*volumeStep
+	}
+	return cv
+}
+
 // fillLevel is how high above its base an amount of mm³ fills a cavity, up to top: the
 // level at which the inside below holds that much, as its wall has it.
 func (cv cavity) fillLevel(volume, top float64) float64 {
-	z, v := cv.floor, 0.0
-	for z < top {
-		r := cv.wall.widest(z+volumeStep/2, z+volumeStep/2)
-		dv := math.Pi * r * r * volumeStep
-		if v+dv >= volume {
-			return math.Min(top, z+volumeStep*(volume-v)/dv)
-		}
-		v, z = v+dv, z+volumeStep
+	if cv.sums == nil {
+		cv = cv.summed()
 	}
-	return top
+	// The first step that holds the rest of it.
+	i := sort.Search(len(cv.sums)-1, func(i int) bool { return cv.sums[i+1] >= volume })
+	z := cv.floor + float64(i)*volumeStep
+	if i == len(cv.sums)-1 || z >= top {
+		return top
+	}
+	dv := cv.sums[i+1] - cv.sums[i]
+	return math.Min(top, z+volumeStep*(volume-cv.sums[i])/dv)
 }
 
 // holds is how many mm³ a cavity holds up to top.
@@ -243,5 +264,5 @@ func cavityOf(pr profile, height float64) (cavity, bool) {
 	if start == n-1 {
 		return cavity{}, false
 	}
-	return cavity{floor: pr[n-1][1], wall: pr[start:]}, true
+	return cavity{floor: pr[n-1][1], wall: pr[start:]}.summed(), true
 }
