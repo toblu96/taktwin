@@ -20,6 +20,8 @@
   --t-s1: #1a1d20;
   --t-s2: #22262a;
   --t-s3: #2e3338;
+  /* Under a tool's sections, such as the program editor's, which stand on it with gaps. */
+  --t-ground: #0b0c0d;
   --t-hover: #ffffff0f;
   --t-press: #ffffff1a;
   --t-line: #2c3136;
@@ -67,6 +69,7 @@
   --t-s1: #f4f5f7;
   --t-s2: #ffffff;
   --t-s3: #e8ebee;
+  --t-ground: #eceef1;
   --t-hover: #0000000b;
   --t-press: #00000014;
   --t-line: #e1e4e8;
@@ -110,6 +113,7 @@
   --color-s1: var(--t-s1);
   --color-s2: var(--t-s2);
   --color-s3: var(--t-s3);
+  --color-ground: var(--t-ground);
   --color-hover: var(--t-hover);
   --color-press: var(--t-press);
   --color-line: var(--t-line);
@@ -264,6 +268,23 @@
   }
   .t-label {
     @apply text-xs font-medium text-muted;
+  }
+  /*
+    A tab as VS Code draws them: quiet ones apart by a hairline, and the one in front with
+    rounded top corners, an edge, and a teal line at its foot, in the colour of what it shows,
+    which --t-tab-bg gives where that is not s0. UiTabs marks it with data-selected; a tab of
+    the program editor, with buttons inside, with t-tab-on.
+  */
+  .t-tab {
+    @apply relative flex h-[30px] shrink-0 cursor-default items-center gap-1.5 rounded-t-[7px] border border-b-0 border-solid border-transparent bg-transparent px-3 text-[13px] text-muted select-none hover:text-fg;
+  }
+  .t-tab:not([data-selected], .t-tab-on) + .t-tab:not([data-selected], .t-tab-on)::before {
+    @apply absolute top-2 bottom-2 -left-px w-px bg-line content-[''];
+  }
+  .t-tab[data-selected],
+  .t-tab.t-tab-on {
+    @apply border-line text-fg after:absolute after:inset-x-2 after:bottom-0 after:h-0.5 after:rounded-full after:bg-focus after:content-[''];
+    background: var(--t-tab-bg, var(--t-s0));
   }
 }
 

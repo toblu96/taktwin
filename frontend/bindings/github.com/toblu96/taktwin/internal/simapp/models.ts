@@ -604,6 +604,17 @@ export interface PreviewBinding {
 }
 
 /**
+ * ProgramPLC is a PLC of the station, as the program editor lists it: its module, its name,
+ * and how the project means it to connect, such as "soft" for the app's soft PLC, whose
+ * program the editor writes.
+ */
+export interface ProgramPLC {
+    "id": string;
+    "name": string;
+    "mode": string;
+}
+
+/**
  * ProgramProject is a PLC's project as the editor opens it.
  */
 export interface ProgramProject {
@@ -644,6 +655,14 @@ export interface ProgramProject {
      * can be moved onto it with UseIOList.
      */
     "usesIO": boolean;
+}
+
+/**
+ * ProgramStation is the station whose programs the editor shows, with its PLCs in order.
+ */
+export interface ProgramStation {
+    "name": string;
+    "plcs": ProgramPLC[] | null;
 }
 
 /**

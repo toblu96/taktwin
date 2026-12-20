@@ -11,7 +11,8 @@ import IconType from '~icons/fluent/braces-16-regular'
 
 // A new POU of a program: its name, its kind, each with a line on what it is for, and what its
 // file starts with. Add makes the file and says its name.
-const props = defineProps<{ plc: string; version: string; kind: string }>()
+// where names the PLC it goes into, in a station with more than one.
+const props = defineProps<{ plc: string; version: string; kind: string; where?: string }>()
 const open = defineModel<boolean>('open', { required: true })
 const emit = defineEmits<{ added: [file: string] }>()
 
@@ -64,7 +65,7 @@ async function add() {
 </script>
 
 <template>
-  <UiDialog v-model:open="open" title="New POU" description="It gets a file of its own, which starts with what its kind needs.">
+  <UiDialog v-model:open="open" title="New POU" :description="`${where ? `In ${where}: it` : 'It'} gets a file of its own, which starts with what its kind needs.`">
     <form id="new-pou" class="flex flex-col gap-4" @submit.prevent="add">
       <label class="flex flex-col gap-1">
         <span class="t-label">Name</span>

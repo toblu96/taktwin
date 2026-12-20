@@ -240,6 +240,13 @@ export function Start(plc: string): $CancellablePromise<void> {
 }
 
 /**
+ * Station lists the PLCs of the open station for the program editor, the first first.
+ */
+export function Station(): $CancellablePromise<$models.ProgramStation> {
+    return $Call.ByID(3509403420);
+}
+
+/**
  * Status reports the soft PLC's state.
  */
 export function Status(plc: string): $CancellablePromise<$models.ProgramStatus> {

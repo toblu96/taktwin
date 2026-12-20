@@ -27,6 +27,10 @@ export type TreeRow = {
   hint?: string
   danger?: boolean
   strong?: boolean
+  // Greyed, for a row there is less to do with, such as a PLC whose program is elsewhere.
+  quiet?: boolean
+  // A lamp before the name, by its colour class, such as bg-ok for a PLC that runs.
+  lamp?: string
   // Whether its name is being changed, in a field, and what is wrong with the name typed.
   editing?: boolean
   problem?: string
@@ -133,7 +137,7 @@ const indent = (depth = 0) => ({ paddingLeft: `${4 + depth * 16}px` })
         v-else-if="isRow(item)"
         :data-row="item.key"
         class="flex h-7 w-full min-w-0 cursor-default items-center gap-1.5 rounded-[5px] border-0 pr-2 text-left focus-visible:-outline-offset-2"
-        :class="[item.selected ? 'bg-highlight' : 'bg-transparent hover:bg-hover', item.danger ? 'text-danger' : 'text-fg']"
+        :class="[item.selected ? 'bg-highlight' : 'bg-transparent hover:bg-hover', item.danger ? 'text-danger' : item.quiet ? 'text-muted' : 'text-fg']"
         :style="indent(item.depth)"
         :title="item.title"
         :aria-current="item.selected ? 'true' : undefined"
@@ -150,6 +154,7 @@ const indent = (depth = 0) => ({ paddingLeft: `${4 + depth * 16}px` })
         >
           <IconChevron class="size-3" :class="item.open ? 'rotate-90' : ''" />
         </span>
+        <span v-if="item.lamp" class="mx-1 size-2 shrink-0 rounded-full" :class="item.lamp" aria-hidden="true" />
         <component :is="item.icon" v-if="item.icon" class="size-4 shrink-0" :class="item.danger ? '' : 'text-muted'" />
         <span class="min-w-0 flex-1 truncate" :class="item.strong ? 'font-medium' : ''">{{ item.label }}</span>
         <span v-if="item.hint" class="shrink-0 font-mono text-[11px]" :class="item.selected ? 'text-fg/80' : 'text-muted'">{{ item.hint }}</span>

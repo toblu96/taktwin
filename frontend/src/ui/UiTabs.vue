@@ -1,25 +1,21 @@
 <script setup lang="ts">
 import { Tabs, TabsList, TabsPanel, TabsTab } from '@ui-sdk/vue/tabs'
 
-// Tabs as VS Code's panel draws them: they sit on the chrome, and the active one, with rounded
-// top corners and the controls' grey edge, joins the content below, whose top edge is the same
-// grey, so that the two read as one shape. Each tab's content goes into the slot of its value; the slot actions sits at the end of
-// the row, outside the list of tabs, for buttons such as closing a panel.
-// Flush, as in a side bar, a panel has no padding of its own and keeps the surface around it.
+// Tabs as VS Code's panel draws them (t-tab in theme.css): quiet ones apart by a hairline, and
+// the one in front outlined with a teal line at its foot, in the colour of the content below it,
+// so that the two read as one: s0 for a panel of its own, or the surface around it for a flush
+// one, which has no padding and keeps that surface, as in a side bar. Each tab's content goes
+// into the slot of its value; the slot actions sits at the end of the row, outside the list of
+// tabs, for buttons such as closing a panel.
 defineProps<{ tabs: { value: string; label: string; count?: number }[]; label: string; flush?: boolean }>()
 const model = defineModel<string>({ required: true })
 </script>
 
 <template>
-  <Tabs v-model:value="model" class="flex min-h-0 flex-col">
-    <div class="flex h-9 shrink-0 items-end border-b border-control bg-s1 px-2">
-      <TabsList :aria-label="label" class="flex h-full min-w-0 flex-1 items-end gap-0.5">
-        <TabsTab
-          v-for="t in tabs"
-          :key="t.value"
-          :value="t.value"
-          class="-mb-px flex h-8 cursor-default items-center gap-1.5 overflow-hidden rounded-t-[7px] border border-b-0 border-transparent bg-transparent px-3 text-muted select-none hover:bg-hover hover:text-fg data-selected:border-control data-selected:bg-s0 data-selected:text-fg"
-        >
+  <Tabs v-model:value="model" class="flex min-h-0 flex-col" :style="flush ? { '--t-tab-bg': 'transparent' } : undefined">
+    <div class="flex h-9 shrink-0 items-end border-0 border-b border-solid border-line px-1.5">
+      <TabsList :aria-label="label" class="flex h-full min-w-0 flex-1 items-end">
+        <TabsTab v-for="t in tabs" :key="t.value" :value="t.value" class="t-tab focus-visible:-outline-offset-2">
           {{ t.label }}
           <span v-if="t.count" class="rounded-full bg-s3 px-1.5 text-[11px] leading-4 text-muted">{{ t.count }}</span>
         </TabsTab>

@@ -59,6 +59,40 @@ type ProgramProject struct {
 	UsesIO bool `json:"usesIO"`
 }
 
+// ProgramPLC is a PLC of the station, as the program editor lists it: its module, its name,
+// and how the project means it to connect, such as "soft" for the app's soft PLC, whose
+// program the editor writes.
+type ProgramPLC struct {
+	ID   string `json:"id"`
+	Name string `json:"name"`
+	Mode string `json:"mode"`
+}
+
+// ProgramStation is the station whose programs the editor shows, with its PLCs in order.
+type ProgramStation struct {
+	Name string       `json:"name"`
+	PLCs []ProgramPLC `json:"plcs"`
+}
+
+// Station lists the PLCs of the open station for the program editor, the first first.
+func (p *ProgramService) Station() (ProgramStation, error) {
+	s := p.sim
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if s.engine == nil {
+		return ProgramStation{}, errNoProject
+	}
+	out := ProgramStation{Name: s.bundle.Station.Name, PLCs: []ProgramPLC{}}
+	for _, id := range s.engine.Plan().PLCs {
+		mode := PLCNone
+		if c, ok := s.proj.def.PLCs[s.plcKey(id)]; ok && c.Mode != "" {
+			mode = c.Mode
+		}
+		out.PLCs = append(out.PLCs, ProgramPLC{ID: id, Name: s.plcName(id), Mode: mode})
+	}
+	return out, nil
+}
+
 // ProgramStatus is the soft PLC's state, whether the simulation is connected to it, and the
 // project the simulation works in: an editor open on another project's program reloads.
 type ProgramStatus struct {
