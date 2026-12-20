@@ -371,6 +371,8 @@ export function complete(units: Unit[], file: string, src: string, offset: numbe
   const before = src.slice(0, offset)
   // Nothing in a comment or a string.
   for (const t of tokenize(before)) if ((t.kind === 'comment' || t.kind === 'string') && t.start + t.text.length >= offset && offset > t.start) return null
+  // Nothing in a number or a typed literal, such as 20, 16#FF or T#2s: no name goes there.
+  if (/(^|[^A-Za-z0-9_])[0-9][A-Za-z0-9_.]*$|#[A-Za-z0-9_.:]*$/.test(before)) return null
   const prefix = /[A-Za-z_][A-Za-z0-9_]*$/.exec(before)?.[0] ?? ''
   const from = offset - prefix.length
   const head = before.slice(0, from)
