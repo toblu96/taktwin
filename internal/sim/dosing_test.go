@@ -247,7 +247,7 @@ func TestTheDosingLineDosesFillsAndSendsRejectsRound(t *testing.T) {
 	if !seen["B10"] {
 		t.Error("the colour sensor sees the white lid")
 	}
-	until("the cup is taken off at the end", 15, func() bool { return get("main.out.count") == 1 })
+	until("the cup slides into the tote at the end", 15, func() bool { return get("good.tote.count") == 1 })
 
 	// The second cup gets only two tablets, as the tube runs short, and the gate steers it
 	// off. It rolls back along the lane and the chute, and the tipper empties it into the bin
