@@ -384,6 +384,10 @@ func (p *ProgramService) FixAll(name, src string) FixResult {
 	return FixResult{Text: text, Fixed: n}
 }
 
+// Library describes the function blocks and functions the soft PLC brings, for the program
+// editor's help, completion and hover.
+func (p *ProgramService) Library() []st.Entry { return st.Library() }
+
 // Download builds the project and loads it into the soft PLC, stopped with every variable
 // at its initial value, as a login with download does.
 func (p *ProgramService) Download(plc, version string) (BuildResult, error) {

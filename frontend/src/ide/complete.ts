@@ -1,6 +1,7 @@
 // Completion for the ST editor, as CODESYS lists components on Ctrl+Space: the variables of
 // the POU at the cursor, the global variables and the I/O list, the POUs, types, standard
 // functions and keywords, and after a dot the members of what is before it.
+import { blockOf, library } from './library'
 import { tokenize, type Token } from './st'
 
 export interface Decl {
@@ -52,6 +53,8 @@ export interface Completion {
   // params is set where the items are the parameters of a call, which the editor offers as
   // soon as the bracket or comma is typed.
   params?: boolean
+  // callType is the type of the instance whose call the offset is in, such as TON.
+  callType?: string
 }
 
 const up = (t: Token | undefined) => t?.text.toUpperCase() ?? ''
@@ -194,115 +197,15 @@ export function parseUnit(file: string, src: string): Unit {
   return unit
 }
 
-// The standard function blocks with their inputs and outputs.
-const STD_FB: Record<string, [string, string, string][]> = {}
-const timer: [string, string, string][] = [
-  ['IN', 'BOOL', 'VAR_INPUT'],
-  ['PT', 'TIME', 'VAR_INPUT'],
-  ['Q', 'BOOL', 'VAR_OUTPUT'],
-  ['ET', 'TIME', 'VAR_OUTPUT'],
-]
-STD_FB.TON = STD_FB.TOF = STD_FB.TP = timer
-STD_FB.R_TRIG = STD_FB.F_TRIG = [
-  ['CLK', 'BOOL', 'VAR_INPUT'],
-  ['Q', 'BOOL', 'VAR_OUTPUT'],
-]
-STD_FB.CTU = [
-  ['CU', 'BOOL', 'VAR_INPUT'],
-  ['RESET', 'BOOL', 'VAR_INPUT'],
-  ['PV', 'INT', 'VAR_INPUT'],
-  ['Q', 'BOOL', 'VAR_OUTPUT'],
-  ['CV', 'INT', 'VAR_OUTPUT'],
-]
-STD_FB.CTD = [
-  ['CD', 'BOOL', 'VAR_INPUT'],
-  ['LOAD', 'BOOL', 'VAR_INPUT'],
-  ['PV', 'INT', 'VAR_INPUT'],
-  ['Q', 'BOOL', 'VAR_OUTPUT'],
-  ['CV', 'INT', 'VAR_OUTPUT'],
-]
-STD_FB.CTUD = [
-  ['CU', 'BOOL', 'VAR_INPUT'],
-  ['CD', 'BOOL', 'VAR_INPUT'],
-  ['RESET', 'BOOL', 'VAR_INPUT'],
-  ['LOAD', 'BOOL', 'VAR_INPUT'],
-  ['PV', 'INT', 'VAR_INPUT'],
-  ['QU', 'BOOL', 'VAR_OUTPUT'],
-  ['QD', 'BOOL', 'VAR_OUTPUT'],
-  ['CV', 'INT', 'VAR_OUTPUT'],
-]
-STD_FB.SR = [
-  ['SET1', 'BOOL', 'VAR_INPUT'],
-  ['RESET', 'BOOL', 'VAR_INPUT'],
-  ['Q1', 'BOOL', 'VAR_OUTPUT'],
-]
-STD_FB.RS = [
-  ['SET', 'BOOL', 'VAR_INPUT'],
-  ['RESET1', 'BOOL', 'VAR_INPUT'],
-  ['Q1', 'BOOL', 'VAR_OUTPUT'],
-]
-// BLINK of CODESYS's Util library, which the soft PLC always has.
-STD_FB.BLINK = [
-  ['ENABLE', 'BOOL', 'VAR_INPUT'],
-  ['TIMELOW', 'TIME', 'VAR_INPUT'],
-  ['TIMEHIGH', 'TIME', 'VAR_INPUT'],
-  ['OUT', 'BOOL', 'VAR_OUTPUT'],
-]
-
-const STD_FB_DOC: Record<string, string> = {
-  TON: 'On delay: Q follows IN after PT',
-  TOF: 'Off delay: Q stays on for PT after IN goes off',
-  TP: 'Pulse: Q is on for PT from a rising edge of IN',
-  R_TRIG: 'Q is on for one cycle on a rising edge of CLK',
-  F_TRIG: 'Q is on for one cycle on a falling edge of CLK',
-  CTU: 'Counts up on rising edges of CU; Q when CV >= PV',
-  CTD: 'Counts down on rising edges of CD; Q when CV <= 0',
-  CTUD: 'Counts up and down',
-  SR: 'Flip-flop, set dominant',
-  RS: 'Flip-flop, reset dominant',
-  BLINK: 'Blinks while ENABLE: OUT is FALSE for TIMELOW, then TRUE for TIMEHIGH (Util)',
-}
-
 const ELEMENTARY = 'BOOL SINT INT DINT LINT USINT UINT UDINT ULINT BYTE WORD DWORD LWORD REAL LREAL TIME STRING WSTRING ARRAY'.split(' ')
 
-const STD_FUNCTIONS: Record<string, string> = {
-  ABS: 'ABS(IN)',
-  SQRT: 'SQRT(IN)',
-  LN: 'LN(IN)',
-  LOG: 'LOG(IN)',
-  EXP: 'EXP(IN)',
-  SIN: 'SIN(IN)',
-  COS: 'COS(IN)',
-  TAN: 'TAN(IN)',
-  ASIN: 'ASIN(IN)',
-  ACOS: 'ACOS(IN)',
-  ATAN: 'ATAN(IN)',
-  EXPT: 'EXPT(IN1, IN2): IN1 to the power of IN2',
-  TRUNC: 'TRUNC(IN)',
-  MOVE: 'MOVE(IN)',
-  SEL: 'SEL(G, IN0, IN1): IN1 if G, else IN0',
-  MAX: 'MAX(IN1, IN2, …)',
-  MIN: 'MIN(IN1, IN2, …)',
-  LIMIT: 'LIMIT(MN, IN, MX)',
-  MUX: 'MUX(K, IN0, IN1, …)',
-  SHL: 'SHL(IN, N)',
-  SHR: 'SHR(IN, N)',
-  ROL: 'ROL(IN, N)',
-  ROR: 'ROR(IN, N)',
-  LEN: 'LEN(STR)',
-  LEFT: 'LEFT(STR, SIZE)',
-  RIGHT: 'RIGHT(STR, SIZE)',
-  MID: 'MID(STR, LEN, POS)',
-  CONCAT: 'CONCAT(STR1, STR2, …)',
-  INSERT: 'INSERT(STR1, STR2, POS)',
-  DELETE: 'DELETE(STR, LEN, POS)',
-  REPLACE: 'REPLACE(STR1, STR2, LEN, POS)',
-  FIND: 'FIND(STR1, STR2): where STR2 is in STR1, 0 if not',
-  INT_TO_REAL: 'INT_TO_REAL(IN); any A_TO_B converts',
-  REAL_TO_INT: 'REAL_TO_INT(IN), rounded',
-  TIME_TO_DINT: 'TIME_TO_DINT(IN), in ms',
-  DINT_TO_TIME: 'DINT_TO_TIME(IN), from ms',
-  BOOL_TO_INT: 'BOOL_TO_INT(IN)',
+// A few common conversions, which completion offers; every A_TO_B pair is there.
+const CONVERSIONS = ['INT_TO_REAL', 'REAL_TO_INT', 'TIME_TO_DINT', 'DINT_TO_TIME', 'BOOL_TO_INT']
+
+// stdPins are the inputs and outputs of a standard function block, as declarations.
+function stdPins(type: string): Decl[] | undefined {
+  const fb = blockOf(type)
+  return fb ? (fb.pins ?? []).map((p) => ({ name: p.name, type: p.type, section: p.dir === 'in' ? 'VAR_INPUT' : 'VAR_OUTPUT', comment: p.text, at: '' })) : undefined
 }
 
 const KEYWORDS = `IF THEN ELSIF ELSE END_IF CASE OF END_CASE FOR TO BY DO END_FOR WHILE END_WHILE REPEAT UNTIL END_REPEAT EXIT CONTINUE RETURN
@@ -389,7 +292,7 @@ export function complete(units: Unit[], file: string, src: string, offset: numbe
   const chain = /((?:[A-Za-z_][A-Za-z0-9_]*(?:[ \t]*\[[^\]\n]*\])*[ \t]*\.[ \t]*)+)$/.exec(head)
   const call = chain ? null : callAt(head)
   const params = call?.atName ? parameters(call.name, call.named) : null
-  if (params?.instance) return { from, items: rank(params.items, prefix), params: true }
+  if (params?.instance) return { from, items: rank(params.items, prefix), params: true, callType: params.type }
   if (params) items.push(...params.items)
   if (chain) {
     const parts = chain[1]
@@ -399,7 +302,7 @@ export function complete(units: Unit[], file: string, src: string, offset: numbe
     for (const m of members(parts)) items.push(m)
   } else if (/:\s*$|\bOF\s*$/i.test(head) && inDeclarations(src, from)) {
     for (const t of ELEMENTARY) items.push({ label: t, kind: 'type', detail: 'type', doc: '' })
-    for (const t of Object.keys(STD_FB)) items.push({ label: t, kind: 'fb', detail: 'FUNCTION_BLOCK', doc: STD_FB_DOC[t] })
+    for (const e of library.value) if (e.kind === 'fb') items.push({ label: e.name, kind: 'fb', detail: 'FUNCTION_BLOCK', doc: e.summary })
     for (const p of pous) if (p.kind === 'FUNCTION_BLOCK') items.push({ label: p.name, kind: 'fb', detail: 'FUNCTION_BLOCK', doc: '' })
     for (const t of types) items.push({ label: t.name, kind: 'type', detail: t.kind, doc: t.alias })
   } else {
@@ -419,7 +322,10 @@ export function complete(units: Unit[], file: string, src: string, offset: numbe
     }
     for (const l of lists) items.push({ label: listName(l.file), kind: 'global', detail: 'global variable list', doc: '' })
     for (const t of types) items.push({ label: t.name, kind: 'type', detail: t.kind, doc: t.kind === 'ENUM' ? t.values.join(', ') : '' })
-    for (const [f, sig] of Object.entries(STD_FUNCTIONS)) items.push({ label: f, kind: 'function', detail: 'function', doc: sig })
+    for (const e of library.value)
+      if (e.kind === 'function' && e.name !== 'A_TO_B') items.push({ label: e.name, kind: 'function', detail: 'function', doc: `${e.call}: ${e.summary}` })
+    const convert = library.value.find((e) => e.name === 'A_TO_B')
+    for (const f of CONVERSIONS) items.push({ label: f, kind: 'function', detail: 'function', doc: `${f}(IN): ${convert?.summary ?? ''}` })
     for (const k of KEYWORDS) items.push({ label: k, kind: 'keyword', detail: '', doc: '' })
   }
 
@@ -428,20 +334,19 @@ export function complete(units: Unit[], file: string, src: string, offset: numbe
   // parameters lists the parameters a call can name that it has not yet: an instance's inputs
   // as ENABLE := and its outputs as OUT =>, which it must name, or a function's inputs, which
   // it may also give in order. instance is set for the first.
-  function parameters(name: string, named: Set<string>): { items: Item[]; instance: boolean } | null {
+  function parameters(name: string, named: Set<string>): { items: Item[]; instance: boolean; type?: string } | null {
     const param = (d: Decl, op: string): Item => ({ ...declItem(d, op === ':=' ? 'input' : 'output'), doc: d.comment, apply: `${d.name} ${op} ` })
     const open = (d: Decl) => !named.has(d.name.toUpperCase())
     const isIn = (d: Decl) => d.section === 'VAR_INPUT' || d.section === 'VAR_IN_OUT'
     const fn = !name.includes('.') ? pous.find((p) => p.kind === 'FUNCTION' && same(p.name, name)) : undefined
     if (fn) return { items: fn.vars.filter((d) => isIn(d) && open(d)).map((d) => param(d, ':=')), instance: false }
     const type = resolve(name.split('.'))?.type ?? ''
-    const std = STD_FB[type.toUpperCase()]
     const fb = pous.find((p) => p.kind === 'FUNCTION_BLOCK' && same(p.name, type))
-    const vars = std ? std.map(([name, type, section]) => ({ name, type, section, comment: '', at: '' })) : fb?.vars
+    const vars = stdPins(type) ?? fb?.vars
     if (!vars) return null
     const ins = vars.filter((d) => isIn(d) && open(d)).map((d) => param(d, ':='))
     const outs = vars.filter((d) => d.section === 'VAR_OUTPUT' && open(d)).map((d) => param(d, '=>'))
-    return { items: [...ins, ...outs], instance: true }
+    return { items: [...ins, ...outs], instance: true, type }
   }
 
   // members lists what follows a dotted name: the variables of a list or a program, the
@@ -488,8 +393,8 @@ export function complete(units: Unit[], file: string, src: string, offset: numbe
   }
 
   function membersOf(type: string): Decl[] {
-    const std = STD_FB[type.toUpperCase()]
-    if (std) return std.map(([name, t, section]) => ({ name, type: t, section, comment: '', at: '' }))
+    const std = stdPins(type)
+    if (std) return std
     const fb = pous.find((p) => p.kind === 'FUNCTION_BLOCK' && same(p.name, type))
     if (fb) return fb.vars.filter((v) => v.section === 'VAR_INPUT' || v.section === 'VAR_OUTPUT')
     const t = types.find((x) => same(x.name, type))

@@ -66,6 +66,8 @@ const emit = defineEmits<{
   save: []
   format: []
   fix: []
+  // help asks for the help on what is at an offset: F1, as CODESYS has it.
+  help: [offset: number]
   prepare: [path: string, value: string | null]
   place: [place: { cursor: number; top: number }]
 }>()
@@ -392,7 +394,10 @@ function reportPlace(v: EditorView) {
 }
 
 onMounted(() => {
-  const keys = [{ key: 'Mod-s', run: () => (emit('save'), true), preventDefault: true }]
+  const keys = [
+    { key: 'Mod-s', run: () => (emit('save'), true), preventDefault: true },
+    { key: 'F1', run: (v: EditorView) => (emit('help', v.state.selection.main.head), true), preventDefault: true },
+  ]
   // Keys with Alt go by the key pressed, not the character it makes: on a Mac, Alt+Shift+F types
   // a character of its own, and Alt+Space a space that does not break.
   const byKey = EditorView.domEventHandlers({
