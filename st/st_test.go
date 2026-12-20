@@ -650,3 +650,55 @@ func TestBlinkWithTimesOfZeroSwitchesEveryCycle(t *testing.T) {
 		want = map[string]string{"TRUE": "FALSE", "FALSE": "TRUE"}[want]
 	}
 }
+
+// TestCountersAndBistablesTakeCodesysNames shows the inputs of CTU, CTD, CTUD, SR and RS named
+// as CODESYS's Standard library names them, so that a program runs there unchanged, and as
+// IEC 61131-3 names them too, which reach the same input.
+func TestCountersAndBistablesTakeCodesysNames(t *testing.T) {
+	for _, names := range []map[string]string{
+		{"RESET": "RESET", "LOAD": "LOAD", "SET1": "SET1", "SET": "SET", "RESET1": "RESET1"},
+		{"RESET": "R", "LOAD": "LD", "SET1": "S1", "SET": "S", "RESET1": "R1"},
+	} {
+		rt := build(t, prg(`
+PROGRAM PLC_PRG
+VAR
+	pulse, clear, load : BOOL;
+	up : CTU;
+	down : CTD;
+	both : CTUD;
+	sr : SR;
+	rs : RS;
+END_VAR
+up(CU := pulse, `+names["RESET"]+` := clear, PV := 2);
+down(CD := pulse, `+names["LOAD"]+` := load, PV := 2);
+both(CU := pulse, CD := FALSE, `+names["RESET"]+` := clear, `+names["LOAD"]+` := load, PV := 5);
+sr(`+names["SET1"]+` := pulse, `+names["RESET"]+` := clear);
+rs(`+names["SET"]+` := pulse, `+names["RESET1"]+` := clear);
+END_PROGRAM`))
+		scan := func(pulse, clear, load string) {
+			for path, v := range map[string]string{"PLC_PRG.pulse": pulse, "PLC_PRG.clear": clear, "PLC_PRG.load": load} {
+				if err := rt.Write(path, v); err != nil {
+					t.Fatal(err)
+				}
+			}
+			rt.Scan(nil, 0)
+		}
+		scan("FALSE", "FALSE", "TRUE")
+		scan("TRUE", "FALSE", "FALSE")
+		scan("FALSE", "FALSE", "FALSE")
+		scan("TRUE", "FALSE", "FALSE")
+		if got := read(t, rt, "PLC_PRG.up.CV") + " " + read(t, rt, "PLC_PRG.down.CV") + " " + read(t, rt, "PLC_PRG.both.CV"); got != "2 0 7" {
+			t.Errorf("with %s: up, down and both count to %s, want 2 0 7", names["RESET"], got)
+		}
+		if read(t, rt, "PLC_PRG.sr.Q1") != "TRUE" || read(t, rt, "PLC_PRG.rs.Q1") != "TRUE" {
+			t.Errorf("with %s: SR and RS are set", names["SET1"])
+		}
+		scan("FALSE", "TRUE", "FALSE")
+		if read(t, rt, "PLC_PRG.up.CV") != "0" || read(t, rt, "PLC_PRG.both.CV") != "0" || read(t, rt, "PLC_PRG.sr.Q1") != "FALSE" || read(t, rt, "PLC_PRG.rs.Q1") != "FALSE" {
+			t.Errorf("with %s: the counters and the bistables are reset", names["RESET"])
+		}
+	}
+	if msg := errorsOf(t, prg("PROGRAM PLC_PRG\nVAR c : CTU; END_VAR\nc(CU := TRUE, RESET := FALSE, R := TRUE);\nEND_PROGRAM")); !strings.Contains(msg, "RESET is given twice") {
+		t.Errorf("both names of one input: %s", msg)
+	}
+}

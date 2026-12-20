@@ -25,10 +25,21 @@ func nativeFB(name string, vars []fbVar, body func(rt *Runtime, v []Value)) *POU
 	return p
 }
 
+// alsoNamed lets inputs of a standard function block be given by the names IEC 61131-3 has
+// for them as well, such as R for RESET: the block's own names are CODESYS's, so that a program
+// runs on CODESYS unchanged, and one written to the standard compiles too.
+func alsoNamed(p *POU, iec map[string]string) *POU {
+	for name, codesys := range iec {
+		p.byName[name] = p.byName[codesys]
+	}
+	return p
+}
+
 func set(v *Value, b bool) { v.I = b2i(b) }
 
 // standardFBs are the standard function blocks of IEC 61131-3: timers, edge detection,
-// counters and bistables. Timers run on the time the runtime is given for each cycle.
+// counters and bistables, with their inputs named as CODESYS's Standard library names them.
+// Timers run on the time the runtime is given for each cycle.
 func standardFBs() []*POU {
 	in, out, local := VarInput, VarOutput, VarLocal
 	timer := []fbVar{{"IN", in, tBool}, {"PT", in, tTime}, {"Q", out, tBool}, {"ET", out, tTime}, {"_running", local, tBool}, {"_start", local, tTime}, {"_last", local, tBool}}
@@ -93,7 +104,7 @@ func standardFBs() []*POU {
 		set(&v[1], v[0].I == 0 && v[2].I != 0)
 		v[2].I = v[0].I
 	})
-	ctu := nativeFB("CTU", []fbVar{{"CU", in, tBool}, {"R", in, tBool}, {"PV", in, tInt}, {"Q", out, tBool}, {"CV", out, tInt}, {"_cu", local, tBool}},
+	ctu := nativeFB("CTU", []fbVar{{"CU", in, tBool}, {"RESET", in, tBool}, {"PV", in, tInt}, {"Q", out, tBool}, {"CV", out, tInt}, {"_cu", local, tBool}},
 		func(_ *Runtime, v []Value) {
 			rising := v[0].I != 0 && v[5].I == 0
 			v[5].I = v[0].I
@@ -105,7 +116,7 @@ func standardFBs() []*POU {
 			}
 			set(&v[3], v[4].I >= v[2].I)
 		})
-	ctd := nativeFB("CTD", []fbVar{{"CD", in, tBool}, {"LD", in, tBool}, {"PV", in, tInt}, {"Q", out, tBool}, {"CV", out, tInt}, {"_cd", local, tBool}},
+	ctd := nativeFB("CTD", []fbVar{{"CD", in, tBool}, {"LOAD", in, tBool}, {"PV", in, tInt}, {"Q", out, tBool}, {"CV", out, tInt}, {"_cd", local, tBool}},
 		func(_ *Runtime, v []Value) {
 			falling := v[0].I != 0 && v[5].I == 0
 			v[5].I = v[0].I
@@ -117,7 +128,7 @@ func standardFBs() []*POU {
 			}
 			set(&v[3], v[4].I <= 0)
 		})
-	ctud := nativeFB("CTUD", []fbVar{{"CU", in, tBool}, {"CD", in, tBool}, {"R", in, tBool}, {"LD", in, tBool}, {"PV", in, tInt},
+	ctud := nativeFB("CTUD", []fbVar{{"CU", in, tBool}, {"CD", in, tBool}, {"RESET", in, tBool}, {"LOAD", in, tBool}, {"PV", in, tInt},
 		{"QU", out, tBool}, {"QD", out, tBool}, {"CV", out, tInt}, {"_cu", local, tBool}, {"_cd", local, tBool}},
 		func(_ *Runtime, v []Value) {
 			up := v[0].I != 0 && v[8].I == 0
@@ -136,12 +147,17 @@ func standardFBs() []*POU {
 			set(&v[5], v[7].I >= v[4].I)
 			set(&v[6], v[7].I <= 0)
 		})
-	sr := nativeFB("SR", []fbVar{{"S1", in, tBool}, {"R", in, tBool}, {"Q1", out, tBool}}, func(_ *Runtime, v []Value) {
+	sr := nativeFB("SR", []fbVar{{"SET1", in, tBool}, {"RESET", in, tBool}, {"Q1", out, tBool}}, func(_ *Runtime, v []Value) {
 		set(&v[2], v[0].I != 0 || v[1].I == 0 && v[2].I != 0)
 	})
-	rs := nativeFB("RS", []fbVar{{"S", in, tBool}, {"R1", in, tBool}, {"Q1", out, tBool}}, func(_ *Runtime, v []Value) {
+	rs := nativeFB("RS", []fbVar{{"SET", in, tBool}, {"RESET1", in, tBool}, {"Q1", out, tBool}}, func(_ *Runtime, v []Value) {
 		set(&v[2], v[1].I == 0 && (v[0].I != 0 || v[2].I != 0))
 	})
+	alsoNamed(ctu, map[string]string{"R": "RESET"})
+	alsoNamed(ctd, map[string]string{"LD": "LOAD"})
+	alsoNamed(ctud, map[string]string{"R": "RESET", "LD": "LOAD"})
+	alsoNamed(sr, map[string]string{"S1": "SET1", "R": "RESET"})
+	alsoNamed(rs, map[string]string{"S": "SET", "R1": "RESET1"})
 	return []*POU{ton, tof, tp, rtrig, ftrig, ctu, ctd, ctud, sr, rs, blink()}
 }
 
