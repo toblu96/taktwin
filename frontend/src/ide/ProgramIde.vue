@@ -48,6 +48,7 @@ import IconMove from '~icons/fluent/arrow-swap-16-regular'
 import IconPanel from '~icons/fluent/panel-bottom-20-regular'
 import IconRunAll from '~icons/fluent/play-multiple-16-regular'
 import IconCollapse from '~icons/fluent/arrow-collapse-all-16-regular'
+import IconExpand from '~icons/fluent/arrow-expand-all-16-regular'
 import IconSave from '~icons/fluent/save-16-regular'
 import { injectLayer, onLayerKey } from '../ui/modal'
 import { stored } from '../ui/stored'
@@ -596,12 +597,16 @@ const stationMenu = computed<MenuEntry[]>(() => [
   { label: 'Stop all', icon: IconStop, disabled: busy.value || !anyRuns.value, run: () => void stopAll() },
   {},
   { label: 'Save all', icon: IconSave, disabled: !tabs.value.some(dirty), run: () => void saveAll() },
-  { label: 'Collapse all', icon: IconCollapse, run: collapseAll },
+  { label: anyOpen.value ? 'Collapse all' : 'Expand all', icon: anyOpen.value ? IconCollapse : IconExpand, run: foldAll },
 ])
-function collapseAll() {
+// Collapse all closes every PLC and task while any is open; with all closed, it becomes Expand
+// all, which opens every PLC and its task.
+const anyOpen = computed(() => Object.values(progs).some((g) => g.open))
+function foldAll() {
+  const open = !anyOpen.value
   for (const g of Object.values(progs)) {
-    g.open = false
-    g.taskOpen = false
+    g.open = open
+    g.taskOpen = open
   }
 }
 const stopPlc = (g: Prog | null) => run(g, (g) => ProgramService.Stop(g.id))
@@ -1371,19 +1376,22 @@ defineExpose({ closeEditor, title, solution })
     <div class="flex min-h-0 flex-1 gap-1.5 px-1.5">
       <aside class="relative flex shrink-0 flex-col rounded-card border border-solid border-line bg-s0" :style="{ width: `${treeWidth}px` }" aria-label="Programs">
         <UiSash v-model="treeWidth" side="left" gap :min="180" :max="480" label="Width of the programs" />
-        <div class="group flex h-9 shrink-0 items-center gap-0.5 pr-1.5 pl-3">
-          <h3 class="t-section-title m-0 min-w-0 flex-1 truncate">{{ title }}</h3>
-          <!-- As VS Code's, the explorer's buttons show while the pointer or the focus is there: here
-               what is done with every PLC, and at each PLC's row what is done with it alone. -->
-          <span class="flex items-center gap-0.5 opacity-0 group-focus-within:opacity-100 group-hover:opacity-100 has-data-open:opacity-100">
+        <div class="group relative flex h-9 shrink-0 items-center pr-1.5 pl-3">
+          <h3 class="t-section-title m-0 min-w-0 flex-1 truncate" :title="title">{{ title }}</h3>
+          <!-- As VS Code's, the explorer's buttons show while the pointer or the focus is there, over
+               the end of the title rather than taking its room: here what is done with every PLC,
+               and at each PLC's row what is done with it alone. -->
+          <span
+            class="absolute inset-y-0 right-1.5 flex items-center gap-0.5 bg-s0 pl-1 opacity-0 group-focus-within:opacity-100 group-hover:opacity-100 has-data-open:opacity-100"
+          >
             <button class="t-icon-btn size-7" :disabled="stationMenu[0].disabled" title="Run all: every PLC in the soft PLC" aria-label="Run all" @click="runAll">
               <IconRunAll class="size-4" />
             </button>
             <button class="t-icon-btn size-7" :disabled="stationMenu[1].disabled" title="Stop all" aria-label="Stop all" @click="stopAll">
               <IconStop class="size-4" />
             </button>
-            <button class="t-icon-btn size-7" title="Collapse all" aria-label="Collapse all" @click="collapseAll">
-              <IconCollapse class="size-4" />
+            <button class="t-icon-btn size-7" :title="stationMenu[4].label" :aria-label="stationMenu[4].label" @click="foldAll">
+              <component :is="anyOpen ? IconCollapse : IconExpand" class="size-4" />
             </button>
             <UiMenu :items="stationMenu" :label="`More for ${title}`" class="size-7" />
           </span>

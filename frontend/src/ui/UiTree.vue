@@ -37,7 +37,8 @@ export type TreeRow = {
   editing?: boolean
   problem?: string
   // Buttons at its end, and a menu of more, which show while the pointer or the focus is on it,
-  // in place of its hint, as VS Code's explorer shows them.
+  // over its hint and the end of its name, as VS Code's explorer shows them. They stand on the
+  // tree's surface, --t-tree-bg where that is not s0.
   actions?: TreeAction[]
   menu?: MenuEntry[]
   menuLabel?: string
@@ -176,7 +177,8 @@ const indent = (depth = 0) => ({ paddingLeft: `${4 + depth * 16}px` })
         </button>
         <span
           v-if="hasActions(item)"
-          class="absolute inset-y-0 right-1 flex items-center gap-0.5 opacity-0 group-focus-within/row:opacity-100 group-hover/row:opacity-100 has-data-open:opacity-100"
+          class="absolute inset-y-0.5 right-1 flex items-center gap-0.5 rounded-r-[5px] pl-1 opacity-0 group-focus-within/row:opacity-100 group-hover/row:opacity-100 has-data-open:opacity-100"
+          :style="{ background: item.selected ? 'var(--t-highlight)' : 'linear-gradient(var(--t-hover), var(--t-hover)), var(--t-tree-bg, var(--t-s0))' }"
         >
           <button
             v-for="a in item.actions"

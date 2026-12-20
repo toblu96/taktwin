@@ -208,6 +208,16 @@ const otherField = StateField.define<RangeSet<GutterMarker>>({
     return marks.map(tr.changes)
   },
 })
+// The marker of a block that folds, as VS Code draws it: a chevron that points down while the block
+// is open and right when it is folded, centred on its line.
+function foldMarker(open: boolean) {
+  const el = document.createElement('span')
+  el.className = open ? 'cm-foldMarker' : 'cm-foldMarker cm-folded'
+  el.title = open ? 'Fold' : 'Unfold'
+  el.innerHTML =
+    '<svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><path d="M4 6l4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg>'
+  return el
+}
 const otherGutter = [otherField, gutter({ class: 'cm-otherGutter', markers: (v) => v.state.field(otherField) })]
 
 // otherMarks marks each line of a chunk that differs, with what the other version has there.
@@ -377,7 +387,7 @@ onMounted(() => {
     selection: props.place ? EditorSelection.cursor(Math.min(props.place.cursor, props.modelValue.length)) : undefined,
     extensions: [
       lineNumbers(),
-      foldGutter({ markerDOM: (open) => Object.assign(document.createElement('span'), { textContent: open ? '⌄' : '›' }) }),
+      foldGutter({ markerDOM: foldMarker }),
       lintGutter(),
       highlightActiveLineGutter(),
       highlightSpecialChars(),
