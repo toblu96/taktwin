@@ -19,7 +19,7 @@ import type {
 } from '../../bindings/github.com/toblu96/taktwin/internal/model'
 import type { WorkpieceView } from '../../bindings/github.com/toblu96/taktwin/internal/sim'
 import { BuildLayer, type BuildEvents } from './build'
-import { cavityOf, fillLevel, widest, type Cavity, type Outline } from './cavity'
+import { cavityOf, fillingSide, fillLevel, type Cavity, type Outline } from './cavity'
 
 const DRAG_THRESHOLD = 5
 const CAMERA_FOV = 32
@@ -939,12 +939,29 @@ export class StationScene {
         // the volume it fills, as the shape of the inside has it, or so many mm per unit.
         const height = mark.volume && cavity ? fillLevel(cavity, amount * mark.volume * 1000, own - 0.5) - floor : Math.min(amount * (mark.fill ?? 0), own - floor - 0.5)
         if (height <= 0) continue
-        const radius = cavity ? widest(cavity.wall, floor + height, floor + height) : this.workpieceInner
-        const geometry = new THREE.CylinderGeometry(radius, radius, height, 32).rotateX(Math.PI / 2)
-        const fill = new THREE.Mesh(geometry, this.markMaterials.get(id) ?? this.holeMaterial)
-        fill.position.z = floor + height / 2
-        fill.userData = { noPick: true, dressing: true, own: true }
-        mesh.add(fill)
+        const material = this.markMaterials.get(id) ?? this.holeMaterial
+        if (cavity) {
+          // Its side follows the wall of the inside, and its top lies flat at the level.
+          const side = fillingSide(cavity, floor + height)
+          const top = side[side.length - 1][0]
+          const wall = new THREE.LatheGeometry(
+            side.map(([r, z]) => new THREE.Vector2(r, z)),
+            32,
+          ).rotateX(Math.PI / 2)
+          const cap = new THREE.CircleGeometry(top, 32).translate(0, 0, floor + height)
+          const fill = new THREE.Mesh(mergeGeometries([wall.toNonIndexed(), cap.toNonIndexed()]), material)
+          wall.dispose()
+          cap.dispose()
+          fill.userData = { noPick: true, dressing: true, own: true }
+          mesh.add(fill)
+        } else {
+          const radius = this.workpieceInner
+          const geometry = new THREE.CylinderGeometry(radius, radius, height, 32).rotateX(Math.PI / 2)
+          const fill = new THREE.Mesh(geometry, material)
+          fill.position.z = floor + height / 2
+          fill.userData = { noPick: true, dressing: true, own: true }
+          mesh.add(fill)
+        }
       }
       if (mark.hole && !(piece.loads ?? []).length) {
         const hole = new THREE.Mesh(new THREE.CircleGeometry(mark.hole / 2, 24), this.holeMaterial)
