@@ -96,7 +96,17 @@ const tree = computed<(TreeRow | TreeHeading)[]>(() => [
   ...['conveyor', ...(treeOpen.value ? ['b1', 'b2'] : [])].map((key) => ({
     key,
     label: names.value[key],
-    ...(key === 'conveyor' ? { icon: IconCube, children: true, open: treeOpen.value } : { depth: 1, parent: 'conveyor' }),
+    ...(key === 'conveyor'
+      ? {
+          icon: IconCube,
+          children: true,
+          open: treeOpen.value,
+          hint: 'module',
+          // Buttons of its own, which show in place of its hint under the pointer.
+          actions: [{ label: 'Edit the conveyor', icon: IconEdit, run: () => undefined }],
+          menu: [{ label: 'Rename', icon: IconRename }, {}, { label: 'Delete…', icon: IconDelete, danger: true }],
+        }
+      : { depth: 1, parent: 'conveyor' }),
     selected: picked.value === key,
     editing: renaming.value === key,
     problem: renaming.value === key ? renameProblem.value : '',

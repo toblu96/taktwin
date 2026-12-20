@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { nextTick, reactive, ref, type Component } from 'vue'
 import IconChevron from '~icons/fluent/chevron-right-12-regular'
+import UiMenu, { type MenuEntry } from './UiMenu.vue'
 
 // A tree as VS Code's explorer draws one: rows indented by depth, a chevron on those that open,
 // an icon and a name, the selected row in the highlight, with headings between them, and
@@ -9,7 +10,8 @@ import IconChevron from '~icons/fluent/chevron-right-12-regular'
 // a button of its own; Up and Down go through the rows, Right opens one and Left closes it or
 // goes to its parent. Clicking the chevron only opens or closes; clicking the row selects it.
 // A row being renamed has a field in place of its name, as VS Code's has: Enter or leaving it
-// renames, Esc keeps the name, and a problem with the name shows below it.
+// renames, Esc keeps the name, and a problem with the name shows below it. A row can have buttons
+// of its own and a ⋯ menu, for what is done with it, such as a PLC's New POU.
 export type TreeRow = {
   key: string
   label: string
@@ -34,7 +36,13 @@ export type TreeRow = {
   // Whether its name is being changed, in a field, and what is wrong with the name typed.
   editing?: boolean
   problem?: string
+  // Buttons at its end, and a menu of more, which show while the pointer or the focus is on it,
+  // in place of its hint, as VS Code's explorer shows them.
+  actions?: TreeAction[]
+  menu?: MenuEntry[]
+  menuLabel?: string
 }
+export type TreeAction = { label: string; icon: Component; run: () => void; disabled?: boolean }
 export type TreeHeading = { key: string; heading: string; count?: number; depth?: number }
 export type TreeSection = { key: string; section: string; open: boolean; count?: number }
 type Item = TreeRow | TreeHeading | TreeSection
@@ -85,6 +93,7 @@ function key(e: KeyboardEvent, row: TreeRow | TreeSection) {
   e.preventDefault()
 }
 
+const hasActions = (row: TreeRow) => !!row.actions?.length || !!row.menu?.length
 const isRow = (item: Item): item is TreeRow => 'label' in item
 const isSection = (item: Item): item is TreeSection => 'section' in item
 const opens = (row: TreeRow | TreeSection) => isSection(row) || !!row.children
@@ -133,33 +142,56 @@ const indent = (depth = 0) => ({ paddingLeft: `${4 + depth * 16}px` })
         </span>
         <span v-if="item.problem" role="alert" class="ml-5.5 rounded-sm bg-s2 px-1.5 py-1 text-xs text-danger">{{ item.problem }}</span>
       </div>
-      <button
-        v-else-if="isRow(item)"
-        :data-row="item.key"
-        class="flex h-7 w-full min-w-0 cursor-default items-center gap-1.5 rounded-[5px] border-0 pr-2 text-left focus-visible:-outline-offset-2"
-        :class="[item.selected ? 'bg-highlight' : 'bg-transparent hover:bg-hover', item.danger ? 'text-danger' : item.quiet ? 'text-muted' : 'text-fg']"
-        :style="indent(item.depth)"
-        :title="item.title"
-        :aria-current="item.selected ? 'true' : undefined"
-        :aria-expanded="item.children ? !!item.open : undefined"
-        @click="emit('select', item.key)"
-        @dblclick="emit('dblclick', item.key)"
-        @keydown="key($event, item)"
-      >
-        <span
-          class="-my-1 grid size-4 shrink-0 place-items-center rounded-sm text-faint hover:text-fg"
-          :class="item.children ? '' : 'invisible'"
-          aria-hidden="true"
-          @click.stop="emit('toggle', item.key, !item.open)"
+      <div v-else-if="isRow(item)" class="group/row relative">
+        <button
+          :data-row="item.key"
+          class="flex h-7 w-full min-w-0 cursor-default items-center gap-1.5 rounded-[5px] border-0 pr-2 text-left focus-visible:-outline-offset-2"
+          :class="[item.selected ? 'bg-highlight' : 'bg-transparent hover:bg-hover', item.danger ? 'text-danger' : item.quiet ? 'text-muted' : 'text-fg']"
+          :style="indent(item.depth)"
+          :title="item.title"
+          :aria-current="item.selected ? 'true' : undefined"
+          :aria-expanded="item.children ? !!item.open : undefined"
+          @click="emit('select', item.key)"
+          @dblclick="emit('dblclick', item.key)"
+          @keydown="key($event, item)"
         >
-          <IconChevron class="size-3" :class="item.open ? 'rotate-90' : ''" />
+          <span
+            class="-my-1 grid size-4 shrink-0 place-items-center rounded-sm text-faint hover:text-fg"
+            :class="item.children ? '' : 'invisible'"
+            aria-hidden="true"
+            @click.stop="emit('toggle', item.key, !item.open)"
+          >
+            <IconChevron class="size-3" :class="item.open ? 'rotate-90' : ''" />
+          </span>
+          <span v-if="item.lamp" class="mx-1 size-2 shrink-0 rounded-full" :class="item.lamp" aria-hidden="true" />
+          <component :is="item.icon" v-if="item.icon" class="size-4 shrink-0" :class="item.danger ? '' : 'text-muted'" />
+          <span class="min-w-0 flex-1 truncate" :class="item.strong ? 'font-medium' : ''">{{ item.label }}</span>
+          <span
+            v-if="item.hint"
+            class="shrink-0 font-mono text-[11px]"
+            :class="[item.selected ? 'text-fg/80' : 'text-muted', hasActions(item) ? 'group-focus-within/row:invisible group-hover/row:invisible' : '']"
+            >{{ item.hint }}</span
+          >
+          <span v-if="item.count !== undefined" class="shrink-0 text-xs text-faint">{{ item.count }}</span>
+        </button>
+        <span
+          v-if="hasActions(item)"
+          class="absolute inset-y-0 right-1 flex items-center gap-0.5 opacity-0 group-focus-within/row:opacity-100 group-hover/row:opacity-100 has-data-open:opacity-100"
+        >
+          <button
+            v-for="a in item.actions"
+            :key="a.label"
+            class="t-icon-btn size-6 focus-visible:-outline-offset-2"
+            :disabled="a.disabled"
+            :aria-label="a.label"
+            :title="a.label"
+            @click="a.run()"
+          >
+            <component :is="a.icon" class="size-4" />
+          </button>
+          <UiMenu v-if="item.menu?.length" :items="item.menu" :label="item.menuLabel ?? `More for ${item.label}`" class="size-6 focus-visible:-outline-offset-2" />
         </span>
-        <span v-if="item.lamp" class="mx-1 size-2 shrink-0 rounded-full" :class="item.lamp" aria-hidden="true" />
-        <component :is="item.icon" v-if="item.icon" class="size-4 shrink-0" :class="item.danger ? '' : 'text-muted'" />
-        <span class="min-w-0 flex-1 truncate" :class="item.strong ? 'font-medium' : ''">{{ item.label }}</span>
-        <span v-if="item.hint" class="shrink-0 font-mono text-[11px]" :class="item.selected ? 'text-fg/80' : 'text-muted'">{{ item.hint }}</span>
-        <span v-if="item.count !== undefined" class="shrink-0 text-xs text-faint">{{ item.count }}</span>
-      </button>
+      </div>
       <h3 v-else class="m-0 mt-3 mb-1 flex items-center pr-2 text-[11px] font-medium text-faint first:mt-1" :style="{ paddingLeft: `${8 + (item.depth ?? 0) * 16}px` }">
         <span class="flex-1">{{ item.heading }}</span>
         <span v-if="item.count !== undefined">{{ item.count }}</span>

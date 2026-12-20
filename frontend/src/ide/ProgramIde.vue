@@ -46,6 +46,9 @@ import IconUndo from '~icons/fluent/arrow-undo-16-regular'
 import IconLink from '~icons/fluent/link-16-regular'
 import IconMove from '~icons/fluent/arrow-swap-16-regular'
 import IconPanel from '~icons/fluent/panel-bottom-20-regular'
+import IconRunAll from '~icons/fluent/play-multiple-16-regular'
+import IconCollapse from '~icons/fluent/arrow-collapse-all-16-regular'
+import IconSave from '~icons/fluent/save-16-regular'
 import { injectLayer, onLayerKey } from '../ui/modal'
 import { stored } from '../ui/stored'
 import { Clipboard } from '@wailsio/runtime'
@@ -578,6 +581,29 @@ const runPlc = (g: Prog | null) =>
     true,
   )
 const start = () => runPlc(prog.value)
+// Run all and Stop all, at the top of the tree, act on every PLC the station runs in the soft PLC.
+const softPlcs = () => Object.values(progs).filter((g) => plcList.value.some((p) => p.id === g.id && p.mode === SOFT))
+async function runAll() {
+  for (const g of softPlcs()) if (g.status?.state !== 'running' || g.stale) await runPlc(g)
+}
+async function stopAll() {
+  for (const g of softPlcs()) if (g.status?.state === 'running') await stopPlc(g)
+}
+const anyRuns = computed(() => softPlcs().some((g) => g.status?.state === 'running'))
+const allRun = computed(() => softPlcs().every((g) => g.status?.state === 'running' && !g.stale))
+const stationMenu = computed<MenuEntry[]>(() => [
+  { label: 'Run all', icon: IconRunAll, disabled: busy.value || !softPlcs().length || allRun.value, run: () => void runAll() },
+  { label: 'Stop all', icon: IconStop, disabled: busy.value || !anyRuns.value, run: () => void stopAll() },
+  {},
+  { label: 'Save all', icon: IconSave, disabled: !tabs.value.some(dirty), run: () => void saveAll() },
+  { label: 'Collapse all', icon: IconCollapse, run: collapseAll },
+])
+function collapseAll() {
+  for (const g of Object.values(progs)) {
+    g.open = false
+    g.taskOpen = false
+  }
+}
 const stopPlc = (g: Prog | null) => run(g, (g) => ProgramService.Stop(g.id))
 const stop = () => stopPlc(prog.value)
 const reset = () => run(prog.value, (g) => ProgramService.Reset(g.id, true))
@@ -713,6 +739,15 @@ const tree = computed<TreeRow[]>(() => {
       children: !!g,
       open: !!g?.open,
       quiet: !g,
+      // What is done with this PLC alone, at its row; what is done with all is at the top.
+      actions: g
+        ? [
+            { label: `New POU in ${p.name}`, icon: IconAdd, run: () => newFile(p.id, 'PROGRAM') },
+            { label: `New global variable list in ${p.name}`, icon: IconAddList, run: () => newFile(p.id, 'GVL') },
+          ]
+        : undefined,
+      menu: g ? plcMenu(g) : undefined,
+      menuLabel: `More for ${p.name}`,
       hint: g ? (g.status?.state === 'running' ? 'running' : g.status?.loaded ? 'stopped' : '') : p.mode === 'none' ? 'not set up' : 'real PLC',
       title: g
         ? `${p.name}: its program, run in the soft PLC`
@@ -847,7 +882,6 @@ function plcMenu(g: Prog | null): MenuEntry[] {
         ]),
   ]
 }
-const pouMenu = computed(() => plcMenu(prog.value))
 
 function treeKey(e: KeyboardEvent) {
   const key = rowOf(e.target as Element)?.dataset.row
@@ -1339,22 +1373,20 @@ defineExpose({ closeEditor, title, solution })
         <UiSash v-model="treeWidth" side="left" gap :min="180" :max="480" label="Width of the programs" />
         <div class="group flex h-9 shrink-0 items-center gap-0.5 pr-1.5 pl-3">
           <h3 class="t-section-title m-0 min-w-0 flex-1 truncate">{{ title }}</h3>
-          <!-- As VS Code's, the explorer's buttons show while the pointer or the focus is there. -->
-          <span class="flex items-center gap-0.5 opacity-0 group-focus-within:opacity-100 group-hover:opacity-100">
-            <button class="t-icon-btn size-7" :disabled="!prog" :title="`New POU in ${prog?.name ?? 'the PLC'}`" aria-label="New POU" @click="newFile(cur, 'PROGRAM')">
-              <IconAdd class="size-4" />
+          <!-- As VS Code's, the explorer's buttons show while the pointer or the focus is there: here
+               what is done with every PLC, and at each PLC's row what is done with it alone. -->
+          <span class="flex items-center gap-0.5 opacity-0 group-focus-within:opacity-100 group-hover:opacity-100 has-data-open:opacity-100">
+            <button class="t-icon-btn size-7" :disabled="stationMenu[0].disabled" title="Run all: every PLC in the soft PLC" aria-label="Run all" @click="runAll">
+              <IconRunAll class="size-4" />
             </button>
-            <button
-              class="t-icon-btn size-7"
-              :disabled="!prog"
-              :title="`New global variable list in ${prog?.name ?? 'the PLC'}`"
-              aria-label="New global variable list"
-              @click="newFile(cur, 'GVL')"
-            >
-              <IconAddList class="size-4" />
+            <button class="t-icon-btn size-7" :disabled="stationMenu[1].disabled" title="Stop all" aria-label="Stop all" @click="stopAll">
+              <IconStop class="size-4" />
             </button>
+            <button class="t-icon-btn size-7" title="Collapse all" aria-label="Collapse all" @click="collapseAll">
+              <IconCollapse class="size-4" />
+            </button>
+            <UiMenu :items="stationMenu" :label="`More for ${title}`" class="size-7" />
           </span>
-          <UiMenu :items="pouMenu" :label="`More for ${prog?.name ?? 'the program'}`" class="size-7" />
         </div>
         <UiContextMenu :items="fileMenu">
           <div class="min-h-0 flex-1 overflow-auto px-1 pb-2" @keydown="treeKey">
