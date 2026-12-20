@@ -190,7 +190,7 @@ const hasControls = computed(() => (scene.value?.docks ?? []).some((d) => d.widg
                   :accent="p.version === 'solution'"
                   icon-only
                   :label="`Which program ${p.name} runs: ${p.version === 'solution' ? 'the solution' : 'the start'}`"
-                  @update:model-value="(v: string) => runVersion(p.id, v)"
+                  @choose="(v: string) => runVersion(p.id, v)"
                 />
               </span>
             </div>
