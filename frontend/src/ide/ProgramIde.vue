@@ -13,6 +13,7 @@ import UiContextMenu from '../ui/UiContextMenu.vue'
 import NewPou from './NewPou.vue'
 import UiTabs from '../ui/UiTabs.vue'
 import UiTree, { type TreeRow } from '../ui/UiTree.vue'
+import UiExpression, { type ExpressionName } from '../ui/UiExpression.vue'
 import { complete, parseUnit } from './complete'
 import StEditor from './StEditor.vue'
 import ProgramDiff from './ProgramDiff.vue'
@@ -411,10 +412,9 @@ async function closeTabs(keys: string[]) {
   }
 }
 
-// The tab that was right-clicked, and its menu.
-const tabTarget = ref('')
-const tabMenu = computed<MenuEntry[]>(() => {
-  const key = tabTarget.value
+// The menu of the tab that was right-clicked.
+function tabMenu(el: Element): MenuEntry[] {
+  const key = rowOf(el)?.dataset.tab ?? ''
   const at = tabs.value.findIndex((t) => keyOf(t) === key)
   if (at < 0) return []
   const all = tabs.value.map(keyOf)
@@ -428,7 +428,7 @@ const tabMenu = computed<MenuEntry[]>(() => {
     { label: 'Close saved', disabled: !saved.length, run: () => void closeTabs(saved) },
     { label: 'Close all', run: () => void closeTabs(all) },
   ]
-})
+}
 const rowOf = (el: Element | null) => el?.closest<HTMLElement>('[data-row], [data-tab]')
 
 // The wheel scrolls the tabs sideways, as VS Code's do.
@@ -773,12 +773,15 @@ function selectRow(key: string) {
   }
   const { plc, name } = parseKey(key)
   if (name.startsWith(':call:')) {
-    const file = progs[plc]?.project?.files?.find((f) => f.name.replace(/\.st$/, '').toLowerCase() === name.slice(6).toLowerCase())
-    if (file) void openFile(plc, file.name)
+    const file = callFile(plc, name.slice(6))
+    if (file) void openFile(plc, file)
     return
   }
   void openFile(plc, name)
 }
+
+// The file of a program the task calls, by its name.
+const callFile = (plc: string, program: string) => progs[plc]?.project?.files?.find((f) => f.name.replace(/\.st$/, '').toLowerCase() === program.toLowerCase())?.name
 
 function toggleRow(key: string, to: boolean) {
   if (key.startsWith('plc:')) {
@@ -793,14 +796,16 @@ function toggleRow(key: string, to: boolean) {
 // What can be done with a row of the tree, from its right-click menu, Shift+F10, or keys: F2
 // renames and Delete deletes a file, as in VS Code. A PLC's menu has what is done with its
 // program as a whole.
-const fileTarget = ref('')
 const editable = (plc: string, name: string) => !!progs[plc]?.project?.files?.some((f) => f.name === name && !f.readOnly)
-const fileMenu = computed<MenuEntry[]>(() => {
-  const key = fileTarget.value
+function fileMenu(el: Element): MenuEntry[] {
+  const key = rowOf(el)?.dataset.row ?? ''
   if (!key) return []
   if (key.startsWith('plc:')) return plcMenu(progs[key.slice(4)] ?? null)
   const { plc, name } = parseKey(key)
-  if (name.startsWith(':call:')) return []
+  if (name.startsWith(':call:')) {
+    const file = callFile(plc, name.slice(6))
+    return file ? [{ label: `Open ${name.slice(6)}`, icon: IconOpen, run: () => void openFile(plc, file) }] : []
+  }
   const openIt = { label: 'Open', icon: IconOpen, run: () => void openFile(plc, name) }
   if (!editable(plc, name)) return [openIt]
   const base = name.replace(/\.st$/, '')
@@ -813,7 +818,7 @@ const fileMenu = computed<MenuEntry[]>(() => {
     {},
     { label: 'Delete…', icon: IconDelete, shortcut: 'Delete', danger: true, run: () => void removeFile(plc, name) },
   ]
-})
+}
 
 // What is done with a PLC's program as a whole: running it, new files, and loading or putting
 // back its programs.
@@ -1023,6 +1028,63 @@ async function renameFile(key: string, typed: string) {
     renameProblem.value = (e as Error).message ?? String(e)
   }
 }
+
+// What the task can name, from what the PLC's files declare, open ones as they are typed: its
+// programs, and for the step, the whole-number variables of the programs and of the lists of
+// global variables, as PLC_PRG.currentStep. A name that is not one says so under its field.
+const WHOLE = /^(U?[SDL]?INT|BYTE|L?D?WORD)$/i
+const taskNames = computed(() => {
+  const t = tab.value
+  const g = t?.name === TASK ? progs[t.plc] : null
+  const none = { programs: [] as ExpressionName[], steps: [] as ExpressionName[], known: new Map<string, string>(), enums: new Set<string>() }
+  if (!g) return none
+  const io = new Set((g.project?.files ?? []).filter((f) => f.kind === 'IO' || f.readOnly).map((f) => f.name))
+  const units = Object.keys(g.sources)
+    .filter((f) => !io.has(f))
+    .map((f) => parseUnit(f, tabs.value.find((x) => x.plc === g.id && x.name === f && !x.diff)?.text ?? g.sources[f]))
+  const enums = new Set(units.flatMap((u) => u.types.filter((ty) => ty.kind === 'ENUM').map((ty) => ty.name.toUpperCase())))
+  const known = new Map<string, string>()
+  for (const u of units) {
+    for (const p of u.pous.filter((p) => p.kind === 'PROGRAM')) for (const v of p.vars.filter((v) => !v.section.includes('TEMP'))) known.set(`${p.name}.${v.name}`, v.type)
+    for (const v of u.globals) known.set(`${u.file.replace(/\.st$/, '')}.${v.name}`, v.type)
+  }
+  const whole = (type: string) => WHOLE.test(type) || enums.has(type.toUpperCase())
+  return {
+    programs: units.flatMap((u) => u.pous.filter((p) => p.kind === 'PROGRAM').map((p) => ({ label: p.name, type: 'program', detail: 'PROGRAM' }))),
+    steps: [...known].filter(([, type]) => whole(type)).map(([label, type]) => ({ label, type: 'variable', detail: type })),
+    known,
+    enums,
+  }
+})
+const taskProblems = computed(() => {
+  const g = tab.value?.name === TASK ? progs[tab.value.plc] : null
+  if (!g) return { incomplete: false, programs: '', step: '' }
+  const names = taskNames.value
+  const programs = new Set(names.programs.map((p) => p.label.toUpperCase()))
+  const wrong = g.task.programs
+    .split(',')
+    .map((x) => x.trim())
+    .filter((x) => x && !programs.has(x.toUpperCase()))
+  const step = g.task.step.trim()
+  const type = step ? [...names.known].find(([k]) => k.toUpperCase() === step.toUpperCase())?.[1] : ''
+  // A name being typed, the start of one that is there, is not wrong yet; it only cannot be saved.
+  const begun = (typed: string, all: string[]) => all.some((n) => n.toUpperCase().startsWith(typed.toUpperCase()))
+  const last = wrong.at(-1) ?? ''
+  const typing = !!last && wrong.length === 1 && g.task.programs.trimEnd().endsWith(last) && begun(last, [...programs])
+  const stepTyping = type === undefined && begun(step, [...names.known.keys()])
+  return {
+    incomplete: typing || stepTyping,
+    programs: wrong.length && !typing ? `${wrong.join(', ')} ${wrong.length === 1 ? 'is not a program' : 'are not programs'} of ${g.name}` : '',
+    step:
+      type === undefined && stepTyping
+        ? ''
+        : type === undefined
+          ? `${g.name} has no variable ${step}: a program's, such as PLC_PRG.currentStep, or a global one, such as GVL.step`
+          : type && !names.steps.some((x) => x.label.toUpperCase() === step.toUpperCase())
+            ? `${step} is a ${type}: the step is a whole number, such as an INT`
+            : '',
+  }
+})
 
 async function saveTask(g: Prog) {
   await run(g, async (g) => {
@@ -1294,7 +1356,7 @@ defineExpose({ closeEditor, title, solution })
           </span>
           <UiMenu :items="pouMenu" :label="`More for ${prog?.name ?? 'the program'}`" class="size-7" />
         </div>
-        <UiContextMenu :items="fileMenu" @target="(el: Element) => (fileTarget = rowOf(el)?.dataset.row ?? '')">
+        <UiContextMenu :items="fileMenu">
           <div class="min-h-0 flex-1 overflow-auto px-1 pb-2" @keydown="treeKey">
             <UiTree :items="tree" label="Programs of the station" @select="selectRow" @toggle="toggleRow" @dblclick="rowDblclick" @rename="renameFile" @cancel="renaming = null" />
           </div>
@@ -1303,7 +1365,7 @@ defineExpose({ closeEditor, title, solution })
       <div class="flex min-w-0 flex-1 flex-col gap-1.5">
         <section class="flex min-h-0 flex-1 flex-col overflow-hidden rounded-card border border-solid border-line bg-s0" aria-label="Open files">
           <div class="t-tabs">
-            <UiContextMenu :items="tabMenu" @target="(el: Element) => (tabTarget = rowOf(el)?.dataset.tab ?? '')">
+            <UiContextMenu :items="tabMenu">
               <nav class="flex min-w-0 flex-1 scrollbar-none items-stretch overflow-x-auto overflow-y-hidden hover:scrollbar-thin" aria-label="Tabs" @wheel="scrollTabs">
                 <div
                   v-for="t in tabs"
@@ -1362,19 +1424,31 @@ defineExpose({ closeEditor, title, solution })
             />
             <form v-else-if="tab?.name === TASK && progs[tab.plc]" class="flex max-w-lg flex-col gap-3 p-5" @submit.prevent="saveTask(progs[tab.plc])">
               <p class="m-0 text-muted">The task calls its programs in order, once every interval. The step it shows is the variable the simulation shows as the station's step.</p>
-              <label class="flex flex-col gap-1">
+              <div class="flex flex-col gap-1">
                 <span class="t-label">Programs the task calls, in order</span>
-                <input v-model="progs[tab.plc].task.programs" class="t-input font-mono" placeholder="PLC_PRG" spellcheck="false" />
-              </label>
+                <UiExpression
+                  v-model="progs[tab.plc].task.programs"
+                  label="Programs the task calls, in order"
+                  placeholder="PLC_PRG"
+                  :names="taskNames.programs"
+                  :problem="taskProblems.programs"
+                />
+              </div>
               <label class="flex flex-col gap-1">
                 <span class="t-label">Interval</span>
                 <input v-model="progs[tab.plc].task.cycle" class="t-input font-mono" placeholder="T#20ms" spellcheck="false" />
               </label>
-              <label class="flex flex-col gap-1">
+              <div class="flex flex-col gap-1">
                 <span class="t-label">Step shown in the simulation</span>
-                <input v-model="progs[tab.plc].task.step" class="t-input font-mono" placeholder="PLC_PRG.currentStep" spellcheck="false" />
-              </label>
-              <button class="t-btn self-start" type="submit" :disabled="busy">Save task</button>
+                <UiExpression
+                  v-model="progs[tab.plc].task.step"
+                  label="Step shown in the simulation"
+                  placeholder="PLC_PRG.currentStep"
+                  :names="taskNames.steps"
+                  :problem="taskProblems.step"
+                />
+              </div>
+              <button class="t-btn self-start" type="submit" :disabled="busy || taskProblems.incomplete || !!taskProblems.programs || !!taskProblems.step">Save task</button>
             </form>
             <IoList
               v-else-if="tab && isIO(tab.plc, tab.name) && progs[tab.plc]"
