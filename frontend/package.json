@@ -22,11 +22,11 @@
     "@codemirror/state": "6.7.6",
     "@codemirror/view": "6.44.2",
     "@lezer/highlight": "1.2.5",
-    "@ui-sdk/core": "0.1.0-beta.23",
-    "@ui-sdk/vue": "0.1.0-beta.23",
+    "@ui-sdk/core": "0.1.0-beta.24",
+    "@ui-sdk/vue": "0.1.0-beta.24",
     "@wailsio/runtime": "^3.1.0",
     "three": "^0.187.0",
-    "vue": "^3.5.46",
+    "vue": "^3.5.47",
     "vue-router": "5.6.1"
   },
   "devDependencies": {
@@ -34,12 +34,12 @@
     "@tailwindcss/vite": "4.3.5",
     "@types/three": "^0.187.0",
     "@vitejs/plugin-vue": "^6.1.1",
-    "oxfmt": "0.81.0",
-    "oxlint": "1.96.0",
+    "oxfmt": "0.82.0",
+    "oxlint": "1.97.0",
     "tailwindcss": "4.3.5",
     "typescript": "~5.9.3",
     "unplugin-icons": "24.0.0",
-    "vite": "^8.4.1",
-    "vue-tsc": "^3.3.14"
+    "vite": "^8.4.2",
+    "vue-tsc": "^3.4.1"
   }
 }
