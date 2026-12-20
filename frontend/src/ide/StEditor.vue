@@ -33,14 +33,16 @@ import { closeBlock, structuredText } from './stLanguage'
 // A code editor for Structured Text, on CodeMirror: what VS Code does with text, such as moving
 // lines (Alt+↑/↓), several cursors, search and replace, folding and comments (Ctrl/⌘+/), with
 // CODESYS's completion (Ctrl+Space), Format Document (Shift+Alt+F), mistakes underlined as they
-// are typed, a quick fix to declare a name, and blocks closed as they are opened.
+// are typed, quick fixes such as declaring a name or adding a missing ;, Fix mistakes for all of
+// them (Shift+Alt+.), and blocks closed as they are opened.
 //
 // Online it shows the program as CODESYS does: the value of each variable in a box after its
 // name, while the code can still be edited. A click on a value prepares one to write or force.
 const props = defineProps<{
   modelValue: string
   readOnly?: boolean
-  marks?: { line: number; col?: number; severity: string; msg: string }[]
+  // A mark's fix, where it has one, mends it at its place: delete characters make way for insert.
+  marks?: { line: number; col?: number; severity: string; msg: string; fix?: { title: string; delete: number; insert: string } }[]
   // monitor finds a variable by its name as the code writes it; set while online.
   monitor?: (name: string) => Monitored | null
   prepared?: Record<string, string>
@@ -63,6 +65,7 @@ const emit = defineEmits<{
   'update:modelValue': [string]
   save: []
   format: []
+  fix: []
   prepare: [path: string, value: string | null]
   place: [place: { cursor: number; top: number }]
 }>()
@@ -258,19 +261,29 @@ watch(() => props.other, markOther)
 
 // --- Completion, as CODESYS lists components.
 
-const KINDS = ['local', 'member', 'io', 'global', 'program', 'fb', 'function', 'type', 'value', 'keyword']
+const KINDS = ['local', 'member', 'input', 'output', 'io', 'global', 'program', 'fb', 'function', 'type', 'value', 'keyword']
 
 function completions(ctx: CompletionContext): CompletionResult | null {
   if (!props.complete || props.readOnly) return null
   const word = ctx.matchBefore(/[A-Za-z0-9_]*/)
   const afterDot = ctx.state.sliceDoc(ctx.pos - 1, ctx.pos) === '.'
-  if (!ctx.explicit && !afterDot && (!word || word.from === word.to)) return null
+  // After a call's bracket or a comma in it, the list opens with its parameters.
+  const afterOpen = !!ctx.matchBefore(/[(,][ \t]*/)
+  const typed = !!word && word.from < word.to
+  if (!ctx.explicit && !afterDot && !typed && !afterOpen) return null
   const c = props.complete(ctx.state.doc.toString(), ctx.pos)
-  if (!c || !c.items.length) return null
+  if (!c || !c.items.length || (!ctx.explicit && !afterDot && !typed && !c.params)) return null
   return {
     from: c.from,
     filter: false,
-    options: c.items.map((it, i) => ({ label: it.label, detail: it.detail, info: it.doc || undefined, type: KINDS.includes(it.kind) ? it.kind : undefined, boost: -i })),
+    options: c.items.map((it, i) => ({
+      label: it.label,
+      detail: it.detail,
+      info: it.doc || undefined,
+      apply: it.apply,
+      type: KINDS.includes(it.kind) ? it.kind : undefined,
+      boost: -i,
+    })),
   }
 }
 
@@ -351,8 +364,14 @@ function diagnostics(): Diagnostic[] {
     while (to < line.to && /[A-Za-z0-9_.%#]/.test(doc.sliceString(to, to + 1))) to++
     if (to === from) to = from === line.to ? from : from + 1
     const undeclared = /^(.+) is not declared$/.exec(m.msg)
-    const actions: Action[] =
-      undeclared && !props.readOnly ? ['BOOL', 'INT', 'TIME'].map((type) => ({ name: `Declare as ${type}`, apply: (view: EditorView) => declare(view, undeclared[1], type) })) : []
+    const fix = m.fix
+    const actions: Action[] = props.readOnly
+      ? []
+      : fix
+        ? [{ name: fix.title, apply: (view: EditorView, at: number) => view.dispatch({ changes: { from: at, to: at + fix.delete, insert: fix.insert }, userEvent: 'input' }) }]
+        : undeclared
+          ? ['BOOL', 'INT', 'TIME'].map((type) => ({ name: `Declare as ${type}`, apply: (view: EditorView) => declare(view, undeclared[1], type) }))
+          : []
     return [{ from, to, severity: m.severity === 'error' ? 'error' : 'warning', message: m.msg, actions }]
   })
 }
@@ -383,6 +402,12 @@ onMounted(() => {
         // Format Document, as VS Code has it.
         e.preventDefault()
         emit('format')
+        return true
+      }
+      if (e.code === 'Period' && e.altKey && e.shiftKey && plain) {
+        // Fix mistakes, beside Format Document: what the compiler can mend in the file.
+        e.preventDefault()
+        emit('fix')
         return true
       }
       if (e.code === 'Digit7' && e.shiftKey && (e.metaKey || e.ctrlKey) && !e.altKey) {

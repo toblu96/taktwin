@@ -568,3 +568,137 @@ func TestAddressesMustFitTheirVariables(t *testing.T) {
 		}
 	}
 }
+
+// blinker builds a program with a BLINK of the given times, switched by go, that counts the
+// rising edges of its OUT.
+func blinker(t *testing.T, low, high string) *Runtime {
+	t.Helper()
+	return build(t, prg(`
+PROGRAM PLC_PRG
+VAR
+	go : BOOL := TRUE;
+	b : BLINK;
+	up : R_TRIG;
+	ups : INT;
+END_VAR
+b(ENABLE := go, TIMELOW := `+low+`, TIMEHIGH := `+high+`);
+up(CLK := b.OUT);
+IF up.Q THEN ups := ups + 1; END_IF
+END_PROGRAM`))
+}
+
+// TestBlinkStartsLowAndSwitchesAfterEachTime shows BLINK as CODESYS's Util library has it: OUT
+// starts FALSE, turns TRUE after TIMELOW and FALSE again after TIMEHIGH.
+func TestBlinkStartsLowAndSwitchesAfterEachTime(t *testing.T) {
+	rt := blinker(t, "T#100ms", "T#50ms")
+	for _, c := range []struct {
+		ms   int
+		want string
+	}{{0, "FALSE"}, {90, "FALSE"}, {100, "TRUE"}, {140, "TRUE"}, {150, "FALSE"}, {240, "FALSE"}, {250, "TRUE"}} {
+		rt.Scan(nil, time.Duration(c.ms)*time.Millisecond)
+		if got := read(t, rt, "PLC_PRG.b.OUT"); got != c.want {
+			t.Errorf("at %d ms OUT = %s, want %s", c.ms, got, c.want)
+		}
+	}
+}
+
+// TestBlinkKeepsItsFrequencyWhateverTheCycle shows that a 2 Hz BLINK gives 20 periods in 10 s
+// at a cycle of 30 ms, which does not divide its times: each phase counts from when the last
+// should have ended, not from the cycle that saw it end.
+func TestBlinkKeepsItsFrequencyWhateverTheCycle(t *testing.T) {
+	rt := blinker(t, "T#250ms", "T#250ms")
+	for ms := 0; ms < 10000; ms += 30 {
+		rt.Scan(nil, time.Duration(ms)*time.Millisecond)
+	}
+	if got := read(t, rt, "PLC_PRG.ups"); got != "20" {
+		t.Errorf("%s periods in 10 s, want 20", got)
+	}
+}
+
+// TestBlinkSwitchedOffKeepsOut shows that ENABLE off stops BLINK with OUT as it is, and that
+// on again it times the phase OUT is in afresh.
+func TestBlinkSwitchedOffKeepsOut(t *testing.T) {
+	rt := blinker(t, "T#100ms", "T#100ms")
+	scan := func(ms int, on bool) string {
+		if err := rt.Write("PLC_PRG.go", map[bool]string{true: "TRUE", false: "FALSE"}[on]); err != nil {
+			t.Fatal(err)
+		}
+		rt.Scan(nil, time.Duration(ms)*time.Millisecond)
+		return read(t, rt, "PLC_PRG.b.OUT")
+	}
+	scan(0, true)
+	if scan(120, true) != "TRUE" {
+		t.Fatal("OUT is TRUE after TIMELOW")
+	}
+	if scan(130, false) != "TRUE" || scan(500, false) != "TRUE" {
+		t.Error("switched off, OUT keeps TRUE")
+	}
+	if scan(510, true) != "TRUE" || scan(600, true) != "TRUE" || scan(610, true) != "FALSE" {
+		t.Error("switched on again, OUT stays TRUE for a whole TIMEHIGH from then")
+	}
+}
+
+// TestBlinkWithTimesOfZeroSwitchesEveryCycle shows that BLINK switches at most once a cycle.
+func TestBlinkWithTimesOfZeroSwitchesEveryCycle(t *testing.T) {
+	rt := blinker(t, "T#0ms", "T#0ms")
+	want := "TRUE"
+	for ms := 0; ms < 50; ms += 10 {
+		rt.Scan(nil, time.Duration(ms)*time.Millisecond)
+		if got := read(t, rt, "PLC_PRG.b.OUT"); got != want {
+			t.Errorf("at %d ms OUT = %s, want %s", ms, got, want)
+		}
+		want = map[string]string{"TRUE": "FALSE", "FALSE": "TRUE"}[want]
+	}
+}
+
+// TestCountersAndBistablesTakeCodesysNames shows the inputs of CTU, CTD, CTUD, SR and RS named
+// as CODESYS's Standard library names them, so that a program runs there unchanged, and as
+// IEC 61131-3 names them too, which reach the same input.
+func TestCountersAndBistablesTakeCodesysNames(t *testing.T) {
+	for _, names := range []map[string]string{
+		{"RESET": "RESET", "LOAD": "LOAD", "SET1": "SET1", "SET": "SET", "RESET1": "RESET1"},
+		{"RESET": "R", "LOAD": "LD", "SET1": "S1", "SET": "S", "RESET1": "R1"},
+	} {
+		rt := build(t, prg(`
+PROGRAM PLC_PRG
+VAR
+	pulse, clear, load : BOOL;
+	up : CTU;
+	down : CTD;
+	both : CTUD;
+	sr : SR;
+	rs : RS;
+END_VAR
+up(CU := pulse, `+names["RESET"]+` := clear, PV := 2);
+down(CD := pulse, `+names["LOAD"]+` := load, PV := 2);
+both(CU := pulse, CD := FALSE, `+names["RESET"]+` := clear, `+names["LOAD"]+` := load, PV := 5);
+sr(`+names["SET1"]+` := pulse, `+names["RESET"]+` := clear);
+rs(`+names["SET"]+` := pulse, `+names["RESET1"]+` := clear);
+END_PROGRAM`))
+		scan := func(pulse, clear, load string) {
+			for path, v := range map[string]string{"PLC_PRG.pulse": pulse, "PLC_PRG.clear": clear, "PLC_PRG.load": load} {
+				if err := rt.Write(path, v); err != nil {
+					t.Fatal(err)
+				}
+			}
+			rt.Scan(nil, 0)
+		}
+		scan("FALSE", "FALSE", "TRUE")
+		scan("TRUE", "FALSE", "FALSE")
+		scan("FALSE", "FALSE", "FALSE")
+		scan("TRUE", "FALSE", "FALSE")
+		if got := read(t, rt, "PLC_PRG.up.CV") + " " + read(t, rt, "PLC_PRG.down.CV") + " " + read(t, rt, "PLC_PRG.both.CV"); got != "2 0 7" {
+			t.Errorf("with %s: up, down and both count to %s, want 2 0 7", names["RESET"], got)
+		}
+		if read(t, rt, "PLC_PRG.sr.Q1") != "TRUE" || read(t, rt, "PLC_PRG.rs.Q1") != "TRUE" {
+			t.Errorf("with %s: SR and RS are set", names["SET1"])
+		}
+		scan("FALSE", "TRUE", "FALSE")
+		if read(t, rt, "PLC_PRG.up.CV") != "0" || read(t, rt, "PLC_PRG.both.CV") != "0" || read(t, rt, "PLC_PRG.sr.Q1") != "FALSE" || read(t, rt, "PLC_PRG.rs.Q1") != "FALSE" {
+			t.Errorf("with %s: the counters and the bistables are reset", names["RESET"])
+		}
+	}
+	if msg := errorsOf(t, prg("PROGRAM PLC_PRG\nVAR c : CTU; END_VAR\nc(CU := TRUE, RESET := FALSE, R := TRUE);\nEND_PROGRAM")); !strings.Contains(msg, "RESET is given twice") {
+		t.Errorf("both names of one input: %s", msg)
+	}
+}

@@ -34,6 +34,8 @@ export const editorTheme = EditorView.theme({
   '.cm-completionIcon': { width: '3.2em', opacity: '1', paddingRight: '6px', fontSize: '10px', fontFamily: 'var(--font-sans)', color: 'var(--t-muted)', textAlign: 'right' },
   '.cm-completionIcon-local:after, .cm-completionIcon-member:after': { content: '"VAR"' },
   '.cm-completionIcon-io:after': { content: '"I/O"' },
+  '.cm-completionIcon-input:after': { content: '"IN"' },
+  '.cm-completionIcon-output:after': { content: '"OUT"' },
   '.cm-completionIcon-global:after': { content: '"GVL"' },
   '.cm-completionIcon-program:after': { content: '"PRG"' },
   '.cm-completionIcon-fb:after': { content: '"FB"' },

@@ -477,6 +477,14 @@ export interface FilePick {
 }
 
 /**
+ * FixResult is a source file with its mistakes mended, and how many were.
+ */
+export interface FixResult {
+    "text": string;
+    "fixed": number;
+}
+
+/**
  * FolderInfo says where the user folder is, whether it is the default one, and whether the
  * environment fixes it, so that it cannot be changed in the app.
  */

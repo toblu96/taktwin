@@ -35,18 +35,23 @@ export interface Unit {
   types: TypeDef[]
 }
 
-export type ItemKind = 'local' | 'member' | 'io' | 'global' | 'program' | 'fb' | 'function' | 'type' | 'value' | 'keyword'
+export type ItemKind = 'local' | 'member' | 'input' | 'output' | 'io' | 'global' | 'program' | 'fb' | 'function' | 'type' | 'value' | 'keyword'
 
 export interface Item {
   label: string
   kind: ItemKind
   detail: string
   doc: string
+  // apply is what choosing the item writes, where it is more than the label: ENABLE := .
+  apply?: string
 }
 
 export interface Completion {
   from: number
   items: Item[]
+  // params is set where the items are the parameters of a call, which the editor offers as
+  // soon as the bracket or comma is typed.
+  params?: boolean
 }
 
 const up = (t: Token | undefined) => t?.text.toUpperCase() ?? ''
@@ -236,6 +241,13 @@ STD_FB.RS = [
   ['RESET1', 'BOOL', 'VAR_INPUT'],
   ['Q1', 'BOOL', 'VAR_OUTPUT'],
 ]
+// BLINK of CODESYS's Util library, which the soft PLC always has.
+STD_FB.BLINK = [
+  ['ENABLE', 'BOOL', 'VAR_INPUT'],
+  ['TIMELOW', 'TIME', 'VAR_INPUT'],
+  ['TIMEHIGH', 'TIME', 'VAR_INPUT'],
+  ['OUT', 'BOOL', 'VAR_OUTPUT'],
+]
 
 const STD_FB_DOC: Record<string, string> = {
   TON: 'On delay: Q follows IN after PT',
@@ -248,6 +260,7 @@ const STD_FB_DOC: Record<string, string> = {
   CTUD: 'Counts up and down',
   SR: 'Flip-flop, set dominant',
   RS: 'Flip-flop, reset dominant',
+  BLINK: 'Blinks while ENABLE: OUT is FALSE for TIMELOW, then TRUE for TIMEHIGH (Util)',
 }
 
 const ELEMENTARY = 'BOOL SINT INT DINT LINT USINT UINT UDINT ULINT BYTE WORD DWORD LWORD REAL LREAL TIME STRING WSTRING ARRAY'.split(' ')
@@ -318,12 +331,48 @@ function inDeclarations(src: string, offset: number): boolean {
   return depth > 0
 }
 
+// callAt finds the call whose brackets the end of head is in: the name before the open bracket,
+// the parameters named in it so far, and whether a parameter's name comes next, after the
+// bracket or a comma.
+function callAt(head: string): { name: string; named: Set<string>; atName: boolean } | null {
+  const toks = tokenize(head).filter((t) => t.kind !== 'space' && t.kind !== 'comment')
+  const open: number[] = []
+  toks.forEach((t, i) => {
+    if (t.kind !== 'op') return
+    if (t.text === '(' || t.text === '[') open.push(i)
+    else if (t.text === ')' || t.text === ']') open.pop()
+    else if (t.text === ';') open.length = 0
+  })
+  const at = open.at(-1)
+  if (at === undefined || toks[at].text !== '(') return null
+  let k = at - 1
+  if (toks[k]?.kind !== 'ident') return null
+  while (toks[k - 1]?.text === '.' && toks[k - 2]?.kind === 'ident') k -= 2
+  const name = toks
+    .slice(k, at)
+    .map((t) => t.text)
+    .join('')
+  const named = new Set<string>()
+  let depth = 0
+  let last = at
+  for (let i = at + 1; i < toks.length; i++) {
+    const t = toks[i].text
+    if (t === '(' || t === '[') depth++
+    else if (t === ')' || t === ']') depth--
+    else if (depth === 0 && t === ',') last = i
+    else if (depth === 0 && (t === ':=' || t === '=>') && toks[i - 1].kind === 'ident') named.add(toks[i - 1].text.toUpperCase())
+  }
+  return { name, named, atName: last === toks.length - 1 }
+}
+
 // complete lists what fits at an offset of a file, given what every file of the project
 // declares, the file's own as it is now among them.
 export function complete(units: Unit[], file: string, src: string, offset: number): Completion | null {
   const before = src.slice(0, offset)
   // Nothing in a comment or a string.
   for (const t of tokenize(before)) if ((t.kind === 'comment' || t.kind === 'string') && t.start + t.text.length >= offset && offset > t.start) return null
+  // Nothing in a number or a typed literal, such as 20, 16#FF or T#2s: no name goes there.
+  if (/(^|[^A-Za-z0-9_])[0-9][A-Za-z0-9_.]*$|#[A-Za-z0-9_.:]*$/.test(before)) return null
   const prefix = /[A-Za-z_][A-Za-z0-9_]*$/.exec(before)?.[0] ?? ''
   const from = offset - prefix.length
   const head = before.slice(0, from)
@@ -338,6 +387,10 @@ export function complete(units: Unit[], file: string, src: string, offset: numbe
   const items: Item[] = []
 
   const chain = /((?:[A-Za-z_][A-Za-z0-9_]*(?:[ \t]*\[[^\]\n]*\])*[ \t]*\.[ \t]*)+)$/.exec(head)
+  const call = chain ? null : callAt(head)
+  const params = call?.atName ? parameters(call.name, call.named) : null
+  if (params?.instance) return { from, items: rank(params.items, prefix), params: true }
+  if (params) items.push(...params.items)
   if (chain) {
     const parts = chain[1]
       .split('.')
@@ -370,35 +423,61 @@ export function complete(units: Unit[], file: string, src: string, offset: numbe
     for (const k of KEYWORDS) items.push({ label: k, kind: 'keyword', detail: '', doc: '' })
   }
 
-  return { from, items: rank(items, prefix) }
+  return { from, items: rank(items, prefix), params: !!params?.items.length }
+
+  // parameters lists the parameters a call can name that it has not yet: an instance's inputs
+  // as ENABLE := and its outputs as OUT =>, which it must name, or a function's inputs, which
+  // it may also give in order. instance is set for the first.
+  function parameters(name: string, named: Set<string>): { items: Item[]; instance: boolean } | null {
+    const param = (d: Decl, op: string): Item => ({ ...declItem(d, op === ':=' ? 'input' : 'output'), doc: d.comment, apply: `${d.name} ${op} ` })
+    const open = (d: Decl) => !named.has(d.name.toUpperCase())
+    const isIn = (d: Decl) => d.section === 'VAR_INPUT' || d.section === 'VAR_IN_OUT'
+    const fn = !name.includes('.') ? pous.find((p) => p.kind === 'FUNCTION' && same(p.name, name)) : undefined
+    if (fn) return { items: fn.vars.filter((d) => isIn(d) && open(d)).map((d) => param(d, ':=')), instance: false }
+    const type = resolve(name.split('.'))?.type ?? ''
+    const std = STD_FB[type.toUpperCase()]
+    const fb = pous.find((p) => p.kind === 'FUNCTION_BLOCK' && same(p.name, type))
+    const vars = std ? std.map(([name, type, section]) => ({ name, type, section, comment: '', at: '' })) : fb?.vars
+    if (!vars) return null
+    const ins = vars.filter((d) => isIn(d) && open(d)).map((d) => param(d, ':='))
+    const outs = vars.filter((d) => d.section === 'VAR_OUTPUT' && open(d)).map((d) => param(d, '=>'))
+    return { items: [...ins, ...outs], instance: true }
+  }
 
   // members lists what follows a dotted name: the variables of a list or a program, the
   // inputs and outputs of an instance, the fields of a struct, or the values of an enum.
   function members(parts: string[]): Item[] {
+    const enumType = parts.length === 1 ? types.find((t) => t.kind === 'ENUM' && same(t.name, parts[0].trim())) : undefined
+    if (enumType) return enumType.values.map((v) => ({ label: v, kind: 'value', detail: enumType.name, doc: '' }))
+    const r = resolve(parts)
+    if (!r) return []
+    return (r.decls ?? membersOf(r.type)).map((d) => declItem(d, 'member'))
+  }
+
+  // resolve finds what a dotted name is: the variables of a list or a program, or the type of
+  // a variable or of its member.
+  function resolve(parts: string[]): { decls: Decl[] | null; type: string } | null {
     const first = parts[0].replace(/\[.*$/, '').trim()
     let decls: Decl[] | null = null
     let type = ''
     const list = lists.find((l) => same(listName(l.file), first))
     const prog = pous.find((p) => p.kind === 'PROGRAM' && same(p.name, first))
-    const enumType = types.find((t) => t.kind === 'ENUM' && same(t.name, first))
-    if (parts.length === 1 && enumType) return enumType.values.map((v) => ({ label: v, kind: 'value', detail: enumType.name, doc: '' }))
     if (list) decls = list.globals
     else if (prog) decls = prog.vars
     else {
       const v = pou?.vars.find((d) => same(d.name, first)) ?? globals.find(({ g }) => same(g.name, first))?.g
-      if (!v) return []
+      if (!v) return null
       type = indexed(v.type, parts[0])
     }
     for (const part of parts.slice(1)) {
       const name = part.replace(/\[.*$/, '').trim()
       const list = decls ?? membersOf(type)
       const d = list.find((x) => same(x.name, name))
-      if (!d) return []
+      if (!d) return null
       decls = null
       type = indexed(d.type, part)
     }
-    const out = decls ?? membersOf(type)
-    return out.map((d) => declItem(d, 'member'))
+    return { decls, type }
   }
 
   // indexed is the type of a name, or of an element where it is indexed.

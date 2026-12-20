@@ -26,11 +26,13 @@ const (
 	SevWarning Severity = "warning"
 )
 
-// Diagnostic is a message about the source, with where it is.
+// Diagnostic is a message about the source, with where it is. Fix, where it is set, mends the
+// mistake at Pos.
 type Diagnostic struct {
 	Pos      Pos      `json:"pos"`
 	Severity Severity `json:"severity"`
 	Msg      string   `json:"msg"`
+	Fix      *Fix     `json:"fix,omitempty"`
 }
 
 func (d Diagnostic) String() string { return fmt.Sprintf("%s: %s: %s", d.Pos, d.Severity, d.Msg) }
@@ -74,12 +76,17 @@ func Compile(proj Project) (*Program, []Diagnostic) {
 	sort.Strings(names)
 	var files []*File
 	for _, name := range names {
-		f, err := Parse(name, proj.Files[name])
+		f, errs, err := parseAll(name, proj.Files[name])
 		if err != nil {
 			c.errAt(errPos(err, name), "%s", errMsg(err))
 			continue
 		}
-		files = append(files, f)
+		for _, e := range errs {
+			c.diags = append(c.diags, Diagnostic{Pos: e.Pos, Severity: SevError, Msg: e.Msg, Fix: e.Fix})
+		}
+		if len(errs) == 0 {
+			files = append(files, f)
+		}
 	}
 	// While a file does not parse, what it declares is unknown to the others: report only
 	// that, rather than everything that follows from it.
