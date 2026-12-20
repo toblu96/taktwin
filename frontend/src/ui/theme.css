@@ -133,6 +133,12 @@
   --color-ok: var(--t-ok);
   --color-lamp-in: var(--t-lamp-in);
   --color-lamp-out: var(--t-lamp-out);
+  --color-value-bg: var(--t-value-bg);
+  --color-value-fg: var(--t-value-fg);
+  --color-value-edge: var(--t-value-edge);
+  --color-value-on: var(--t-value-on);
+  --color-value-on-fg: var(--t-value-on-fg);
+  --color-value-forced: var(--t-value-forced);
   --shadow-pop: var(--t-shadow);
   --radius-control: 6px;
   --radius-card: 8px;

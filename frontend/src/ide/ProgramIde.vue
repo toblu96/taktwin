@@ -180,6 +180,8 @@ const tabTitle = (t: Tab) => {
 const ioList = ref<InstanceType<typeof IoList> | null>(null)
 const dirty = (t: Tab) => !t.diff && t.text !== t.saved
 const online = computed(() => !!status.value?.loaded)
+// The code shows its variables' values only while the program runs, so that stopped, to change
+// it, the code is as it is written.
 const running = computed(() => status.value?.state === 'running')
 
 function fail(e: unknown) {
@@ -1500,6 +1502,7 @@ defineExpose({ closeEditor, title, solution })
               :online="!!progs[tab.plc].status?.loaded"
               :prepared="progs[tab.plc].prepared"
               @changed="ioChanged(progs[tab.plc])"
+              @release="release"
               @error="(m: string) => (message = m)"
             />
             <StEditor
@@ -1508,7 +1511,7 @@ defineExpose({ closeEditor, title, solution })
               v-model="tab.text"
               :read-only="tab.readOnly"
               :marks="marksOf(tab)"
-              :monitor="online ? monitor : undefined"
+              :monitor="running ? monitor : undefined"
               :prepared="prepared"
               :scope="scope"
               :downloads="progs[tab.plc].downloads"

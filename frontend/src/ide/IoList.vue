@@ -5,15 +5,18 @@ import type { Channel } from '../../bindings/github.com/toblu96/taktwin/internal
 import type { WatchVar } from '../../bindings/github.com/toblu96/taktwin/st/models'
 import IconSuggest from '~icons/fluent/arrow-import-16-regular'
 import IconDelete from '~icons/fluent/delete-16-regular'
+import IconRelease from '~icons/fluent/lock-open-16-regular'
+import ValueBadge from './ValueBadge.vue'
 
 // The I/O list of a PLC's program, as CODESYS's I/O mapping shows it: every input and output of
 // the PLC by its address, under the connector it is wired to, with the name the program gives
 // it. A name typed here is what the program uses; one without a name is read by its address.
 // What the station has wired there is shown beside it, greyed: it is the station's, and the
 // program cannot change it. Online, each named one shows its value, which a click prepares
-// for a BOOL, as in the code, for F7 to force.
+// for a BOOL, as in the code, for F7 to force; a forced one can be released on its row, and all
+// of them at once above the list.
 const props = defineProps<{ plc: string; version: string; vars: WatchVar[]; online: boolean; prepared: Record<string, string> }>()
-const emit = defineEmits<{ changed: []; error: [message: string] }>()
+const emit = defineEmits<{ changed: []; error: [message: string]; release: [path: string] }>()
 
 const rows = ref<Channel[]>([])
 // What is being typed, by address, and what is wrong with it.
@@ -47,6 +50,8 @@ const values = computed(() => {
   for (const v of props.vars.find((l) => l.type === 'GVL' && l.name.toUpperCase() === 'IO')?.children ?? []) m.set(v.name.toUpperCase(), v)
   return m
 })
+// The variables of the list that are forced now.
+const forced = computed(() => (props.online ? [...values.value.values()].filter((v) => v.forced) : []))
 const valueOf = (r: Channel) => (props.online && r.variable ? values.value.get(r.variable.toUpperCase()) : undefined)
 
 async function set(r: Channel, name: string) {
@@ -91,10 +96,20 @@ function station(r: Channel) {
 
 <template>
   <div class="flex h-full min-h-0 flex-col">
-    <p class="m-0 shrink-0 border-0 border-b border-solid border-line px-4 py-2 text-xs text-muted">
-      The PLC's inputs and outputs by address, under the connector they are wired to. Give one a name to use it by that name; one without a name is read by its address, as
-      <code>%IX0.5</code>. On the station says what is wired there: it is the station's, and the program cannot change it.
-    </p>
+    <div class="flex shrink-0 items-center gap-3 border-0 border-b border-solid border-line px-4 py-2">
+      <p class="m-0 flex-1 text-xs text-muted">
+        The PLC's inputs and outputs by address, under the connector they are wired to. Give one a name to use it by that name; one without a name is read by its address, as
+        <code>%IX0.5</code>. On the station says what is wired there: it is the station's, and the program cannot change it.
+      </p>
+      <button
+        v-if="forced.length"
+        class="t-btn h-7 shrink-0 gap-1.5 px-2.5 text-xs"
+        title="Let every forced variable go: the program sets them again (Alt+F7)"
+        @click="emit('release', '')"
+      >
+        <IconRelease class="size-4" />Release all forced ({{ forced.length }})
+      </button>
+    </div>
     <div class="min-h-0 flex-1 overflow-auto px-3 pb-4">
       <table class="w-full border-collapse text-[13px]" aria-label="I/O list">
         <thead class="sticky top-0 z-10 bg-s0">
@@ -146,18 +161,28 @@ function station(r: Channel) {
               <td class="px-1.5 py-1 font-mono whitespace-nowrap text-muted">{{ r.type }}</td>
               <td class="px-1.5 py-1 font-mono whitespace-nowrap">
                 <template v-if="valueOf(r)">
-                  <button
-                    v-if="valueOf(r)!.type === 'BOOL' && valueOf(r)!.writable"
-                    class="t-btn h-6 gap-1 px-1.5 font-mono text-xs"
-                    :class="valueOf(r)!.forced ? 'text-accent-ink' : valueOf(r)!.value === 'TRUE' ? 'text-ok' : ''"
-                    :title="`Prepare the other value for ${r.variable}: F7 forces it, Ctrl+F7 writes it once`"
-                    :aria-label="`Value of ${r.variable}: ${valueOf(r)!.value}`"
-                    @click="prepareBool(valueOf(r)!)"
-                  >
-                    <span v-if="valueOf(r)!.forced" class="rounded-sm bg-accent px-1 text-[10px] font-bold text-on-accent" title="Forced">F</span>{{ valueOf(r)!.value }}
-                    <span v-if="prepared[valueOf(r)!.path] !== undefined" class="text-muted">→ {{ prepared[valueOf(r)!.path] }}</span>
-                  </button>
-                  <span v-else :class="valueOf(r)!.forced ? 'text-accent-ink' : ''">{{ valueOf(r)!.value }}</span>
+                  <span class="flex items-center gap-1.5">
+                    <button
+                      v-if="valueOf(r)!.type === 'BOOL' && valueOf(r)!.writable"
+                      class="flex h-6 cursor-pointer items-center gap-1.5 rounded-control border-0 bg-transparent px-1 font-mono text-xs text-fg hover:bg-hover"
+                      :title="`Prepare the other value for ${r.variable}: F7 forces it, Ctrl+F7 writes it once`"
+                      :aria-label="`Value of ${r.variable}: ${valueOf(r)!.value}${valueOf(r)!.forced ? ', forced' : ''}`"
+                      @click="prepareBool(valueOf(r)!)"
+                    >
+                      <ValueBadge :value="valueOf(r)!.value" type="BOOL" :forced="valueOf(r)!.forced" />
+                      <span v-if="prepared[valueOf(r)!.path] !== undefined" class="text-muted">→ {{ prepared[valueOf(r)!.path] }}</span>
+                    </button>
+                    <ValueBadge v-else class="mx-1" :value="valueOf(r)!.value" :type="valueOf(r)!.type" :forced="valueOf(r)!.forced" />
+                    <button
+                      v-if="valueOf(r)!.forced"
+                      class="t-icon-btn size-6"
+                      :title="`Release ${r.variable}: the program sets it again`"
+                      :aria-label="`Release ${r.variable}`"
+                      @click="emit('release', valueOf(r)!.path)"
+                    >
+                      <IconRelease class="size-4" />
+                    </button>
+                  </span>
                 </template>
                 <span v-else-if="online" class="text-muted" title="Give it a name to watch it here">—</span>
               </td>

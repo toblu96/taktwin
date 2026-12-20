@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { autocompletion, closeBrackets, closeBracketsKeymap, completionKeymap, startCompletion, type CompletionContext, type CompletionResult } from '@codemirror/autocomplete'
-import { defaultKeymap, history, historyKeymap, indentWithTab } from '@codemirror/commands'
+import { defaultKeymap, history, historyKeymap, indentLess, indentMore, toggleComment } from '@codemirror/commands'
 import { bracketMatching, foldGutter, foldKeymap, indentOnInput, indentUnit } from '@codemirror/language'
 import { lintGutter, lintKeymap, setDiagnostics, type Action, type Diagnostic } from '@codemirror/lint'
 import { highlightSelectionMatches, searchKeymap } from '@codemirror/search'
@@ -208,6 +208,17 @@ const otherField = StateField.define<RangeSet<GutterMarker>>({
     return marks.map(tr.changes)
   },
 })
+// Tab types a tab where the cursor is, such as between a variable's name and its type, and
+// indents the lines only of a selection that spans lines, as VS Code does; Shift+Tab takes the
+// indent away.
+function tab(view: EditorView) {
+  const { state } = view
+  if (state.readOnly) return false
+  if (state.selection.ranges.some((r) => state.doc.lineAt(r.from).number !== state.doc.lineAt(r.to).number)) return indentMore(view)
+  view.dispatch(state.update(state.replaceSelection('\t'), { scrollIntoView: true, userEvent: 'input' }))
+  return true
+}
+
 // The marker of a block that folds, as VS Code draws it: a chevron that points down while the block
 // is open and right when it is folded, centred on its line.
 function foldMarker(open: boolean) {
@@ -374,6 +385,12 @@ onMounted(() => {
         emit('format')
         return true
       }
+      if (e.code === 'Digit7' && e.shiftKey && (e.metaKey || e.ctrlKey) && !e.altKey) {
+        // Comment the lines in or out with Ctrl+Shift+7 (⌘⇧7), as CODESYS and VS Code on a Swiss or
+        // German keyboard have it, where Shift+7 is the slash; Ctrl+/ (⌘/) does the same.
+        e.preventDefault()
+        return toggleComment(v)
+      }
       if (e.code === 'Space' && (e.ctrlKey || e.altKey) && !e.metaKey && !e.shiftKey) {
         // Ctrl+Space as in CODESYS; Alt+Space as well, as macOS may keep Ctrl+Space for itself.
         e.preventDefault()
@@ -413,7 +430,16 @@ onMounted(() => {
       Prec.highest(keymap.of(keys)),
       Prec.highest(byKey),
       Prec.high(keymap.of([{ key: 'Enter', run: closeBlock }])),
-      keymap.of([...closeBracketsKeymap, ...defaultKeymap, ...searchKeymap, ...historyKeymap, ...foldKeymap, ...completionKeymap, ...lintKeymap, indentWithTab]),
+      keymap.of([
+        ...closeBracketsKeymap,
+        ...defaultKeymap,
+        ...searchKeymap,
+        ...historyKeymap,
+        ...foldKeymap,
+        ...completionKeymap,
+        ...lintKeymap,
+        { key: 'Tab', run: tab, shift: indentLess },
+      ]),
       theme,
       EditorView.contentAttributes.of({ 'aria-label': 'Structured Text', spellcheck: 'false', autocapitalize: 'off', autocorrect: 'off', tabindex: '0' }),
       EditorView.updateListener.of((u) => {

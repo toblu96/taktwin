@@ -2,6 +2,7 @@
 import type { WatchVar } from '../../bindings/github.com/toblu96/taktwin/st/models'
 import IconOpen from '~icons/fluent/chevron-down-12-regular'
 import IconClosed from '~icons/fluent/chevron-right-12-regular'
+import ValueBadge from './ValueBadge.vue'
 
 // The online variables as a tree: each with its value, and for one that can be written, a
 // prepared value to write once or force.
@@ -37,8 +38,8 @@ const small = 't-btn h-6 px-2 text-xs'
         </span>
       </td>
       <td class="px-1.5 py-0.5 font-mono whitespace-nowrap text-muted">{{ v.type }}</td>
-      <td class="px-1.5 py-0.5 font-mono whitespace-nowrap" :class="v.forced ? 'text-accent-ink' : v.value === 'TRUE' ? 'text-ok' : ''">
-        <span v-if="v.forced" class="mr-1.5 rounded-sm bg-accent px-1 text-[10px] font-bold text-on-accent" title="Forced">F</span>{{ v.value }}
+      <td class="px-1.5 py-0.5 whitespace-nowrap">
+        <ValueBadge v-if="!v.children?.length" :value="v.value" :type="v.type" :forced="v.forced" />
       </td>
       <td class="px-1.5 py-0.5">
         <template v-if="v.writable">
@@ -59,7 +60,7 @@ const small = 't-btn h-6 px-2 text-xs'
         <span v-if="v.writable" class="flex gap-1">
           <button :class="small" :disabled="none(v)" title="Write the prepared value once (Ctrl+F7)" @click="emit('write', v.path)">Write</button>
           <button :class="small" :disabled="none(v)" title="Hold the variable at the prepared value (F7)" @click="emit('force', v.path)">Force</button>
-          <button v-if="v.forced" :class="small" title="Let it go (Alt+F7)" @click="emit('release', v.path)">Release</button>
+          <button v-if="v.forced" :class="small" title="Let it go: the program sets it again (Alt+F7 releases all)" @click="emit('release', v.path)">Release</button>
         </span>
       </td>
     </tr>
