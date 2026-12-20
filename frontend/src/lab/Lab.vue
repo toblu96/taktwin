@@ -5,6 +5,7 @@ import UiAlert from '../ui/UiAlert.vue'
 import UiDialog from '../ui/UiDialog.vue'
 import UiSheet from '../ui/UiSheet.vue'
 import UiChoiceMenu from '../ui/UiChoiceMenu.vue'
+import { versionOptions } from '../ide/versions'
 import UiChoiceCards from '../ui/UiChoiceCards.vue'
 import UiContextMenu from '../ui/UiContextMenu.vue'
 import UiIoList from '../ui/UiIoList.vue'
@@ -150,17 +151,8 @@ const evaluateLab = async (e: string) => (e.includes('nope') ? { value: 0, error
             ]"
           />
           <UiMenu :items="menu" label="More" />
-          <UiChoiceMenu
-            v-model="version"
-            label="Version"
-            :accent="version === 'solution'"
-            :options="[
-              { value: 'start', label: 'Start', description: 'What students get' },
-              { value: 'solution', label: 'Solution', description: 'Only you see it' },
-            ]"
-          >
-            <span class="size-2 rounded-full" :class="version === 'solution' ? 'bg-accent' : 'bg-muted'" />{{ version === 'solution' ? 'Solution' : 'Start' }}
-          </UiChoiceMenu>
+          <UiChoiceMenu v-model="version" label="Version" :accent="version === 'solution'" :options="versionOptions" />
+          <UiChoiceMenu v-model="version" label="Version, icon only" :accent="version === 'solution'" :options="versionOptions" icon-only />
           <button class="t-btn" @click="open = true">Open dialog</button>
           <button class="t-btn" @click="sheet = true">Open sheet</button>
           <button class="t-btn" @click="alert = 'plain'">Question</button>

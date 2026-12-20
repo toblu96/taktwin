@@ -7,6 +7,7 @@ import type { Diagnostic, WatchVar } from '../../bindings/github.com/toblu96/tak
 import { putBack } from '../original'
 import { project as openProject } from '../sim'
 import UiChoiceMenu from '../ui/UiChoiceMenu.vue'
+import { versionIcons, versionOptions } from './versions'
 import UiMenu, { type MenuEntry } from '../ui/UiMenu.vue'
 import UiSash from '../ui/UiSash.vue'
 import UiContextMenu from '../ui/UiContextMenu.vue'
@@ -755,9 +756,10 @@ const tree = computed<TreeRow[]>(() => {
         : undefined,
       menu: g ? plcMenu(g) : undefined,
       menuLabel: `More for ${p.name}`,
-      hint: g ? (g.status?.state === 'running' ? 'running' : g.status?.loaded ? 'stopped' : '') : p.mode === 'none' ? 'not set up' : 'real PLC',
+      // The lamp says whether it runs, and the title says it in words.
+      hint: g ? '' : p.mode === 'none' ? 'not set up' : 'real PLC',
       title: g
-        ? `${p.name}: its program, run in the soft PLC`
+        ? `${p.name}: its program, run in the soft PLC (${g.status?.state === 'running' ? 'running' : g.status?.loaded ? 'stopped' : 'not loaded'})`
         : p.mode === 'none'
           ? `${p.name} is not set up yet: choose the soft PLC in its panel to write its program here`
           : `${p.name} is a real PLC: its program is written where it runs`,
@@ -1267,10 +1269,6 @@ watch(
   () => props.mode,
   (m) => m === 'diff' && void compare(),
 )
-const versionOptions = [
-  { value: 'start', label: 'Start', description: 'What students get' },
-  { value: 'solution', label: 'Solution', description: 'Only you see it: it is never handed out' },
-]
 const versions = computed(() => Object.values(progs).some((g) => g.project?.versions))
 const solution = computed(() => versions.value && version.value === 'solution')
 
@@ -1330,9 +1328,7 @@ defineExpose({ closeEditor, title, solution })
         :accent="solution"
         :label="`Version of the programs: ${solution ? 'the solution' : 'the start'}`"
         @update:model-value="switchVersion"
-      >
-        <span class="size-2 rounded-full" :class="solution ? 'bg-accent' : 'bg-muted'" />{{ solution ? 'Solution' : 'Start' }}
-      </UiChoiceMenu>
+      />
       <span class="mx-2 h-4.5 w-px bg-line" />
       <button class="t-icon-btn" :disabled="busy || !prog || (running && !stale)" :aria-label="runTitle" :title="runTitle" @click="start">
         <IconRun class="size-4" :class="busy || !prog || (running && !stale) ? '' : 'text-ok'" />
@@ -1615,14 +1611,13 @@ defineExpose({ closeEditor, title, solution })
     <NewPou v-model:open="adding" :plc="addingPlc" :version="version" :kind="addingKind" :where="many ? nameOf(addingPlc) : ''" @added="added" />
     <footer class="flex h-7 shrink-0 items-center gap-1 px-1.5 text-xs text-muted">
       <span class="flex items-center gap-1.5 px-1.5" :title="status?.endpoint ? `OPC UA ${status.endpoint}` : ''">
-        <span class="size-1.5 rounded-full" :class="lamp" /><template v-if="many && prog">{{ prog.name }}: </template>{{ stateLabel
-        }}<template v-if="online"> · {{ status?.cycles }} cycles</template>
+        <span class="size-1.5 rounded-full" :class="lamp" /><template v-if="many && prog">{{ prog.name }}: </template>{{ stateLabel }}
       </span>
       <button v-if="online && !status?.connected" :class="statusBtn" :disabled="busy" title="Connect the simulation to this PLC over OPC UA" @click="connect">
         <IconLink class="size-3.5" />Connect the simulation
       </button>
       <span v-else-if="status?.connected" class="px-1.5">Simulation connected</span>
-      <span v-if="solution" class="px-1.5 text-accent-ink">Solution</span>
+      <span v-if="solution" class="flex items-center gap-1 px-1.5 text-accent-ink"><component :is="versionIcons.solution" class="size-3.5" />Solution</span>
       <span class="flex-1" />
       <button
         :class="statusBtn"

@@ -4,7 +4,8 @@ import { ProgramService, Service } from '../../bindings/github.com/toblu96/taktw
 import { ask } from '../ask'
 import { expert } from '../expert'
 import { changedSince, connectAsPlanned, disconnectPlc, openProgram, plcStates, project, refreshPlcs, refreshProject, simulation } from '../sim'
-import UiSegmented from '../ui/UiSegmented.vue'
+import UiChoiceMenu from '../ui/UiChoiceMenu.vue'
+import { versionOptions } from '../ide/versions'
 import StationDock from './StationDock.vue'
 import IconCode from '~icons/fluent/code-16-regular'
 import IconConnect from '~icons/fluent/plug-connected-16-regular'
@@ -37,7 +38,7 @@ const about = computed(() => exerciseText.value || scene.value?.description || '
 
 // The engine calls a PLC with nothing to run "No PLC".
 const idle = 'No PLC'
-const STATES: Record<string, string> = { connected: 'Connected', connecting: 'Connecting…', failed: 'Not connected' }
+const STATES: Record<string, string> = { connected: 'connected', connecting: 'connecting…', failed: 'not connected' }
 const LAMPS: Record<string, string> = { connected: 'bg-ok', connecting: 'bg-accent', failed: 'bg-danger' }
 
 const plcs = computed(() => {
@@ -46,19 +47,21 @@ const plcs = computed(() => {
     const view = snapshot.value?.plcs?.[i] ?? null
     const link = view?.link ?? null
     const runs = view?.plc && view.plc !== idle ? view.plc : ''
+    const id = i > 0 ? (p.module ?? '') : ''
+    const planned = plcStates.value[id]?.planned
+    // What the PLC is, then how it is: one line, whatever it does.
+    const what = planned?.mode === 'soft' ? 'Soft PLC' : planned?.mode === 'external' ? planned.external?.connection?.name || 'External PLC' : runs
+    const state = snapshot.value?.ioTest ? 'I/O test, outputs by hand' : link ? (STATES[link.state] ?? link.state) : runs ? 'running' : what ? 'not connected' : 'Not set up'
     return {
-      id: i > 0 ? (p.module ?? '') : '',
+      id,
       module: p.module ?? null,
       name: scene.value?.instances?.find((m) => m.id === p.module)?.name ?? 'PLC',
-      runs,
-      state: link ? (STATES[link.state] ?? link.state) : runs ? 'Running' : 'No PLC connected',
+      line: what ? `${what} · ${state}` : state,
       lamp: link ? (LAMPS[link.state] ?? 'bg-faint') : runs ? 'bg-ok' : 'bg-faint',
-      roundTrip: link?.state === 'connected' ? `${link.roundTrip.toFixed(1)} ms` : '',
       step: view?.step ?? null,
-      testing: !!snapshot.value?.ioTest,
-      planned: plcStates.value[i > 0 ? (p.module ?? '') : '']?.planned.mode ?? 'none',
-      version: plcStates.value[i > 0 ? (p.module ?? '') : '']?.version ?? '',
-      action: action(i > 0 ? (p.module ?? '') : '', !!(link || runs)),
+      planned: planned?.mode ?? 'none',
+      version: plcStates.value[id]?.version ?? '',
+      action: action(id, !!(link || runs)),
     }
   })
 })
@@ -126,10 +129,7 @@ async function update() {
 
 // An exercise's author runs either version of a soft PLC's program on the station.
 const versions = computed(() => expert.value && !!project.value?.exercise)
-const versionOptions = [
-  { value: 'start', label: 'Start', title: 'The program students get' },
-  { value: 'solution', label: 'Solution', title: 'Your solution, which is never handed out' },
-]
+
 async function runVersion(id: string, version: string) {
   busy.value = id
   cardProblem.value = { ...cardProblem.value, [id]: '' }
@@ -164,26 +164,41 @@ const hasControls = computed(() => (scene.value?.docks ?? []).some((d) => d.widg
         <h3 class="t-section-title">{{ plcs.length > 1 ? 'PLCs' : 'PLC' }}</h3>
         <div class="flex flex-col gap-2">
           <div v-for="p in plcs" :key="p.id" class="rounded-card border bg-s0" :class="p.module && selection === p.module ? 'border-focus' : 'border-line'">
-            <button
-              class="flex w-full min-w-0 cursor-default items-start gap-2.5 rounded-t-card border-0 bg-transparent px-2.5 pt-2 pb-1.5 text-left text-fg hover:bg-hover focus-visible:-outline-offset-2"
-              :disabled="!p.module"
-              :title="p.module ? `Show how ${p.name} is connected, and its program` : undefined"
-              @click="selection = p.module"
-            >
-              <span class="mt-1.5 size-2 shrink-0 rounded-full" :class="p.lamp" />
-              <span class="min-w-0 flex-1">
-                <span class="block truncate font-medium">{{ p.name }}</span>
-                <span class="flex gap-1.5 text-xs text-muted">
-                  <span class="truncate">{{ p.testing ? 'I/O test: outputs by hand' : p.state }}</span>
-                  <span v-if="p.roundTrip && !p.testing" class="shrink-0 font-mono">{{ p.roundTrip }}</span>
-                </span>
-                <span v-if="p.runs" class="block truncate text-xs text-muted">{{ p.runs }}</span>
-                <span v-if="p.step" class="mt-0.5 block truncate font-mono text-xs"><b class="font-semibold text-accent-ink">S{{ p.step.number }}</b> {{ p.step.label }}</span>
-              </span>
-            </button>
-            <div class="flex gap-1.5 border-0 border-t border-solid border-line px-2.5 py-2">
+            <!-- Always three lines, so that connecting, running or a step changes no height. -->
+            <div class="relative">
               <button
-                class="t-btn h-6 w-26 justify-center px-2 text-xs"
+                class="flex w-full min-w-0 cursor-default items-start gap-2.5 rounded-t-card border-0 bg-transparent px-2.5 pt-2 pb-1.5 text-left text-fg focus-visible:-outline-offset-2 enabled:hover:bg-hover"
+                :disabled="!p.module"
+                :title="p.module ? `Show how ${p.name} is connected, and its program` : undefined"
+                @click="selection = p.module"
+              >
+                <span class="mt-2 size-2 shrink-0 rounded-full" :class="p.lamp" />
+                <span class="min-w-0 flex-1">
+                  <span class="block truncate leading-6 font-medium" :class="{ 'pr-14': versions && p.planned === 'soft' }">{{ p.name }}</span>
+                  <span class="block truncate text-xs leading-[18px] text-muted">{{ p.line }}</span>
+                  <span v-if="p.step" class="block truncate font-mono text-xs leading-[18px]"
+                    ><b class="font-semibold text-accent-ink">S{{ p.step.number }}</b> {{ p.step.label }}</span
+                  >
+                  <span v-else class="block truncate text-xs leading-[18px] text-muted">No step</span>
+                </span>
+              </button>
+              <span v-if="versions && p.planned === 'soft'" class="absolute top-2 right-2.5">
+                <!-- Beside the name alone, so that the lines below keep the card's width. -->
+                <UiChoiceMenu
+                  :model-value="p.version || 'start'"
+                  :options="versionOptions"
+                  :accent="p.version === 'solution'"
+                  icon-only
+                  :label="`Which program ${p.name} runs: ${p.version === 'solution' ? 'the solution' : 'the start'}`"
+                  @update:model-value="(v: string) => runVersion(p.id, v)"
+                />
+              </span>
+            </div>
+            <!-- The buttons share the width, and wrap one under the other where the card is narrow. The first is as
+                 wide as its longest label, Disconnect, so that it keeps one width whatever it says. -->
+            <div class="flex flex-wrap gap-1.5 border-0 border-t border-solid border-line px-2.5 py-2">
+              <button
+                class="t-btn h-6 min-w-25 flex-[1_1_0] justify-center gap-1 px-1.5 text-xs"
                 :class="{ 't-btn-primary': ACTIONS[p.action].primary }"
                 :disabled="busy === p.id || (p.action === 'setup' && !p.module)"
                 :title="ACTIONS[p.action].title"
@@ -191,18 +206,14 @@ const hasControls = computed(() => (scene.value?.docks ?? []).some((d) => d.widg
               >
                 <component :is="ACTIONS[p.action].icon" class="size-3.5" />{{ ACTIONS[p.action].label }}
               </button>
-              <button v-if="p.planned === 'soft'" class="t-btn h-6 px-2 text-xs" :title="`Write the program of ${p.name}`" @click="openProgram(p.id, p.version || '')">
+              <button
+                v-if="p.planned === 'soft'"
+                class="t-btn h-6 flex-[1_1_0] justify-center gap-1 px-1.5 text-xs"
+                :title="`Write the program of ${p.name}`"
+                @click="openProgram(p.id, p.version || '')"
+              >
                 <IconCode class="size-3.5" />Program
               </button>
-            </div>
-            <div v-if="versions && p.planned === 'soft'" class="flex items-center gap-2 border-0 border-t border-solid border-line px-2.5 py-2">
-              <span class="flex-1 text-xs" :class="p.version === 'solution' ? 'text-accent-ink' : 'text-muted'">Runs</span>
-              <UiSegmented
-                :model-value="p.version || 'start'"
-                :options="versionOptions"
-                :label="`Which program ${p.name} runs`"
-                @update:model-value="(v: string) => runVersion(p.id, v)"
-              />
             </div>
             <p v-if="cardProblem[p.id]" class="m-0 px-2.5 pb-2 text-xs text-danger" role="alert">{{ cardProblem[p.id] }}</p>
           </div>

@@ -30,6 +30,7 @@ import IconCopy from '~icons/fluent/copy-20-regular'
 import IconDelete from '~icons/fluent/delete-20-regular'
 import IconKeep from '~icons/fluent/bookmark-20-regular'
 import IconPlay from '~icons/fluent/play-16-regular'
+import { versionIcons } from '../ide/versions'
 
 // The programs of the exercise, in Exercise › Edit: its start, the project's programs, which
 // students get, and its solution, which only its author has. Each opens in the programming tool
@@ -156,7 +157,7 @@ async function remove() {
         :aria-label="v === 'start' ? 'The start' : 'The solution'"
       >
         <header class="flex items-start gap-2 border-0 border-b border-solid border-line px-3 py-2">
-          <span class="mt-1.5 size-2.5 shrink-0 rounded-full" :class="v === 'solution' ? 'bg-accent' : 'bg-faint'" />
+          <component :is="versionIcons[v]" class="mt-0.5 size-4 shrink-0" :class="v === 'solution' ? 'text-accent-ink' : 'text-muted'" />
           <span class="min-w-0 flex-1">
             <span class="block font-semibold" :class="v === 'solution' ? 'text-accent-ink' : ''">{{ v === 'start' ? 'Start' : 'Solution' }}</span>
             <span class="block text-xs text-muted">{{ v === 'start' ? 'What students get' : 'Only you: never handed out' }}</span>
