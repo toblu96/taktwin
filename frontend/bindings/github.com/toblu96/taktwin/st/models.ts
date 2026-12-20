@@ -13,6 +13,105 @@ export interface Diagnostic {
 }
 
 /**
+ * Diagram is a timing diagram: how a function block's outputs follow its inputs over time,
+ * recorded by running the block itself on inputs that change at set times.
+ */
+export interface Diagram {
+    /**
+     * Span is how long it shows, in milliseconds.
+     */
+    "span": number;
+
+    /**
+     * Cycle is the PLC cycle it was run with, in milliseconds.
+     */
+    "cycle": number;
+    "rows": Row[] | null;
+
+    /**
+     * Marks are drawn with the rows: spans of time, a strip, cycle ticks or a note.
+     */
+    "marks"?: Mark[] | null;
+
+    /**
+     * Caption says what to look at.
+     */
+    "caption": string;
+}
+
+/**
+ * Entry describes a function block or function that the soft PLC brings, for the program
+ * editor's help, its completion and its hover: what it does, its inputs and outputs, what is
+ * good to know about it, an example, and for blocks that work over time a timing diagram.
+ */
+export interface Entry {
+    /**
+     * Name is how a program writes it, such as TON. A_TO_B stands for all the conversions.
+     */
+    "name": string;
+
+    /**
+     * Kind is "fb" for a function block, "function" for a function.
+     */
+    "kind": string;
+
+    /**
+     * Group is where the help lists it, such as Timers.
+     */
+    "group": string;
+
+    /**
+     * Library is the CODESYS library it comes from: Standard or Util.
+     */
+    "library": string;
+
+    /**
+     * Summary is one short line, for lists and completion.
+     */
+    "summary": string;
+
+    /**
+     * Text says what it does, in a few sentences.
+     */
+    "text": string;
+
+    /**
+     * Call is how a function is called, such as SEL(G, IN0, IN1).
+     */
+    "call"?: string;
+
+    /**
+     * Pins are a block's inputs and outputs, or a function's inputs and its result.
+     */
+    "pins": Pin[] | null;
+
+    /**
+     * Notes are what is good to know: what is easily missed.
+     */
+    "notes"?: string[] | null;
+
+    /**
+     * Example is a short piece of code that uses it.
+     */
+    "example": string;
+
+    /**
+     * See names related entries.
+     */
+    "see"?: string[] | null;
+
+    /**
+     * Words are more words the search finds it by, such as delay.
+     */
+    "words"?: string;
+
+    /**
+     * Diagram shows how its outputs follow its inputs over time.
+     */
+    "diagram"?: Diagram | null;
+}
+
+/**
  * Fix is a change that mends a mistake: at the mistake's place, Delete characters make way
  * for Insert. Title says what it does, as a button would.
  */
@@ -23,12 +122,92 @@ export interface Fix {
 }
 
 /**
+ * Mark is drawn with the rows of a diagram.
+ */
+export interface Mark {
+    /**
+     * Kind is "span" for a bracket under the rows from From to To with Label, "band" for a strip
+     * over all rows, "ticks" for a tick on the time line every cycle, and "note" for Label at From
+     * with a dashed line.
+     */
+    "kind": string;
+    "from"?: number;
+    "to"?: number;
+    "label"?: string;
+}
+
+/**
+ * Pin is an input or output of a function block, or an input or the result of a function.
+ */
+export interface Pin {
+    "name": string;
+
+    /**
+     * Type is its type, or for a function that takes several what it takes, such as number.
+     */
+    "type": string;
+
+    /**
+     * Dir is "in", "out", or "result" for the value a function gives.
+     */
+    "dir": string;
+    "text": string;
+
+    /**
+     * Also is the name IEC 61131-3 gives the input, where it differs, such as R for RESET.
+     */
+    "also"?: string;
+}
+
+/**
+ * Point is a value at a time, in milliseconds.
+ */
+export interface Point {
+    "t": number;
+    "v": number;
+}
+
+/**
  * Pos is a place in a source file, with lines and columns counted from 1.
  */
 export interface Pos {
     "file": string;
     "line": number;
     "col": number;
+}
+
+/**
+ * Row is one input or output in a timing diagram.
+ */
+export interface Row {
+    "pin": string;
+
+    /**
+     * Dir is "in" or "out".
+     */
+    "dir": string;
+
+    /**
+     * Kind is "bool", "time" for a time that runs up, or "count" for a number in steps.
+     */
+    "kind": string;
+
+    /**
+     * Max is the value the top of the row stands for, for a time or a count.
+     */
+    "max"?: number;
+
+    /**
+     * Line is a value marked with a dashed line, such as PT, and LineAt where it is.
+     */
+    "line"?: string;
+    "lineAt"?: number;
+
+    /**
+     * Points are where the value changes: it holds from each point to the next, or for a time
+     * runs straight from one to the next.
+     */
+    "points": Point[] | null;
 }
 
 /**

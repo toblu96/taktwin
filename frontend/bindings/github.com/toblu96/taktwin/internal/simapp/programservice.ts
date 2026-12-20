@@ -121,6 +121,14 @@ export function IOList(plc: string, version: string): $CancellablePromise<plcpro
 }
 
 /**
+ * Library describes the function blocks and functions the soft PLC brings, for the program
+ * editor's help, completion and hover.
+ */
+export function Library(): $CancellablePromise<st$0.Entry[] | null> {
+    return $Call.ByID(3771282091);
+}
+
+/**
  * LoadExample puts the example program of the station's collection in place of a version of
  * the program of a PLC: all its files and its task. An example without a task was written for
  * the template before the I/O list, which it gets around it. It gives the files it wrote. A

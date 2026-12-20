@@ -7,8 +7,14 @@ export {
 
 export type {
     Diagnostic,
+    Diagram,
+    Entry,
     Fix,
+    Mark,
+    Pin,
+    Point,
     Pos,
+    Row,
     RuntimeError,
     WatchVar
 } from "./models.js";

@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { ask, choose } from '../ask'
-import { computed, onMounted, onUnmounted, reactive, ref, watch } from 'vue'
+import { computed, nextTick, onMounted, onUnmounted, reactive, ref, watch } from 'vue'
 import { ProgramService, Service } from '../../bindings/github.com/toblu96/taktwin/internal/simapp'
 import type { EditorState, ProgramProject, ProgramStation, ProgramStatus } from '../../bindings/github.com/toblu96/taktwin/internal/simapp/models'
 import type { Diagnostic, WatchVar } from '../../bindings/github.com/toblu96/taktwin/st/models'
@@ -20,6 +20,8 @@ import StEditor from './StEditor.vue'
 import ProgramDiff from './ProgramDiff.vue'
 import IoList from './IoList.vue'
 import WatchTree from './WatchTree.vue'
+import HelpPanel from './HelpPanel.vue'
+import { loadLibrary, topicAt, type Topic } from './library'
 import { declared, type Monitored } from './st'
 import IconRun from '~icons/fluent/play-16-filled'
 import IconStop from '~icons/fluent/stop-16-filled'
@@ -52,6 +54,7 @@ import IconRunAll from '~icons/fluent/play-multiple-16-regular'
 import IconCollapse from '~icons/fluent/arrow-collapse-all-16-regular'
 import IconExpand from '~icons/fluent/arrow-expand-all-16-regular'
 import IconSave from '~icons/fluent/save-16-regular'
+import IconHelp from '~icons/fluent/question-circle-16-regular'
 import { injectLayer, onLayerKey } from '../ui/modal'
 import { stored } from '../ui/stored'
 import { Clipboard } from '@wailsio/runtime'
@@ -141,6 +144,11 @@ const bottom = ref<'problems' | 'watch'>('problems')
 const panelOpen = stored('program.panel', true)
 const panelHeight = stored('program.panelHeight', 240)
 const treeWidth = stored('program.treeWidth', 240)
+// The help on the right, whether it is open and how wide, the same in every program.
+const helpOpen = stored('program.help', false)
+const helpWidth = stored('program.helpWidth', 400)
+const help = ref<InstanceType<typeof HelpPanel> | null>(null)
+const editor = ref<InstanceType<typeof StEditor> | null>(null)
 const open = reactive(new Set<string>())
 // The New POU dialog, the PLC it is for and the kind it starts with.
 const adding = ref(false)
@@ -1218,8 +1226,37 @@ async function follow() {
   }
 }
 
+// openHelp shows the help at a topic, or its list and search without one.
+async function openHelp(t: Topic = {}) {
+  helpOpen.value = true
+  await nextTick()
+  await help.value?.show(t)
+}
+
+// helpAt opens the help at what is at an offset of the file in front: F1 in the editor.
+function helpAt(offset: number) {
+  const t = tab.value
+  if (!t) return void openHelp()
+  const pou =
+    parseUnit(t.name, t.text)
+      .pous.filter((p) => p.start <= offset)
+      .pop()?.name ?? ''
+  void openHelp(topicAt(t.text, offset, suggestions, pou))
+}
+
+function closeHelp() {
+  helpOpen.value = false
+  editor.value?.focus()
+}
+
 function onKey(e: KeyboardEvent) {
   const keys: Record<string, () => unknown> = { F11: build, F5: start }
+  if (e.key === 'F1') {
+    // In the editor, F1 opens the help at what the cursor is on; the editor has taken it then.
+    if (!e.defaultPrevented) void openHelp()
+    e.preventDefault()
+    return
+  }
   if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'j') {
     e.preventDefault()
     panelOpen.value = !panelOpen.value
@@ -1249,6 +1286,7 @@ const layer = injectLayer()
 onMounted(async () => {
   timer = window.setInterval(poll, 300)
   keysOff = onLayerKey(layer, onKey)
+  void loadLibrary()
   await load()
   if (props.mode === 'diff') await compare()
 })
@@ -1378,6 +1416,16 @@ defineExpose({ closeEditor, title, solution })
         <template v-if="online && stale"> · <span class="text-accent-ink">changes not loaded</span></template>
       </span>
       <span class="flex-1" />
+      <button
+        class="t-icon-btn"
+        :class="helpOpen ? 'bg-press text-fg' : ''"
+        :aria-pressed="helpOpen"
+        :aria-label="helpOpen ? 'Close the help (Esc)' : 'Help (F1)'"
+        :title="helpOpen ? 'Close the help (Esc)' : 'Help (F1): the function blocks and functions of the PLC. F1 in the code opens it at what the cursor is on'"
+        @click="helpOpen ? closeHelp() : openHelp()"
+      >
+        <IconHelp class="size-4" />
+      </button>
       <button
         v-if="versions"
         class="t-icon-btn"
@@ -1554,6 +1602,7 @@ defineExpose({ closeEditor, title, solution })
             />
             <StEditor
               v-else-if="tab && progs[tab.plc]"
+              ref="editor"
               :key="`${version}:${keyOf(tab)}`"
               v-model="tab.text"
               :read-only="tab.readOnly"
@@ -1570,6 +1619,7 @@ defineExpose({ closeEditor, title, solution })
               @save="save(tab)"
               @format="format"
               @fix="fixAll"
+              @help="helpAt"
               @prepare="prepare"
               @place="(p) => (tab!.place = p)"
             />
@@ -1656,6 +1706,10 @@ defineExpose({ closeEditor, title, solution })
             </UiTabs>
           </section>
         </div>
+      </div>
+      <div v-if="helpOpen" class="relative shrink-0" :style="{ width: `${helpWidth}px` }">
+        <UiSash v-model="helpWidth" side="right" gap :min="300" :max="720" label="Width of the help" />
+        <HelpPanel ref="help" @close="closeHelp" />
       </div>
     </div>
     <NewPou v-model:open="adding" :plc="addingPlc" :version="version" :kind="addingKind" :where="many ? nameOf(addingPlc) : ''" @added="added" />
