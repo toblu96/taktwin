@@ -37,7 +37,9 @@ export type TreeRow = {
   editing?: boolean
   problem?: string
   // Buttons at its end, and a menu of more, which show while the pointer or the focus is on it,
-  // over its hint and the end of its name, as VS Code's explorer shows them. They stand on the
+  // over its hint and the end of its name, as VS Code's explorer shows them: under the pointer,
+  // with the keyboard's focus in the row, or while its menu is open, and not once a click has
+  // left the focus on one of them. They stand on the
   // tree's surface, --t-tree-bg where that is not s0.
   actions?: TreeAction[]
   menu?: MenuEntry[]
@@ -147,7 +149,11 @@ const indent = (depth = 0) => ({ paddingLeft: `${4 + depth * 16}px` })
         <button
           :data-row="item.key"
           class="flex h-7 w-full min-w-0 cursor-default items-center gap-1.5 rounded-[5px] border-0 pr-2 text-left focus-visible:-outline-offset-2"
-          :class="[item.selected ? 'bg-highlight' : 'bg-transparent hover:bg-hover', item.danger ? 'text-danger' : item.quiet ? 'text-muted' : 'text-fg']"
+          :class="[
+            item.selected ? 'bg-highlight' : 'bg-transparent group-hover/row:bg-hover',
+            hasActions(item) && !item.selected ? 'group-has-focus-visible/row:bg-hover' : '',
+            item.danger ? 'text-danger' : item.quiet ? 'text-muted' : 'text-fg',
+          ]"
           :style="indent(item.depth)"
           :title="item.title"
           :aria-current="item.selected ? 'true' : undefined"
@@ -170,14 +176,14 @@ const indent = (depth = 0) => ({ paddingLeft: `${4 + depth * 16}px` })
           <span
             v-if="item.hint"
             class="shrink-0 font-mono text-[11px]"
-            :class="[item.selected ? 'text-fg/80' : 'text-muted', hasActions(item) ? 'group-focus-within/row:invisible group-hover/row:invisible' : '']"
+            :class="[item.selected ? 'text-fg/80' : 'text-muted', hasActions(item) ? 'group-hover/row:invisible group-has-focus-visible/row:invisible' : '']"
             >{{ item.hint }}</span
           >
           <span v-if="item.count !== undefined" class="shrink-0 text-xs text-faint">{{ item.count }}</span>
         </button>
         <span
           v-if="hasActions(item)"
-          class="absolute inset-y-0.5 right-1 flex items-center gap-0.5 rounded-r-[5px] pl-1 opacity-0 group-focus-within/row:opacity-100 group-hover/row:opacity-100 has-data-open:opacity-100"
+          class="absolute inset-y-0.5 right-1 flex items-center gap-0.5 rounded-r-[5px] pl-1 opacity-0 group-hover/row:opacity-100 group-has-focus-visible/row:opacity-100 has-data-open:opacity-100"
           :style="{ background: item.selected ? 'var(--t-highlight)' : 'linear-gradient(var(--t-hover), var(--t-hover)), var(--t-tree-bg, var(--t-s0))' }"
         >
           <button

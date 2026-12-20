@@ -1382,7 +1382,7 @@ defineExpose({ closeEditor, title, solution })
                the end of the title rather than taking its room: here what is done with every PLC,
                and at each PLC's row what is done with it alone. -->
           <span
-            class="absolute inset-y-0 right-1.5 flex items-center gap-0.5 bg-s0 pl-1 opacity-0 group-focus-within:opacity-100 group-hover:opacity-100 has-data-open:opacity-100"
+            class="absolute inset-y-0 right-1.5 flex items-center gap-0.5 bg-s0 pl-1 opacity-0 group-hover:opacity-100 group-has-focus-visible:opacity-100 has-data-open:opacity-100"
           >
             <button class="t-icon-btn size-7" :disabled="stationMenu[0].disabled" title="Run all: every PLC in the soft PLC" aria-label="Run all" @click="runAll">
               <IconRunAll class="size-4" />
