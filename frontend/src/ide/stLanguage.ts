@@ -2,24 +2,13 @@ import { foldService, HighlightStyle, indentService, StreamLanguage, syntaxHighl
 import { EditorSelection, type Extension } from '@codemirror/state'
 import type { Command } from '@codemirror/view'
 import { tags } from '@lezer/highlight'
+import { lineEnds, newScope, opSeen, wordKind, type Scope, type TokenKind } from './st'
 
 // Structured Text for CodeMirror: the colours of its words, where a new line starts, which
 // blocks fold, its comments, and a block closed as it is opened, as CODESYS's smart coding
 // does: Enter after IF … THEN puts END_IF below.
 
-const words = (s: string) => new Set(s.split(/\s+/).filter(Boolean))
-
-const KEYWORDS = words(`PROGRAM END_PROGRAM FUNCTION END_FUNCTION FUNCTION_BLOCK END_FUNCTION_BLOCK VAR VAR_INPUT VAR_OUTPUT VAR_IN_OUT
-  VAR_TEMP VAR_GLOBAL VAR_EXTERNAL VAR_STAT END_VAR CONSTANT RETAIN NON_RETAIN PERSISTENT AT TYPE END_TYPE STRUCT END_STRUCT ARRAY OF
-  IF THEN ELSIF ELSE END_IF CASE END_CASE FOR TO BY DO END_FOR WHILE END_WHILE REPEAT UNTIL END_REPEAT EXIT CONTINUE RETURN AND OR XOR
-  NOT MOD`)
-const TYPES = words(`BOOL SINT INT DINT LINT USINT UINT UDINT ULINT BYTE WORD DWORD LWORD REAL LREAL TIME STRING WSTRING TON TOF TP
-  R_TRIG F_TRIG CTU CTD CTUD SR RS BLINK`)
-const FUNCTIONS = words(`ABS SQRT LN LOG EXP SIN COS TAN ASIN ACOS ATAN EXPT TRUNC MOVE SEL MAX MIN LIMIT MUX SHL SHR ROL ROR LEN
-  LEFT RIGHT MID CONCAT INSERT DELETE REPLACE FIND`)
-const conversion = /^([A-Z]+_TO_[A-Z]+|TO_[A-Z]+|TRUNC_[A-Z]+)$/
-
-interface State {
+interface State extends Scope {
   // depth is how many (* *) comments are open, which nest.
   depth: number
   // brace is set inside a { } pragma.
@@ -36,11 +25,15 @@ function comment(stream: StringStream, state: State): string {
   return 'comment'
 }
 
+// STYLE is how each kind of word is drawn.
+const STYLE: Partial<Record<TokenKind, string>> = { bool: 'bool', keyword: 'keyword', type: 'typeName', function: 'variableName.function' }
+
 const st = StreamLanguage.define<State>({
   name: 'st',
-  startState: () => ({ depth: 0, brace: false }),
+  startState: () => ({ depth: 0, brace: false, ...newScope() }),
   copyState: (s) => ({ ...s }),
   token(stream, state) {
+    if (stream.sol()) lineEnds(state)
     if (state.depth > 0) return comment(stream, state)
     if (state.brace) {
       if (stream.skipTo('}')) {
@@ -68,6 +61,7 @@ const st = StreamLanguage.define<State>({
     }
     const quote = stream.peek()
     if (quote === "'" || quote === '"') {
+      opSeen(state, quote)
       stream.next()
       while (!stream.eol()) {
         const c = stream.next()
@@ -76,23 +70,28 @@ const st = StreamLanguage.define<State>({
       }
       return 'string'
     }
-    if (stream.match(/^%[A-Za-z]+[0-9.*]*/)) return 'variableName.special'
-    if (stream.match(/^[0-9][0-9_]*(#[0-9A-Fa-f_]+)?(\.[0-9_]+)?([eE][+-]?[0-9]+)?/)) return 'number'
+    if (stream.match(/^%[A-Za-z]+[0-9.*]*/)) {
+      opSeen(state, '%')
+      return 'variableName.special'
+    }
+    if (stream.match(/^[0-9][0-9_]*(#[0-9A-Fa-f_]+)?(\.[0-9_]+)?([eE][+-]?[0-9]+)?/)) {
+      opSeen(state, '0')
+      return 'number'
+    }
     const word = stream.match(/^[A-Za-z_][A-Za-z0-9_]*/) as RegExpMatchArray | null
     if (word) {
       const up = word[0].toUpperCase()
       if (stream.peek() === '#') {
         // A typed literal: T#1s, INT#5, Colour#Red.
         stream.match(/^#[-+]?[A-Za-z0-9_.:#]*/)
+        opSeen(state, '#')
         return 'number'
       }
-      if (up === 'TRUE' || up === 'FALSE') return 'bool'
-      if (KEYWORDS.has(up)) return 'keyword'
-      if (TYPES.has(up)) return 'typeName'
-      if (FUNCTIONS.has(up) || conversion.test(up)) return 'variableName.function'
-      return null
+      return STYLE[wordKind(state, up, !!stream.match(/^\s*\((?!\*)/, false))] ?? null
     }
-    stream.next()
+    // An operator: after a declaration's colon comes a type.
+    const op = stream.match(/^(:=|=>|<>|<=|>=|\*\*|\.\.)/) as RegExpMatchArray | null
+    opSeen(state, op ? op[0] : stream.next()!)
     return null
   },
   languageData: {

@@ -1,20 +1,67 @@
 // Structured Text for the editor: its tokens, the name at a place, and what a file declares.
 
-const KEYWORDS = new Set(
+export const KEYWORDS = new Set(
   `PROGRAM END_PROGRAM FUNCTION END_FUNCTION FUNCTION_BLOCK END_FUNCTION_BLOCK VAR VAR_INPUT VAR_OUTPUT VAR_IN_OUT VAR_TEMP VAR_GLOBAL
   VAR_EXTERNAL VAR_STAT END_VAR CONSTANT RETAIN NON_RETAIN PERSISTENT AT TYPE END_TYPE STRUCT END_STRUCT ARRAY OF IF THEN ELSIF ELSE
   END_IF CASE END_CASE FOR TO BY DO END_FOR WHILE END_WHILE REPEAT UNTIL END_REPEAT EXIT CONTINUE RETURN AND OR XOR NOT MOD`.split(/\s+/),
 )
 
-const TYPES = new Set(
-  `BOOL SINT INT DINT LINT USINT UINT UDINT ULINT BYTE WORD DWORD LWORD REAL LREAL TIME STRING WSTRING TON TOF TP R_TRIG F_TRIG
-  CTU CTD CTUD SR RS BLINK`.split(/\s+/),
-)
+// ELEMENTARY are the types whose names are reserved, so they are types wherever they stand.
+// Other types, such as TON or a function block of the project, are types only where a type
+// is declared: elsewhere the same name is a variable's, as blink in blink : BLINK.
+const ELEMENTARY = new Set('BOOL SINT INT DINT LINT USINT UINT UDINT ULINT BYTE WORD DWORD LWORD REAL LREAL TIME STRING WSTRING'.split(' '))
 
+// FUNCTIONS are the standard functions, coloured where they are called.
 const FUNCTIONS = new Set(
   `ABS SQRT LN LOG EXP SIN COS TAN ASIN ACOS ATAN EXPT TRUNC MOVE SEL MAX MIN LIMIT MUX SHL SHR ROL ROR LEN LEFT RIGHT MID CONCAT
   INSERT DELETE REPLACE FIND ADD SUB MUL DIV GT GE EQ LE LT NE`.split(/\s+/),
 )
+
+const VAR_SECTION = /^(VAR(_[A-Z_]+)?|TYPE)$/
+const POU_START = /^(PROGRAM|FUNCTION|FUNCTION_BLOCK)$/
+
+// Scope is where in a file the words stand, so that a name is told by its place: a type after
+// the colon of a declaration or an ARRAY's OF, a function where it is called. The highlighter
+// keeps one from line to line, and tokenize one through a file.
+export interface Scope {
+  // decl is set inside a VAR block or a TYPE.
+  decl: boolean
+  // header is set on the line that starts a POU, as in FUNCTION f : INT.
+  header: boolean
+  // typeNext is set where a type's name comes next.
+  typeNext: boolean
+}
+
+export const newScope = (): Scope => ({ decl: false, header: false, typeNext: false })
+
+// wordKind tells what a word is at its place, and moves the scope past it.
+export function wordKind(s: Scope, word: string, called: boolean): TokenKind {
+  const w = word.toUpperCase()
+  const typeSpot = s.typeNext
+  s.typeNext = false
+  if (w === 'TRUE' || w === 'FALSE') return 'bool'
+  if (KEYWORDS.has(w)) {
+    if (VAR_SECTION.test(w)) [s.decl, s.header] = [true, false]
+    else if (w === 'END_VAR' || w === 'END_TYPE') s.decl = false
+    else if (POU_START.test(w)) s.header = true
+    else if (w === 'OF') s.typeNext = s.decl
+    return 'keyword'
+  }
+  if (typeSpot || ELEMENTARY.has(w)) return 'type'
+  if (called && (FUNCTIONS.has(w) || isConversion(w))) return 'function'
+  return 'ident'
+}
+
+// opSeen moves the scope past an operator, or anything else that is not a word: after the
+// colon of a declaration comes a type.
+export function opSeen(s: Scope, op: string) {
+  s.typeNext = op === ':' && (s.decl || s.header)
+}
+
+// lineEnds moves the scope to a new line, where a POU's header has ended.
+export function lineEnds(s: Scope) {
+  s.header = false
+}
 
 export type TokenKind = 'keyword' | 'type' | 'function' | 'comment' | 'string' | 'number' | 'address' | 'bool' | 'ident' | 'op' | 'space'
 
@@ -24,15 +71,23 @@ export interface Token {
   start: number
 }
 
-const isConversion = (w: string) => /^([A-Z]+_TO_[A-Z]+|TO_[A-Z]+|TRUNC_[A-Z]+)$/.test(w)
+export const isConversion = (w: string) => /^([A-Z]+_TO_[A-Z]+|TO_[A-Z]+|TRUNC_[A-Z]+)$/.test(w)
+
+// CALL is an open bracket after a name, not that of a comment.
+const CALL = /\s*\((?!\*)/y
 
 // tokenize splits source into tokens, keeping every character, so that the highlighted text
 // lines up with what is typed. An unclosed comment or string runs to the end.
 export function tokenize(src: string): Token[] {
   const out: Token[] = []
+  const scope = newScope()
   let i = 0
   const push = (kind: TokenKind, end: number) => {
-    out.push({ kind, text: src.slice(i, end), start: i })
+    const text = src.slice(i, end)
+    if (kind === 'space') {
+      if (text.includes('\n')) lineEnds(scope)
+    } else if (kind !== 'comment' && kind !== 'keyword' && kind !== 'type' && kind !== 'function' && kind !== 'bool' && kind !== 'ident') opSeen(scope, text)
+    out.push({ kind, text, start: i })
     i = end
   }
   while (i < src.length) {
@@ -79,11 +134,10 @@ export function tokenize(src: string): Token[] {
         const v = /^#[-+]?[A-Za-z0-9_.:#]*/.exec(src.slice(end))!
         end += v[0].length
         push('number', end)
-      } else if (word === 'TRUE' || word === 'FALSE') push('bool', end)
-      else if (KEYWORDS.has(word)) push('keyword', end)
-      else if (TYPES.has(word)) push('type', end)
-      else if (FUNCTIONS.has(word) || isConversion(word)) push('function', end)
-      else push('ident', end)
+      } else {
+        CALL.lastIndex = end
+        push(wordKind(scope, word, CALL.test(src)), end)
+      }
     } else {
       const two = src.slice(i, i + 2)
       push('op', i + ([':=', '=>', '<>', '<=', '>=', '**', '..'].includes(two) ? 2 : 1))

@@ -258,19 +258,29 @@ watch(() => props.other, markOther)
 
 // --- Completion, as CODESYS lists components.
 
-const KINDS = ['local', 'member', 'io', 'global', 'program', 'fb', 'function', 'type', 'value', 'keyword']
+const KINDS = ['local', 'member', 'input', 'output', 'io', 'global', 'program', 'fb', 'function', 'type', 'value', 'keyword']
 
 function completions(ctx: CompletionContext): CompletionResult | null {
   if (!props.complete || props.readOnly) return null
   const word = ctx.matchBefore(/[A-Za-z0-9_]*/)
   const afterDot = ctx.state.sliceDoc(ctx.pos - 1, ctx.pos) === '.'
-  if (!ctx.explicit && !afterDot && (!word || word.from === word.to)) return null
+  // After a call's bracket or a comma in it, the list opens with its parameters.
+  const afterOpen = !!ctx.matchBefore(/[(,][ \t]*/)
+  const typed = !!word && word.from < word.to
+  if (!ctx.explicit && !afterDot && !typed && !afterOpen) return null
   const c = props.complete(ctx.state.doc.toString(), ctx.pos)
-  if (!c || !c.items.length) return null
+  if (!c || !c.items.length || (!ctx.explicit && !afterDot && !typed && !c.params)) return null
   return {
     from: c.from,
     filter: false,
-    options: c.items.map((it, i) => ({ label: it.label, detail: it.detail, info: it.doc || undefined, type: KINDS.includes(it.kind) ? it.kind : undefined, boost: -i })),
+    options: c.items.map((it, i) => ({
+      label: it.label,
+      detail: it.detail,
+      info: it.doc || undefined,
+      apply: it.apply,
+      type: KINDS.includes(it.kind) ? it.kind : undefined,
+      boost: -i,
+    })),
   }
 }
 
