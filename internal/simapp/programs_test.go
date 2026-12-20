@@ -216,3 +216,23 @@ func TestRunLoadsTheProgramOnlyWhenItChanged(t *testing.T) {
 		t.Fatal("after Run, the change is loaded")
 	}
 }
+
+// The program editor lists the station's PLCs by their modules, with their names and how the
+// project means each to connect, so that it shows a program for each soft PLC.
+func TestTheEditorListsTheStationsPLCs(t *testing.T) {
+	s, _ := newService(t)
+	p := NewProgramService(s)
+	st, err := p.Station()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(st.PLCs) != 1 || st.PLCs[0].ID == "" || st.PLCs[0].Name == "" || st.Name == "" {
+		t.Fatalf("one PLC, named: %+v", st)
+	}
+	if err := s.SetPLC(PLCConfig{Mode: PLCSoft}); err != nil {
+		t.Fatal(err)
+	}
+	if st, _ := p.Station(); st.PLCs[0].Mode != PLCSoft {
+		t.Fatalf("the PLC runs in the soft PLC: %+v", st.PLCs[0])
+	}
+}

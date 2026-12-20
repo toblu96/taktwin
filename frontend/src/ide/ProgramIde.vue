@@ -2,16 +2,18 @@
 import { ask, choose } from '../ask'
 import { computed, onMounted, onUnmounted, reactive, ref, watch } from 'vue'
 import { ProgramService, Service } from '../../bindings/github.com/toblu96/taktwin/internal/simapp'
-import type { EditorState, ProgramProject, ProgramStatus } from '../../bindings/github.com/toblu96/taktwin/internal/simapp/models'
+import type { EditorState, ProgramProject, ProgramStation, ProgramStatus } from '../../bindings/github.com/toblu96/taktwin/internal/simapp/models'
 import type { Diagnostic, WatchVar } from '../../bindings/github.com/toblu96/taktwin/st/models'
 import { putBack } from '../original'
 import { project as openProject } from '../sim'
 import UiChoiceMenu from '../ui/UiChoiceMenu.vue'
 import UiMenu, { type MenuEntry } from '../ui/UiMenu.vue'
 import UiSash from '../ui/UiSash.vue'
-import UiSelect from '../ui/UiSelect.vue'
+import UiContextMenu from '../ui/UiContextMenu.vue'
+import NewPou from './NewPou.vue'
 import UiTabs from '../ui/UiTabs.vue'
 import UiTree, { type TreeRow } from '../ui/UiTree.vue'
+import UiExpression, { type ExpressionName } from '../ui/UiExpression.vue'
 import { complete, parseUnit } from './complete'
 import StEditor from './StEditor.vue'
 import ProgramDiff from './ProgramDiff.vue'
@@ -26,7 +28,11 @@ import IconCompare from '~icons/fluent/split-vertical-16-regular'
 import IconTask from '~icons/fluent/timer-16-regular'
 import IconWindow from '~icons/fluent/window-new-16-regular'
 import IconClose from '~icons/fluent/dismiss-16-regular'
-import IconAdd from '~icons/fluent/add-16-regular'
+import IconAdd from '~icons/fluent/document-add-16-regular'
+import IconAddList from '~icons/fluent/document-bullet-list-16-regular'
+import IconCopy from '~icons/fluent/copy-16-regular'
+import IconDuplicate from '~icons/fluent/document-copy-16-regular'
+import IconOpen from '~icons/fluent/open-16-regular'
 import IconProgram from '~icons/fluent/code-16-regular'
 import IconBlock from '~icons/fluent/cube-16-regular'
 import IconFunction from '~icons/fluent/math-formula-16-regular'
@@ -39,33 +45,44 @@ import IconExample from '~icons/fluent/document-16-regular'
 import IconUndo from '~icons/fluent/arrow-undo-16-regular'
 import IconLink from '~icons/fluent/link-16-regular'
 import IconMove from '~icons/fluent/arrow-swap-16-regular'
+import IconPanel from '~icons/fluent/panel-bottom-20-regular'
+import IconRunAll from '~icons/fluent/play-multiple-16-regular'
+import IconCollapse from '~icons/fluent/arrow-collapse-all-16-regular'
+import IconExpand from '~icons/fluent/arrow-expand-all-16-regular'
+import IconSave from '~icons/fluent/save-16-regular'
 import { injectLayer, onLayerKey } from '../ui/modal'
 import { stored } from '../ui/stored'
+import { Clipboard } from '@wailsio/runtime'
 
 let keysOff: (() => void) | undefined
 
-// The programming tool of a PLC, laid out as VS Code is: a title bar with Run, Stop and Reset,
-// the program's I/O list, task and POUs on the left, an editor for each in tabs, a panel with the
-// problems and the variables watched online, and a status bar. Run saves, loads the program into
-// the app's soft PLC when it changed, connects the simulation and runs it; Build (F11) and
-// Download (Alt+F8) are still there as keys. It opens again as it was left in the
-// project, with the same files open and the same one in front. It is a sheet over the page, or a
-// window of its own.
+// The programming tool of a station's PLCs, laid out as VS Code is: a title bar with Run, Stop
+// and Reset, the station's PLCs on the left, each as a root as a folder is in VS Code, with its
+// I/O list, its task and the programs the task calls, and its POUs, an editor for each open one
+// in tabs, a panel with the problems and the variables watched online, and a status bar. Its
+// parts are sections on the ground, apart by gaps, as VS Code's are. Run, Stop and Reset are
+// for the PLC of the tab in front. Run saves, loads the program into the app's soft PLC when it
+// changed, connects the simulation and runs it; Build (F11) and Download (Alt+F8) are still there
+// as keys. It opens again as it was left in the project, with the same files open and the same
+// one in front. It is a sheet over the page, or a window of its own.
 //
 // It is the one editor of every program. On an exercise, its author has two versions of each,
 // the start that students get and the solution that stays with them; the title bar switches
-// between them, and Compare shows both side by side. The solution has an amber edge, as the I/O
-// test marks its mode, so that it is never taken for what students get.
+// between them, and Compare opens a tab with both side by side. The solution has an amber edge,
+// as the I/O test marks its mode, so that it is never taken for what students get.
 const props = defineProps<{ plc: string; window?: boolean; version?: string; mode?: 'edit' | 'diff' }>()
 const emit = defineEmits<{ close: [] }>()
 
 const version = ref(props.version || 'start')
-const mode = ref<'edit' | 'diff'>(props.mode ?? 'edit')
 const other = computed(() => (version.value === 'solution' ? 'start' : 'solution'))
 const diff = ref<InstanceType<typeof ProgramDiff> | null>(null)
 
+// An open tab: a file of a PLC's program, its task, or, with diff, a file of both versions
+// side by side.
 interface Tab {
+  plc: string
   name: string
+  diff?: boolean
   text: string
   saved: string
   readOnly: boolean
@@ -73,45 +90,95 @@ interface Tab {
   place: { cursor: number; top: number } | null
 }
 
+// The program of one PLC, with what the editor knows of it.
+interface Prog {
+  id: string
+  name: string
+  project: ProgramProject | null
+  status: ProgramStatus | null
+  diagnostics: Diagnostic[]
+  built: 'ok' | 'failed' | ''
+  // Whether the files have changed since the program running was loaded from them.
+  stale: boolean
+  vars: WatchVar[]
+  prepared: Record<string, string>
+  task: { programs: string; cycle: string; step: string }
+  downloads: number
+  // The text of every file as saved, for completion across the program, and of the other
+  // version, for the editor to mark the lines that differ.
+  sources: Record<string, string>
+  others: Record<string, string>
+  // Whether the programs differ from the project's original, so that they can be put back.
+  changedFromOriginal: boolean
+  // Whether its root, and its task, are open in the tree.
+  open: boolean
+  taskOpen: boolean
+}
+
 // The task is a tab of its own, as the I/O list is, though it is no file.
 const TASK = ':task'
+// The I/O list is a table, not a file to type in, though the program sees it as one.
+const IO_FILE = 'IO.st'
+const SOFT = 'soft'
 
-const project = ref<ProgramProject | null>(null)
-const status = ref<ProgramStatus | null>(null)
+const station = ref<ProgramStation | null>(null)
+const progs = reactive<Record<string, Prog>>({})
 const tabs = ref<Tab[]>([])
 const active = ref('')
-const diagnostics = ref<Diagnostic[]>([])
-const built = ref<'ok' | 'failed' | ''>('')
 const message = ref('')
 const busy = ref(false)
+// The PLC chosen in the tree when no tab of it is in front.
+const focusPlc = ref('')
 // The panel below the editor, its tab, whether it is open and how high, the same in every
 // program and kept between starts.
 const bottom = ref<'problems' | 'watch'>('problems')
 const panelOpen = stored('program.panel', true)
 const panelHeight = stored('program.panelHeight', 240)
-// Whether the files have changed since the program running was loaded from them.
-const stale = ref(false)
-const vars = ref<WatchVar[]>([])
+const treeWidth = stored('program.treeWidth', 240)
 const open = reactive(new Set<string>())
-const prepared = reactive<Record<string, string>>({})
-const adding = ref<{ name: string; kind: string } | null>(null)
-const renaming = ref<{ from: string; to: string } | null>(null)
-const task = reactive({ programs: '', cycle: '', step: '' })
-const downloads = ref(0)
-// The text of every file as saved, for completion across the project.
-const sources = reactive<Record<string, string>>({})
-// Whether the programs differ from the project's original, so that they can be put back.
-const changedFromOriginal = ref(false)
-// The text of every file of the other version, for the editor to mark the lines that differ.
-const others = reactive<Record<string, string>>({})
+// The New POU dialog, the PLC it is for and the kind it starts with.
+const adding = ref(false)
+const addingPlc = ref('')
+const addingKind = ref('PROGRAM')
+// The row being renamed in the tree, and what is wrong with the name typed.
+const renaming = ref<string | null>(null)
+const renameProblem = ref('')
 
-const tab = computed(() => tabs.value.find((t) => t.name === active.value) ?? null)
-// The I/O list is a table, not a file to type in, though the program sees it as one.
-const IO_FILE = 'IO.st'
-const isIO = (name: string) => name === IO_FILE && !!project.value?.usesIO
-const tabLabel = (name: string) => (name === TASK ? 'Task' : isIO(name) ? 'I/O' : name.replace(/\.st$/, ''))
+const keyOf = (t: { plc: string; name: string; diff?: boolean }) => `${t.plc}/${t.name}${t.diff ? '#diff' : ''}`
+// A row of the tree: "plc:<id>" for a PLC, "<id>/<file>" for a file, "<id>/:call:<program>" for
+// a program the task calls.
+function parseKey(key: string) {
+  const at = key.indexOf('/')
+  const name = key.slice(at + 1).replace(/#diff$/, '')
+  return { plc: key.slice(0, at), name, diff: key.endsWith('#diff') }
+}
+
+// The PLC the editor was opened for, the station's first for "".
+const home = computed(() => props.plc || station.value?.plcs?.[0]?.id || '')
+const tab = computed(() => tabs.value.find((t) => keyOf(t) === active.value) ?? null)
+// The PLC whose program is in front: Run, Stop, the status bar and Watch are its.
+const cur = computed(() => tab.value?.plc ?? (focusPlc.value || home.value))
+const prog = computed<Prog | null>(() => progs[cur.value] ?? null)
+const project = computed(() => prog.value?.project ?? null)
+const status = computed(() => prog.value?.status ?? null)
+const plcList = computed(() => station.value?.plcs ?? [])
+const many = computed(() => plcList.value.length > 1)
+const nameOf = (plc: string) => plcList.value.find((p) => p.id === plc)?.name ?? plc
+const isIO = (plc: string, name: string) => name === IO_FILE && !!progs[plc]?.project?.usesIO
+const baseLabel = (plc: string, name: string) => (name === TASK ? 'Task' : isIO(plc, name) ? 'I/O' : name.replace(/\.st$/, ''))
+// A tab says which PLC it is of where another PLC has a tab of the same name, as VS Code says
+// which folder.
+const tabLabel = (t: Tab) => {
+  const base = baseLabel(t.plc, t.name)
+  const twin = tabs.value.some((o) => o.plc !== t.plc && baseLabel(o.plc, o.name) === base)
+  return { base, where: twin ? nameOf(t.plc) : '', compare: t.diff ? 'Start ↔ Solution' : '' }
+}
+const tabTitle = (t: Tab) => {
+  const l = tabLabel(t)
+  return [l.base, l.compare, many.value ? nameOf(t.plc) : ''].filter(Boolean).join(' · ')
+}
 const ioList = ref<InstanceType<typeof IoList> | null>(null)
-const dirty = (t: Tab) => t.text !== t.saved
+const dirty = (t: Tab) => !t.diff && t.text !== t.saved
 const online = computed(() => !!status.value?.loaded)
 const running = computed(() => status.value?.state === 'running')
 
@@ -119,168 +186,286 @@ function fail(e: unknown) {
   message.value = (e as Error).message ?? String(e)
 }
 
+function blank(id: string, name: string): Prog {
+  return {
+    id,
+    name,
+    project: null,
+    status: null,
+    diagnostics: [],
+    built: '',
+    stale: false,
+    vars: [],
+    prepared: {},
+    task: { programs: '', cycle: '', step: '' },
+    downloads: 0,
+    sources: {},
+    others: {},
+    changedFromOriginal: false,
+    open: true,
+    taskOpen: false,
+  }
+}
+
+// The PLCs with a program here: those that run in the soft PLC, and the one it was opened for.
+const programmed = () => plcList.value.filter((p) => p.mode === SOFT || p.id === home.value)
+
 async function load() {
   try {
-    project.value = await ProgramService.Open(props.plc, version.value)
-    status.value = project.value.status
-    task.programs = (project.value.meta.programs ?? []).join(', ')
-    task.cycle = project.value.meta.cycle
-    task.step = project.value.meta.step ?? ''
+    station.value = await ProgramService.Station()
+    const list = programmed()
+    for (const k of Object.keys(progs)) if (!list.some((p) => p.id === k)) delete progs[k]
+    for (const p of list) {
+      progs[p.id] ??= blank(p.id, p.name)
+      progs[p.id].name = p.name
+      await loadProg(progs[p.id])
+    }
     if (!restored) await restore()
-    await loadSources()
-    await checkOriginal()
-    await checkStale()
   } catch (e) {
     fail(e)
   }
 }
 
+async function loadProg(g: Prog) {
+  g.project = await ProgramService.Open(g.id, version.value)
+  g.status = g.project.status
+  g.task.programs = (g.project.meta.programs ?? []).join(', ')
+  g.task.cycle = g.project.meta.cycle
+  g.task.step = g.project.meta.step ?? ''
+  await loadSources(g)
+  await checkOriginal(g)
+  await checkStale(g)
+}
+
 // checkStale asks whether what the soft PLC runs is older than the files, after they changed.
-async function checkStale() {
+async function checkStale(g: Prog) {
   try {
-    stale.value = await ProgramService.Changed(props.plc, version.value)
+    g.stale = await ProgramService.Changed(g.id, version.value)
   } catch {
-    stale.value = false
+    g.stale = false
   }
 }
 
-// restore opens the files that were open when the tool was last left in this project, with
-// the one in front and the place in each; or the PLC's main program the first time. The tabs of
-// another version, open before, give way to them at once, so that nothing jumps.
-async function restore() {
-  let state: EditorState | null = null
+async function makeTab(g: Prog, name: string, place: Tab['place'] = null): Promise<Tab | null> {
+  if (name === TASK) return { plc: g.id, name, text: '', saved: '', readOnly: true, goto: null, place: null }
   try {
-    state = await ProgramService.EditorState(props.plc, version.value)
-  } catch {
-    // Without one, it starts as new.
+    const text = await ProgramService.ReadFile(g.id, version.value, name)
+    const file = g.project?.files?.find((f) => f.name === name)
+    return { plc: g.id, name, text, saved: text, readOnly: !!file?.readOnly, goto: null, place }
+  } catch (e) {
+    fail(e)
+    return null
   }
-  const names = new Set((project.value?.files ?? []).map((f) => f.name))
-  names.add(TASK)
-  const openNames = (state?.open ?? []).filter((n) => names.has(n))
-  if (!openNames.length) openNames.push('PLC_PRG.st')
+}
+
+// restore opens the files that were open when the tool was last left in this project, each
+// PLC's as it left them, with the one in front and the place in each; or the main program of the
+// PLC it was opened for, the first time. The tabs of another version, open before, give way to
+// them at once, so that nothing jumps.
+async function restore() {
   const fresh: Tab[] = []
-  for (const name of openNames) {
-    const place = state?.places?.[name] ?? null
-    if (name === TASK) {
-      fresh.push({ name, text: '', saved: '', readOnly: true, goto: null, place: null })
-      continue
-    }
+  let front = ''
+  for (const g of Object.values(progs)) {
+    let state: EditorState | null = null
     try {
-      const text = await ProgramService.ReadFile(props.plc, version.value, name)
-      const file = project.value?.files?.find((f) => f.name === name)
-      fresh.push({ name, text, saved: text, readOnly: !!file?.readOnly, goto: null, place })
-    } catch (e) {
-      fail(e)
+      state = await ProgramService.EditorState(g.id, version.value)
+    } catch {
+      // Without one, it starts as new.
     }
+    const names = new Set((g.project?.files ?? []).map((f) => f.name))
+    names.add(TASK)
+    const openNames = (state?.open ?? []).filter((n) => names.has(n))
+    if (!openNames.length && g.id === home.value) openNames.push('PLC_PRG.st')
+    for (const name of openNames) {
+      const t = await makeTab(g, name, state?.places?.[name] ?? null)
+      if (t) fresh.push(t)
+    }
+    if (g.id === home.value && state?.active) front = keyOf({ plc: g.id, name: state.active })
   }
   tabs.value = fresh
-  active.value = state?.active && fresh.some((t) => t.name === state.active) ? state.active : (fresh[0]?.name ?? '')
+  const first = fresh.find((t) => t.plc === home.value) ?? fresh[0]
+  active.value = fresh.some((t) => keyOf(t) === front) ? front : first ? keyOf(first) : ''
   restored = true
 }
 
-// Where the tool is, kept for the next time, shortly after it changes.
+// Where the tool is, kept for each PLC for the next time, shortly after it changes.
 let restored = false
 let stateTimer = 0
 watch(
-  () => [tabs.value.map((t) => [t.name, t.place?.cursor, t.place?.top]), active.value],
+  () => [tabs.value.map((t) => [keyOf(t), t.place?.cursor, t.place?.top]), active.value],
   () => {
     if (!restored) return
     window.clearTimeout(stateTimer)
     stateTimer = window.setTimeout(() => {
-      const places = Object.fromEntries(tabs.value.filter((t) => t.place).map((t) => [t.name, t.place!]))
-      void ProgramService.SetEditorState(props.plc, version.value, { open: tabs.value.map((t) => t.name), active: active.value, places }).catch(() => undefined)
+      for (const g of Object.values(progs)) {
+        const own = tabs.value.filter((t) => t.plc === g.id && !t.diff)
+        const front = tab.value?.plc === g.id && !tab.value.diff ? tab.value.name : (own[own.length - 1]?.name ?? '')
+        const places = Object.fromEntries(own.filter((t) => t.place).map((t) => [t.name, t.place!]))
+        void ProgramService.SetEditorState(g.id, version.value, { open: own.map((t) => t.name), active: front, places }).catch(() => undefined)
+      }
     }, 400)
   },
   { deep: true },
 )
 
-async function refreshFiles() {
+async function refreshFiles(g: Prog) {
   try {
-    project.value = await ProgramService.Open(props.plc, version.value)
-    await loadSources()
-    await checkOriginal()
+    g.project = await ProgramService.Open(g.id, version.value)
+    await loadSources(g)
+    await checkOriginal(g)
   } catch (e) {
     fail(e)
   }
 }
 
-async function loadSources() {
-  const names = new Set((project.value?.files ?? []).map((f) => f.name))
-  for (const k of Object.keys(sources)) if (!names.has(k)) delete sources[k]
-  for (const name of names) sources[name] = await ProgramService.ReadFile(props.plc, version.value, name)
-  for (const k of Object.keys(others)) delete others[k]
-  if (project.value?.other) for (const name of names) others[name] = await ProgramService.ReadFile(props.plc, other.value, name).catch(() => '')
+async function loadSources(g: Prog) {
+  const names = new Set((g.project?.files ?? []).map((f) => f.name))
+  for (const k of Object.keys(g.sources)) if (!names.has(k)) delete g.sources[k]
+  for (const name of names) g.sources[name] = await ProgramService.ReadFile(g.id, version.value, name)
+  for (const k of Object.keys(g.others)) delete g.others[k]
+  if (g.project?.other) for (const name of names) g.others[name] = await ProgramService.ReadFile(g.id, other.value, name).catch(() => '')
 }
 
-async function checkOriginal() {
+async function checkOriginal(g: Prog) {
   try {
     const o = await Service.Original()
-    changedFromOriginal.value = !!o.at && (o.programs ?? []).includes(project.value?.plc ?? '')
+    g.changedFromOriginal = !!o.at && (o.programs ?? []).includes(g.project?.plc ?? '')
   } catch {
-    changedFromOriginal.value = false
+    g.changedFromOriginal = false
   }
 }
 
-// suggestions lists what fits at the cursor of the open file, from what every file declares,
-// open ones as they are typed.
+// suggestions lists what fits at the cursor of the open file, from what every file of its PLC
+// declares, open ones as they are typed.
 function suggestions(text: string, offset: number) {
-  const name = active.value
-  const units = Object.keys(sources)
-    .filter((f) => f !== name)
-    .map((f) => parseUnit(f, tabs.value.find((t) => t.name === f)?.text ?? sources[f]))
-  units.push(parseUnit(name, text))
-  return complete(units, name, text, offset)
+  const t = tab.value
+  const g = t ? progs[t.plc] : null
+  if (!t || !g) return null
+  const units = Object.keys(g.sources)
+    .filter((f) => f !== t.name)
+    .map((f) => parseUnit(f, tabs.value.find((x) => x.plc === t.plc && x.name === f && !x.diff)?.text ?? g.sources[f]))
+  units.push(parseUnit(t.name, text))
+  return complete(units, t.name, text, offset)
 }
 
-async function openFile(name: string, place: Tab['place'] = null) {
-  if (name === TASK && !tabs.value.some((t) => t.name === name)) tabs.value.push({ name, text: '', saved: '', readOnly: true, goto: null, place: null })
-  if (!tabs.value.some((t) => t.name === name)) {
-    try {
-      const text = await ProgramService.ReadFile(props.plc, version.value, name)
-      const file = project.value?.files?.find((f) => f.name === name)
-      tabs.value.push({ name, text, saved: text, readOnly: !!file?.readOnly, goto: null, place })
-    } catch (e) {
-      fail(e)
-      return
-    }
+// activate brings a tab to the front. Leaving a comparison saves what was typed there, and the
+// file's own tab takes it.
+async function activate(key: string) {
+  if (key === active.value) return
+  const was = tab.value
+  if (was?.diff) await leaveDiff(was)
+  active.value = key
+}
+
+async function leaveDiff(t: Tab) {
+  try {
+    await diff.value?.save()
+  } catch (e) {
+    fail(e)
   }
-  active.value = name
+  const own = tabs.value.find((x) => x.plc === t.plc && x.name === t.name && !x.diff)
+  if (own && !dirty(own)) own.text = own.saved = await ProgramService.ReadFile(t.plc, version.value, t.name).catch(() => own.saved)
 }
 
-async function closeTab(name: string) {
-  const t = tabs.value.find((x) => x.name === name)
-  if (
-    t &&
-    dirty(t) &&
-    !(await ask({ title: `Close ${tabLabel(name)} without saving?`, text: 'It has changes that are not saved, which are lost.', action: 'Close', danger: true }))
-  )
+async function openFile(plc: string, name: string, place: Tab['place'] = null) {
+  const g = progs[plc]
+  if (!g) return
+  if (!tabs.value.some((t) => t.plc === plc && t.name === name && !t.diff)) {
+    const t = await makeTab(g, name, place)
+    if (!t) return
+    tabs.value.push(t)
+  }
+  await activate(keyOf({ plc, name }))
+}
+
+// openDiff opens a file of both versions side by side, in a tab of its own, saving its own tab
+// first.
+async function openDiff(plc: string, name: string) {
+  const own = tabs.value.find((t) => t.plc === plc && t.name === name && !t.diff)
+  try {
+    if (own) await save(own)
+  } catch (e) {
+    fail(e)
     return
-  const i = tabs.value.findIndex((x) => x.name === name)
-  tabs.value = tabs.value.filter((x) => x.name !== name)
-  if (active.value === name) active.value = tabs.value[Math.min(i, tabs.value.length - 1)]?.name ?? ''
+  }
+  if (!tabs.value.some((t) => t.plc === plc && t.name === name && t.diff)) {
+    const at = own ? tabs.value.indexOf(own) + 1 : tabs.value.length
+    tabs.value.splice(at, 0, { plc, name, diff: true, text: '', saved: '', readOnly: true, goto: null, place: null })
+  }
+  await activate(keyOf({ plc, name, diff: true }))
+}
+
+const closeTab = (key: string) => closeTabs([key])
+
+// closeTabs closes some tabs, asking first whether to save those with changes. The one in front
+// goes to its neighbour, as VS Code does.
+async function closeTabs(keys: string[]) {
+  const unsaved = tabs.value.filter((t) => keys.includes(keyOf(t)) && dirty(t))
+  if (unsaved.length) {
+    const which = unsaved.length === 1 ? tabLabel(unsaved[0]).base : `${unsaved.length} files`
+    const answer = await choose({ title: `Save the changes to ${which}?`, text: 'They are lost if you close without saving.', actions: ['Save', "Don't save"] })
+    if (answer === null) return
+    if (answer === 'Save') for (const t of unsaved) await save(t)
+  }
+  if (tab.value?.diff && keys.includes(active.value)) await leaveDiff(tab.value)
+  const i = tabs.value.findIndex((x) => keyOf(x) === active.value)
+  tabs.value = tabs.value.filter((x) => !keys.includes(keyOf(x)))
+  if (keys.includes(active.value)) {
+    const next = tabs.value[Math.min(Math.max(i, 0), tabs.value.length - 1)]
+    active.value = next ? keyOf(next) : ''
+  }
+}
+
+// The menu of the tab that was right-clicked.
+function tabMenu(el: Element): MenuEntry[] {
+  const key = rowOf(el)?.dataset.tab ?? ''
+  const at = tabs.value.findIndex((t) => keyOf(t) === key)
+  if (at < 0) return []
+  const all = tabs.value.map(keyOf)
+  const others = all.filter((k) => k !== key)
+  const right = all.slice(at + 1)
+  const saved = tabs.value.filter((t) => !dirty(t)).map(keyOf)
+  return [
+    { label: 'Close', shortcut: 'Middle click', run: () => void closeTabs([key]) },
+    { label: 'Close others', disabled: !others.length, run: () => void closeTabs(others) },
+    { label: 'Close to the right', disabled: !right.length, run: () => void closeTabs(right) },
+    { label: 'Close saved', disabled: !saved.length, run: () => void closeTabs(saved) },
+    { label: 'Close all', run: () => void closeTabs(all) },
+  ]
+}
+const rowOf = (el: Element | null) => el?.closest<HTMLElement>('[data-row], [data-tab]')
+
+// The wheel scrolls the tabs sideways, as VS Code's do.
+function scrollTabs(e: WheelEvent) {
+  const el = e.currentTarget as HTMLElement
+  if (Math.abs(e.deltaX) > Math.abs(e.deltaY)) return
+  el.scrollLeft += e.deltaY
+  e.preventDefault()
 }
 
 async function save(t: Tab) {
-  if (t.readOnly || !dirty(t)) return
+  const g = progs[t.plc]
+  if (t.readOnly || !dirty(t) || !g?.project) return
   // Into the project the tab comes from, also if the simulation has changed station since.
-  await ProgramService.SaveFile(project.value!.project, project.value!.plc, version.value, t.name, t.text)
+  await ProgramService.SaveFile(g.project.project, g.project.plc, version.value, t.name, t.text)
   t.saved = t.text
-  sources[t.name] = t.text
-  void checkOriginal()
-  void checkStale()
+  g.sources[t.name] = t.text
+  void checkOriginal(g)
+  void checkStale(g)
 }
 
 async function saveAll() {
   for (const t of tabs.value) await save(t)
+  if (tab.value?.diff) await diff.value?.save()
 }
 
 // closeEditor closes the tool, asking first whether to save what is not saved yet.
 async function closeEditor() {
-  const unsaved = mode.value === 'diff' ? !!diff.value?.unsaved() : tabs.value.some(dirty)
+  const unsaved = tabs.value.some(dirty) || (!!tab.value?.diff && !!diff.value?.unsaved())
   if (unsaved) {
     const answer = await choose({ title: 'Save the changes before closing?', text: 'Files of the program have changes that are not saved yet.', actions: ['Save', "Don't save"] })
     if (answer === null) return
-    if (answer === 'Save') await (mode.value === 'diff' ? diff.value?.save() : saveAll())
+    if (answer === 'Save') await saveAll()
   }
   emit('close')
 }
@@ -297,15 +482,15 @@ async function format() {
   }
 }
 
-// run does one of the toolbar's actions, saving first where the project is compiled.
-async function run(what: () => Promise<unknown>, saveFirst = false) {
-  if (busy.value) return
+// run does one of the toolbar's actions for a PLC, saving first where the program is compiled.
+async function run(g: Prog | null, what: (g: Prog) => Promise<unknown>, saveFirst = false) {
+  if (busy.value || !g) return
   busy.value = true
   message.value = ''
   try {
     if (saveFirst) await saveAll()
-    await what()
-    status.value = await ProgramService.Status(props.plc)
+    await what(g)
+    g.status = await ProgramService.Status(g.id)
   } catch (e) {
     fail(e)
   } finally {
@@ -313,10 +498,10 @@ async function run(what: () => Promise<unknown>, saveFirst = false) {
   }
 }
 
-function showBuild(r: { ok: boolean; diagnostics: Diagnostic[] | null }) {
-  diagnostics.value = r.diagnostics ?? []
-  built.value = r.ok ? 'ok' : 'failed'
-  if (!r.ok || diagnostics.value.length) showPanel('problems')
+function showBuild(g: Prog, r: { ok: boolean; diagnostics: Diagnostic[] | null }) {
+  g.diagnostics = r.diagnostics ?? []
+  g.built = r.ok ? 'ok' : 'failed'
+  if (!r.ok || g.diagnostics.length) showPanel('problems')
 }
 
 function showPanel(which: 'problems' | 'watch') {
@@ -324,84 +509,132 @@ function showPanel(which: 'problems' | 'watch') {
   panelOpen.value = true
 }
 
-// The project is checked as it is typed, without saving, so that mistakes are underlined.
-let checkTimer = 0
-async function checkNow() {
-  const texts = Object.fromEntries(tabs.value.filter((t) => !t.readOnly).map((t) => [t.name, t.text]))
+// Each program is checked as it is typed, without saving, so that mistakes are underlined.
+const checkTimers: Record<string, number> = {}
+async function checkNow(g: Prog) {
+  const texts = Object.fromEntries(tabs.value.filter((t) => t.plc === g.id && !t.readOnly && !t.diff).map((t) => [t.name, t.text]))
   try {
-    const r = await ProgramService.Check(props.plc, version.value, texts)
-    diagnostics.value = r.diagnostics ?? []
-    built.value = r.ok ? 'ok' : 'failed'
+    const r = await ProgramService.Check(g.id, version.value, texts)
+    g.diagnostics = r.diagnostics ?? []
+    g.built = r.ok ? 'ok' : 'failed'
   } catch {
     // A station that is changing is checked again with the next change.
   }
 }
 watch(
-  () => tabs.value.map((t) => t.text),
-  () => {
-    window.clearTimeout(checkTimer)
-    checkTimer = window.setTimeout(checkNow, 500)
+  () => tabs.value.map((t) => `${t.plc}\n${t.text}`),
+  (now, before) => {
+    const changed = new Set(now.filter((x) => !before?.includes(x)).map((x) => x.slice(0, x.indexOf('\n'))))
+    for (const id of changed) {
+      const g = progs[id]
+      if (!g) continue
+      window.clearTimeout(checkTimers[id])
+      checkTimers[id] = window.setTimeout(() => void checkNow(g), 500)
+    }
   },
-  { deep: true },
 )
 
 // A name changed in the I/O list is what the code sees next, and is checked against.
-async function ioChanged() {
+async function ioChanged(g: Prog) {
   try {
-    const text = await ProgramService.ReadFile(props.plc, version.value, IO_FILE)
-    sources[IO_FILE] = text
-    const t = tabs.value.find((x) => x.name === IO_FILE)
+    const text = await ProgramService.ReadFile(g.id, version.value, IO_FILE)
+    g.sources[IO_FILE] = text
+    const t = tabs.value.find((x) => x.plc === g.id && x.name === IO_FILE && !x.diff)
     if (t) t.text = t.saved = text
   } catch (e) {
     fail(e)
   }
-  void checkOriginal()
-  void checkStale()
-  await checkNow()
+  void checkOriginal(g)
+  void checkStale(g)
+  await checkNow(g)
 }
 
-const build = () => run(async () => showBuild(await ProgramService.Build(props.plc, version.value)), true)
+const build = () => run(prog.value, async (g) => showBuild(g, await ProgramService.Build(g.id, version.value)), true)
 
 // Download builds, loads the program into the soft PLC, stopped, and connects the simulation to
 // it: Alt+F8.
 const download = () =>
-  run(async () => {
-    const r = await ProgramService.Download(props.plc, version.value)
-    showBuild(r)
-    if (!r.ok) return
-    downloads.value++
-    const s = await ProgramService.Status(props.plc)
-    if (!s.connected) await ProgramService.Connect(props.plc)
-    await checkStale()
-  }, true)
+  run(
+    prog.value,
+    async (g) => {
+      const r = await ProgramService.Download(g.id, version.value)
+      showBuild(g, r)
+      if (!r.ok) return
+      g.downloads++
+      const s = await ProgramService.Status(g.id)
+      if (!s.connected) await ProgramService.Connect(g.id)
+      await checkStale(g)
+    },
+    true,
+  )
 
 // Run saves, loads the program if it changed since it was loaded, connects the simulation and
 // runs: one step from any state (F5).
-const start = () =>
-  run(async () => {
-    const r = await ProgramService.RunLatest(props.plc, version.value)
-    showBuild(r)
-    if (r.loaded) downloads.value++
-    await checkStale()
-  }, true)
-const stop = () => run(() => ProgramService.Stop(props.plc))
-const reset = () => run(() => ProgramService.Reset(props.plc, true))
-const connect = () => run(() => ProgramService.Connect(props.plc))
+const runPlc = (g: Prog | null) =>
+  run(
+    g,
+    async (g) => {
+      const r = await ProgramService.RunLatest(g.id, version.value)
+      showBuild(g, r)
+      if (r.loaded) g.downloads++
+      await checkStale(g)
+    },
+    true,
+  )
+const start = () => runPlc(prog.value)
+// Run all and Stop all, at the top of the tree, act on every PLC the station runs in the soft PLC.
+const softPlcs = () => Object.values(progs).filter((g) => plcList.value.some((p) => p.id === g.id && p.mode === SOFT))
+async function runAll() {
+  for (const g of softPlcs()) if (g.status?.state !== 'running' || g.stale) await runPlc(g)
+}
+async function stopAll() {
+  for (const g of softPlcs()) if (g.status?.state === 'running') await stopPlc(g)
+}
+const anyRuns = computed(() => softPlcs().some((g) => g.status?.state === 'running'))
+const allRun = computed(() => softPlcs().every((g) => g.status?.state === 'running' && !g.stale))
+const stationMenu = computed<MenuEntry[]>(() => [
+  { label: 'Run all', icon: IconRunAll, disabled: busy.value || !softPlcs().length || allRun.value, run: () => void runAll() },
+  { label: 'Stop all', icon: IconStop, disabled: busy.value || !anyRuns.value, run: () => void stopAll() },
+  {},
+  { label: 'Save all', icon: IconSave, disabled: !tabs.value.some(dirty), run: () => void saveAll() },
+  { label: anyOpen.value ? 'Collapse all' : 'Expand all', icon: anyOpen.value ? IconCollapse : IconExpand, run: foldAll },
+])
+// Collapse all closes every PLC and task while any is open; with all closed, it becomes Expand
+// all, which opens every PLC and its task.
+const anyOpen = computed(() => Object.values(progs).some((g) => g.open))
+function foldAll() {
+  const open = !anyOpen.value
+  for (const g of Object.values(progs)) {
+    g.open = open
+    g.taskOpen = open
+  }
+}
+const stopPlc = (g: Prog | null) => run(g, (g) => ProgramService.Stop(g.id))
+const stop = () => stopPlc(prog.value)
+const reset = () => run(prog.value, (g) => ProgramService.Reset(g.id, true))
+const connect = () => run(prog.value, (g) => ProgramService.Connect(g.id))
 
-async function jump(d: Diagnostic) {
+async function jump(plc: string, d: Diagnostic) {
   if (!d.pos.file || d.pos.file === 'task') {
-    await openFile(TASK)
+    await openFile(plc, TASK)
     return
   }
-  await openFile(d.pos.file)
-  const t = tabs.value.find((x) => x.name === d.pos.file)
+  await openFile(plc, d.pos.file)
+  const t = tabs.value.find((x) => x.plc === plc && x.name === d.pos.file && !x.diff)
   if (t) t.goto = { line: d.pos.line, col: d.pos.col, n: (t.goto?.n ?? 0) + 1 }
 }
 
-const marksOf = (name: string) =>
-  diagnostics.value.filter((d) => d.pos.file === name).map((d) => ({ line: d.pos.line, col: d.pos.col, severity: d.severity as string, msg: d.msg }))
+const marksOf = (t: Tab) =>
+  (progs[t.plc]?.diagnostics ?? []).filter((d) => d.pos.file === t.name).map((d) => ({ line: d.pos.line, col: d.pos.col, severity: d.severity as string, msg: d.msg }))
 
-// The program's variables that have a value of their own, by their path, to show in the code.
+// Every PLC's problems, each with its PLC.
+const problems = computed(() => Object.values(progs).flatMap((g) => g.diagnostics.map((d) => ({ plc: g.id, d }))))
+const anyBuilt = computed(() => Object.values(progs).some((g) => g.built))
+const allOk = computed(() => Object.values(progs).every((g) => g.built !== 'failed'))
+
+// The variables of the PLC in front that have a value of their own, by their path, to show in
+// the code.
+const vars = computed(() => prog.value?.vars ?? [])
 const values = computed(() => {
   const m = new Map<string, WatchVar>()
   const walk = (list: WatchVar[] | null | undefined) => {
@@ -447,90 +680,200 @@ function monitor(name: string): Monitored | null {
   return null
 }
 
+const prepared = computed(() => prog.value?.prepared ?? {})
 function prepare(path: string, value: string | null) {
-  if (value === null) delete prepared[path]
-  else prepared[path] = value
+  const p = prog.value?.prepared
+  if (!p) return
+  if (value === null) delete p[path]
+  else p[path] = value
 }
 
 // writeAll writes every prepared value once (Ctrl+F7), forceAll forces them (F7).
 const writeAll = () => applyAll(ProgramService.Write)
 const forceAll = () => applyAll(ProgramService.Force)
 async function applyAll(how: (plc: string, path: string, value: string) => Promise<void>) {
-  const list = Object.entries(prepared)
+  const list = Object.entries(prepared.value)
   if (!list.length) return
-  await run(async () => {
+  await run(prog.value, async (g) => {
     for (const [path, value] of list) {
-      await how(props.plc, path, value)
-      delete prepared[path]
+      await how(g.id, path, value)
+      delete g.prepared[path]
     }
   })
 }
 
 async function write(path: string) {
-  await run(() => ProgramService.Write(props.plc, path, prepared[path] ?? ''))
-  delete prepared[path]
+  await run(prog.value, (g) => ProgramService.Write(g.id, path, g.prepared[path] ?? ''))
+  delete prog.value?.prepared[path]
 }
 
 async function force(path: string) {
-  await run(() => ProgramService.Force(props.plc, path, prepared[path] ?? ''))
-  delete prepared[path]
+  await run(prog.value, (g) => ProgramService.Force(g.id, path, g.prepared[path] ?? ''))
+  delete prog.value?.prepared[path]
 }
 
-const release = (path: string) => run(() => ProgramService.Release(props.plc, path))
+const release = (path: string) => run(prog.value, (g) => ProgramService.Release(g.id, path))
 
 function toggle(path: string) {
   if (open.has(path)) open.delete(path)
   else open.add(path)
 }
 
-const KINDS = [
-  { value: 'PROGRAM', label: 'Program' },
-  { value: 'FUNCTION_BLOCK', label: 'Function block' },
-  { value: 'FUNCTION', label: 'Function' },
-  { value: 'GVL', label: 'Global variable list' },
-  { value: 'TYPE', label: 'Data type' },
-]
 const kindLabel: Record<string, string> = { PROGRAM: 'PRG', FUNCTION_BLOCK: 'FB', FUNCTION: 'FUN', GVL: 'GVL', TYPE: 'DUT', EMPTY: '—' }
 const kindIcon: Record<string, typeof IconProgram> = { PROGRAM: IconProgram, FUNCTION_BLOCK: IconBlock, FUNCTION: IconFunction, GVL: IconGlobal, TYPE: IconType }
 
-// The POUs as a tree, the one in front selected; the I/O list written from the station shows
-// as such.
-const pous = computed<TreeRow[]>(() => {
-  const rows = (project.value?.files ?? []).map((f) => ({
-    key: f.name,
-    label: tabLabel(f.name),
-    icon: f.readOnly ? IconIO : (kindIcon[f.kind] ?? IconProgram),
-    hint: f.kind === 'IO' ? '' : f.readOnly ? 'I/O' : (kindLabel[f.kind] ?? f.kind),
-    selected: f.name === active.value,
-    title: f.kind === 'IO' ? "The PLC's inputs and outputs by address, and the names the program gives them" : f.readOnly ? "Written from the station's I/O table" : f.name,
-  }))
-  // The task after the I/O list, before the POUs.
-  const at = rows.findIndex((r) => !(project.value?.files ?? []).find((f) => f.name === r.key)?.readOnly)
-  const task = {
-    key: TASK,
-    label: 'Task',
-    icon: IconTask,
-    hint: project.value?.meta.cycle.replace(/^T#/i, '') ?? '',
-    selected: active.value === TASK,
-    title: 'What the PLC runs, and how often',
+const lampOf = (s: ProgramStatus | null | undefined) => (s?.state === 'running' ? 'bg-ok' : s?.state === 'failed' ? 'bg-danger' : s?.loaded ? 'bg-accent' : 'bg-faint')
+const stateOf = (s: ProgramStatus | null | undefined) => {
+  if (!s?.loaded) return 'No program loaded'
+  return { running: 'Running', stopped: 'Stopped', failed: 'Stopped on an error' }[s.state] ?? s.state
+}
+
+// The station's PLCs as roots, as VS Code shows the folders of a workspace: each with its I/O
+// list, its task and the programs the task calls, as CODESYS shows a task, and its POUs. A PLC
+// whose program is elsewhere, on a real PLC, is greyed.
+const tree = computed<TreeRow[]>(() => {
+  const rows: TreeRow[] = []
+  for (const p of plcList.value) {
+    const g = progs[p.id]
+    const root = `plc:${p.id}`
+    rows.push({
+      key: root,
+      label: p.name,
+      strong: true,
+      lamp: g ? lampOf(g.status) : 'bg-faint',
+      children: !!g,
+      open: !!g?.open,
+      quiet: !g,
+      // What is done with this PLC alone, at its row; what is done with all is at the top.
+      actions: g
+        ? [
+            { label: `New POU in ${p.name}`, icon: IconAdd, run: () => newFile(p.id, 'PROGRAM') },
+            { label: `New global variable list in ${p.name}`, icon: IconAddList, run: () => newFile(p.id, 'GVL') },
+          ]
+        : undefined,
+      menu: g ? plcMenu(g) : undefined,
+      menuLabel: `More for ${p.name}`,
+      hint: g ? (g.status?.state === 'running' ? 'running' : g.status?.loaded ? 'stopped' : '') : p.mode === 'none' ? 'not set up' : 'real PLC',
+      title: g
+        ? `${p.name}: its program, run in the soft PLC`
+        : p.mode === 'none'
+          ? `${p.name} is not set up yet: choose the soft PLC in its panel to write its program here`
+          : `${p.name} is a real PLC: its program is written where it runs`,
+    })
+    if (!g?.open) continue
+    const files = g.project?.files ?? []
+    const fileRow = (f: (typeof files)[number]): TreeRow => {
+      const key = `${p.id}/${f.name}`
+      return {
+        key,
+        label: baseLabel(p.id, f.name),
+        depth: 1,
+        parent: root,
+        icon: f.readOnly ? IconIO : (kindIcon[f.kind] ?? IconProgram),
+        hint: f.kind === 'IO' ? '' : f.readOnly ? 'I/O' : (kindLabel[f.kind] ?? f.kind),
+        selected: !!tab.value && tab.value.plc === p.id && tab.value.name === f.name,
+        editing: renaming.value === key,
+        problem: renaming.value === key ? renameProblem.value : '',
+        title: f.kind === 'IO' ? "The PLC's inputs and outputs by address, and the names the program gives them" : f.readOnly ? "Written from the station's I/O table" : f.name,
+      }
+    }
+    // The I/O list first, then the task, then the POUs.
+    for (const f of files.filter((f) => f.readOnly)) rows.push(fileRow(f))
+    const calls = g.project?.meta.programs ?? []
+    rows.push({
+      key: `${p.id}/${TASK}`,
+      label: 'Task',
+      depth: 1,
+      parent: root,
+      icon: IconTask,
+      children: calls.length > 0,
+      open: g.taskOpen,
+      hint: g.project?.meta.cycle.replace(/^T#/i, '') ?? '',
+      selected: tab.value?.plc === p.id && tab.value.name === TASK,
+      title: 'What the PLC runs, and how often',
+    })
+    if (g.taskOpen)
+      calls.forEach((c, i) =>
+        rows.push({ key: `${p.id}/:call:${c}`, label: `${i + 1} · ${c}`, depth: 2, parent: `${p.id}/${TASK}`, quiet: true, title: `The task calls ${c}, ${ordinal(i + 1)}` }),
+      )
+    for (const f of files.filter((f) => !f.readOnly)) rows.push(fileRow(f))
   }
-  rows.splice(at < 0 ? rows.length : at, 0, task)
   return rows
 })
-const activeFile = computed(() => project.value?.files?.find((f) => f.name === active.value) ?? null)
+const ordinal = (n: number) => (n === 1 ? 'first' : n === 2 ? 'second' : n === 3 ? 'third' : `${n}th`)
 
-const pouMenu = computed<MenuEntry[]>(() => {
-  const f = activeFile.value
+function selectRow(key: string) {
+  if (key.startsWith('plc:')) {
+    const id = key.slice(4)
+    const g = progs[id]
+    if (!g) return
+    focusPlc.value = id
+    g.open = !g.open
+    return
+  }
+  const { plc, name } = parseKey(key)
+  if (name.startsWith(':call:')) {
+    const file = callFile(plc, name.slice(6))
+    if (file) void openFile(plc, file)
+    return
+  }
+  void openFile(plc, name)
+}
+
+// The file of a program the task calls, by its name.
+const callFile = (plc: string, program: string) => progs[plc]?.project?.files?.find((f) => f.name.replace(/\.st$/, '').toLowerCase() === program.toLowerCase())?.name
+
+function toggleRow(key: string, to: boolean) {
+  if (key.startsWith('plc:')) {
+    const g = progs[key.slice(4)]
+    if (g) g.open = to
+    return
+  }
+  const { plc, name } = parseKey(key)
+  if (name === TASK && progs[plc]) progs[plc].taskOpen = to
+}
+
+// What can be done with a row of the tree, from its right-click menu, Shift+F10, or keys: F2
+// renames and Delete deletes a file, as in VS Code. A PLC's menu has what is done with its
+// program as a whole.
+const editable = (plc: string, name: string) => !!progs[plc]?.project?.files?.some((f) => f.name === name && !f.readOnly)
+function fileMenu(el: Element): MenuEntry[] {
+  const key = rowOf(el)?.dataset.row ?? ''
+  if (!key) return []
+  if (key.startsWith('plc:')) return plcMenu(progs[key.slice(4)] ?? null)
+  const { plc, name } = parseKey(key)
+  if (name.startsWith(':call:')) {
+    const file = callFile(plc, name.slice(6))
+    return file ? [{ label: `Open ${name.slice(6)}`, icon: IconOpen, run: () => void openFile(plc, file) }] : []
+  }
+  const openIt = { label: 'Open', icon: IconOpen, run: () => void openFile(plc, name) }
+  if (!editable(plc, name)) return [openIt]
+  const base = name.replace(/\.st$/, '')
   return [
-    ...(f && !f.readOnly
-      ? [
-          { label: `Rename ${f.name.replace(/\.st$/, '')}`, icon: IconRename, run: () => (renaming.value = { from: f.name, to: f.name.replace(/\.st$/, '') }) },
-          { label: `Delete ${f.name.replace(/\.st$/, '')}…`, icon: IconDelete, danger: true, run: () => void removeFile(f.name) },
-          {},
-        ]
-      : []),
-    ...(project.value && !project.value.usesIO ? [{ label: 'Use the I/O list…', icon: IconMove, run: () => void useIOList() }] : []),
-    ...(project.value?.example?.length ? [{ label: 'Load the example program…', icon: IconExample, run: () => void loadExample() }] : []),
+    openIt,
+    { label: 'Rename', icon: IconRename, shortcut: 'F2', run: () => startRename(key) },
+    { label: 'Duplicate', icon: IconDuplicate, run: () => void duplicateFile(plc, name) },
+    { label: 'Copy name', icon: IconCopy, run: () => void copyName(base) },
+    ...(progs[plc]?.project?.versions ? [{ label: `Compare with the ${other.value}`, icon: IconCompare, run: () => void openDiff(plc, name) }] : []),
+    {},
+    { label: 'Delete…', icon: IconDelete, shortcut: 'Delete', danger: true, run: () => void removeFile(plc, name) },
+  ]
+}
+
+// What is done with a PLC's program as a whole: running it, new files, and loading or putting
+// back its programs.
+function plcMenu(g: Prog | null): MenuEntry[] {
+  if (!g) return []
+  const runs = g.status?.state === 'running'
+  return [
+    { label: 'Run', icon: IconRun, shortcut: g.id === cur.value ? 'F5' : undefined, disabled: busy.value || (runs && !g.stale), run: () => void runPlc(g) },
+    { label: 'Stop', icon: IconStop, disabled: busy.value || !runs, run: () => void stopPlc(g) },
+    {},
+    { label: 'New POU…', icon: IconAdd, run: () => newFile(g.id, 'PROGRAM') },
+    { label: 'New global variable list…', icon: IconAddList, run: () => newFile(g.id, 'GVL') },
+    {},
+    ...(g.project && !g.project.usesIO ? [{ label: 'Use the I/O list…', icon: IconMove, run: () => void useIOList(g) }] : []),
+    ...(g.project?.example?.length ? [{ label: 'Load the example program…', icon: IconExample, run: () => void loadExample(g) }] : []),
     // The original has the start, which a student goes back to; the solution has none.
     ...(version.value === 'solution'
       ? []
@@ -538,72 +881,126 @@ const pouMenu = computed<MenuEntry[]>(() => {
           {
             label: openProject.value?.exercise ? 'Put back the start…' : 'Put back the programs…',
             icon: IconUndo,
-            disabled: !changedFromOriginal.value,
-            run: () => void putBackPrograms(),
+            disabled: !g.changedFromOriginal,
+            run: () => void putBackPrograms(g),
           },
         ]),
   ]
-})
+}
 
-async function addFile() {
-  const a = adding.value
-  if (!a?.name.trim()) return
+function treeKey(e: KeyboardEvent) {
+  const key = rowOf(e.target as Element)?.dataset.row
+  if (!key || renaming.value || key.startsWith('plc:')) return
+  const { plc, name } = parseKey(key)
+  if (!editable(plc, name)) return
+  if (e.key === 'F2') startRename(key)
+  else if (e.key === 'Delete' || (e.key === 'Backspace' && (e.metaKey || e.ctrlKey))) void removeFile(plc, name)
+  else return
+  e.preventDefault()
+}
+
+function startRename(key: string) {
+  renameProblem.value = ''
+  renaming.value = key
+}
+
+function rowDblclick(key: string) {
+  if (key.startsWith('plc:')) return
+  const { plc, name } = parseKey(key)
+  if (editable(plc, name)) startRename(key)
+}
+
+async function copyName(name: string) {
   try {
-    const name = await ProgramService.AddFile(props.plc, version.value, a.name.trim(), a.kind)
-    adding.value = null
-    await refreshFiles()
-    await openFile(name)
+    await Clipboard.SetText(name)
+  } catch {
+    await navigator.clipboard?.writeText(name).catch(() => undefined)
+  }
+}
+
+function newFile(plc: string, kind: string) {
+  addingPlc.value = plc
+  addingKind.value = kind
+  adding.value = true
+}
+
+async function added(name: string) {
+  const g = progs[addingPlc.value]
+  if (!g) return
+  g.open = true
+  await refreshFiles(g)
+  await openFile(g.id, name)
+}
+
+// duplicateFile copies a file under a name of its own, and lets it be renamed at once.
+async function duplicateFile(plc: string, name: string) {
+  const g = progs[plc]
+  if (!g) return
+  const t = tabs.value.find((x) => x.plc === plc && x.name === name && !x.diff)
+  try {
+    if (t) await save(t)
+    const base = name.replace(/\.st$/, '')
+    const taken = new Set((g.project?.files ?? []).map((f) => f.name.toLowerCase()))
+    let to = `${base}Copy`
+    for (let n = 2; taken.has(`${to.toLowerCase()}.st`); n++) to = `${base}Copy${n}`
+    const file = await ProgramService.DuplicateFile(plc, version.value, name, to)
+    await refreshFiles(g)
+    await openFile(plc, file)
+    startRename(`${plc}/${file}`)
   } catch (e) {
     fail(e)
   }
 }
 
-async function removeFile(name: string) {
-  if (!(await ask({ title: `Delete ${name}?`, text: 'The file is deleted from the program.', action: 'Delete', danger: true }))) return
+async function removeFile(plc: string, name: string) {
+  const g = progs[plc]
+  if (!g) return
+  const label = name.replace(/\.st$/, '')
+  if (!(await ask({ title: `Delete ${label}?`, text: 'Its file is deleted from the program.', action: 'Delete', danger: true }))) return
   try {
-    await ProgramService.RemoveFile(props.plc, version.value, name)
-    tabs.value = tabs.value.filter((t) => t.name !== name)
-    if (active.value === name) active.value = tabs.value[0]?.name ?? ''
-    await refreshFiles()
+    await ProgramService.RemoveFile(plc, version.value, name)
+    const gone = tabs.value.filter((t) => t.plc === plc && t.name === name).map(keyOf)
+    tabs.value = tabs.value.filter((t) => !gone.includes(keyOf(t)))
+    if (gone.includes(active.value)) active.value = tabs.value[0] ? keyOf(tabs.value[0]) : ''
+    await refreshFiles(g)
   } catch (e) {
     fail(e)
   }
 }
 
-// reread takes the open files as they are saved now, after something else wrote them.
-async function reread() {
-  await refreshFiles()
-  const names = new Set((project.value?.files ?? []).map((f) => f.name))
-  tabs.value = tabs.value.filter((t) => names.has(t.name))
+// reread takes the open files of a PLC as they are saved now, after something else wrote them.
+async function reread(g: Prog) {
+  await refreshFiles(g)
+  const names = new Set((g.project?.files ?? []).map((f) => f.name))
   names.add(TASK)
+  tabs.value = tabs.value.filter((t) => t.plc !== g.id || names.has(t.name))
   for (const t of tabs.value) {
-    if (t.name === TASK) continue
-    const text = await ProgramService.ReadFile(props.plc, version.value, t.name)
+    if (t.plc !== g.id || t.name === TASK || t.diff) continue
+    const text = await ProgramService.ReadFile(g.id, version.value, t.name)
     t.text = text
     t.saved = text
   }
-  if (!tabs.value.some((t) => t.name === active.value)) active.value = tabs.value[0]?.name ?? ''
-  if (!tabs.value.length && names.has('PLC_PRG.st')) await openFile('PLC_PRG.st')
+  if (!tabs.value.some((t) => keyOf(t) === active.value)) active.value = tabs.value[0] ? keyOf(tabs.value[0]) : ''
+  if (!tabs.value.some((t) => t.plc === g.id) && names.has('PLC_PRG.st')) await openFile(g.id, 'PLC_PRG.st')
   await ioList.value?.load()
 }
 
-// loadExample puts the example program of the station's collection in place of the PLC's
+// loadExample puts the example program of the station's collection in place of a PLC's
 // program, after asking.
-async function loadExample() {
-  const names = project.value?.example ?? []
-  if (!names.length) return
+async function loadExample(g: Prog) {
+  if (!g.project?.example?.length) return
   if (
     !(await ask({
       title: 'Load the example program of this station?',
-      text: "It replaces this PLC's program: all its files and the names in its I/O list.",
+      text: `It replaces the program of ${g.name}: all its files and the names in its I/O list.`,
       action: 'Load the example',
       danger: true,
     }))
   )
     return
   try {
-    await ProgramService.LoadExample(props.plc, version.value)
-    await reread()
+    await ProgramService.LoadExample(g.id, version.value)
+    await reread(g)
     message.value = ''
   } catch (e) {
     fail(e)
@@ -611,7 +1008,7 @@ async function loadExample() {
 }
 
 // useIOList moves a program made before the I/O list onto it, after asking.
-async function useIOList() {
+async function useIOList(g: Prog) {
   if (
     !(await ask({
       title: 'Move this program onto the I/O list?',
@@ -622,74 +1019,152 @@ async function useIOList() {
     return
   try {
     await saveAll()
-    await ProgramService.UseIOList(props.plc, version.value)
-    await reread()
+    await ProgramService.UseIOList(g.id, version.value)
+    await reread(g)
     message.value = ''
   } catch (e) {
     fail(e)
   }
 }
 
-// putBackPrograms puts the PLC's programs back as the project's original has them, after
-// asking.
-async function putBackPrograms() {
+// putBackPrograms puts a PLC's programs back as the project's original has them, after asking.
+async function putBackPrograms(g: Prog) {
   try {
     await saveAll()
-    await putBack('programs', project.value?.plc ?? props.plc, 'the programs of this PLC')
-    await reread()
+    await putBack('programs', g.project?.plc ?? g.id, `the programs of ${g.name}`)
+    await reread(g)
   } catch (e) {
     fail(e)
   }
 }
 
-async function renameFile() {
-  const r = renaming.value
-  if (!r?.to.trim()) return
-  try {
-    const t = tabs.value.find((x) => x.name === r.from)
-    if (t) await save(t)
-    await ProgramService.RenameFile(props.plc, version.value, r.from, r.to.trim())
-    const to = r.to.trim().endsWith('.st') ? r.to.trim() : r.to.trim() + '.st'
-    if (t) t.name = to
-    if (active.value === r.from) active.value = to
+// renameFile gives a file the name typed in the tree, and the POU in it with it. The same name
+// leaves it as it is; a name that cannot be stays in the field, with why.
+async function renameFile(key: string, typed: string) {
+  const { plc, name: from } = parseKey(key)
+  const g = progs[plc]
+  const to = typed.trim().replace(/\.st$/, '')
+  if (!g || !to || to === from.replace(/\.st$/, '')) {
     renaming.value = null
-    await refreshFiles()
+    return
+  }
+  try {
+    const own = tabs.value.filter((x) => x.plc === plc && x.name === from)
+    const t = own.find((x) => !x.diff)
+    if (t) await save(t)
+    const file = await ProgramService.RenameFile(plc, version.value, from, to)
+    const wasActive = own.some((x) => keyOf(x) === active.value)
+    const frontDiff = !!tab.value?.diff
+    for (const x of own) x.name = file
+    if (t) t.text = t.saved = await ProgramService.ReadFile(plc, version.value, file)
+    if (wasActive) active.value = keyOf({ plc, name: file, diff: frontDiff })
+    renaming.value = null
+    await refreshFiles(g)
+    g.task.programs = (g.project?.meta.programs ?? []).join(', ')
+    g.task.step = g.project?.meta.step ?? ''
+    await checkNow(g)
   } catch (e) {
-    fail(e)
+    renameProblem.value = (e as Error).message ?? String(e)
   }
 }
 
-async function saveTask() {
-  await run(async () => {
-    await ProgramService.SetTask(props.plc, version.value, {
-      programs: task.programs
+// What the task can name, from what the PLC's files declare, open ones as they are typed: its
+// programs, and for the step, the whole-number variables of the programs and of the lists of
+// global variables, as PLC_PRG.currentStep. A name that is not one says so under its field.
+const WHOLE = /^(U?[SDL]?INT|BYTE|L?D?WORD)$/i
+const taskNames = computed(() => {
+  const t = tab.value
+  const g = t?.name === TASK ? progs[t.plc] : null
+  const none = { programs: [] as ExpressionName[], steps: [] as ExpressionName[], known: new Map<string, string>(), enums: new Set<string>() }
+  if (!g) return none
+  const io = new Set((g.project?.files ?? []).filter((f) => f.kind === 'IO' || f.readOnly).map((f) => f.name))
+  const units = Object.keys(g.sources)
+    .filter((f) => !io.has(f))
+    .map((f) => parseUnit(f, tabs.value.find((x) => x.plc === g.id && x.name === f && !x.diff)?.text ?? g.sources[f]))
+  const enums = new Set(units.flatMap((u) => u.types.filter((ty) => ty.kind === 'ENUM').map((ty) => ty.name.toUpperCase())))
+  const known = new Map<string, string>()
+  for (const u of units) {
+    for (const p of u.pous.filter((p) => p.kind === 'PROGRAM')) for (const v of p.vars.filter((v) => !v.section.includes('TEMP'))) known.set(`${p.name}.${v.name}`, v.type)
+    for (const v of u.globals) known.set(`${u.file.replace(/\.st$/, '')}.${v.name}`, v.type)
+  }
+  const whole = (type: string) => WHOLE.test(type) || enums.has(type.toUpperCase())
+  return {
+    programs: units.flatMap((u) => u.pous.filter((p) => p.kind === 'PROGRAM').map((p) => ({ label: p.name, type: 'program', detail: 'PROGRAM' }))),
+    steps: [...known].filter(([, type]) => whole(type)).map(([label, type]) => ({ label, type: 'variable', detail: type })),
+    known,
+    enums,
+  }
+})
+const taskProblems = computed(() => {
+  const g = tab.value?.name === TASK ? progs[tab.value.plc] : null
+  if (!g) return { incomplete: false, programs: '', step: '' }
+  const names = taskNames.value
+  const programs = new Set(names.programs.map((p) => p.label.toUpperCase()))
+  const wrong = g.task.programs
+    .split(',')
+    .map((x) => x.trim())
+    .filter((x) => x && !programs.has(x.toUpperCase()))
+  const step = g.task.step.trim()
+  const type = step ? [...names.known].find(([k]) => k.toUpperCase() === step.toUpperCase())?.[1] : ''
+  // A name being typed, the start of one that is there, is not wrong yet; it only cannot be saved.
+  const begun = (typed: string, all: string[]) => all.some((n) => n.toUpperCase().startsWith(typed.toUpperCase()))
+  const last = wrong.at(-1) ?? ''
+  const typing = !!last && wrong.length === 1 && g.task.programs.trimEnd().endsWith(last) && begun(last, [...programs])
+  const stepTyping = type === undefined && begun(step, [...names.known.keys()])
+  return {
+    incomplete: typing || stepTyping,
+    programs: wrong.length && !typing ? `${wrong.join(', ')} ${wrong.length === 1 ? 'is not a program' : 'are not programs'} of ${g.name}` : '',
+    step:
+      type === undefined && stepTyping
+        ? ''
+        : type === undefined
+          ? `${g.name} has no variable ${step}: a program's, such as PLC_PRG.currentStep, or a global one, such as GVL.step`
+          : type && !names.steps.some((x) => x.label.toUpperCase() === step.toUpperCase())
+            ? `${step} is a ${type}: the step is a whole number, such as an INT`
+            : '',
+  }
+})
+
+async function saveTask(g: Prog) {
+  await run(g, async (g) => {
+    await ProgramService.SetTask(g.id, version.value, {
+      programs: g.task.programs
         .split(',')
         .map((s) => s.trim())
         .filter(Boolean),
-      cycle: task.cycle.trim(),
-      step: task.step.trim(),
+      cycle: g.task.cycle.trim(),
+      step: g.task.step.trim(),
     })
-    project.value = await ProgramService.Open(props.plc, version.value)
-    await checkStale()
+    g.project = await ProgramService.Open(g.id, version.value)
+    await checkStale(g)
   })
 }
 
-// The PLC's state and its variables come every moment, as a programming tool online shows.
+// The PLCs' states, and the variables of the one in front, come every moment, as a programming
+// tool online shows.
 let timer = 0
+let polling = false
 async function poll() {
+  if (polling) return
+  polling = true
   try {
-    const was = status.value?.loadedAt
-    status.value = await ProgramService.Status(props.plc)
-    if (project.value && status.value.project !== project.value.project) return await follow()
-    // Loaded from elsewhere, such as Run in simulation.
-    if (status.value.loadedAt !== was) void checkStale()
-    if (status.value.loaded && (bottom.value === 'watch' || tab.value)) vars.value = (await ProgramService.Variables(props.plc)) ?? []
+    for (const g of Object.values(progs)) {
+      const was = g.status?.loadedAt
+      g.status = await ProgramService.Status(g.id)
+      if (g.project && g.status.project !== g.project.project) return await follow()
+      // Loaded from elsewhere, such as Run in simulation.
+      if (g.status.loadedAt !== was) void checkStale(g)
+    }
+    const g = prog.value
+    if (g?.status?.loaded && (bottom.value === 'watch' || tab.value)) g.vars = (await ProgramService.Variables(g.id)) ?? []
   } catch {
     // The station may be changing; the next round tries again.
+  } finally {
+    polling = false
   }
 }
 
-// follow opens the project of the station the simulation changed to, after saving what was
+// follow opens the programs of the station the simulation changed to, after saving what was
 // typed into the one it left.
 let following = false
 async function follow() {
@@ -698,9 +1173,8 @@ async function follow() {
   try {
     await saveAll()
     restored = false
-    diagnostics.value = []
-    vars.value = []
-    message.value = 'The simulation changed to another project: this is the program of its PLC.'
+    for (const k of Object.keys(progs)) delete progs[k]
+    message.value = 'The simulation changed to another project: these are the programs of its PLCs.'
     await load()
   } finally {
     following = false
@@ -735,22 +1209,27 @@ function onKey(e: KeyboardEvent) {
 
 // In a sheet, its keys are the sheet's; in a window, the page's.
 const layer = injectLayer()
-onMounted(() => {
-  void load()
+onMounted(async () => {
   timer = window.setInterval(poll, 300)
   keysOff = onLayerKey(layer, onKey)
+  await load()
+  if (props.mode === 'diff') await compare()
 })
 onUnmounted(() => {
   window.clearInterval(timer)
-  window.clearTimeout(checkTimer)
+  for (const t of Object.values(checkTimers)) window.clearTimeout(t)
   window.clearTimeout(stateTimer)
   keysOff?.()
 })
+// Opened again for another PLC, it shows that PLC's program in front.
 watch(
   () => props.plc,
-  () => {
-    restored = false
-    void load()
+  async () => {
+    if (!progs[home.value]) await load()
+    focusPlc.value = home.value
+    const first = tabs.value.find((t) => t.plc === home.value)
+    if (first) await activate(keyOf(first))
+    else await openFile(home.value, 'PLC_PRG.st')
   },
 )
 
@@ -759,8 +1238,7 @@ watch(
 async function switchVersion(to: string) {
   if (to === version.value) return
   try {
-    if (mode.value === 'diff') await diff.value?.save()
-    else await saveAll()
+    await saveAll()
   } catch (e) {
     fail(e)
     return
@@ -770,21 +1248,14 @@ async function switchVersion(to: string) {
   await load()
 }
 
-// Compare shows the other version beside this one, and again goes back to editing.
-const compare = () => void switchMode(mode.value === 'diff' ? 'edit' : 'diff')
-
-// Comparing shows both versions as saved, and editing again takes what was changed there.
-async function switchMode(to: string) {
-  if (to === mode.value) return
-  try {
-    if (to === 'diff') await saveAll()
-    else await diff.value?.save()
-  } catch (e) {
-    fail(e)
-    return
-  }
-  mode.value = to as 'edit' | 'diff'
-  if (to === 'edit') await reread()
+// Compare opens the file in front beside the other version's, in a tab of its own, and from
+// there goes back to the file's own tab.
+async function compare() {
+  const t = tab.value
+  if (t?.diff) return openFile(t.plc, t.name)
+  const plc = t?.plc ?? home.value
+  const name = t && t.name !== TASK ? t.name : 'PLC_PRG.st'
+  await openDiff(plc, name)
 }
 watch(
   () => props.version,
@@ -792,24 +1263,22 @@ watch(
 )
 watch(
   () => props.mode,
-  (m) => m && void switchMode(m),
+  (m) => m === 'diff' && void compare(),
 )
 const versionOptions = [
   { value: 'start', label: 'Start', description: 'What students get' },
   { value: 'solution', label: 'Solution', description: 'Only you see it: it is never handed out' },
 ]
-const solution = computed(() => !!project.value?.versions && version.value === 'solution')
+const versions = computed(() => Object.values(progs).some((g) => g.project?.versions))
+const solution = computed(() => versions.value && version.value === 'solution')
 
-const stateLabel = computed(() => {
-  const s = status.value
-  if (!s?.loaded) return 'No program loaded'
-  return { running: 'Running', stopped: 'Stopped', failed: 'Stopped on an error' }[s.state] ?? s.state
-})
+const stateLabel = computed(() => stateOf(status.value))
 // Which version runs, where there are two.
 const runningVersion = computed(() => (online.value && project.value?.versions ? (status.value?.version === 'solution' ? 'the solution' : 'the start') : ''))
+const stale = computed(() => !!prog.value?.stale)
 const runTitle = computed(() =>
   !online.value
-    ? 'Run (F5): load the program into the soft PLC, connect the simulation and run it'
+    ? `Run ${prog.value?.name ?? ''} (F5): load the program into the soft PLC, connect the simulation and run it`
     : stale.value
       ? 'Run (F5): load the changes and run them; every variable starts again'
       : running.value
@@ -820,16 +1289,16 @@ const runTitle = computed(() =>
 // Where the cursor is in the file in front.
 const lineCol = computed(() => {
   const t = tab.value
-  if (!t?.place || t.name === TASK || isIO(t.name)) return ''
+  if (!t?.place || t.diff || t.name === TASK || isIO(t.plc, t.name)) return ''
   const before = t.text.slice(0, t.place.cursor)
   return `Ln ${before.split('\n').length}, Col ${before.length - before.lastIndexOf('\n')}`
 })
-const errors = computed(() => diagnostics.value.filter((d) => d.severity === 'error').length)
-const warnings = computed(() => diagnostics.value.length - errors.value)
-const lamp = computed(() => (status.value?.state === 'running' ? 'bg-ok' : status.value?.state === 'failed' ? 'bg-danger' : status.value?.loaded ? 'bg-accent' : 'bg-faint'))
+const errors = computed(() => problems.value.filter((x) => x.d.severity === 'error').length)
+const warnings = computed(() => problems.value.length - errors.value)
+const lamp = computed(() => lampOf(status.value))
 
 const bottomTabs = computed(() => [
-  { value: 'problems', label: 'Problems', count: diagnostics.value.length },
+  { value: 'problems', label: 'Problems', count: problems.value.length },
   { value: 'watch', label: 'Watch' },
 ])
 const btn = 't-btn h-7 gap-1.5 px-2'
@@ -837,33 +1306,34 @@ const btn = 't-btn h-7 gap-1.5 px-2'
 const statusBtn =
   'flex h-6 shrink-0 cursor-default items-center gap-1.5 rounded-sm border-0 bg-transparent px-1.5 text-xs text-muted hover:bg-hover hover:text-fg focus-visible:-outline-offset-2'
 
-defineExpose({ closeEditor, title: computed(() => project.value?.title ?? 'PLC'), solution })
+const title = computed(() => station.value?.name ?? 'PLC')
+defineExpose({ closeEditor, title, solution })
 </script>
 
 <template>
   <div
-    class="flex min-h-0 flex-1 flex-col bg-s0"
+    class="flex min-h-0 flex-1 flex-col bg-ground"
     :class="[
       window ? 'fixed inset-0 z-20' : 'h-full',
       window && solution ? 'after:pointer-events-none after:absolute after:inset-0 after:z-30 after:border-2 after:border-solid after:border-accent after:content-[\'\']' : '',
     ]"
   >
-    <header class="flex h-11 shrink-0 items-center gap-1 border-0 border-b border-solid border-line bg-s1 pr-2 pl-3.5">
-      <h2 class="m-0 truncate text-sm font-semibold">{{ project?.title ?? 'PLC' }}</h2>
+    <header class="flex h-11 shrink-0 items-center gap-1 pr-2 pl-3.5">
+      <h2 class="m-0 truncate text-sm font-semibold">{{ title }}</h2>
       <span class="mr-2 ml-1.5 text-[13px] text-muted">Program</span>
       <UiChoiceMenu
-        v-if="project?.versions"
+        v-if="versions"
         :model-value="version"
         :options="versionOptions"
         :accent="solution"
-        :label="`Version of the program: ${solution ? 'the solution' : 'the start'}`"
+        :label="`Version of the programs: ${solution ? 'the solution' : 'the start'}`"
         @update:model-value="switchVersion"
       >
         <span class="size-2 rounded-full" :class="solution ? 'bg-accent' : 'bg-muted'" />{{ solution ? 'Solution' : 'Start' }}
       </UiChoiceMenu>
       <span class="mx-2 h-4.5 w-px bg-line" />
-      <button class="t-icon-btn" :disabled="busy || mode === 'diff' || (running && !stale)" :aria-label="runTitle" :title="runTitle" @click="start">
-        <IconRun class="size-4" :class="busy || mode === 'diff' || (running && !stale) ? '' : 'text-ok'" />
+      <button class="t-icon-btn" :disabled="busy || !prog || (running && !stale)" :aria-label="runTitle" :title="runTitle" @click="start">
+        <IconRun class="size-4" :class="busy || !prog || (running && !stale) ? '' : 'text-ok'" />
       </button>
       <button class="t-icon-btn" :disabled="busy || !running" aria-label="Stop (Shift+F8)" title="Stop (Shift+F8): hold the program where it is" @click="stop">
         <IconStop class="size-4" />
@@ -872,17 +1342,18 @@ defineExpose({ closeEditor, title: computed(() => project.value?.title ?? 'PLC')
         <IconReset class="size-4" />
       </button>
       <span class="ml-2 flex min-w-0 items-center gap-1.5 truncate text-xs text-muted" role="status">
-        <span class="size-2 shrink-0 rounded-full" :class="lamp" />{{ stateLabel }}<template v-if="runningVersion"> · {{ runningVersion }}</template>
+        <span class="size-2 shrink-0 rounded-full" :class="lamp" /><template v-if="many && prog">{{ prog.name }}: </template>{{ stateLabel
+        }}<template v-if="runningVersion"> · {{ runningVersion }}</template>
         <template v-if="online && stale"> · <span class="text-accent-ink">changes not loaded</span></template>
       </span>
       <span class="flex-1" />
       <button
-        v-if="project?.versions"
+        v-if="versions"
         class="t-icon-btn"
-        :class="mode === 'diff' ? 'bg-press text-fg' : ''"
-        :aria-pressed="mode === 'diff'"
+        :class="tab?.diff ? 'bg-press text-fg' : ''"
+        :aria-pressed="!!tab?.diff"
         :aria-label="`Compare with the ${other}`"
-        :title="mode === 'diff' ? 'Back to editing' : `Compare with the ${other}: both side by side`"
+        :title="tab?.diff ? 'Back to the file' : `Compare with the ${other}: both side by side, in a tab`"
         @click="compare"
       >
         <IconCompare class="size-4" />
@@ -892,195 +1363,232 @@ defineExpose({ closeEditor, title: computed(() => project.value?.title ?? 'PLC')
         class="t-icon-btn"
         aria-label="Open in a window of its own"
         title="Open in a window of its own, beside the simulation"
-        @click="ProgramService.OpenWindow(plc, version).catch(fail)"
+        @click="ProgramService.OpenWindow(cur, version).catch(fail)"
       >
         <IconWindow class="size-4" />
       </button>
       <button v-if="!window" class="t-icon-btn" aria-label="Close (Esc)" title="Close (Esc)" @click="closeEditor"><IconClose class="size-4" /></button>
     </header>
-    <p v-if="message" class="m-0 shrink-0 border-0 border-b border-solid border-line bg-s1 px-3 py-1.5 text-danger" role="alert">{{ message }}</p>
-    <p v-if="status?.error" class="m-0 shrink-0 border-0 border-b border-solid border-line bg-s1 px-3 py-1.5 text-danger" role="alert">
+    <p v-if="message" class="mx-1.5 mt-0 mb-1.5 shrink-0 rounded-card bg-s0 px-3 py-1.5 text-danger" role="alert">{{ message }}</p>
+    <p v-if="status?.error" class="mx-1.5 mt-0 mb-1.5 shrink-0 rounded-card bg-s0 px-3 py-1.5 text-danger" role="alert">
       The program stopped at {{ status.error.pos.file }}:{{ status.error.pos.line }}: {{ status.error.msg }}. Run loads it again, or Reset puts it back.
     </p>
-    <ProgramDiff v-if="mode === 'diff' && project" ref="diff" :plc="project.plc" :project="project.project" @error="(m: string) => (message = m)" />
-    <div v-else class="flex min-h-0 flex-1">
-      <aside class="flex w-56 shrink-0 flex-col border-0 border-r border-solid border-line bg-s1" aria-label="Program">
-        <div class="flex h-9 shrink-0 items-center gap-1 pr-1.5 pl-3">
-          <h3 class="t-section-title m-0 flex-1">Program</h3>
-          <button class="t-icon-btn size-7" title="New POU" aria-label="New POU" @click="adding = { name: '', kind: 'PROGRAM' }"><IconAdd class="size-4" /></button>
-          <UiMenu :items="pouMenu" label="More for the program" class="size-7" />
+    <div class="flex min-h-0 flex-1 gap-1.5 px-1.5">
+      <aside class="relative flex shrink-0 flex-col rounded-card border border-solid border-line bg-s0" :style="{ width: `${treeWidth}px` }" aria-label="Programs">
+        <UiSash v-model="treeWidth" side="left" gap :min="180" :max="480" label="Width of the programs" />
+        <div class="group relative flex h-9 shrink-0 items-center pr-1.5 pl-3">
+          <h3 class="t-section-title m-0 min-w-0 flex-1 truncate" :title="title">{{ title }}</h3>
+          <!-- As VS Code's, the explorer's buttons show while the pointer or the focus is there, over
+               the end of the title rather than taking its room: here what is done with every PLC,
+               and at each PLC's row what is done with it alone. -->
+          <span
+            class="absolute inset-y-0 right-1.5 flex items-center gap-0.5 bg-s0 pl-1 opacity-0 group-hover:opacity-100 group-has-focus-visible:opacity-100 has-data-open:opacity-100"
+          >
+            <button class="t-icon-btn size-7" :disabled="stationMenu[0].disabled" title="Run all: every PLC in the soft PLC" aria-label="Run all" @click="runAll">
+              <IconRunAll class="size-4" />
+            </button>
+            <button class="t-icon-btn size-7" :disabled="stationMenu[1].disabled" title="Stop all" aria-label="Stop all" @click="stopAll">
+              <IconStop class="size-4" />
+            </button>
+            <button class="t-icon-btn size-7" :title="stationMenu[4].label" :aria-label="stationMenu[4].label" @click="foldAll">
+              <component :is="anyOpen ? IconCollapse : IconExpand" class="size-4" />
+            </button>
+            <UiMenu :items="stationMenu" :label="`More for ${title}`" class="size-7" />
+          </span>
         </div>
-        <div class="min-h-0 flex-1 overflow-auto px-1 pb-2">
-          <UiTree :items="pous" label="Program" @select="(name: string) => openFile(name)" />
-        </div>
-        <form v-if="adding" class="flex flex-col gap-2 border-0 border-t border-solid border-line p-3" @submit.prevent="addFile">
-          <label class="flex flex-col gap-1">
-            <span class="t-label">Name of the new POU</span>
-            <input v-model="adding.name" class="t-input font-mono" placeholder="Name" spellcheck="false" @keydown.esc.stop.prevent="adding = null" />
-          </label>
-          <UiSelect v-model="adding.kind" label="Kind" :options="KINDS" />
-          <div class="flex gap-2">
-            <button class="t-btn t-btn-primary" type="submit">Add</button>
-            <button class="t-btn" type="button" @click="adding = null">Cancel</button>
+        <UiContextMenu :items="fileMenu">
+          <div class="min-h-0 flex-1 overflow-auto px-1 pb-2" @keydown="treeKey">
+            <UiTree :items="tree" label="Programs of the station" @select="selectRow" @toggle="toggleRow" @dblclick="rowDblclick" @rename="renameFile" @cancel="renaming = null" />
           </div>
-        </form>
-        <form v-else-if="renaming" class="flex flex-col gap-2 border-0 border-t border-solid border-line p-3" @submit.prevent="renameFile">
-          <label class="flex flex-col gap-1">
-            <span class="t-label">Rename {{ renaming.from.replace(/\.st$/, '') }} to</span>
-            <input v-model="renaming.to" class="t-input font-mono" spellcheck="false" @keydown.esc.stop.prevent="renaming = null" />
-          </label>
-          <div class="flex gap-2">
-            <button class="t-btn t-btn-primary" type="submit">Rename</button>
-            <button class="t-btn" type="button" @click="renaming = null">Cancel</button>
-          </div>
-        </form>
+        </UiContextMenu>
       </aside>
-      <section class="flex min-w-0 flex-1 flex-col">
-        <div class="flex h-9 shrink-0 items-stretch border-0 border-b border-solid border-line bg-s1">
-          <nav class="flex min-w-0 flex-1 items-end gap-0.5 overflow-x-auto overflow-y-hidden px-2" aria-label="Open files">
-            <div
-              v-for="t in tabs"
-              :key="t.name"
-              class="relative -mb-px flex h-8 shrink-0 items-center rounded-t-[7px] border border-b-0 border-solid"
-              :class="
-                t.name === active
-                  ? 'border-line bg-s0 text-fg before:absolute before:inset-x-0 before:top-0 before:h-0.5 before:bg-accent'
-                  : 'border-transparent text-muted hover:bg-hover'
-              "
-            >
+      <div class="flex min-w-0 flex-1 flex-col gap-1.5">
+        <section class="flex min-h-0 flex-1 flex-col overflow-hidden rounded-card border border-solid border-line bg-s0" aria-label="Open files">
+          <div class="t-tabs">
+            <UiContextMenu :items="tabMenu">
+              <nav class="flex min-w-0 flex-1 scrollbar-none items-stretch overflow-x-auto overflow-y-hidden hover:scrollbar-thin" aria-label="Tabs" @wheel="scrollTabs">
+                <div
+                  v-for="t in tabs"
+                  :key="keyOf(t)"
+                  :data-tab="keyOf(t)"
+                  class="t-tab group px-0"
+                  :class="{ 't-tab-on': keyOf(t) === active }"
+                  :title="tabTitle(t)"
+                  @mousedown.middle.prevent
+                  @auxclick="(e: MouseEvent) => e.button === 1 && closeTab(keyOf(t))"
+                >
+                  <button
+                    class="flex h-full cursor-default items-center gap-1.5 rounded-t-[7px] border-0 bg-transparent py-0 pr-1 pl-3 text-inherit focus-visible:-outline-offset-2"
+                    :aria-current="keyOf(t) === active ? 'page' : undefined"
+                    @click="activate(keyOf(t))"
+                  >
+                    <component :is="t.diff ? IconCompare : t.name === TASK ? IconTask : t.readOnly ? IconIO : IconProgram" class="size-3.5 text-muted" />{{ tabLabel(t).base }}
+                    <span v-if="tabLabel(t).compare" class="text-xs text-muted">{{ tabLabel(t).compare }}</span>
+                    <span v-if="tabLabel(t).where" class="text-xs text-muted">{{ tabLabel(t).where }}</span>
+                  </button>
+                  <!-- A dot while it is not saved, which turns into the close button under the pointer. -->
+                  <button
+                    class="t-icon-btn mr-1 size-6 focus-visible:-outline-offset-2"
+                    :class="dirty(t) ? '' : keyOf(t) === active ? '' : 'opacity-0 group-hover:opacity-100 focus-visible:opacity-100'"
+                    :aria-label="`Close ${tabLabel(t).base}${dirty(t) ? ', not saved' : ''}`"
+                    :title="dirty(t) ? 'Not saved yet (Ctrl+S or ⌘S): close' : `Close ${tabLabel(t).base}`"
+                    @click="closeTab(keyOf(t))"
+                  >
+                    <span v-if="dirty(t)" class="size-2 rounded-full bg-fg group-hover:hidden" />
+                    <IconClose class="size-3.5" :class="dirty(t) ? 'hidden group-hover:block' : ''" />
+                  </button>
+                </div>
+              </nav>
+            </UiContextMenu>
+            <div class="flex h-full shrink-0 items-center px-1.5">
               <button
-                class="flex h-full cursor-default items-center gap-1.5 border-0 bg-transparent py-0 pr-1 pl-3 text-inherit focus-visible:-outline-offset-2"
-                :aria-current="t.name === active ? 'page' : undefined"
-                @click="active = t.name"
+                class="t-icon-btn size-7"
+                :disabled="!tab || tab.readOnly"
+                aria-label="Format Document (Shift+Alt+F)"
+                title="Format Document (Shift+Alt+F): keywords in capitals, spaces and indentation"
+                @click="format"
               >
-                <component :is="t.name === TASK ? IconTask : t.readOnly ? IconIO : IconProgram" class="size-3.5 text-muted" />{{ tabLabel(t.name) }}
-                <span v-if="dirty(t)" class="size-2 rounded-full bg-accent" title="Not saved yet (Ctrl+S or ⌘S)" />
-              </button>
-              <button class="t-icon-btn mr-1 size-6" :aria-label="`Close ${tabLabel(t.name)}`" :title="`Close ${tabLabel(t.name)}`" @click="closeTab(t.name)">
-                <IconClose class="size-3.5" />
+                <IconFormat class="size-4" />
               </button>
             </div>
-          </nav>
-          <div class="flex shrink-0 items-center px-1.5">
-            <button
-              class="t-icon-btn size-7"
-              :disabled="!tab || tab.readOnly"
-              aria-label="Format Document (Shift+Alt+F)"
-              title="Format Document (Shift+Alt+F): keywords in capitals, spaces and indentation"
-              @click="format"
-            >
-              <IconFormat class="size-4" />
-            </button>
           </div>
-        </div>
-        <div class="min-h-0 flex-1">
-          <form v-if="tab?.name === TASK" class="flex max-w-lg flex-col gap-3 p-5" @submit.prevent="saveTask">
-            <p class="m-0 text-muted">The task calls its programs in order, once every interval. The step it shows is the variable the simulation shows as the station's step.</p>
-            <label class="flex flex-col gap-1">
-              <span class="t-label">Programs the task calls, in order</span>
-              <input v-model="task.programs" class="t-input font-mono" placeholder="PLC_PRG" spellcheck="false" />
-            </label>
-            <label class="flex flex-col gap-1">
-              <span class="t-label">Interval</span>
-              <input v-model="task.cycle" class="t-input font-mono" placeholder="T#20ms" spellcheck="false" />
-            </label>
-            <label class="flex flex-col gap-1">
-              <span class="t-label">Step shown in the simulation</span>
-              <input v-model="task.step" class="t-input font-mono" placeholder="PLC_PRG.currentStep" spellcheck="false" />
-            </label>
-            <button class="t-btn self-start" type="submit" :disabled="busy">Save task</button>
-          </form>
-          <IoList
-            v-else-if="tab && isIO(tab.name)"
-            ref="ioList"
-            :plc="plc"
-            :version="version"
-            :vars="vars"
-            :online="online"
-            :prepared="prepared"
-            @changed="ioChanged"
-            @error="(m: string) => (message = m)"
-          />
-          <StEditor
-            v-else-if="tab"
-            :key="`${version}:${tab.name}`"
-            v-model="tab.text"
-            :read-only="tab.readOnly"
-            :marks="marksOf(tab.name)"
-            :monitor="online ? monitor : undefined"
-            :prepared="prepared"
-            :scope="scope"
-            :downloads="downloads"
-            :goto="tab.goto"
-            :complete="suggestions"
-            :place="tab.place"
-            :other="project?.other ? (others[tab.name] ?? '') : null"
-            :other-label="other === 'solution' ? 'The solution' : 'The start'"
-            @save="save(tab)"
-            @format="format"
-            @prepare="prepare"
-            @place="(p) => (tab!.place = p)"
-          />
-          <p v-else class="m-0 p-6 text-muted">Open the I/O list, the task or a POU on the left.</p>
-        </div>
-        <div v-if="panelOpen" class="relative max-h-[70%] shrink-0 border-0 border-t border-solid border-line" :style="{ height: `${panelHeight}px` }">
-          <UiSash v-model="panelHeight" side="bottom" :min="100" :max="640" label="Height of the panel" />
-          <UiTabs v-model="bottom" :tabs="bottomTabs" label="Problems and watch" class="h-full">
-            <template #actions>
-              <button class="t-icon-btn size-6" aria-label="Close the panel (⌘J or Ctrl+J)" title="Close the panel (⌘J or Ctrl+J)" @click="panelOpen = false">
-                <IconClose class="size-4" />
-              </button>
-            </template>
-            <template #problems>
-              <p v-if="built === 'ok' && !diagnostics.length" class="m-0 text-ok">No problems in the program.</p>
-              <p v-else-if="!built" class="m-0 text-muted">The program is checked as you type.</p>
-              <ul class="m-0 flex list-none flex-col p-0">
-                <li v-for="(d, i) in diagnostics" :key="i">
-                  <button
-                    class="flex w-full cursor-default items-baseline gap-2 rounded-sm border-0 bg-transparent px-1.5 py-1 text-left text-fg hover:bg-hover focus-visible:-outline-offset-2"
-                    @click="jump(d)"
-                  >
-                    <span class="w-14 shrink-0 text-xs font-semibold" :class="d.severity === 'error' ? 'text-danger' : 'text-accent-ink'">{{ d.severity }}</span>
-                    <span class="shrink-0 font-mono text-xs text-muted">{{ d.pos.file }}{{ d.pos.line ? `:${d.pos.line}:${d.pos.col}` : '' }}</span>
-                    <span>{{ d.msg }}</span>
-                  </button>
-                </li>
-              </ul>
-            </template>
-            <template #watch>
-              <p v-if="!online" class="m-0 text-muted">Run the program to watch its variables.</p>
-              <template v-else>
-                <div class="mb-2 flex flex-wrap items-center gap-2">
-                  <span class="flex-1 text-xs text-muted"
-                    >Prepare a value here or by clicking it in the code, then write it once (Ctrl+F7) or force it (F7). Alt+F7 releases all.</span
-                  >
-                  <button :class="btn" :disabled="busy || !Object.keys(prepared).length" @click="writeAll">Write all</button>
-                  <button :class="btn" :disabled="busy || !Object.keys(prepared).length" @click="forceAll">Force all</button>
-                  <button v-if="status?.forced?.length" :class="btn" @click="release('')">Release all ({{ status.forced.length }})</button>
-                </div>
-                <table class="w-full border-collapse text-[13px]">
-                  <thead>
-                    <tr class="text-left text-xs text-muted">
-                      <th class="px-1.5 py-1 font-medium">Expression</th>
-                      <th class="px-1.5 py-1 font-medium">Type</th>
-                      <th class="px-1.5 py-1 font-medium">Value</th>
-                      <th class="px-1.5 py-1 font-medium">Prepared value</th>
-                      <th class="px-1.5 py-1"><span class="sr-only">Actions</span></th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    <WatchTree :vars="vars" :depth="0" :open="open" :prepared="prepared" @toggle="toggle" @write="write" @force="force" @release="release" />
-                  </tbody>
-                </table>
+          <div class="flex min-h-0 flex-1 flex-col">
+            <ProgramDiff
+              v-if="tab?.diff && progs[tab.plc]?.project"
+              ref="diff"
+              :key="keyOf(tab)"
+              :plc="tab.plc"
+              :project="progs[tab.plc].project!.project"
+              :file="tab.name"
+              @error="(m: string) => (message = m)"
+            />
+            <form v-else-if="tab?.name === TASK && progs[tab.plc]" class="flex max-w-lg flex-col gap-3 p-5" @submit.prevent="saveTask(progs[tab.plc])">
+              <p class="m-0 text-muted">The task calls its programs in order, once every interval. The step it shows is the variable the simulation shows as the station's step.</p>
+              <div class="flex flex-col gap-1">
+                <span class="t-label">Programs the task calls, in order</span>
+                <UiExpression
+                  v-model="progs[tab.plc].task.programs"
+                  label="Programs the task calls, in order"
+                  placeholder="PLC_PRG"
+                  :names="taskNames.programs"
+                  :problem="taskProblems.programs"
+                />
+              </div>
+              <label class="flex flex-col gap-1">
+                <span class="t-label">Interval</span>
+                <input v-model="progs[tab.plc].task.cycle" class="t-input font-mono" placeholder="T#20ms" spellcheck="false" />
+              </label>
+              <div class="flex flex-col gap-1">
+                <span class="t-label">Step shown in the simulation</span>
+                <UiExpression
+                  v-model="progs[tab.plc].task.step"
+                  label="Step shown in the simulation"
+                  placeholder="PLC_PRG.currentStep"
+                  :names="taskNames.steps"
+                  :problem="taskProblems.step"
+                />
+              </div>
+              <button class="t-btn self-start" type="submit" :disabled="busy || taskProblems.incomplete || !!taskProblems.programs || !!taskProblems.step">Save task</button>
+            </form>
+            <IoList
+              v-else-if="tab && isIO(tab.plc, tab.name) && progs[tab.plc]"
+              ref="ioList"
+              :key="keyOf(tab)"
+              :plc="tab.plc"
+              :version="version"
+              :vars="progs[tab.plc].vars"
+              :online="!!progs[tab.plc].status?.loaded"
+              :prepared="progs[tab.plc].prepared"
+              @changed="ioChanged(progs[tab.plc])"
+              @error="(m: string) => (message = m)"
+            />
+            <StEditor
+              v-else-if="tab && progs[tab.plc]"
+              :key="`${version}:${keyOf(tab)}`"
+              v-model="tab.text"
+              :read-only="tab.readOnly"
+              :marks="marksOf(tab)"
+              :monitor="online ? monitor : undefined"
+              :prepared="prepared"
+              :scope="scope"
+              :downloads="progs[tab.plc].downloads"
+              :goto="tab.goto"
+              :complete="suggestions"
+              :place="tab.place"
+              :other="progs[tab.plc].project?.other ? (progs[tab.plc].others[tab.name] ?? '') : null"
+              :other-label="other === 'solution' ? 'The solution' : 'The start'"
+              @save="save(tab)"
+              @format="format"
+              @prepare="prepare"
+              @place="(p) => (tab!.place = p)"
+            />
+            <p v-else class="m-0 p-6 text-muted">Open the I/O list, the task or a POU on the left.</p>
+          </div>
+        </section>
+        <div v-if="panelOpen" class="relative max-h-[70%] shrink-0" :style="{ height: `${panelHeight}px` }">
+          <UiSash v-model="panelHeight" side="bottom" gap :min="100" :max="640" label="Height of the panel" />
+          <section class="h-full overflow-hidden rounded-card border border-solid border-line bg-s0" aria-label="Panel">
+            <UiTabs v-model="bottom" :tabs="bottomTabs" label="Problems and watch" class="h-full">
+              <template #actions>
+                <button class="t-icon-btn size-6" aria-label="Close the panel (⌘J or Ctrl+J)" title="Close the panel (⌘J or Ctrl+J)" @click="panelOpen = false">
+                  <IconClose class="size-4" />
+                </button>
               </template>
-            </template>
-          </UiTabs>
+              <template #problems>
+                <p v-if="anyBuilt && allOk && !problems.length" class="m-0 text-ok">No problems in the {{ many ? 'programs' : 'program' }}.</p>
+                <p v-else-if="!anyBuilt" class="m-0 text-muted">The program is checked as you type.</p>
+                <ul class="m-0 flex list-none flex-col p-0">
+                  <li v-for="(x, i) in problems" :key="i">
+                    <button
+                      class="flex w-full cursor-default items-baseline gap-2 rounded-sm border-0 bg-transparent px-1.5 py-1 text-left text-fg hover:bg-hover focus-visible:-outline-offset-2"
+                      @click="jump(x.plc, x.d)"
+                    >
+                      <span class="w-14 shrink-0 text-xs font-semibold" :class="x.d.severity === 'error' ? 'text-danger' : 'text-accent-ink'">{{ x.d.severity }}</span>
+                      <span class="shrink-0 font-mono text-xs text-muted"
+                        ><template v-if="many">{{ nameOf(x.plc) }} › </template>{{ x.d.pos.file }}{{ x.d.pos.line ? `:${x.d.pos.line}:${x.d.pos.col}` : '' }}</span
+                      >
+                      <span>{{ x.d.msg }}</span>
+                    </button>
+                  </li>
+                </ul>
+              </template>
+              <template #watch>
+                <p v-if="!online" class="m-0 text-muted">Run the program to watch its variables.</p>
+                <template v-else>
+                  <div class="mb-2 flex flex-wrap items-center gap-2">
+                    <span class="flex-1 text-xs text-muted"
+                      >Prepare a value here or by clicking it in the code, then write it once (Ctrl+F7) or force it (F7). Alt+F7 releases all.</span
+                    >
+                    <button :class="btn" :disabled="busy || !Object.keys(prepared).length" @click="writeAll">Write all</button>
+                    <button :class="btn" :disabled="busy || !Object.keys(prepared).length" @click="forceAll">Force all</button>
+                    <button v-if="status?.forced?.length" :class="btn" @click="release('')">Release all ({{ status.forced.length }})</button>
+                  </div>
+                  <table class="w-full border-collapse text-[13px]">
+                    <thead>
+                      <tr class="text-left text-xs text-muted">
+                        <th class="px-1.5 py-1 font-medium">Expression</th>
+                        <th class="px-1.5 py-1 font-medium">Type</th>
+                        <th class="px-1.5 py-1 font-medium">Value</th>
+                        <th class="px-1.5 py-1 font-medium">Prepared value</th>
+                        <th class="px-1.5 py-1"><span class="sr-only">Actions</span></th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      <WatchTree :vars="vars" :depth="0" :open="open" :prepared="prepared" @toggle="toggle" @write="write" @force="force" @release="release" />
+                    </tbody>
+                  </table>
+                </template>
+              </template>
+            </UiTabs>
+          </section>
         </div>
-      </section>
+      </div>
     </div>
-    <footer class="flex h-6 shrink-0 items-center gap-1 border-0 border-t border-solid border-line bg-s1 px-1.5 text-xs text-muted">
+    <NewPou v-model:open="adding" :plc="addingPlc" :version="version" :kind="addingKind" :where="many ? nameOf(addingPlc) : ''" @added="added" />
+    <footer class="flex h-7 shrink-0 items-center gap-1 px-1.5 text-xs text-muted">
       <span class="flex items-center gap-1.5 px-1.5" :title="status?.endpoint ? `OPC UA ${status.endpoint}` : ''">
-        <span class="size-1.5 rounded-full" :class="lamp" />{{ stateLabel }}<template v-if="online"> · {{ status?.cycles }} cycles</template>
+        <span class="size-1.5 rounded-full" :class="lamp" /><template v-if="many && prog">{{ prog.name }}: </template>{{ stateLabel
+        }}<template v-if="online"> · {{ status?.cycles }} cycles</template>
       </span>
       <button v-if="online && !status?.connected" :class="statusBtn" :disabled="busy" title="Connect the simulation to this PLC over OPC UA" @click="connect">
         <IconLink class="size-3.5" />Connect the simulation
@@ -1090,10 +1598,12 @@ defineExpose({ closeEditor, title: computed(() => project.value?.title ?? 'PLC')
       <span class="flex-1" />
       <button
         :class="statusBtn"
-        :title="panelOpen && bottom === 'problems' ? 'Hide the panel (⌘J or Ctrl+J)' : 'Show the problems'"
+        :aria-pressed="panelOpen && bottom === 'problems'"
+        :title="panelOpen && bottom === 'problems' ? 'Hide the panel (⌘J or Ctrl+J)' : 'Show the problems in the panel (⌘J or Ctrl+J)'"
         @click="panelOpen && bottom === 'problems' ? (panelOpen = false) : showPanel('problems')"
       >
-        <template v-if="!diagnostics.length">No problems</template>
+        <IconPanel class="size-3.5" />
+        <template v-if="!problems.length">No problems</template>
         <template v-else>
           <span v-if="errors" class="text-danger">{{ errors }} {{ errors === 1 ? 'error' : 'errors' }}</span>
           <template v-if="errors && warnings">, </template>

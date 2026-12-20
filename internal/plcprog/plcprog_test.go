@@ -363,3 +363,48 @@ func TestAProgramReadsAnAnalogueInput(t *testing.T) {
 		t.Errorf("the output is %d", got)
 	}
 }
+
+// Renaming a POU renames it in its file and in the task, but not in comments, and keeps it
+// apart from names that only start the same; a copy is named as its file. A name that a file
+// has already, in any case, or a word of the language, is refused.
+func TestRenamingAPOURenamesItWhereItIsDeclared(t *testing.T) {
+	p, err := Open(t.TempDir(), signals)
+	if err != nil {
+		t.Fatal(err)
+	}
+	src := "(* PLC_PRG runs the station *)\nPROGRAM PLC_PRG\nVAR\n\tplc_prgCount : INT;\nEND_VAR\nplc_prgCount := plc_prgCount + 1;\nEND_PROGRAM\n"
+	if err := p.Write("PLC_PRG.st", src); err != nil {
+		t.Fatal(err)
+	}
+	to, err := p.Rename("PLC_PRG.st", "Main")
+	if err != nil || to != "Main.st" {
+		t.Fatalf("rename: %q %v", to, err)
+	}
+	got, _ := p.Read("Main.st")
+	if !strings.Contains(got, "PROGRAM Main\n") || !strings.Contains(got, "(* PLC_PRG runs the station *)") || !strings.Contains(got, "plc_prgCount := plc_prgCount + 1;") {
+		t.Errorf("the renamed file:\n%s", got)
+	}
+	if _, err := os.Stat(filepath.Join(p.Dir, "PLC_PRG.st")); !os.IsNotExist(err) {
+		t.Error("the old file is gone")
+	}
+	if !slices.Equal(p.Meta.Programs, []string{"Main"}) || p.Meta.Step != "Main.currentStep" {
+		t.Errorf("the task follows: %+v", p.Meta)
+	}
+	if prog, diags, err := p.Build(); err != nil || prog == nil {
+		t.Fatalf("it builds: %v %v", diags, err)
+	}
+	if to, err := p.Duplicate("Main.st", "Second"); err != nil || to != "Second.st" {
+		t.Fatalf("duplicate: %q %v", to, err)
+	}
+	if got, _ := p.Read("Second.st"); !strings.Contains(got, "PROGRAM Second\n") {
+		t.Errorf("the copy:\n%s", got)
+	}
+	for _, name := range []string{"second", "IF", "IO"} {
+		if _, err := p.Duplicate("Main.st", name); err == nil {
+			t.Errorf("%s is refused", name)
+		}
+	}
+	if _, err := p.Add("main", "PROGRAM"); err == nil {
+		t.Error("a new file takes no name another has, in any case")
+	}
+}

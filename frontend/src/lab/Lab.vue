@@ -5,6 +5,8 @@ import UiAlert from '../ui/UiAlert.vue'
 import UiDialog from '../ui/UiDialog.vue'
 import UiSheet from '../ui/UiSheet.vue'
 import UiChoiceMenu from '../ui/UiChoiceMenu.vue'
+import UiChoiceCards from '../ui/UiChoiceCards.vue'
+import UiContextMenu from '../ui/UiContextMenu.vue'
 import UiIoList from '../ui/UiIoList.vue'
 import UiMenu from '../ui/UiMenu.vue'
 import UiSegmented from '../ui/UiSegmented.vue'
@@ -68,15 +70,47 @@ window.setInterval(() => tick.value++, 100)
 const ticked = ref(true)
 const treeOpen = ref(true)
 const picked = ref('b2')
+// The tree's names, which its menu, F2 or a double-click renames in place.
+const names = ref<Record<string, string>>({ conveyor: 'Pallet conveyor', b1: 'B1 Pallet at start', b2: 'B2 Pallet at the stop' })
+const renaming = ref<string | null>(null)
+const renameProblem = ref('')
+const treeTarget = ref('b2')
+function rename(key: string, to: string) {
+  if (!to.trim()) return void (renameProblem.value = 'A name is needed')
+  names.value[key] = to.trim()
+  renaming.value = null
+  renameProblem.value = ''
+}
+const startRename = (key: string) => {
+  renaming.value = key
+  renameProblem.value = ''
+}
+const treeMenu = computed(() => [
+  { label: 'Rename', icon: IconRename, shortcut: 'F2', run: () => startRename(treeTarget.value) },
+  {},
+  { label: 'Delete…', icon: IconDelete, danger: true },
+])
+const kind = ref('fb')
 const tree = computed<(TreeRow | TreeHeading)[]>(() => [
   { key: 'h', heading: 'Modules' },
-  { key: 'conveyor', label: 'Pallet conveyor', icon: IconCube, children: true, open: treeOpen.value, selected: picked.value === 'conveyor' },
-  ...(treeOpen.value
-    ? [
-        { key: 'b1', label: 'B1 Pallet at start', depth: 1, parent: 'conveyor', selected: picked.value === 'b1' },
-        { key: 'b2', label: 'B2 Pallet at the stop', depth: 1, parent: 'conveyor', selected: picked.value === 'b2' },
-      ]
-    : []),
+  ...['conveyor', ...(treeOpen.value ? ['b1', 'b2'] : [])].map((key) => ({
+    key,
+    label: names.value[key],
+    ...(key === 'conveyor'
+      ? {
+          icon: IconCube,
+          children: true,
+          open: treeOpen.value,
+          hint: 'module',
+          // Buttons of its own, which show in place of its hint under the pointer.
+          actions: [{ label: 'Edit the conveyor', icon: IconEdit, run: () => undefined }],
+          menu: [{ label: 'Rename', icon: IconRename }, {}, { label: 'Delete…', icon: IconDelete, danger: true }],
+        }
+      : { depth: 1, parent: 'conveyor' }),
+    selected: picked.value === key,
+    editing: renaming.value === key,
+    problem: renaming.value === key ? renameProblem.value : '',
+  })),
   { key: 'broken', label: 'A module that does not load', icon: IconCube, danger: true, selected: picked.value === 'broken' },
 ])
 const order = ref(signals.map((s) => s.key))
@@ -163,7 +197,29 @@ const evaluateLab = async (e: string) => (e.includes('nope') ? { value: 0, error
           <UiSelect model-value="a" label="A disabled select" disabled :options="[{ value: 'a', label: 'Pallet loading' }]" />
         </section>
         <section class="w-72 rounded-card border border-line bg-s1 p-1.5">
-          <UiTree :items="tree" label="A tree" @select="(k) => (picked = k)" @toggle="(_, to) => (treeOpen = to)" />
+          <UiContextMenu :items="treeMenu" @target="(el) => (treeTarget = el.closest<HTMLElement>('[data-row]')?.dataset.row ?? picked)">
+            <UiTree
+              :items="tree"
+              label="A tree: right-click a row, or press F2 or double-click to rename it"
+              @select="(k) => (picked = k)"
+              @toggle="(_, to) => (treeOpen = to)"
+              @dblclick="startRename"
+              @rename="rename"
+              @cancel="renaming = null"
+              @keydown="(e: KeyboardEvent) => e.key === 'F2' && startRename(picked)"
+            />
+          </UiContextMenu>
+        </section>
+        <section class="max-w-md">
+          <UiChoiceCards
+            v-model="kind"
+            label="Kind"
+            :options="[
+              { value: 'prg', label: 'Program', icon: IconPlay, description: 'Runs when the task calls it.' },
+              { value: 'fb', label: 'Function block', icon: IconCube, description: 'A part to use several times, each copy with variables of its own.' },
+              { value: 'fun', label: 'Function', icon: IconWrench, description: 'Gives a value from its inputs.' },
+            ]"
+          />
         </section>
         <section class="h-48 overflow-hidden rounded-card border border-line">
           <UiTabs

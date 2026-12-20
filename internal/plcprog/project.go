@@ -238,29 +238,33 @@ func (p *Project) writable(name string) error {
 
 // Add makes a new file declaring a POU, a global variable list or a type, named after it.
 func (p *Project) Add(name, kind string) (string, error) {
-	file := name + ".st"
-	if err := p.writable(file); err != nil {
+	file := strings.TrimSpace(name) + ".st"
+	if err := p.free(file); err != nil {
 		return "", err
 	}
-	if _, err := os.Stat(filepath.Join(p.Dir, file)); err == nil {
-		return "", fmt.Errorf("%s exists already", file)
-	}
-	var src string
-	switch strings.ToUpper(kind) {
-	case "PROGRAM":
-		src = fmt.Sprintf("PROGRAM %s\nVAR\nEND_VAR\n\nEND_PROGRAM\n", name)
-	case "FUNCTION_BLOCK":
-		src = fmt.Sprintf("FUNCTION_BLOCK %s\nVAR_INPUT\nEND_VAR\nVAR_OUTPUT\nEND_VAR\nVAR\nEND_VAR\n\nEND_FUNCTION_BLOCK\n", name)
-	case "FUNCTION":
-		src = fmt.Sprintf("FUNCTION %s : BOOL\nVAR_INPUT\nEND_VAR\n\n%s := FALSE;\nEND_FUNCTION\n", name, name)
-	case "GVL":
-		src = "VAR_GLOBAL\nEND_VAR\n"
-	case "TYPE":
-		src = fmt.Sprintf("TYPE %s :\nSTRUCT\nEND_STRUCT\nEND_TYPE\n", name)
-	default:
-		return "", fmt.Errorf("%q is no kind of file: PROGRAM, FUNCTION_BLOCK, FUNCTION, GVL or TYPE", kind)
+	src, err := NewFileText(strings.TrimSpace(name), kind)
+	if err != nil {
+		return "", err
 	}
 	return file, os.WriteFile(filepath.Join(p.Dir, file), []byte(src), 0o644)
+}
+
+// NewFileText is what a new file of a kind starts with: PROGRAM, FUNCTION_BLOCK, FUNCTION, GVL
+// or TYPE.
+func NewFileText(name, kind string) (string, error) {
+	switch strings.ToUpper(kind) {
+	case "PROGRAM":
+		return fmt.Sprintf("PROGRAM %s\nVAR\nEND_VAR\n\nEND_PROGRAM\n", name), nil
+	case "FUNCTION_BLOCK":
+		return fmt.Sprintf("FUNCTION_BLOCK %s\nVAR_INPUT\nEND_VAR\nVAR_OUTPUT\nEND_VAR\nVAR\nEND_VAR\n\nEND_FUNCTION_BLOCK\n", name), nil
+	case "FUNCTION":
+		return fmt.Sprintf("FUNCTION %s : BOOL\nVAR_INPUT\nEND_VAR\n\n%s := FALSE;\nEND_FUNCTION\n", name, name), nil
+	case "GVL":
+		return "VAR_GLOBAL\nEND_VAR\n", nil
+	case "TYPE":
+		return fmt.Sprintf("TYPE %s :\nSTRUCT\nEND_STRUCT\nEND_TYPE\n", name), nil
+	}
+	return "", fmt.Errorf("%q is no kind of file: PROGRAM, FUNCTION_BLOCK, FUNCTION, GVL or TYPE", kind)
 }
 
 // Remove deletes a file.
@@ -271,21 +275,145 @@ func (p *Project) Remove(name string) error {
 	return os.Remove(filepath.Join(p.Dir, name))
 }
 
-// Rename gives a file another name.
-func (p *Project) Rename(name, to string) error {
+// Rename gives a file another name, and the POU in it with it: its declaration and its name
+// within the file, and the task's programs and step. Other files that use the POU keep the old
+// name, and say so when the program is checked. It gives the new file's name.
+func (p *Project) Rename(name, to string) (string, error) {
+	to, src, err := p.copyAs(name, to)
+	if err != nil {
+		return "", err
+	}
+	if err := os.WriteFile(filepath.Join(p.Dir, to), []byte(src), 0o644); err != nil {
+		return "", err
+	}
+	if err := os.Remove(filepath.Join(p.Dir, name)); err != nil {
+		return "", err
+	}
+	from, base := strings.TrimSuffix(name, ".st"), strings.TrimSuffix(to, ".st")
+	m := p.Meta
+	m.Programs = slices.Clone(m.Programs)
+	changed := false
+	for i, prog := range m.Programs {
+		if strings.EqualFold(prog, from) {
+			m.Programs[i], changed = base, true
+		}
+	}
+	if head, rest, ok := strings.Cut(m.Step, "."); ok && strings.EqualFold(head, from) {
+		m.Step, changed = base+"."+rest, true
+	}
+	if changed {
+		if err := writeMeta(p.Dir, m); err != nil {
+			return "", err
+		}
+		p.Meta = m
+	}
+	return to, nil
+}
+
+// Duplicate copies a file under another name, with the POU in it named as the file. It gives
+// the new file's name.
+func (p *Project) Duplicate(name, to string) (string, error) {
+	to, src, err := p.copyAs(name, to)
+	if err != nil {
+		return "", err
+	}
+	return to, os.WriteFile(filepath.Join(p.Dir, to), []byte(src), 0o644)
+}
+
+// copyAs gives the text of a file as it reads under another name, the POU in it renamed, after
+// checking that the name is free.
+func (p *Project) copyAs(name, to string) (string, string, error) {
+	to = strings.TrimSpace(to)
 	if !strings.HasSuffix(to, ".st") {
 		to += ".st"
 	}
 	if err := p.writable(name); err != nil {
+		return "", "", err
+	}
+	if err := p.free(to); err != nil {
+		return "", "", err
+	}
+	base := strings.TrimSuffix(to, ".st")
+	data, err := os.ReadFile(filepath.Join(p.Dir, name))
+	if err != nil {
+		return "", "", err
+	}
+	src := string(data)
+	if kindOf(src) != "GVL" {
+		src = renameWord(src, strings.TrimSuffix(name, ".st"), base)
+	}
+	return to, src, nil
+}
+
+// free says whether a new file can have a name: one a file may have, no word of the language,
+// and none that another file has, in any case, as names in Structured Text are.
+func (p *Project) free(file string) error {
+	if err := p.writable(file); err != nil {
 		return err
 	}
-	if err := p.writable(to); err != nil {
+	base := strings.TrimSuffix(file, ".st")
+	if st.Reserved(base) {
+		return fmt.Errorf("%s is a word of Structured Text, which no POU can be named", strings.ToUpper(base))
+	}
+	entries, err := os.ReadDir(p.Dir)
+	if err != nil {
 		return err
 	}
-	if _, err := os.Stat(filepath.Join(p.Dir, to)); err == nil {
-		return fmt.Errorf("%s exists already", to)
+	for _, e := range entries {
+		if strings.EqualFold(e.Name(), file) {
+			return fmt.Errorf("%s exists already", strings.TrimSuffix(e.Name(), ".st"))
+		}
 	}
-	return os.Rename(filepath.Join(p.Dir, name), filepath.Join(p.Dir, to))
+	return nil
+}
+
+// renameWord puts a name in place of another wherever it stands as a word of the code, in any
+// case, but not in comments or strings.
+func renameWord(src, from, to string) string {
+	var b strings.Builder
+	word := func(c byte) bool {
+		return c == '_' || c >= '0' && c <= '9' || c >= 'A' && c <= 'Z' || c >= 'a' && c <= 'z'
+	}
+	for i := 0; i < len(src); {
+		switch {
+		case strings.HasPrefix(src[i:], "(*"):
+			end := strings.Index(src[i+2:], "*)")
+			if end < 0 {
+				end = len(src) - i - 4
+			}
+			b.WriteString(src[i : i+end+4])
+			i += end + 4
+		case strings.HasPrefix(src[i:], "//"):
+			end := strings.IndexByte(src[i:], '\n')
+			if end < 0 {
+				end = len(src) - i
+			}
+			b.WriteString(src[i : i+end])
+			i += end
+		case src[i] == '\'' || src[i] == '"':
+			end := strings.IndexByte(src[i+1:], src[i])
+			if end < 0 {
+				end = len(src) - i - 2
+			}
+			b.WriteString(src[i : i+end+2])
+			i += end + 2
+		case word(src[i]):
+			j := i
+			for j < len(src) && word(src[j]) {
+				j++
+			}
+			if strings.EqualFold(src[i:j], from) {
+				b.WriteString(to)
+			} else {
+				b.WriteString(src[i:j])
+			}
+			i = j
+		default:
+			b.WriteByte(src[i])
+			i++
+		}
+	}
+	return b.String()
 }
 
 // SetMeta saves the task: its programs, interval and step. The I/O list's names stay as they

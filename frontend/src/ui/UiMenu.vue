@@ -5,14 +5,16 @@ import IconMore from '~icons/fluent/more-horizontal-20-regular'
 
 // A menu from a button, such as a project card's ⋯, with UI SDK's menu. A separator is an entry
 // without a label; a disabled entry says something that cannot be done now. With button, the
-// trigger is a button with its text, from the slot, such as Add step ▾, rather than an icon.
+// trigger is a button with its text, from the slot, such as Add step ▾, rather than an icon. A
+// class given goes to the trigger, as the menu itself renders no element.
 export type MenuEntry = { label?: string; icon?: Component; shortcut?: string; danger?: boolean; disabled?: boolean; run?: () => void }
 defineProps<{ items: MenuEntry[]; label: string; button?: boolean }>()
+defineOptions({ inheritAttrs: false })
 </script>
 
 <template>
   <Menu>
-    <MenuTrigger :aria-label="label" :class="button ? 't-btn data-open:bg-s3' : 't-icon-btn data-open:bg-press data-open:text-fg'">
+    <MenuTrigger v-bind="$attrs" :aria-label="label" :class="button ? 't-btn data-open:bg-s3' : 't-icon-btn data-open:bg-press data-open:text-fg'">
       <slot><IconMore class="size-4.5" /></slot>
     </MenuTrigger>
     <MenuContent class="t-popup">
