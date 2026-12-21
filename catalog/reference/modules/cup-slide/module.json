@@ -75,6 +75,17 @@
       "description": "Round rails along its sides, as high as the middle of a cup, and side walls up to them. Without them, it has only a low rim, so that things can come onto it from the side."
     },
     {
+      "id": "clear",
+      "default": 0,
+      "label": "Free end",
+      "unit": "mm",
+      "kind": "build",
+      "description": "How far before its low end its rails and side walls stop, so that a gripper can reach down round what waits there. A low rim goes on to the end.",
+      "min": 0,
+      "max": 400,
+      "step": 10
+    },
+    {
       "id": "tote",
       "default": false,
       "label": "Tote",
@@ -216,10 +227,10 @@
         },
         {
           "when": "rails",
-          "position": ["sqrt(length * length + drop * drop) / 2", "-(width / 2 + 3)", 12],
+          "position": ["(sqrt(length * length + drop * drop) - clear) / 2", "-(width / 2 + 3)", 12],
           "geometry": {
             "type": "BoxGeometry",
-            "width": "sqrt(length * length + drop * drop)",
+            "width": "(sqrt(length * length + drop * drop) - clear)",
             "height": 2,
             "depth": 32
           },
@@ -227,10 +238,10 @@
         },
         {
           "when": "rails",
-          "position": ["sqrt(length * length + drop * drop) / 2", "-(width / 2 + 6)", 27],
+          "position": ["(sqrt(length * length + drop * drop) - clear) / 2", "-(width / 2 + 6)", 27],
           "geometry": {
             "type": "BoxGeometry",
-            "width": "sqrt(length * length + drop * drop)",
+            "width": "(sqrt(length * length + drop * drop) - clear)",
             "height": 8,
             "depth": 2
           },
@@ -248,12 +259,23 @@
           "material": "stainless"
         },
         {
+          "when": "rails * clear",
+          "position": ["sqrt(length * length + drop * drop) - clear / 2", "-(width / 2 + 3)", 2],
+          "geometry": {
+            "type": "BoxGeometry",
+            "width": "clear",
+            "height": 2,
+            "depth": 12
+          },
+          "material": "stainless"
+        },
+        {
           "when": "rails",
           "geometry": {
             "type": "CylinderGeometry",
             "radius": 5,
             "from": [0, "-(width / 2 - 2)", 52],
-            "to": ["sqrt(length * length + drop * drop)", "-(width / 2 - 2)", 52],
+            "to": ["(sqrt(length * length + drop * drop) - clear)", "-(width / 2 - 2)", 52],
             "radialSegments": 12
           },
           "material": "steelBright"
@@ -262,8 +284,8 @@
           "when": "rails",
           "position": [40, "-(width / 2 + 2)", 40],
           "repeat": {
-            "count": "floor((sqrt(length * length + drop * drop) - 80) / 300) + 2",
-            "step": ["(sqrt(length * length + drop * drop) - 80) / (floor((sqrt(length * length + drop * drop) - 80) / 300) + 1)", 0, 0]
+            "count": "floor(((sqrt(length * length + drop * drop) - clear) - 80) / 300) + 2",
+            "step": ["((sqrt(length * length + drop * drop) - clear) - 80) / (floor(((sqrt(length * length + drop * drop) - clear) - 80) / 300) + 1)", 0, 0]
           },
           "children": [
             {
@@ -290,10 +312,10 @@
         },
         {
           "when": "rails",
-          "position": ["sqrt(length * length + drop * drop) / 2", "(width / 2 + 3)", 12],
+          "position": ["(sqrt(length * length + drop * drop) - clear) / 2", "(width / 2 + 3)", 12],
           "geometry": {
             "type": "BoxGeometry",
-            "width": "sqrt(length * length + drop * drop)",
+            "width": "(sqrt(length * length + drop * drop) - clear)",
             "height": 2,
             "depth": 32
           },
@@ -301,10 +323,10 @@
         },
         {
           "when": "rails",
-          "position": ["sqrt(length * length + drop * drop) / 2", "(width / 2 + 6)", 27],
+          "position": ["(sqrt(length * length + drop * drop) - clear) / 2", "(width / 2 + 6)", 27],
           "geometry": {
             "type": "BoxGeometry",
-            "width": "sqrt(length * length + drop * drop)",
+            "width": "(sqrt(length * length + drop * drop) - clear)",
             "height": 8,
             "depth": 2
           },
@@ -322,12 +344,23 @@
           "material": "stainless"
         },
         {
+          "when": "rails * clear",
+          "position": ["sqrt(length * length + drop * drop) - clear / 2", "(width / 2 + 3)", 2],
+          "geometry": {
+            "type": "BoxGeometry",
+            "width": "clear",
+            "height": 2,
+            "depth": 12
+          },
+          "material": "stainless"
+        },
+        {
           "when": "rails",
           "geometry": {
             "type": "CylinderGeometry",
             "radius": 5,
             "from": [0, "(width / 2 - 2)", 52],
-            "to": ["sqrt(length * length + drop * drop)", "(width / 2 - 2)", 52],
+            "to": ["(sqrt(length * length + drop * drop) - clear)", "(width / 2 - 2)", 52],
             "radialSegments": 12
           },
           "material": "steelBright"
@@ -336,8 +369,8 @@
           "when": "rails",
           "position": [40, "(width / 2 + 2)", 40],
           "repeat": {
-            "count": "floor((sqrt(length * length + drop * drop) - 80) / 300) + 2",
-            "step": ["(sqrt(length * length + drop * drop) - 80) / (floor((sqrt(length * length + drop * drop) - 80) / 300) + 1)", 0, 0]
+            "count": "floor(((sqrt(length * length + drop * drop) - clear) - 80) / 300) + 2",
+            "step": ["((sqrt(length * length + drop * drop) - clear) - 80) / (floor(((sqrt(length * length + drop * drop) - clear) - 80) / 300) + 1)", 0, 0]
           },
           "children": [
             {
