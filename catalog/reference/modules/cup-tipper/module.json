@@ -3,7 +3,7 @@
   "id": "cup-tipper",
   "version": 1,
   "name": "Cup tipper",
-  "description": "Brings rejected cups back to the start of a line. A carriage on a linear axis, driven by a servo motor on a beam between two profile posts, goes to three taught places: over the end of a return chute, over a tote that serves as the bin, and over the start of the infeed belt. A guided cylinder lowers a parallel gripper whose pads take a cup by its sides; over the bin, a rotary actuator on one finger turns the cup over between the pads, so that its lid, what lies in it and what was filled into it go into the bin, the liquid down its drain, and the empty cup is set back onto the belt. One sensor sees a cup waiting at the end of the chute, another whether the start of the belt is free.",
+  "description": "Brings rejected cups back to the start of a line. A carriage on a linear axis, driven by a servo motor on a beam between two profile posts, goes to three taught places: over the end of a return chute, over a tote that serves as the bin, and over the start of the infeed belt. A guided cylinder lowers a parallel gripper whose pads take a cup by its sides; over the bin, a rotary actuator on one finger turns the cup over between the pads, so that its lid, what lies in it and what was filled into it go into the bin, the liquid down its drain, and the empty cup is set back onto the belt. One sensor sees a cup waiting at the end of the chute, another whether the start of the belt is free. Over the belt, a fixed stop holds the lift where the cup stands on the belt, as the belt is higher than the end of the chute, so the gripper lets go of the cup there and goes no further down.",
   "workpieces": "filling-parts",
   "parameters": [
     {
@@ -46,6 +46,17 @@
       "min": 50,
       "max": 500,
       "step": 10
+    },
+    {
+      "id": "beltStop",
+      "default": 51,
+      "label": "Lift over the belt",
+      "unit": "mm",
+      "kind": "build",
+      "description": "How far the gripper comes down over the belt, where a fixed stop holds the lift: as far as it takes to set a cup onto the belt, which stands higher than the end of the chute.",
+      "min": 10,
+      "max": 110,
+      "step": 1
     }
   ],
   "mounts": [
@@ -1113,7 +1124,7 @@
               "geometry": {
                 "type": "CylinderGeometry",
                 "radius": 5,
-                "from": [-20, 0, 262],
+                "from": [-20, 0, 300],
                 "to": [-20, 0, 470],
                 "radialSegments": 12
               },
@@ -1123,7 +1134,7 @@
               "geometry": {
                 "type": "CylinderGeometry",
                 "radius": 5,
-                "from": [20, 0, 262],
+                "from": [20, 0, 300],
                 "to": [20, 0, 470],
                 "radialSegments": 12
               },
@@ -1133,14 +1144,14 @@
               "geometry": {
                 "type": "CylinderGeometry",
                 "radius": 6,
-                "from": [0, 0, 262],
+                "from": [0, 0, 300],
                 "to": [0, 0, 450],
                 "radialSegments": 12
               },
               "material": "steelBright"
             },
             {
-              "position": [0, 0, 250],
+              "position": [0, 0, 288],
               "geometry": {
                 "type": "ExtrudeGeometry",
                 "points": [[35, 23], [34.7, 24.53], [33.83, 25.83], [32.53, 26.7], [31, 27], [-31, 27], [-32.53, 26.7], [-33.83, 25.83], [-34.7, 24.53], [-35, 23], [-35, -23], [-34.7, -24.53], [-33.83, -25.83], [-32.53, -26.7], [-31, -27], [31, -27], [32.53, -26.7], [33.83, -25.83], [34.7, -24.53], [35, -23]],
@@ -1152,8 +1163,8 @@
               "geometry": {
                 "type": "CylinderGeometry",
                 "radius": 3.2,
-                "from": [-26, 0, 262],
-                "to": [-26, 0, 264.5],
+                "from": [-26, 0, 300],
+                "to": [-26, 0, 302.5],
                 "radialSegments": 12
               },
               "material": "blackOxide"
@@ -1162,8 +1173,8 @@
               "geometry": {
                 "type": "CylinderGeometry",
                 "radius": 1.44,
-                "from": [-26, 0, 264.2],
-                "to": [-26, 0, 264.51],
+                "from": [-26, 0, 302.2],
+                "to": [-26, 0, 302.51],
                 "radialSegments": 6
               },
               "material": "slotDark"
@@ -1172,8 +1183,8 @@
               "geometry": {
                 "type": "CylinderGeometry",
                 "radius": 3.2,
-                "from": [26, 0, 262],
-                "to": [26, 0, 264.5],
+                "from": [26, 0, 300],
+                "to": [26, 0, 302.5],
                 "radialSegments": 12
               },
               "material": "blackOxide"
@@ -1182,14 +1193,14 @@
               "geometry": {
                 "type": "CylinderGeometry",
                 "radius": 1.44,
-                "from": [26, 0, 264.2],
-                "to": [26, 0, 264.51],
+                "from": [26, 0, 302.2],
+                "to": [26, 0, 302.51],
                 "radialSegments": 6
               },
               "material": "slotDark"
             },
             {
-              "position": [0, 0, 226],
+              "position": [0, 0, 264],
               "geometry": {
                 "type": "ExtrudeGeometry",
                 "points": [[56, 18], [55.7, 19.53], [54.83, 20.83], [53.53, 21.7], [52, 22], [-52, 22], [-53.53, 21.7], [-54.83, 20.83], [-55.7, 19.53], [-56, 18], [-56, -18], [-55.7, -19.53], [-54.83, -20.83], [-53.53, -21.7], [-52, -22], [52, -22], [53.53, -21.7], [54.83, -20.83], [55.7, -19.53], [56, -18]],
@@ -1198,7 +1209,7 @@
               "material": "anodised"
             },
             {
-              "position": [0, -22.3, 238],
+              "position": [0, -22.3, 276],
               "geometry": {
                 "type": "BoxGeometry",
                 "width": 30,
@@ -1211,8 +1222,8 @@
               "geometry": {
                 "type": "CylinderGeometry",
                 "radius": 3.5,
-                "from": [-50, 22, 238],
-                "to": [-50, 25, 238],
+                "from": [-50, 22, 276],
+                "to": [-50, 25, 276],
                 "radialSegments": 6
               },
               "material": "steelZinc"
@@ -1221,8 +1232,8 @@
               "geometry": {
                 "type": "CylinderGeometry",
                 "radius": 5,
-                "from": [-50, 25, 238],
-                "to": [-50, 29, 238],
+                "from": [-50, 25, 276],
+                "to": [-50, 29, 276],
                 "radialSegments": 6
               },
               "material": "steelZinc"
@@ -1231,8 +1242,8 @@
               "geometry": {
                 "type": "CylinderGeometry",
                 "radius": 4.2,
-                "from": [-50, 29, 238],
-                "to": [-50, 33, 238],
+                "from": [-50, 29, 276],
+                "to": [-50, 33, 276],
                 "radialSegments": 6
               },
               "material": "plasticBlack"
@@ -1241,8 +1252,8 @@
               "geometry": {
                 "type": "CylinderGeometry",
                 "radius": 3.5,
-                "from": [50, 22, 238],
-                "to": [50, 25, 238],
+                "from": [50, 22, 276],
+                "to": [50, 25, 276],
                 "radialSegments": 6
               },
               "material": "steelZinc"
@@ -1251,8 +1262,8 @@
               "geometry": {
                 "type": "CylinderGeometry",
                 "radius": 5,
-                "from": [50, 25, 238],
-                "to": [50, 29, 238],
+                "from": [50, 25, 276],
+                "to": [50, 29, 276],
                 "radialSegments": 6
               },
               "material": "steelZinc"
@@ -1261,8 +1272,8 @@
               "geometry": {
                 "type": "CylinderGeometry",
                 "radius": 4.2,
-                "from": [50, 29, 238],
-                "to": [50, 33, 238],
+                "from": [50, 29, 276],
+                "to": [50, 33, 276],
                 "radialSegments": 6
               },
               "material": "plasticBlack"
@@ -1272,7 +1283,7 @@
               "position": [0, 0, 0],
               "children": [
                 {
-                  "position": [38, 0, 222],
+                  "position": [38, 0, 260],
                   "geometry": {
                     "type": "BoxGeometry",
                     "width": 20,
@@ -1286,7 +1297,7 @@
                   "rotation": [90, 0, 0],
                   "geometry": {
                     "type": "ExtrudeGeometry",
-                    "points": [[34, 190], [42, 190], [42, 218], [34, 218]],
+                    "points": [[34, 190], [42, 190], [42, 256], [34, 256]],
                     "depth": 24
                   },
                   "material": "stainless"
@@ -1425,7 +1436,7 @@
               "position": [0, 0, 0],
               "children": [
                 {
-                  "position": [-38, 0, 222],
+                  "position": [-38, 0, 260],
                   "geometry": {
                     "type": "BoxGeometry",
                     "width": 20,
@@ -1439,7 +1450,7 @@
                   "rotation": [90, 0, 0],
                   "geometry": {
                     "type": "ExtrudeGeometry",
-                    "points": [[-34, 190], [-42, 190], [-42, 218], [-34, 218]],
+                    "points": [[-34, 190], [-42, 190], [-42, 256], [-34, 256]],
                     "depth": 24
                   },
                   "material": "stainless"
@@ -1579,7 +1590,9 @@
       "stroke": 115,
       "speed": "zSpeed",
       "retractSpeed": "zSpeed * 1.5",
-      "limited": true
+      "limited": true,
+      "stop": "travel.end",
+      "stopAt": "beltStop"
     },
     {
       "type": "reedSwitch",

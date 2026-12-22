@@ -510,7 +510,7 @@
       "id": "off",
       "kind": "handOn",
       "label": "Where it steers a cup off the belt",
-      "origin": [150, 179, 0]
+      "origin": [80, 179, 0]
     }
   ],
   "terminal": {
