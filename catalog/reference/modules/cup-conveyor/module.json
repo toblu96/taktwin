@@ -319,18 +319,5 @@
       "transport": "belt",
       "label": "Take all cups off"
     }
-  ],
-  "controls": [
-    {
-      "type": "value",
-      "label": "Cups taken off",
-      "state": "out.count",
-      "when": "takeAway"
-    },
-    {
-      "type": "button",
-      "label": "Take all cups off",
-      "action": "clear"
-    }
   ]
 }

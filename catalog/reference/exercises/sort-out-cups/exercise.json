@@ -2,10 +2,10 @@
   "format": 1,
   "id": "sort-out-cups",
   "name": "Sort out cups",
-  "description": "The lid magazine holds a red lid between white ones. The dosing line fills, doses and lids the three cups that wait at the separator on Start, but the colour sensor sees the red lid on the second cup: the reject gate swings in for it, and it rolls back down the lane and the chute. The tipper turns it over the bin, which takes the lid, the tablets and the juice, and sets it back onto the infeed belt, so it goes round again and gets a white lid. All three are taken off at the end of the belt. The example program does this.",
+  "description": "The lid magazine holds a red lid between white ones. The dosing line fills, doses and lids the three cups that wait at the separator on Start, but the colour sensor sees the red lid on the second cup: the reject gate swings in for it, and it slides back down the lane and the chute. The tipper turns it over the bin, which takes the lid, the tablets and the juice, and sets it back onto the infeed belt, so it goes round again and gets a white lid. All three slide off the end of the belt into the tote. The example program does this.",
   "station": "dosing-line",
   "conditions": {
-    "good": "main.out.count",
+    "good": "good.tote.count",
     "emptied": "tipper.bin.count"
   },
   "steps": [
@@ -151,7 +151,7 @@
       "press": "console.start"
     },
     {
-      "line": "The first cup, with a white lid, is taken off at the end",
+      "line": "The first cup, with a white lid, slides into the tote at the end",
       "until": "good == 1",
       "within": 60
     },
@@ -171,7 +171,7 @@
       "within": 40
     },
     {
-      "line": "The gate swings back for the third cup, which is taken off at the end",
+      "line": "The gate swings back for the third cup, which slides into the tote at the end",
       "until": "good == 2 && in.S19",
       "within": 40
     },
@@ -186,7 +186,7 @@
       "within": 30
     },
     {
-      "line": "The cup goes round again and is taken off at the end with a white lid",
+      "line": "The cup goes round again and slides into the tote at the end with a white lid",
       "until": "good == 3",
       "within": 90
     },

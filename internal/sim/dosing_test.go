@@ -247,7 +247,7 @@ func TestTheDosingLineDosesFillsAndSendsRejectsRound(t *testing.T) {
 	if !seen["B10"] {
 		t.Error("the colour sensor sees the white lid")
 	}
-	until("the cup is taken off at the end", 15, func() bool { return get("main.out.count") == 1 })
+	until("the cup slides into the tote at the end", 15, func() bool { return get("good.tote.count") == 1 })
 
 	// The second cup gets only two tablets, as the tube runs short, and the gate steers it
 	// off. It rolls back along the lane and the chute, and the tipper empties it into the bin
@@ -310,6 +310,11 @@ func TestTheDosingLineDosesFillsAndSendsRejectsRound(t *testing.T) {
 	hold(0.8)
 	on("Y19", false)
 	hold(0.3)
+	// The belt is higher than the end of the chute, so a fixed stop holds the lift there: it
+	// lets go of the cup and goes no further down into it.
+	if lift := get("tipper.z.position") * 115; lift > 51.5 || get("S24") == 1 {
+		t.Errorf("the gripper stays where it set the cup down, at 51 mm, not %.1f mm", lift)
+	}
 	on("Y18", false)
 	until("the gripper goes up", 3, func() bool { return get("S23") == 1 })
 	if w := cup(second); w.On != "infeed.belt" || w.UpsideDown {

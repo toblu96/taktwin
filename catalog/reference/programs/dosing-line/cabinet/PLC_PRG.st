@@ -22,6 +22,9 @@
    onto the reject lane and rolls back down the chute, and back for a good one, which is taken
    off at the end of the belt. A doser whose tube is empty waits for tablets before it starts
    on a cup; one that runs out part way leaves the cup short, and it goes round again.
+   While a machine waits, the cups queue up before its stop. The ring tells how many are on
+   their way to it, so the filler and the doser let a cup go only where there is room for it:
+   a cup that could not get clear of their stop would have the stop close onto it.
 
    B20, the load cell, is 0 to 27648 for 0 to 500 g. *)
 PROGRAM PLC_PRG
@@ -31,6 +34,8 @@ VAR CONSTANT
 	FINE_FROM : REAL := 12.0;     (* g before the target at which the small valve takes over *)
 	PER_CUP : INT := 3;           (* tablets in each cup *)
 	RING : INT := 16;
+	DOSER_ROOM : INT := 2;        (* cups that fit before the doser's stop, the one at it too *)
+	LID_ROOM : INT := 4;          (* cups that fit between the doser and the lid placer's stop *)
 END_VAR
 VAR
 	currentStep : INT;      (* the step the chain is in: the simulation shows it *)
@@ -215,8 +220,10 @@ CASE fillStep OF
 			fillStep := 70;
 		END_IF
 
-	70: (* Let the cup go on to the main belt *)
-		fillRelease := TRUE;
+	70: (* Let the cup go on to the main belt, once there is room for it before the doser *)
+		IF (nextIn - atDoser + RING) MOD RING <= DOSER_ROOM THEN
+			fillRelease := TRUE;
+		END_IF
 		IF cupAtFiller THEN
 			fillTimer(IN := FALSE);
 		ELSIF fillTimer.ET > T#800ms THEN
@@ -278,8 +285,10 @@ CASE doseStep OF
 			doseStep := 50;
 		END_IF
 
-	50: (* Let the cup go on *)
-		doserRelease := TRUE;
+	50: (* Let the cup go on, once there is room for it before the lid placer *)
+		IF (atDoser - atLid + RING) MOD RING < LID_ROOM THEN
+			doserRelease := TRUE;
+		END_IF
 		IF cupAtDoser THEN
 			doseTimer(IN := FALSE);
 		ELSIF doseTimer.ET > T#600ms THEN

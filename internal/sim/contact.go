@@ -147,6 +147,11 @@ func (p *Plant) partGap(b box, body body) float64 {
 	upright := func(e model.Point) bool { return math.Abs(e.X)+math.Abs(e.Y) < 1e-6 }
 	var u, v, w model.Point
 	switch {
+	case body.foot.round() && body.tilted && body.up != (model.Point{}):
+		// A round one that is tilted or turned over, measured upright in its own frame, where
+		// the box leans instead: so it reaches only as far as its true shape does, also from a
+		// box that stands upright, such as the head of the gripper that turns it.
+		return p.partGap(b.in(body), body.upright())
 	case upright(b.w):
 		u, v, w = b.u, b.v, b.w
 	case upright(b.v):
@@ -155,10 +160,6 @@ func (p *Plant) partGap(b box, body body) float64 {
 		u, v, w = b.v, b.w, b.u
 	case body.foot.round() && !body.tilted:
 		return tiltedGap(b, body)
-	case body.foot.round() && body.up != (model.Point{}):
-		// A round one tilted too, as on the same slope: upright in its own frame, where a box
-		// that leans with it, such as the rail of the slope, stands upright as well.
-		return p.partGap(b.in(body), body.upright())
 	default:
 		// A tilted box, such as a slide, and a workpiece that is not round: the box around the
 		// workpiece is close enough.

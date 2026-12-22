@@ -2,6 +2,7 @@ package exercise_test
 
 import (
 	"testing"
+	"time"
 
 	"github.com/toblu96/taktwin/internal/exercise"
 )
@@ -30,5 +31,53 @@ func TestTheExampleProgramSortsOutCups(t *testing.T) {
 func TestTheExampleProgramDosesAShortCupAgain(t *testing.T) {
 	if !exercise.Passed(runWithProgram(t, "dose-again", dosingProgram)) {
 		t.Fatal("the example does not dose the short cup again")
+	}
+}
+
+// When a machine down the line waits, for tablets in the doser's tube or for lids in the
+// magazine, the cups queue up before it, and the example program lets no cup go into a queue
+// with no room for it, where the stop behind it would close onto it.
+func TestTheExampleProgramLetsCupsGoOnlyWhereThereIsRoom(t *testing.T) {
+	for _, starve := range []string{"doser", "placer"} {
+		t.Run(starve, func(t *testing.T) {
+			e, _, _ := withProgram(t, "fill-cups", dosingProgram)
+			if starve != "placer" {
+				for range 10 {
+					if err := e.RunAction("placer.fill", map[string]string{"kind": "lid-white"}); err != nil {
+						t.Fatal(err)
+					}
+					e.Advance(300 * time.Millisecond)
+				}
+			}
+			if starve != "doser" {
+				for range 30 {
+					if err := e.RunAction("doser.fill", map[string]string{"kind": "tablet"}); err != nil {
+						t.Fatal(err)
+					}
+					e.Advance(100 * time.Millisecond)
+				}
+			}
+			if err := e.RunAction("infeed.put", map[string]string{"kind": "cup"}); err != nil {
+				t.Fatal(err)
+			}
+			if err := e.SetControl("console.start", true); err != nil {
+				t.Fatal(err)
+			}
+			e.Advance(500 * time.Millisecond)
+			_ = e.SetControl("console.start", false)
+			// Cups until the infeed belt has no room for another.
+			for range 12 {
+				e.Advance(4 * time.Second)
+				if err := e.RunAction("infeed.put", map[string]string{"kind": "cup"}); err != nil {
+					break
+				}
+			}
+			for range 120 {
+				e.Advance(time.Second)
+				if hits := e.Snapshot().Hits; len(hits) > 0 {
+					t.Fatalf("at %.0f s: %v", e.Snapshot().Time, hits)
+				}
+			}
+		})
 	}
 }

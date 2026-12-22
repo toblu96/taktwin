@@ -2,7 +2,7 @@
   "format": 6,
   "id": "dosing-line",
   "name": "Dosing line",
-  "description": "Doses tablets into cups, fills juice onto them by weight, puts a lid on each and sends the bad ones round again. A separator lets the cups that wait in a row onto the line one at a time. On a weighing belt, a cup stops under the filling head, the nozzle goes down into it, and a large valve pours until the cup is nearly full, a small one the last grams, while the load cell weighs it. At the next stop, a doser pushes tablets out of a tube one at a time, and a light grid counts each one that falls into the cup. A capacitive sensor checks the level through the wall of the cup, a rotary lift unit puts a lid from the magazine onto it, and a colour sensor checks the colour of the lid. A cup with the wrong weight, the wrong number of tablets, too little juice or the wrong lid is steered off the belt by the reject gate, and rolls down a lane and a chute back to the start. There a tipper turns it over a bin, which takes the lid, the tablets and the juice, and sets the empty cup back on the infeed belt. The good ones are taken off at the end.",
+  "description": "Doses tablets into cups, fills juice onto them by weight, puts a lid on each and sends the bad ones round again. A separator lets the cups that wait in a row onto the line one at a time. On a weighing belt, a cup stops under the filling head, the nozzle goes down into it, and a large valve pours until the cup is nearly full, a small one the last grams, while the load cell weighs it. At the next stop, a doser pushes tablets out of a tube one at a time, and a light grid counts each one that falls into the cup. A capacitive sensor checks the level through the wall of the cup, a rotary lift unit puts a lid from the magazine onto it, and a colour sensor checks the colour of the lid. A cup with the wrong weight, the wrong number of tablets, too little juice or the wrong lid is steered off the belt by the reject gate, and slides down a lane, round a curve and along a chute back to the start. There a tipper turns it over a bin, which takes the lid, the tablets and the juice, and sets the empty cup back on the infeed belt. The good ones slide off the end of the belt into a tote, which someone empties.",
   "workpieces": "filling-parts",
   "modules": [
     {
@@ -90,8 +90,7 @@
         "at": 790
       },
       "params": {
-        "length": 1160,
-        "takeAway": true
+        "length": 1160
       }
     },
     {
@@ -167,30 +166,52 @@
       "name": "Reject lane",
       "place": {
         "on": "main.rear",
-        "at": 1050
+        "at": 980
       },
       "params": {
-        "length": 795,
-        "drop": 14,
-        "end": false
+        "length": 673,
+        "width": 100,
+        "drop": 38,
+        "end": false,
+        "curve": 1,
+        "radius": 150
       }
     },
     {
       "id": "chute",
-      "module": "roller-chute",
+      "module": "cup-slide",
       "name": "Return chute",
       "place": {
         "on": "table.top",
         "slot": 23,
-        "at": 1811.5,
+        "at": 1520,
         "turn": 180
       },
       "params": {
-        "length": 1850,
-        "width": 160,
+        "length": 1558.5,
+        "width": 100,
         "height": 70,
         "drop": 25,
-        "speed": 150
+        "speed": 150,
+        "clear": 120
+      }
+    },
+    {
+      "id": "good",
+      "module": "cup-slide",
+      "name": "Good cups",
+      "place": {
+        "on": "base.rails",
+        "slot": 4,
+        "at": 1050
+      },
+      "params": {
+        "length": 360,
+        "width": 100,
+        "height": 1008,
+        "drop": 40,
+        "open": true,
+        "tote": true
       }
     },
     {
@@ -572,7 +593,7 @@
             {
               "type": "value",
               "label": "Good",
-              "state": "main.out.count"
+              "state": "good.tote.count"
             },
             {
               "type": "value",

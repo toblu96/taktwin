@@ -2,10 +2,10 @@
   "format": 1,
   "id": "dose-again",
   "name": "Dose again",
-  "description": "The tablet tube holds only five tablets, enough for one cup and two thirds of the next. The dosing line fills and doses the first cup, and the light grid counts its three tablets. Part way through the second cup the tube runs empty: the grid counts two, so the reject gate steers the cup off, and the amber lamp asks for tablets. Once the tube is filled again, the tipper empties the short cup into the bin, which takes its two tablets and its juice, and sets it back onto the infeed belt, and it goes round again, this time with three tablets. Both are taken off at the end. The example program does this.",
+  "description": "The tablet tube holds only five tablets, enough for one cup and two thirds of the next. The dosing line fills and doses the first cup, and the light grid counts its three tablets. Part way through the second cup the tube runs empty: the grid counts two, so the reject gate steers the cup off, and the amber lamp asks for tablets. Once the tube is filled again, the tipper empties the short cup into the bin, which takes its two tablets and its juice, and sets it back onto the infeed belt, and it goes round again, this time with three tablets. Both slide into the tote at the end. The example program does this.",
   "station": "dosing-line",
   "conditions": {
-    "good": "main.out.count",
+    "good": "good.tote.count",
     "emptied": "tipper.bin.count",
     "tablets": "loads(\"main.belt\", \"tablet\")"
   },
@@ -87,7 +87,7 @@
       "within": 40
     },
     {
-      "line": "The first cup is taken off at the end",
+      "line": "The first cup slides into the tote at the end",
       "until": "good == 1",
       "within": 60
     },
@@ -143,7 +143,7 @@
       "within": 60
     },
     {
-      "line": "It is taken off at the end",
+      "line": "It slides into the tote at the end",
       "until": "good == 2",
       "within": 60
     },

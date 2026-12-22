@@ -192,7 +192,37 @@ func (p *Plant) body(w *part, c model.Point, k int) body {
 	if l.upsideDown {
 		b.shape = p.turnedTo[l.kind]
 	}
+	if b.tilted && !w.side && b.foot.round() {
+		// A round load tilts with what it is on: its base where its place in the workpiece's
+		// frame is, and its axis the way the workpiece's frame turns its own.
+		x, y, z := p.axesOf(w)
+		in := func(q model.Point) model.Point {
+			return model.Point{X: q.X*x.X + q.Y*y.X + q.Z*z.X, Y: q.X*x.Y + q.Y*y.Y + q.Z*z.Y, Z: q.X*x.Z + q.Y*y.Z + q.Z*z.Z}
+		}
+		off := in(l.off)
+		at := model.Point{X: c.X + off.X, Y: c.Y + off.Y, Z: c.Z + off.Z}
+		b.foot, b.z, b.up = round(at, b.foot.r), at.Z, z
+		if l.up != (model.Point{}) {
+			b.up = unit(in(l.up))
+		}
+	}
 	return b
+}
+
+// axesOf gives the directions of a workpiece's own frame in the station, as it lies tilted or
+// turned: along its heading, across it, and the way its top points.
+func (p *Plant) axesOf(w *part) (x, y, z model.Point) {
+	z = unit(p.upOf(w))
+	x = p.headingOf(w)
+	if g, held := p.holder(w.seg); held && w.fall == nil && w.dir != (model.Point{}) {
+		x = p.frames[g].to(w.dir)
+	}
+	x = model.Point{X: x.X - dot(x, z)*z.X, Y: x.Y - dot(x, z)*z.Y, Z: x.Z - dot(x, z)*z.Z}
+	if dot(x, x) < 1e-9 {
+		x = cross(model.Point{Y: 1}, z)
+	}
+	x = unit(x)
+	return x, cross(z, x), z
 }
 
 // bodies are what a workpiece is made of: itself, and each load it carries.

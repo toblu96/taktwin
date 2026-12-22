@@ -246,5 +246,29 @@
     "color": "#2f62b0",
     "shininess": 40,
     "specular": "#444444"
+  },
+  "sensorFace": {
+    "type": "MeshPhongMaterial",
+    "color": "#33495a",
+    "shininess": 40,
+    "specular": "#444444"
+  },
+  "tubeBlue": {
+    "type": "MeshPhongMaterial",
+    "color": "#2f6db3",
+    "shininess": 50,
+    "specular": "#555555"
+  },
+  "uhmw": {
+    "type": "MeshPhongMaterial",
+    "color": "#eef0ea",
+    "shininess": 20,
+    "specular": "#333333"
+  },
+  "anodised": {
+    "type": "MeshPhongMaterial",
+    "color": "#b9bfc5",
+    "shininess": 45,
+    "specular": "#666666"
   }
 }
