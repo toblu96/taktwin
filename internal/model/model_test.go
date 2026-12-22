@@ -84,6 +84,58 @@ func TestInvalidModulesGiveClearErrors(t *testing.T) {
 	}
 }
 
+// TestAModuleRefusesTheSameIdTwice shows that a module with two devices or two transports of
+// one id, a device and a transport of one id that share a state, or two joints on one node,
+// is refused with an error that names its file and the id. A sink and a transport both named
+// out share the state out.count, so the sink's count would read 0 without a word. Items of
+// one id that when switches between are fine, and so are a device and a transport of one id
+// whose states differ, as older collections have them.
+func TestAModuleRefusesTheSameIdTwice(t *testing.T) {
+	sink := `{"type":"sink","id":"out","box":{"from":[0,0,0],"to":[10,10,10]}}`
+	track := `{"id":"out","speed":1,"path":{"line":{"from":[0,0,0],"to":[100,0,0]}}}`
+	slider := `"model":[{"name":"n"}],"devices":[{"type":"cylinder","id":"c","valve":"monostable","rest":"retracted","stroke":10,"speed":1}],`
+	cases := map[string]struct{ file, want string }{
+		"a device and a transport": {`"devices":[` + sink + `],"transport":[` + track + `]`, `uses the id "out" for a device and a transport, which both have the state out.count`},
+		"two devices":              {`"devices":[` + sink + `,` + sink + `]`, `uses the id "out" for two devices`},
+		"two transports":           {`"transport":[` + track + `,` + track + `]`, `uses the id "out" for two transports`},
+		"two joints on one node": {
+			slider + `"joints":[{"node":"n","type":"prismatic","axis":[1,0,0],"range":[0,10],"driver":"c.position"},{"node":"n","type":"prismatic","axis":[0,1,0],"range":[0,10],"driver":"c.position"}]`,
+			`moves the node "n" with two joints`,
+		},
+	}
+	for name, c := range cases {
+		t.Run(name, func(t *testing.T) {
+			b, err := moduleFile(c.file).Load("x")
+			if err == nil {
+				_, err = b.Resolve(nil)
+			}
+			if err == nil {
+				t.Fatal("expected an error")
+			}
+			if !strings.Contains(err.Error(), "modules/bad/module.json") || !strings.Contains(err.Error(), c.want) {
+				t.Errorf("error %q should name modules/bad/module.json and say %q", err, c.want)
+			}
+		})
+	}
+	fine := map[string]string{
+		// One of two alternatives is there at a time, as the parameter says.
+		"alternatives": `"parameters":[{"id":"wide","default":0}],"transport":[` +
+			`{"id":"out","when":"1 - wide","speed":1,"path":{"line":{"from":[0,0,0],"to":[100,0,0]}}},` +
+			`{"id":"out","when":"wide","speed":1,"path":{"line":{"from":[0,0,0],"to":[200,0,0]}}}]`,
+		// The sensor has out.detected, the transport out.count: nothing is hidden.
+		"states that differ": `"devices":[{"type":"sensor","id":"out","detect":"beam","origin":[0,0,0],"direction":[1,0,0],"reach":10}],"transport":[` + track + `]`,
+	}
+	for name, file := range fine {
+		b, err := moduleFile(file).Load("x")
+		if err == nil {
+			_, err = b.Resolve(nil)
+		}
+		if err != nil {
+			t.Errorf("%s should be fine: %v", name, err)
+		}
+	}
+}
+
 func TestPartThatIncludesItselfIsRefused(t *testing.T) {
 	lib := NewLibrary(fstest.MapFS{
 		"stations/x/station.json":  {Data: []byte(`{"format":5,"id":"x","name":"X","workpieces":"pallet-loads","modules":[{"id":"m","module":"loop"}]}`)},

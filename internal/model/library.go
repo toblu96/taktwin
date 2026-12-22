@@ -666,7 +666,7 @@ func (b *Bundle) loadModules(l *Library, instances []InstanceDef, using []string
 			if err := decodeFile(l.layers[layer], file, m); err != nil {
 				return err
 			}
-			m.collection, m.ref = from, Ref(from, id)
+			m.collection, m.ref, m.file = from, Ref(from, id), file
 			for k := range m.Devices {
 				if d := &m.Devices[k]; d.Type == "program" {
 					if err := compileProgram(l.layers[layer], dir, d); err != nil {
@@ -747,6 +747,15 @@ func (m *ModuleDef) Collection() string { return m.collection }
 
 // Ref is the reference that names the module whatever a station's own collection is.
 func (m *ModuleDef) Ref() string { return m.ref }
+
+// source names where the module comes from in an error: its file, or its id where it was
+// not read from one.
+func (m *ModuleDef) source() string {
+	if m.file != "" {
+		return m.file
+	}
+	return "module " + m.ID
+}
 
 // checkRole reports a role the builder does not know, or a station without its size.
 func (m *ModuleDef) checkRole() error {

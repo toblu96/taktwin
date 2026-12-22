@@ -893,12 +893,16 @@ func (in *instance) knownState(name string) bool {
 		return deviceHasState(d, state)
 	}
 	for i := range in.mod.Transport {
-		if in.mod.Transport[i].ID == device && (state == "travel" || state == "count" || state == "before") {
+		if in.mod.Transport[i].ID == device && slices.Contains(transportStates, state) {
 			return true
 		}
 	}
 	return false
 }
+
+// transportStates are the states of each transport of a module, named after it, such as
+// out.count.
+var transportStates = []string{"travel", "count", "before"}
 
 func deviceHasState(d *DeviceDef, state string) bool {
 	switch d.Type {
@@ -1782,7 +1786,53 @@ func (r *resolver) instantiate(def *InstanceDef, mod *ModuleDef, stationVars env
 			in.devices[d.ID] = d
 		}
 	}
+	r.uniqueIDs(mod)
 	return in
+}
+
+// uniqueIDs refuses a module that, with the values it is given, has two devices or two
+// transports of one id, a device and a transport of one id that share a state, or two joints
+// on one node. A sink and a transport both named out would both have out.count, and one
+// would hide the other without a word. Items of one id that the module switches between
+// with when, of which only one is there at a time, are fine, and so are a device and a
+// transport of one id whose states differ, such as a sensor stack (stack.detected) and the
+// transport stack (stack.count), which older collections have.
+func (r *resolver) uniqueIDs(mod *ModuleDef) {
+	devices := map[string]*DeviceDef{}
+	for i := range mod.Devices {
+		if d := &mod.Devices[i]; r.enabled(d.When) {
+			if devices[d.ID] != nil {
+				r.fail("%s uses the id %q for two devices", mod.source(), d.ID)
+			}
+			devices[d.ID] = d
+		}
+	}
+	transports := map[string]bool{}
+	for i := range mod.Transport {
+		if t := &mod.Transport[i]; r.enabled(t.When) {
+			if transports[t.ID] {
+				r.fail("%s uses the id %q for two transports", mod.source(), t.ID)
+			}
+			transports[t.ID] = true
+			if d := devices[t.ID]; d != nil {
+				for _, state := range transportStates {
+					if deviceHasState(d, state) {
+						r.fail("%s uses the id %q for a device and a transport, which both have the state %s.%s", mod.source(), t.ID, t.ID, state)
+						break
+					}
+				}
+			}
+		}
+	}
+	moved := map[string]bool{}
+	for i := range mod.Joints {
+		if j := &mod.Joints[i]; r.enabled(j.When) {
+			if moved[j.Node] {
+				r.fail("%s moves the node %q with two joints", mod.source(), j.Node)
+			}
+			moved[j.Node] = true
+		}
+	}
 }
 
 // connectInstance registers the pins of a module and joins its inner nets.
