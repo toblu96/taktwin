@@ -193,6 +193,15 @@ type Plant struct {
 	struck   []struck         // every fixed part something ran into, for the station checks
 	fell     int              // workpieces lost off the station since this was last acknowledged
 	before   []float64        // room for the gaps of a move
+
+	// What the contact checks keep between calls, to skip what lies far apart.
+	hulls    [][2]model.Point     // each solid's box in its own frame, widened to take in its outline
+	solidAt  [][2]model.Point     // the axis-aligned box round each solid's hull, as pairs last worked them out
+	solidBy  [][]int              // the states each solid's place depends on
+	solidWas [][]float64          // their values when solidAt was worked out, or nil before
+	spans    []span               // each workpiece's span, as pairs last worked them out
+	sideMemo map[reachKey]float64 // sideReach of pairs of upright workpieces, as it was worked out
+
 	kinds    map[string]model.WorkpieceKind
 	shapes   map[string]profile // the outline of each round kind that has one
 	turnedTo map[string]profile // the same, turned over
@@ -328,8 +337,27 @@ func (p *Plant) index() {
 		p.moves[state] = m
 	}
 	p.near = make([][]int, len(p.plan.Solids))
+	p.hulls = make([][2]model.Point, len(p.plan.Solids))
+	p.solidAt = make([][2]model.Point, len(p.plan.Solids))
+	p.sideMemo = map[reachKey]float64{}
+	p.solidBy, p.solidWas = nil, nil
 	for s := range p.plan.Solids {
 		solid := &p.plan.Solids[s]
+		lo, hi := solid.Min, solid.Max
+		for _, q := range solid.Outline {
+			lo.X, lo.Y = min(lo.X, q.X), min(lo.Y, q.Y)
+			hi.X, hi.Y = max(hi.X, q.X), max(hi.Y, q.Y)
+		}
+		p.hulls[s] = [2]model.Point{lo, hi}
+		by := []int{}
+		for _, l := range solid.Chain.Joints() {
+			by = append(by, l.State)
+			if l.Route != nil {
+				by = append(by, l.Track)
+			}
+		}
+		p.solidBy = append(p.solidBy, by)
+		p.solidWas = append(p.solidWas, nil)
 		corners := []model.Point{}
 		for _, x := range []float64{solid.Min.X, solid.Max.X} {
 			for _, y := range []float64{solid.Min.Y, solid.Max.Y} {

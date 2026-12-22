@@ -71,8 +71,13 @@ func (p *Plant) feed(s *model.SourcePlan, f *feed) bool {
 		w.dir = model.Point{X: 1}
 	}
 	room := math.Max(placeRoom, s.Gap)
+	near := p.spanOf(&w)
 	for i := range p.parts {
-		if !p.parts[i].gone && p.partsGap(&w, &p.parts[i]) < room {
+		// The span is cheap to look at, and no nearer than the workpiece.
+		if p.parts[i].gone || near.gapToSpan(p.spanOf(&p.parts[i])) >= room {
+			continue
+		}
+		if p.partsGap(&w, &p.parts[i]) < room {
 			return false
 		}
 	}

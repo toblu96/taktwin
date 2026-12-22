@@ -430,10 +430,25 @@ func met() contact {
 
 // pairs calls visit with the gap of everything a cylinder moves and what that can meet, until
 // visit returns true. It always goes through them in the same order.
+//
+// Most of what it pairs is far apart. Where a cheap bound says so, it gives that bound in
+// place of the gap: it is never more than the gap, and above far, so it says just as well that
+// they do not touch, at a fraction of the cost. A station with many workpieces would otherwise
+// spend most of each step measuring the shapes of workpieces nowhere near what moves.
 func (p *Plant) pairs(m *moved, visit func(float64, contact) bool) {
+	if len(m.solids) > 0 || len(m.grippers) > 0 {
+		for t := range p.plan.Solids {
+			p.placeSolid(t)
+		}
+	}
+	p.spans = p.spans[:0]
+	for i := range p.parts {
+		p.spans = append(p.spans, p.spanOf(&p.parts[i]))
+	}
 	for _, s := range m.solids {
 		solid := &p.plan.Solids[s]
 		b := solidBox(solid, p.v)
+		lo, hi := p.solidAt[s][0], p.solidAt[s][1]
 		for i := range p.parts {
 			w := &p.parts[i]
 			if p.pushed(m, w) {
@@ -441,7 +456,11 @@ func (p *Plant) pairs(m *moved, visit func(float64, contact) bool) {
 			}
 			c := met()
 			c.solid, c.part = s, i
-			if visit(p.gapOf(solid, w), c) {
+			gap := p.spans[i].gapTo(lo, hi)
+			if gap <= far {
+				gap = p.gapOf(solid, w)
+			}
+			if visit(gap, c) {
 				return
 			}
 		}
@@ -456,7 +475,11 @@ func (p *Plant) pairs(m *moved, visit func(float64, contact) bool) {
 			if other := &p.plan.Solids[t]; other.Carrier != solid.Carrier {
 				c := met()
 				c.solid, c.other = s, t
-				if visit(boxGap(b, solidBox(other, p.v)), c) {
+				gap := apart(lo, hi, p.solidAt[t])
+				if gap <= far {
+					gap = boxGap(b, solidBox(other, p.v))
+				}
+				if visit(gap, c) {
 					return
 				}
 			}
@@ -476,7 +499,11 @@ func (p *Plant) pairs(m *moved, visit func(float64, contact) bool) {
 				if j != i {
 					c := met()
 					c.carried, c.part = i, j
-					if visit(p.partsGap(&ahead, &p.parts[j]), c) {
+					gap := p.spans[i].moved(p.world(&ahead)).gapToSpan(p.spans[j])
+					if gap <= far {
+						gap = p.partsGap(&ahead, &p.parts[j])
+					}
+					if visit(gap, c) {
 						return
 					}
 				}
@@ -487,10 +514,16 @@ func (p *Plant) pairs(m *moved, visit func(float64, contact) bool) {
 		if p.plan.Grippers[g].Cup > 0 {
 			// The lip of the cup meets what it comes down onto. It goes through every workpiece,
 			// held or not, so that the gaps keep their order from one position to the next.
+			tip, r := p.tips[g], p.plan.Grippers[g].Cup/2
 			for i := range p.parts {
 				c := met()
 				c.cup, c.part = g, i
-				if visit(p.cupGap(g, i), c) {
+				// Not over the workpiece at all, its lip cannot meet it.
+				gap := math.Inf(1)
+				if sp := p.spans[i]; max(math.Abs(tip.X-sp.c.X), math.Abs(tip.Y-sp.c.Y)) <= sp.r+r {
+					gap = p.cupGap(g, i)
+				}
+				if visit(gap, c) {
 					return
 				}
 			}
@@ -504,7 +537,11 @@ func (p *Plant) pairs(m *moved, visit func(float64, contact) bool) {
 				if j != i {
 					c := met()
 					c.carried, c.part = i, j
-					if visit(p.partsGap(w, &p.parts[j]), c) {
+					gap := p.spans[i].gapToSpan(p.spans[j])
+					if gap <= far {
+						gap = p.partsGap(w, &p.parts[j])
+					}
+					if visit(gap, c) {
 						return
 					}
 				}
@@ -520,7 +557,12 @@ func (p *Plant) pairs(m *moved, visit func(float64, contact) bool) {
 				if !slices.Contains(m.solids, t) && !p.jawOf(g, t) {
 					c := met()
 					c.carried, c.other = i, t
-					if visit(p.gapOf(&p.plan.Solids[t], w), c) {
+					lo, hi := p.solidAt[t][0], p.solidAt[t][1]
+					gap := p.spans[i].gapTo(lo, hi)
+					if gap <= far {
+						gap = p.gapOf(&p.plan.Solids[t], w)
+					}
+					if visit(gap, c) {
 						return
 					}
 				}
@@ -644,4 +686,69 @@ func midSentence(label string) string {
 type struck struct {
 	text  string
 	roots []string
+}
+
+// placeSolid works out the box round a solid's hull in the station, unless none of the
+// states it depends on changed since.
+func (p *Plant) placeSolid(t int) {
+	by, was := p.solidBy[t], p.solidWas[t]
+	if was != nil {
+		same := true
+		for i, k := range by {
+			same = same && p.v[k] == was[i]
+		}
+		if same {
+			return
+		}
+	}
+	lo, hi := chainBox(&p.plan.Solids[t].Chain, p.hulls[t][0], p.hulls[t][1], p.v).bounds()
+	p.solidAt[t] = [2]model.Point{lo, hi}
+	if was == nil {
+		was = make([]float64, len(by))
+	}
+	for i, k := range by {
+		was[i] = p.v[k]
+	}
+	p.solidWas[t] = was
+}
+
+// far is how far apart two things must be by a cheap bound before pairs takes the bound for
+// their gap instead of measuring it. Nothing moves that far in one step.
+const far = 20.0 // mm
+
+// span is a box round everything a workpiece is made of, itself and what it carries, however
+// it lies: its middle, and how far it reaches from there along each axis at most.
+type span struct {
+	c model.Point
+	r float64
+}
+
+// spanOf returns the span of a workpiece: as far round its middle as it reaches over the floor
+// and as it is high, each way, so that it also holds one lying on its side, tilted or upside
+// down.
+func (p *Plant) spanOf(w *part) span {
+	return span{p.world(w), p.reachOf(w) + p.heightOf(w)}
+}
+
+// moved returns the span with its middle at c.
+func (s span) moved(c model.Point) span { return span{c, s.r} }
+
+// gapTo returns how far the span is from the axis-aligned box from lo to hi along the axis
+// that parts them best. No shape inside the span is nearer to one inside the box.
+func (s span) gapTo(lo, hi model.Point) float64 {
+	return max(lo.X-(s.c.X+s.r), (s.c.X-s.r)-hi.X,
+		lo.Y-(s.c.Y+s.r), (s.c.Y-s.r)-hi.Y,
+		lo.Z-(s.c.Z+s.r), (s.c.Z-s.r)-hi.Z)
+}
+
+// gapToSpan does the same for two spans.
+func (s span) gapToSpan(o span) float64 {
+	return max(math.Abs(s.c.X-o.c.X), math.Abs(s.c.Y-o.c.Y), math.Abs(s.c.Z-o.c.Z)) - s.r - o.r
+}
+
+// apart returns how far the axis-aligned box from lo to hi is from another one, along the axis
+// that parts them best.
+func apart(lo, hi model.Point, b [2]model.Point) float64 {
+	blo, bhi := b[0], b[1]
+	return max(blo.X-hi.X, lo.X-bhi.X, blo.Y-hi.Y, lo.Y-bhi.Y, blo.Z-hi.Z, lo.Z-bhi.Z)
 }
