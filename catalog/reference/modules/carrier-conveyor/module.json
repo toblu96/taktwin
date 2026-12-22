@@ -3,7 +3,7 @@
   "id": "carrier-conveyor",
   "version": 3,
   "name": "Carrier conveyor",
-  "description": "A conveyor of two flat belts between guide rails that carries round workpiece carriers through a cell. Carriers come in at its start from the line before, one every few seconds while its key switch is on. A stop that a spring holds up between the belts keeps a carrier where a machine loads it; a diffuse sensor sees it there, and an RFID head under the belts reads and writes the tag in it through its own small controller, with four bits of data each way. Past the stop the belts are a section of their own that always runs, as the next station's would, so that a loaded carrier leaves while the next one waits.",
+  "description": "A conveyor of two flat belts between guide rails that carries round workpiece carriers through a cell. Carriers come in at its start from the line before, one every few seconds while its key switch is on. A stop that a spring holds up between the belts keeps a carrier where a machine loads it; a diffuse sensor sees it there, and an RFID head under the belts reads and writes the tag in it through its own small controller, with four bits of data each way. Past the stop the belts are a section of their own that always runs, as the next station's would, so that a loaded carrier leaves while the next one waits. At its end the belts run on under a sheet metal hood, with brushes round its opening, into the next station.",
   "workpieces": "assembly-parts",
   "parameters": [
     {
@@ -1069,6 +1069,192 @@
         "depth": 6
       },
       "material": "plasticGrey"
+    },
+    {
+      "name": "exitHood",
+      "position": [0, 0, 0],
+      "children": [
+        {
+          "position": ["length - 149", 69, 196],
+          "geometry": {
+            "type": "BoxGeometry",
+            "width": 342,
+            "height": 2,
+            "depth": 96
+          },
+          "material": "cabinet"
+        },
+        {
+          "position": ["length - 149", -69, 196],
+          "geometry": {
+            "type": "BoxGeometry",
+            "width": 342,
+            "height": 2,
+            "depth": 96
+          },
+          "material": "cabinet"
+        },
+        {
+          "position": ["length - 149", 0, 245],
+          "geometry": {
+            "type": "BoxGeometry",
+            "width": 342,
+            "height": 140,
+            "depth": 2
+          },
+          "material": "cabinet"
+        },
+        {
+          "position": ["length + 21", 0, 196],
+          "geometry": {
+            "type": "BoxGeometry",
+            "width": 2,
+            "height": 136,
+            "depth": 96
+          },
+          "material": "cabinet"
+        },
+        {
+          "position": ["length - 321", 64, 197],
+          "geometry": {
+            "type": "BoxGeometry",
+            "width": 2,
+            "height": 16,
+            "depth": 98
+          },
+          "material": "cabinet"
+        },
+        {
+          "position": ["length - 321", -64, 197],
+          "geometry": {
+            "type": "BoxGeometry",
+            "width": 2,
+            "height": 16,
+            "depth": 98
+          },
+          "material": "cabinet"
+        },
+        {
+          "position": ["length - 321", 0, 241],
+          "geometry": {
+            "type": "BoxGeometry",
+            "width": 2,
+            "height": 144,
+            "depth": 10
+          },
+          "material": "cabinet"
+        },
+        {
+          "position": ["length - 317", 53, 191],
+          "geometry": {
+            "type": "BoxGeometry",
+            "width": 6,
+            "height": 6,
+            "depth": 82
+          },
+          "material": "plasticBlack"
+        },
+        {
+          "position": ["length - 317", -53, 191],
+          "geometry": {
+            "type": "BoxGeometry",
+            "width": 6,
+            "height": 6,
+            "depth": 82
+          },
+          "material": "plasticBlack"
+        },
+        {
+          "position": ["length - 317", 0, 231],
+          "geometry": {
+            "type": "BoxGeometry",
+            "width": 6,
+            "height": 100,
+            "depth": 10
+          },
+          "material": "plasticBlack"
+        },
+        {
+          "geometry": {
+            "type": "CylinderGeometry",
+            "radius": 3,
+            "from": ["length - 290", 70, 158],
+            "to": ["length - 290", 71.5, 158],
+            "radialSegments": 12
+          },
+          "material": "blackOxide"
+        },
+        {
+          "geometry": {
+            "type": "CylinderGeometry",
+            "radius": 3,
+            "from": ["length - 290", 70, 234],
+            "to": ["length - 290", 71.5, 234],
+            "radialSegments": 12
+          },
+          "material": "blackOxide"
+        },
+        {
+          "geometry": {
+            "type": "CylinderGeometry",
+            "radius": 3,
+            "from": ["length - 290", -70, 158],
+            "to": ["length - 290", -71.5, 158],
+            "radialSegments": 12
+          },
+          "material": "blackOxide"
+        },
+        {
+          "geometry": {
+            "type": "CylinderGeometry",
+            "radius": 3,
+            "from": ["length - 290", -70, 234],
+            "to": ["length - 290", -71.5, 234],
+            "radialSegments": 12
+          },
+          "material": "blackOxide"
+        },
+        {
+          "geometry": {
+            "type": "CylinderGeometry",
+            "radius": 3,
+            "from": ["length - 8", 70, 158],
+            "to": ["length - 8", 71.5, 158],
+            "radialSegments": 12
+          },
+          "material": "blackOxide"
+        },
+        {
+          "geometry": {
+            "type": "CylinderGeometry",
+            "radius": 3,
+            "from": ["length - 8", 70, 234],
+            "to": ["length - 8", 71.5, 234],
+            "radialSegments": 12
+          },
+          "material": "blackOxide"
+        },
+        {
+          "geometry": {
+            "type": "CylinderGeometry",
+            "radius": 3,
+            "from": ["length - 8", -70, 158],
+            "to": ["length - 8", -71.5, 158],
+            "radialSegments": 12
+          },
+          "material": "blackOxide"
+        },
+        {
+          "geometry": {
+            "type": "CylinderGeometry",
+            "radius": 3,
+            "from": ["length - 8", -70, 234],
+            "to": ["length - 8", -71.5, 234],
+            "radialSegments": 12
+          },
+          "material": "blackOxide"
+        }
+      ]
     }
   ],
   "joints": [
@@ -1164,7 +1350,7 @@
       "type": "sink",
       "id": "out",
       "box": {
-        "from": ["length - 60", -50, 148],
+        "from": ["length - 120", -50, 148],
         "to": ["length + 10", 50, 188]
       }
     },
