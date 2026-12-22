@@ -2,6 +2,7 @@ package sim
 
 import (
 	"maps"
+	"math"
 	"slices"
 )
 
@@ -48,7 +49,11 @@ func (p *Plant) updateProcesses(dt float64) {
 			*st = work{id: id}
 		}
 		if on && under >= 0 && !st.done {
-			if st.timer += dt; st.timer >= pr.Time-1e-9 {
+			st.timer += dt
+			if pr.Fixes {
+				p.pressHome(&p.parts[under], st.timer/pr.Time)
+			}
+			if st.timer >= pr.Time-1e-9 {
 				w := &p.parts[under]
 				if pr.Mark != "" {
 					marks := maps.Clone(w.marks)
@@ -77,5 +82,37 @@ func (p *Plant) updateProcesses(dt float64) {
 		}
 		p.v[pr.Busy] = b2f(on && under >= 0 && !st.done)
 		p.v[pr.Done] = b2f(under >= 0 && st.done)
+	}
+}
+
+// pressHome pushes what stands proud of its seat on workpiece w, and what is on it, that far
+// home, from 0 when the press starts to 1 when it is done, but never past how tight w is (K41).
+func (p *Plant) pressHome(w *part, done float64) {
+	if !slices.ContainsFunc(w.loads, func(l load) bool { return l.proud > 0 && l.bond == rests }) {
+		return
+	}
+	w.loads = slices.Clone(w.loads)
+	for k := range w.loads {
+		l := &w.loads[k]
+		if l.proud <= 0 || l.bond != rests {
+			continue
+		}
+		left := 0.0
+		if done < 1 {
+			left = math.Min(l.proud, p.kinds[l.kind].Onto.Press*(1-done))
+		}
+		if l.on < 0 {
+			// A tight bore stops what is pressed into it short of home.
+			left = math.Max(left, math.Min(l.proud, p.kinds[w.kind].Tight))
+		}
+		d := l.proud - left
+		with := map[int]bool{k: true}
+		for m := k; m < len(w.loads); m++ {
+			if with[m] || with[w.loads[m].on] && w.loads[m].on >= 0 {
+				with[m] = true
+				w.loads[m].off.Z -= d
+			}
+		}
+		l.proud = left
 	}
 }

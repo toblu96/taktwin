@@ -111,7 +111,7 @@ func (p *Plant) restOn(o, w *part, c model.Point, above float64) (load, bool) {
 // carrier o that is of the family it goes onto: the highest such body that has nothing on its
 // middle yet, under c, whose top is no more than above mm below c, or that w already sinks
 // into. Within its tolerance of that body's middle, it sinks its depth into it, centred on
-// it. Further off, it jams: it stays where it was set down, on that body's top, tilted away
+// it, or by all but what only a press pushes in (K41). Further off, it jams: it stays where it was set down, on that body's top, tilted away
 // from its middle (K21). Where that body lies upside down or on its side, or w itself is
 // upside down, it goes on only the right way round: it lies flat on top where it was set
 // down (K20).
@@ -133,7 +133,7 @@ func (p *Plant) seatOn(o, w *part, c model.Point, above float64) (load, bool) {
 		if cv, ok := p.cavityIn(o, k); ok {
 			bottom = math.Min(bottom, b.z+cv.floor-2)
 		}
-		if !b.foot.contains(c.X, c.Y, 0) || c.Z < bottom || c.Z > top+above || found && top-oc.Z <= best.off.Z+onto.Depth {
+		if !b.foot.contains(c.X, c.Y, 0) || c.Z < bottom || c.Z > top+above || found && top-oc.Z <= best.off.Z+onto.Depth-best.proud {
 			continue
 		}
 		seated := b.foot.middle(c.X, c.Y)
@@ -155,7 +155,7 @@ func (p *Plant) seatOn(o, w *part, c model.Point, above float64) (load, bool) {
 		}
 		if seated {
 			lx, ly := of.local(b.foot.x, b.foot.y)
-			best, found = load{kind: w.kind, on: k, off: model.Point{X: lx, Y: ly, Z: top - oc.Z - onto.Depth}, dir: dir}, true
+			best, found = load{kind: w.kind, on: k, off: model.Point{X: lx, Y: ly, Z: top - oc.Z - onto.Depth + onto.Press}, dir: dir, proud: onto.Press}, true
 			continue
 		}
 		lx, ly := of.local(c.X, c.Y)

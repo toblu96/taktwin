@@ -234,6 +234,19 @@
       },
       "type": "object"
     },
+    "DetentDef": {
+      "additionalProperties": false,
+      "description": "DetentDef gives an axis detent positions: every that many degrees (or mm) from its start. Once its motor has stopped within catch of one, it is pulled onto it at its speed, however it is driven, so that where it stops does not depend on how quickly its PLC stopped it.",
+      "properties": {
+        "catch": {
+          "$ref": "#/$defs/Num"
+        },
+        "every": {
+          "$ref": "#/$defs/Num"
+        }
+      },
+      "type": "object"
+    },
     "DeviceDef": {
       "additionalProperties": false,
       "description": "DeviceDef is one working part of a module. Type selects which fields apply: cylinder, reedSwitch, axis, motorController, encoder, sensor, distanceSensor, lightGrid, scale, codeReader, rfid, gripper, pusher, solid, fixture, process, source, sink, vehicle, point, button, key, lamp, logic, safetyRelay, program or plc.",
@@ -267,7 +280,7 @@
           "description": "lightGrid: Beams through-beams from Origin along Direction, each Reach long, Pitch apart, as a curtain of light. Each is broken while less than Threshold percent of the light gets through it, 50 without it, and its states beam1 and on say so, count how many are and highest the number of the highest one, 0 for none, as a grid that measures heights."
         },
         "becomes": {
-          "description": "Becomes changes the kind of the workpiece it works on, as a press makes a cap of a blank. It keeps its marks, what is set onto it and its tag. With Word it also writes Amount into that word of the workpiece's RFID tag, counted from 0, as a station that logs what it did to each workpiece.",
+          "description": "Becomes changes the kind of the workpiece it works on, as a press makes a cap of a blank. It keeps its marks, what is set onto it and its tag. {kind} in it stands for the kind the workpiece is, as in \"{kind}-marked\", so that one laser marks each kind its own way; a kind for which the set has no such kind stays as it is, as one marked again. With Word it also writes Amount into that word of the workpiece's RFID tag, counted from 0, as a station that logs what it did to each workpiece.",
           "type": "string"
         },
         "box": {
@@ -300,6 +313,10 @@
         "detect": {
           "description": "Detect is what the sensor reacts to: metal (inductive, within Reach scaled by the metal), reflection (the first surface its ray meets reflects at least Threshold percent of the light), beam (less than Threshold percent of the light gets through all its beam crosses), capacitive (any material within Reach, a body by its outline and, through a wall it is not tuned to, what was filled into it, of a relative permittivity of at least Threshold) or colour (the colour of the first surface its ray meets matches one of Colours, within Tolerance percent).",
           "type": "string"
+        },
+        "detent": {
+          "$ref": "#/$defs/DetentDef",
+          "description": "Detent pulls an axis that has stopped onto the nearest of its detent positions, as a spring detent or a tapered index bolt centres a dial."
         },
         "direction": {
           "items": {

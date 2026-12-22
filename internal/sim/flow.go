@@ -71,8 +71,13 @@ func (p *Plant) feed(s *model.SourcePlan, f *feed) bool {
 		w.dir = model.Point{X: 1}
 	}
 	room := math.Max(placeRoom, s.Gap)
+	near := p.spanOf(&w)
 	for i := range p.parts {
-		if !p.parts[i].gone && p.partsGap(&w, &p.parts[i]) < room {
+		// The span is cheap to look at, and no nearer than the workpiece.
+		if p.parts[i].gone || near.gapToSpan(p.spanOf(&p.parts[i])) >= room {
+			continue
+		}
+		if p.partsGap(&w, &p.parts[i]) < room {
 			return false
 		}
 	}
@@ -116,7 +121,10 @@ func (p *Plant) Taken() map[string]int { return maps.Clone(p.taken) }
 // its tag (K41).
 func (p *Plant) rework(pr *model.ProcessPlan, w *part) {
 	if pr.Becomes != "" {
-		w.kind = pr.Becomes
+		// A kind the set has no such kind for stays as it is, as a part marked again.
+		if _, ok := p.kinds[model.KindBecomes(pr.Becomes, w.kind)]; ok {
+			w.kind = model.KindBecomes(pr.Becomes, w.kind)
+		}
 	}
 	if words := p.kinds[w.kind].Tag; pr.Word >= 0 && pr.Word < words {
 		data := make([]float64, words)

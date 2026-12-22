@@ -247,6 +247,10 @@
           "description": "Free lets it go anywhere on top of the other one and stay where it was put, also onto what was put there before, as boxes stacked on a pallet. Without it, it only goes onto the middle of the other one's top, as a cap.",
           "type": "boolean"
         },
+        "press": {
+          "description": "Press is how much of its depth only a press pushes it in, in mm, as a bushing with an interference fit: set down, it goes in by the rest of its depth and stays standing proud by this much, and a process that fixes it pushes it the rest of the way over its time. Without it, it goes in all its depth at once.",
+          "type": "number"
+        },
         "tolerance": {
           "description": "Tolerance is how far off the middle of the other one's top it may be set down and still go on, in mm. Further off, but with its middle over that top, it jams there, tilted. Without it, the middle half of the other one's width.",
           "type": "number"
@@ -348,6 +352,10 @@
         },
         "tag": {
           "type": "integer"
+        },
+        "tight": {
+          "description": "Tight is how far short of home, in mm, a press leaves a part that it pushes into this one, as a housing whose bore is too tight: the part stays standing proud by that much.",
+          "type": "number"
         },
         "transparency": {
           "type": "number"

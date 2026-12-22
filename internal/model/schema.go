@@ -231,6 +231,9 @@ type DeviceDef struct {
 	// Ramp is how many seconds an axis or a transport takes to get up to its speed, and to
 	// stop from it: an axis driving to a target brakes in time to stop there.
 	Ramp Num `json:"ramp"`
+	// Detent pulls an axis that has stopped onto the nearest of its detent positions, as a
+	// spring detent or a tapered index bolt centres a dial.
+	Detent *DetentDef `json:"detent,omitempty"`
 	// Targets make it a positioning axis, as a motor controller with taught records: while
 	// its input go comes on, it drives to the target that its inputs record0, record1 and
 	// record2 select, counted in binary, in mm (or degrees) from its start. Its state done is
@@ -398,7 +401,9 @@ type DeviceDef struct {
 	Time   Num    `json:"time"`
 	Rate   Num    `json:"rate"`
 	// Becomes changes the kind of the workpiece it works on, as a press makes a cap of a blank.
-	// It keeps its marks, what is set onto it and its tag. With Word it also writes Amount
+	// It keeps its marks, what is set onto it and its tag. {kind} in it stands for the kind
+	// the workpiece is, as in "{kind}-marked", so that one laser marks each kind its own way;
+	// a kind for which the set has no such kind stays as it is, as one marked again. With Word it also writes Amount
 	// into that word of the workpiece's RFID tag, counted from 0, as a station that logs what
 	// it did to each workpiece.
 	Becomes string `json:"becomes,omitempty"`
@@ -1106,6 +1111,9 @@ type WorkpieceKind struct {
 	// Onto lets it join a workpiece of another family that it is set down or dropped onto,
 	// as a lid onto a body.
 	Onto *OntoDef `json:"onto,omitempty"`
+	// Tight is how far short of home, in mm, a press leaves a part that it pushes into this
+	// one, as a housing whose bore is too tight: the part stays standing proud by that much.
+	Tight float64 `json:"tight,omitempty"`
 	// Size makes it a rectangular block of that length and width in mm, as a pallet or a
 	// cardboard box, instead of round with the set's diameter. Its length points along its
 	// heading, which is the transport's where it is put on one.
@@ -1120,6 +1128,11 @@ type WorkpieceKind struct {
 type OntoDef struct {
 	Family string  `json:"family"`
 	Depth  float64 `json:"depth,omitempty"`
+	// Press is how much of its depth only a press pushes it in, in mm, as a bushing with an
+	// interference fit: set down, it goes in by the rest of its depth and stays standing
+	// proud by this much, and a process that fixes it pushes it the rest of the way over its
+	// time. Without it, it goes in all its depth at once.
+	Press float64 `json:"press,omitempty"`
 	// Free lets it go anywhere on top of the other one and stay where it was put, also onto
 	// what was put there before, as boxes stacked on a pallet. Without it, it only goes onto
 	// the middle of the other one's top, as a cap.
@@ -1183,4 +1196,12 @@ type ConnectorType struct {
 	Analog  []string `json:"analog,omitempty"`
 	// Color is how the wiring view draws the connector and its cables, as #rrggbb.
 	Color string `json:"color,omitempty"`
+}
+
+// DetentDef gives an axis detent positions: every that many degrees (or mm) from its start.
+// Once its motor has stopped within catch of one, it is pulled onto it at its speed, however
+// it is driven, so that where it stops does not depend on how quickly its PLC stopped it.
+type DetentDef struct {
+	Every Num `json:"every"`
+	Catch Num `json:"catch"`
 }

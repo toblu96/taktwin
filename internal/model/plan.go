@@ -133,9 +133,9 @@ type ProcessPlan struct {
 	Mark           string
 	Amount         float64
 	Adds           bool
-	Fixes          bool // fixes what rests on the workpiece
-	Becomes        string
-	Word           int // of the tag it writes Amount into, or -1
+	Fixes          bool   // fixes what rests on the workpiece
+	Becomes        string // {kind} in it is the kind it works on
+	Word           int    // of the tag it writes Amount into, or -1
 	Time           float64
 	Rate           float64 // added to Mark each second while on, instead of after Time
 	On, Busy, Done int
@@ -299,6 +299,7 @@ type CylinderPlan struct {
 	Retracted  int
 	Commanded  int
 	Midway     int
+	Pressing   int     // driven, but stopped by what it presses on
 	Limited    bool    // stops on what it presses on without that being a collision
 	Stop       int     // a state that holds it at StopAt on its way out, or -1
 	StopAt     float64 // 0 to 1
@@ -336,6 +337,9 @@ type AxisPlan struct {
 	// an axis with a force limit, which stops on what it presses on.
 	Ramp    float64
 	Limited bool
+	// Detent is how far apart its detent positions are, in mm or degrees from its start, or 0
+	// without, and Catch how far from one it pulls the axis onto it once it has stopped.
+	Detent, Catch float64
 }
 
 // EncoderPlan counts how far a transport or an axis has moved: Count once each Resolution
@@ -908,7 +912,7 @@ func deviceHasState(d *DeviceDef, state string) bool {
 	switch d.Type {
 	case "cylinder", "rotarySolenoid", "rotaryDrive":
 		switch state {
-		case "position", "extended", "retracted", "commanded", "midway":
+		case "position", "extended", "retracted", "commanded", "midway", "pressing":
 			return true
 		case "extend":
 			return twoCoils(d) || d.Rest != "extended"
@@ -2110,6 +2114,12 @@ func (r *resolver) devicesOf(in *instance) {
 			if a.Ramp < 0 {
 				r.fail("axis %s needs a ramp of 0 s or more", d.ID)
 			}
+			if d.Detent != nil {
+				a.Detent, a.Catch = r.num(d.Detent.Every), r.num(d.Detent.Catch)
+				if a.Detent <= 0 || a.Catch <= 0 || a.Catch > a.Detent/2 {
+					r.fail("axis %s needs detents every more than 0, caught from more than 0 up to half of that, not every %g and catch %g", d.ID, a.Detent, a.Catch)
+				}
+			}
 			if d.Setpoint {
 				if len(d.Targets) > 0 || d.Wrap {
 					r.fail("axis %s drives either to a setpoint or to targets, and not round", d.ID)
@@ -2317,7 +2327,7 @@ func (r *resolver) devicesOf(in *instance) {
 				continue
 			}
 			becomes := r.text(d.Becomes)
-			if becomes != "" && !r.isKind(becomes) {
+			if becomes != "" && !r.isKind(becomes) && !slices.ContainsFunc(r.bundle.Workpieces.Kinds, func(k WorkpieceKind) bool { return r.isKind(KindBecomes(becomes, k.ID)) }) {
 				r.fail("process %s makes an unknown kind of workpiece, %q", d.ID, becomes)
 			}
 			if d.Word.set && word < 0 {
@@ -2775,7 +2785,7 @@ func (r *resolver) cylinder(d *DeviceDef, name string) {
 		Name: name, Bistable: twoCoils(d), RestOut: d.Rest == "extended", Travel: stroke / speed, TravelBack: stroke / back, Extend: -1, Retract: -1, Air: -1,
 		Position: r.state(name + ".position"), Extended: r.state(name + ".extended"), Retracted: r.state(name + ".retracted"),
 		Commanded: r.state(name + ".commanded"), Midway: r.state(name + ".midway"),
-		Limited: r.num(d.Limited) >= 0.5, Stop: -1,
+		Pressing: r.state(name + ".pressing"), Limited: r.num(d.Limited) >= 0.5, Stop: -1,
 	}
 	if d.Stop != "" {
 		c.Stop, c.StopAt = r.local(d.Stop), r.num(d.StopAt)/stroke
@@ -3706,4 +3716,10 @@ func (r *resolver) placeOnTrack(in *instance, owner *instance, route *Route, tra
 		name := def.ID + "." + in.mod.Devices[slices.IndexFunc(in.mod.Devices, func(d DeviceDef) bool { return d.Type == "vehicle" && r.enabled(d.When) })].ID
 		in.route = &Chain{Links: []ChainLink{{Joint: true, Route: route, State: r.state(name + ".value"), Track: r.state(name + ".track"), RestTrack: track, From: along}}}
 	}
+}
+
+// KindBecomes is the kind that a process whose Becomes is becomes makes of a workpiece of
+// kind kind: becomes, with {kind} in it standing for kind.
+func KindBecomes(becomes, kind string) string {
+	return strings.ReplaceAll(becomes, "{kind}", kind)
 }

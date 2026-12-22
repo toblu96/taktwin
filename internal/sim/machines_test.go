@@ -64,7 +64,7 @@ func rig(t *testing.T) (*Plant, *model.Plan) {
 				{"type":"encoder","id":"turnCount","axis":"turn","resolution":90},
 				{"type":"motorController","id":"motor"},
 				{"type":"motorController","id":"drive"},
-				{"type":"axis","id":"dial","stroke":360,"speed":90,"wrap":true,"forward":"drive.forward","backward":"drive.backward","factor":"drive.factor"},
+				{"type":"axis","id":"dial","stroke":360,"speed":90,"wrap":true,"forward":"drive.forward","backward":"drive.backward","factor":"drive.factor","detent":{"every":45,"catch":5}},
 				{"type":"encoder","id":"beltCount","transport":"belt","resolution":10}],
 			"transport":[{"id":"table","static":true,"path":{"line":{"from":[0,0,0],"to":[900,0,0]}}},
 				{"id":"lane","static":true,"path":{"line":{"from":[0,200,0],"to":[900,200,0]}}},
@@ -305,6 +305,26 @@ func TestAnAxisCreepsWithItsMotorController(t *testing.T) {
 	steps(p, 1, nil)
 	if v := state(t, p, plan, "m.dial.value"); math.Abs(v-135) > 0.5 {
 		t.Errorf("45° more in a second creeping: %v", v)
+	}
+}
+
+// A dial whose motor stops a little past a station runs back onto it, as the cam of an
+// indexing drive settles it there, and one that stops further off stays where it stopped.
+func TestADetentSettlesAStoppedAxis(t *testing.T) {
+	p, plan := rig(t)
+	set(t, p, plan, "m.drive.clockwise", 1)
+	steps(p, 0.52, nil)
+	set(t, p, plan, "m.drive.clockwise", 0)
+	steps(p, 0.2, nil)
+	if v := state(t, p, plan, "m.dial.value"); math.Abs(v-45) > 1e-6 {
+		t.Errorf("stopped at about 47°, it settles at 45°: %v", v)
+	}
+	set(t, p, plan, "m.drive.clockwise", 1)
+	steps(p, 0.15, nil)
+	set(t, p, plan, "m.drive.clockwise", 0)
+	steps(p, 0.2, nil)
+	if v := state(t, p, plan, "m.dial.value"); math.Abs(v-58.5) > 0.5 {
+		t.Errorf("stopped 13.5° past the station, beyond its catch, it stays: %v", v)
 	}
 }
 

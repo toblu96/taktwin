@@ -29,64 +29,181 @@
   ],
   "model": [
     {
-      "position": [0, 0, 5],
+      "position": [5, 0, 5],
       "geometry": {
         "type": "BoxGeometry",
-        "width": 80,
+        "width": 90,
         "height": 60,
         "depth": 10
       },
-      "material": "frameDark"
-    },
-    {
-      "position": [20, 0, 45],
-      "geometry": {
-        "type": "BoxGeometry",
-        "width": 10,
-        "height": 60,
-        "depth": 70
-      },
-      "material": "frameDark"
+      "material": "blackOxide"
     },
     {
       "geometry": {
         "type": "CylinderGeometry",
-        "radius": 22,
-        "from": [0, 0, 10],
-        "to": [0, 0, 78],
-        "radialSegments": 24
+        "radius": 4,
+        "from": [-30, -20, 10],
+        "to": [-30, -20, 13],
+        "radialSegments": 12
+      },
+      "material": "blackOxide"
+    },
+    {
+      "geometry": {
+        "type": "CylinderGeometry",
+        "radius": 1.8,
+        "from": [-30, -20, 12.7],
+        "to": [-30, -20, 13.01],
+        "radialSegments": 6
+      },
+      "material": "slotDark"
+    },
+    {
+      "geometry": {
+        "type": "CylinderGeometry",
+        "radius": 4,
+        "from": [-30, 20, 10],
+        "to": [-30, 20, 13],
+        "radialSegments": 12
+      },
+      "material": "blackOxide"
+    },
+    {
+      "geometry": {
+        "type": "CylinderGeometry",
+        "radius": 1.8,
+        "from": [-30, 20, 12.7],
+        "to": [-30, 20, 13.01],
+        "radialSegments": 6
+      },
+      "material": "slotDark"
+    },
+    {
+      "geometry": {
+        "type": "CylinderGeometry",
+        "radius": 4,
+        "from": [40, -20, 10],
+        "to": [40, -20, 13],
+        "radialSegments": 12
+      },
+      "material": "blackOxide"
+    },
+    {
+      "geometry": {
+        "type": "CylinderGeometry",
+        "radius": 1.8,
+        "from": [40, -20, 12.7],
+        "to": [40, -20, 13.01],
+        "radialSegments": 6
+      },
+      "material": "slotDark"
+    },
+    {
+      "geometry": {
+        "type": "CylinderGeometry",
+        "radius": 4,
+        "from": [40, 20, 10],
+        "to": [40, 20, 13],
+        "radialSegments": 12
+      },
+      "material": "blackOxide"
+    },
+    {
+      "geometry": {
+        "type": "CylinderGeometry",
+        "radius": 1.8,
+        "from": [40, 20, 12.7],
+        "to": [40, 20, 13.01],
+        "radialSegments": 6
+      },
+      "material": "slotDark"
+    },
+    {
+      "position": [26, 0, 45],
+      "geometry": {
+        "type": "BoxGeometry",
+        "width": 8,
+        "height": 56,
+        "depth": 70
+      },
+      "material": "stainless"
+    },
+    {
+      "position": [30, 3, 10],
+      "rotation": [90, 0, 0],
+      "geometry": {
+        "type": "ExtrudeGeometry",
+        "points": [[0, 0], [22, 0], [0, 40]],
+        "depth": 6
+      },
+      "material": "stainless"
+    },
+    {
+      "position": [0, 0, 10],
+      "geometry": {
+        "type": "ExtrudeGeometry",
+        "points": [[22, 18], [21.7, 19.53], [20.83, 20.83], [19.53, 21.7], [18, 22], [-18, 22], [-19.53, 21.7], [-20.83, 20.83], [-21.7, 19.53], [-22, 18], [-22, -18], [-21.7, -19.53], [-20.83, -20.83], [-19.53, -21.7], [-18, -22], [18, -22], [19.53, -21.7], [20.83, -20.83], [21.7, -19.53], [22, -18]],
+        "depth": 8
       },
       "material": "aluminium"
     },
     {
+      "position": [0, 0, 18],
+      "geometry": {
+        "type": "ExtrudeGeometry",
+        "points": [[-20.25, -21.25], [-2, -21.25], [-2, -20.05], [-4, -20.05], [-2, -15.25], [2, -15.25], [4, -20.05], [2, -20.05], [2, -21.25], [20.25, -21.25], [21.25, -20.25], [21.25, -2], [20.05, -2], [20.05, -4], [15.25, -2], [15.25, 2], [20.05, 4], [20.05, 2], [21.25, 2], [21.25, 20.25], [20.25, 21.25], [2, 21.25], [2, 20.05], [4, 20.05], [2, 15.25], [-2, 15.25], [-4, 20.05], [-2, 20.05], [-2, 21.25], [-20.25, 21.25], [-21.25, 20.25], [-21.25, 2], [-20.05, 2], [-20.05, 4], [-15.25, 2], [-15.25, -2], [-20.05, -4], [-20.05, -2], [-21.25, -2], [-21.25, -20.25]],
+        "depth": 48
+      },
+      "material": "anodised"
+    },
+    {
+      "position": [0, 0, 66],
+      "geometry": {
+        "type": "ExtrudeGeometry",
+        "points": [[22, 18], [21.7, 19.53], [20.83, 20.83], [19.53, 21.7], [18, 22], [-18, 22], [-19.53, 21.7], [-20.83, 20.83], [-21.7, 19.53], [-22, 18], [-22, -18], [-21.7, -19.53], [-20.83, -20.83], [-19.53, -21.7], [-18, -22], [18, -22], [19.53, -21.7], [20.83, -20.83], [21.7, -19.53], [22, -18]],
+        "depth": 8
+      },
+      "material": "aluminium"
+    },
+    {
+      "position": [-21.8, 0, 30],
+      "geometry": {
+        "type": "BoxGeometry",
+        "width": 3,
+        "height": 4.5,
+        "depth": 12
+      },
+      "material": "plasticBlack"
+    },
+    {
+      "position": [-21.8, 0, 60],
+      "geometry": {
+        "type": "BoxGeometry",
+        "width": 3,
+        "height": 4.5,
+        "depth": 12
+      },
+      "material": "plasticBlack"
+    },
+    {
       "geometry": {
         "type": "CylinderGeometry",
-        "radius": 25,
-        "from": [0, 0, 76],
-        "to": [0, 0, 82],
+        "radius": 20,
+        "from": [0, 0, 74],
+        "to": [0, 0, 78],
         "radialSegments": 24
       },
-      "material": "frameGrey"
+      "material": "brass"
     },
     {
-      "position": [-23, 0, 30],
       "geometry": {
-        "type": "BoxGeometry",
-        "width": 4,
-        "height": 8,
-        "depth": 10
+        "type": "CylinderGeometry",
+        "radius": 13,
+        "from": [0, 0, 78],
+        "to": [0, 0, 90],
+        "radialSegments": 24
       },
-      "material": "plasticBlack"
-    },
-    {
-      "position": [-23, 0, 64],
-      "geometry": {
-        "type": "BoxGeometry",
-        "width": 4,
-        "height": 8,
-        "depth": 10
-      },
-      "material": "plasticBlack"
+      "material": "brass"
     },
     {
       "name": "pin",
@@ -98,7 +215,7 @@
             "radius": 6,
             "from": [0, 0, 60],
             "to": [0, 0, 90],
-            "radialSegments": 12
+            "radialSegments": 16
           },
           "material": "steelBright"
         },
@@ -108,7 +225,7 @@
             "radius": 8,
             "from": [0, 0, 90],
             "to": [0, 0, 100],
-            "radialSegments": 16
+            "radialSegments": 20
           },
           "material": "steelBright"
         },
@@ -118,7 +235,7 @@
             "radius": 6.5,
             "from": [0, 0, 100],
             "to": [0, 0, 102],
-            "radialSegments": 16
+            "radialSegments": 20
           },
           "material": "steelBright"
         },
@@ -128,7 +245,7 @@
             "radius": 5,
             "from": [0, 0, 102],
             "to": [0, 0, 104],
-            "radialSegments": 16
+            "radialSegments": 20
           },
           "material": "steelBright"
         }

@@ -564,7 +564,7 @@ func (p *Plant) blocked(i int, a, b *part) bool {
 		fb, fo := p.footOf(b), p.footOf(&p.parts[j])
 		if fb.round() && fo.round() {
 			// They meet where both reach furthest at the heights they share, by their outlines.
-			if after < 2*p.reach && after < dist(from, o) && after < p.sideReach(b, &p.parts[j]) {
+			if after < 2*p.reach && after < dist(from, o) && after < p.reachOf(b)+p.reachOf(&p.parts[j]) && after < p.sideReachOf(b, &p.parts[j]) {
 				return true
 			}
 			continue

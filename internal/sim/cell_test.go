@@ -1,6 +1,7 @@
 package sim
 
 import (
+	"math"
 	"strings"
 	"testing"
 	"testing/fstest"
@@ -79,5 +80,82 @@ func TestANestKeepsItsPartUntilAPusherTakesIt(t *testing.T) {
 	steps(p, 1.5, nil)
 	if got := on(); got != "ejector.out" {
 		t.Errorf("the ejector pushes the housing out of the nest, which is on %q", got)
+	}
+}
+
+// A bushing set onto a housing goes in only its lead-in and stands proud, as an
+// interference fit does (K41). The press's ram stops on it, and its pressure switch says so;
+// held there for the dwell time, the ram pushes it home, following it down, and it sits
+// for good.
+func TestAPressPushesABushingHome(t *testing.T) {
+	plan := dialCell(t, `,{"id":"press","module":"press","place":{"on":"dial.p1","at":0}}`)
+	p := New(plan)
+	put(t, p, "dial.put", "housing")
+	steps(p, 0.5, nil)
+	setDown(t, p, "bushing", 0)
+	housing := &p.parts[0]
+	if l := housing.loads; len(l) != 1 || l[0].off.Z != 37 || l[0].bond != rests {
+		t.Fatalf("the bushing goes 3 mm into the housing, 40 mm high, and rests there: %+v", l)
+	}
+	set(t, p, plan, "press.ram.extend", 1)
+	low := 1.0
+	steps(p, 0.4, func() {
+		if state(t, p, plan, "press.ram.pressing") == 1 {
+			low = min(low, state(t, p, plan, "press.ram.position"))
+		}
+	})
+	if low > 0.32 || low < 0.3 {
+		t.Errorf("the ram stops on the bushing standing 21 mm proud, 18.5 mm down its stroke of 60, not at %.3f", low)
+	}
+	steps(p, 0.5, nil)
+	if l := housing.loads; math.Abs(l[0].off.Z-16) > 1e-9 || l[0].bond != pressed {
+		t.Fatalf("the press pushes the bushing home and fixes it: %+v", l)
+	}
+	if pos := state(t, p, plan, "press.ram.position"); math.Abs(pos-39.5/60) > 0.01 || state(t, p, plan, "press.ram.pressing") != 1 {
+		t.Errorf("the ram follows it down to 39.5 mm and presses on: %.3f", pos)
+	}
+	set(t, p, plan, "press.ram.extend", 0)
+	set(t, p, plan, "press.ram.retract", 1)
+	steps(p, 0.1, nil)
+	if state(t, p, plan, "press.ram.pressing") != 0 {
+		t.Error("the pressure switch drops as the ram goes up")
+	}
+}
+
+// A housing whose bore is too tight stops the bushing that a press pushes into it short of
+// home, by as much as its kind says, however long the press presses (K41).
+func TestATightBoreStopsABushingShortOfHome(t *testing.T) {
+	plan := dialCell(t, `,{"id":"press","module":"press","place":{"on":"dial.p1","at":0}}`)
+	p := New(plan)
+	put(t, p, "dial.put", "housing-burred")
+	steps(p, 0.5, nil)
+	setDown(t, p, "bushing", 0)
+	set(t, p, plan, "press.ram.extend", 1)
+	steps(p, 2, nil)
+	if l := p.parts[0].loads; math.Abs(l[0].off.Z-22) > 1e-9 || l[0].bond != pressed {
+		t.Fatalf("the bushing stays 6 mm proud of home, at 22 mm, and is fixed there: %+v", l)
+	}
+	if pos := state(t, p, plan, "press.ram.position"); math.Abs(pos-33.5/60) > 0.01 {
+		t.Errorf("the ram stops 6 mm short of home, at 33.5 mm: %.3f", pos)
+	}
+}
+
+// The marking laser makes a marked housing of each kind of housing, by its "{kind}-marked":
+// a burred one stays burred. One that is marked already, for which the set has no kind marked
+// again, it marks all the same and stays as it is, so that the laser is done with it.
+func TestALaserMarksEachKindItsOwnWay(t *testing.T) {
+	plan := dialCell(t, `,{"id":"marker","module":"marking-laser","place":{"on":"dial.p1","at":0}}`)
+	for kind, want := range map[string]string{"housing": "housing-marked", "housing-burred": "housing-burred-marked", "housing-marked": "housing-marked"} {
+		p := New(plan)
+		put(t, p, "dial.put", kind)
+		steps(p, 0.5, nil)
+		set(t, p, plan, "marker.mark.on", 1)
+		steps(p, 3, nil)
+		if got := p.parts[0].kind; got != want {
+			t.Errorf("the laser makes %s of %s, not %s", want, kind, got)
+		}
+		if done := state(t, p, plan, "marker.mark.done"); done != 1 {
+			t.Errorf("the laser is done with %s", kind)
+		}
 	}
 }

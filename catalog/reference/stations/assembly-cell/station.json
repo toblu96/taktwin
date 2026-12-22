@@ -2,7 +2,7 @@
   "format": 6,
   "id": "assembly-cell",
   "name": "Assembly cell",
-  "description": "Presses brass bushings into aluminium housings on an index table with eight nests, and sets the finished parts onto carriers. At each step the dial turns 45°, slowing to creep speed as the encoder says it is nearly there, and stops where the index sensor sees the next flag; a bolt then locks it. Round the dial a pick and place unit takes a housing from the magazine into the nest, turning it over between its jaws if it lies upside down, a laser marks a code on its rim, a second unit inserts a bushing from the feeder, the press presses it in, and a laser sensor and a code reader check its height and its code. A part that fails is pushed out onto the reject chute; a good one is set onto a carrier on the conveyor, whose tag gets the result. A sensor checks that the last nest is empty before it is loaded again.",
+  "description": "Presses brass bushings into aluminium housings on an index table with eight nests, and sets the finished parts onto carriers. At each step the dial turns 45°, slowing to creep speed as the encoder says it is nearly there, and stops where the index sensor sees the next flag; a bolt then locks it. Round the dial a pick and place unit takes a housing from the magazine into the nest, turning it over between its jaws if it lies upside down, a laser marks a code on its rim, a second unit inserts a bushing from the feeder, the press presses it in, and a laser sensor and a code reader check its height and its code. A part that fails, such as one whose housing has a burred bore or whose bushing has a high collar, which the feeder mixes in now and then, is pushed out onto the reject chute; a good one is set onto a carrier on the conveyor, whose tag gets the result. A sensor checks that the last nest is empty before it is loaded again.",
   "workpieces": "assembly-parts",
   "modules": [
     {
@@ -116,6 +116,9 @@
       "place": {
         "on": "dial.p3",
         "at": 250
+      },
+      "params": {
+        "mixed": true
       }
     },
     {
@@ -176,6 +179,9 @@
         "on": "table.top",
         "slot": 5,
         "at": 50
+      },
+      "params": {
+        "stopAt": 780
       }
     },
     {
@@ -557,28 +563,12 @@
         {
           "kind": "housing",
           "upsideDown": true
+        },
+        {
+          "kind": "housing-burred"
         }
       ],
       "empty": "magazine.empty"
-    },
-    {
-      "action": "conveyor.put",
-      "label": "Carriers",
-      "offer": [
-        {
-          "kind": "carrier"
-        }
-      ],
-      "empty": "conveyor.clear"
-    },
-    {
-      "action": "dial.put",
-      "label": "Dial, nest 1",
-      "offer": [
-        {
-          "kind": "housing"
-        }
-      ]
     }
   ],
   "docks": [
@@ -599,6 +589,11 @@
               "type": "value",
               "label": "Out",
               "state": "conveyor.out.count"
+            },
+            {
+              "type": "button",
+              "label": "Take all carriers off",
+              "action": "conveyor.clear"
             }
           ]
         },

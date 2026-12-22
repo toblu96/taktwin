@@ -4,7 +4,7 @@
   "group": "Mechanical",
   "version": 1,
   "name": "Reject chute",
-  "description": "A chute beyond the rim of an index table that takes the parts a reject ejector pushes out of a nest, and lets them slide into a red bin. The bin counts what falls into it.",
+  "description": "A stainless chute on a post beyond the rim of an index table that takes the parts a reject ejector pushes out of a nest, and lets them slide into a red tote. The tote counts what falls into it.",
   "workpieces": "assembly-parts",
   "mounts": [
     {
@@ -16,24 +16,36 @@
   ],
   "model": [
     {
-      "position": [185, 0, 123],
+      "position": [170, 0, 4],
       "geometry": {
         "type": "BoxGeometry",
-        "width": 30,
-        "height": 40,
-        "depth": 4
+        "width": 50,
+        "height": 50,
+        "depth": 8
       },
-      "material": "frameDark"
+      "material": "blackOxide"
     },
     {
-      "position": [170, 0, 60],
+      "position": [170, 0, 8],
+      "geometry": {
+        "type": "ExtrudeGeometry",
+        "points": [[-14, -15], [-4, -15], [-4, -12.6], [-8, -12.6], [-4, -3], [4, -3], [8, -12.6], [4, -12.6], [4, -15], [14, -15], [15, -14], [15, -4], [12.6, -4], [12.6, -8], [3, -4], [3, 4], [12.6, 8], [12.6, 4], [15, 4], [15, 14], [14, 15], [4, 15], [4, 12.6], [8, 12.6], [4, 3], [-4, 3], [-8, 12.6], [-4, 12.6], [-4, 15], [-14, 15], [-15, 14], [-15, 4], [-12.6, 4], [-12.6, 8], [-3, 4], [-3, -4], [-12.6, -8], [-12.6, -4], [-15, -4], [-15, -14]],
+        "depth": 108,
+        "holes": [
+          [[4.8, 0], [4.16, -2.4], [2.4, -4.16], [0, -4.8], [-2.4, -4.16], [-4.16, -2.4], [-4.8, 0], [-4.16, 2.4], [-2.4, 4.16], [0, 4.8], [2.4, 4.16], [4.16, 2.4]]
+        ]
+      },
+      "material": "aluminium"
+    },
+    {
+      "position": [182, 0, 121],
       "geometry": {
         "type": "BoxGeometry",
-        "width": 20,
-        "height": 30,
-        "depth": 120
+        "width": 34,
+        "height": 40,
+        "depth": 6
       },
-      "material": "frameDark"
+      "material": "stainless"
     },
     {
       "position": [190, 0, 127],
@@ -44,7 +56,18 @@
         "height": 64,
         "depth": 4
       },
-      "material": "aluminium"
+      "material": "stainless"
+    },
+    {
+      "position": [190, 0, 129.3],
+      "rotation": [0, 26.57, 0],
+      "geometry": {
+        "type": "BoxGeometry",
+        "width": 144.2,
+        "height": 50,
+        "depth": 1
+      },
+      "material": "uhmw"
     },
     {
       "position": [190, 34, 141],
@@ -55,7 +78,7 @@
         "height": 4,
         "depth": 30
       },
-      "material": "aluminium"
+      "material": "stainless"
     },
     {
       "position": [190, -34, 141],
@@ -66,15 +89,15 @@
         "height": 4,
         "depth": 30
       },
-      "material": "aluminium"
+      "material": "stainless"
     },
     {
-      "position": [290, 0, 5],
+      "position": [290, 0, 6],
       "geometry": {
         "type": "BoxGeometry",
         "width": 100,
         "height": 110,
-        "depth": 10
+        "depth": 12
       },
       "material": "pressRed"
     },
@@ -117,6 +140,66 @@
         "depth": 100
       },
       "material": "pressRed"
+    },
+    {
+      "position": [290, 57, 118],
+      "geometry": {
+        "type": "BoxGeometry",
+        "width": 104,
+        "height": 4,
+        "depth": 4
+      },
+      "material": "pressRed"
+    },
+    {
+      "position": [290, -57, 118],
+      "geometry": {
+        "type": "BoxGeometry",
+        "width": 104,
+        "height": 4,
+        "depth": 4
+      },
+      "material": "pressRed"
+    },
+    {
+      "position": [342, 0, 118],
+      "geometry": {
+        "type": "BoxGeometry",
+        "width": 4,
+        "height": 118,
+        "depth": 4
+      },
+      "material": "pressRed"
+    },
+    {
+      "position": [238, 0, 98],
+      "geometry": {
+        "type": "BoxGeometry",
+        "width": 4,
+        "height": 118,
+        "depth": 4
+      },
+      "material": "pressRed"
+    },
+    {
+      "position": [340.4, 0, 100],
+      "geometry": {
+        "type": "BoxGeometry",
+        "width": 0.6,
+        "height": 40,
+        "depth": 12
+      },
+      "material": "markDark"
+    },
+    {
+      "position": [290, -55.4, 30],
+      "geometry": {
+        "type": "BoxGeometry",
+        "width": 60,
+        "height": 0.6,
+        "depth": 24
+      },
+      "material": "labelWhite"
     }
   ],
   "devices": [
@@ -141,13 +224,6 @@
           "to": [250, 0, 99]
         }
       }
-    }
-  ],
-  "controls": [
-    {
-      "type": "value",
-      "label": "Rejects in the bin",
-      "state": "bin.count"
     }
   ]
 }

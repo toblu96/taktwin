@@ -13,10 +13,15 @@
    the reject station.
 
    The analogue inputs are 0 to 27648 for 0 to 10 V:
-     B17, the press's travel: a bushing pressed home stops the ram at about 6.7 V (18432); on
-       a housing without one it goes on to 7.5 V (20736).
+     B17, the press's travel: the ram meets a bushing that stands proud at about 3.2 V
+       (8765) and follows it down until it is home, at about 6.6 V (18200); on a housing
+       without one it goes on to 7.5 V (20736). A bushing that sticks in a burred bore, or
+       one with a high collar, stops it 5 to 6 mm higher, at about 5.6 V (15400 to 15900).
+       Only from 6.4 V to 7.1 V (17700 to 19584) is the bushing home.
      B18, the inspection laser, 20 to 120 mm: 55 mm to the flange of a bushing that sits
-       right (9677), 60 mm to the rim of a housing without one (11059). *)
+       right (9677), about 50 mm to one that sticks or has a high collar (8300), and 60 mm
+       to the rim of a housing without one (11059). Only 53 to 57 mm (9124 to 10230) is
+       right. *)
 PROGRAM PLC_PRG
 VAR
 	currentStep : INT;      (* the step the chain is in: the simulation shows it *)
@@ -35,7 +40,7 @@ VAR
 	jobLoad, jobMark, jobInsert, jobPress, jobInspect, jobEject, jobUnload : INT;
 	load, insert, unload : PickPlace;
 	pressStep, ejectStep, unloadStep, magStep : INT;
-	pressTimer, markTimer, inspectTimer, bushingTimer, rfidTimer, releaseTimer : TON;
+	pressTimer, pressLimit, markTimer, markLimit, loadWait, inspectTimer, bushingTimer, rfidTimer, releaseTimer : TON;
 
 	count : INT;                  (* encoder steps since the dial set off *)
 	encEdge : R_TRIG;
@@ -197,8 +202,14 @@ CASE currentStep OF
 END_CASE
 
 (* Station 1: a housing out of the magazine into the nest, turned over on the way if it lies
-   upside down at the magazine. *)
-load(start := jobLoad = 1, intoNest := TRUE, canPick := magAtPick AND magBack, canPlace := TRUE,
+   upside down at the magazine. It starts once one waits there. With the magazine empty and
+   none on its way, the nest goes on empty after a moment, and the cell takes the next housing
+   once the magazine is filled again. *)
+loadWait(IN := jobLoad = 1 AND NOT load.busy AND NOT magAtPick AND magEmpty AND magStep = 0, PT := T#1s);
+IF loadWait.Q THEN
+	jobLoad := 2;
+END_IF
+load(start := jobLoad = 1 AND (magAtPick AND magBack OR load.busy), intoNest := TRUE, canPick := magAtPick AND magBack, canPlace := TRUE,
 	atDial := loadAtDial, atOuter := loadAtOuter, up := loadUp, holding := loadHolding,
 	turnOver := NOT magUpright, turned := loadTurned, turnedBack := loadTurnedBack, reset := NOT powerOk);
 loadToDial := load.toDial;
@@ -235,6 +246,7 @@ END_CASE
 IF jobMark = 1 THEN
 	markStart := markPresent;
 	markTimer(IN := NOT markPresent, PT := T#500ms);
+	markLimit(IN := markPresent, PT := T#8s);
 	IF markDone THEN
 		markStart := FALSE;
 		part[2] := 2;
@@ -242,10 +254,16 @@ IF jobMark = 1 THEN
 	ELSIF markTimer.Q THEN
 		part[2] := 0;
 		jobMark := 2;
+	ELSIF markLimit.Q THEN
+		(* The laser did not say it was done: the part goes on unmarked, as a reject. *)
+		markStart := FALSE;
+		part[2] := 6;
+		jobMark := 2;
 	END_IF
 ELSE
 	markStart := FALSE;
 	markTimer(IN := FALSE);
+	markLimit(IN := FALSE);
 END_IF
 
 (* Station 3: a bushing from the feeder into the housing. Without one within 5 s the part
@@ -274,16 +292,20 @@ CASE pressStep OF
 		IF jobPress = 1 THEN
 			pressStep := 10;
 		END_IF
-	10: (* Down until the pressure switch says it presses, then hold it for the bushing to set *)
+	10: (* Down until the ram has pushed the bushing home, and hold it there for a moment. It
+	       judges by how far the ram came down: short of home within 2 s, the bushing still
+	       stands proud, and past it, there is none. *)
 		pressDown := TRUE;
-		pressTimer(IN := pressForce, PT := T#600ms);
-		IF pressTimer.Q THEN
-			IF B17 > 19584 THEN
-				part[4] := 6;
-			ELSE
+		pressTimer(IN := pressForce AND B17 >= 17700, PT := T#200ms);
+		pressLimit(IN := TRUE, PT := T#2s);
+		IF pressTimer.Q OR pressLimit.Q THEN
+			IF pressTimer.Q AND B17 <= 19584 THEN
 				part[4] := 4;
+			ELSE
+				part[4] := 6;
 			END_IF
 			pressTimer(IN := FALSE);
+			pressLimit(IN := FALSE);
 			pressStep := 20;
 		END_IF
 	20: (* Up again *)
@@ -299,7 +321,7 @@ END_CASE
 (* Station 5: the height of the bushing and the code. *)
 inspectTimer(IN := jobInspect = 1, PT := T#300ms);
 IF jobInspect = 1 AND inspectTimer.Q THEN
-	IF codeOk AND B18 < 10368 THEN
+	IF codeOk AND B18 >= 9124 AND B18 <= 10230 THEN
 		part[5] := 5;
 	ELSE
 		part[5] := 6;

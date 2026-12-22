@@ -2,8 +2,9 @@
   "format": 1,
   "id": "assemble-parts",
   "name": "Assemble parts",
-  "description": "From its base position, the cell assembles the three housings in its magazine on Start, the second of which lies upside down: each is loaded into a nest, turned over on the way if it lies upside down, marked, gets a bushing pressed in, is checked and set onto a carrier, whose tag gets 1. Once the magazine is empty and the last part is out, the cell stops and asks for Start again. The example program does this.",
+  "description": "From its base position, the cell assembles the three housings in its magazine on Start, the second of which lies upside down: each is loaded into a nest, turned over on the way if it lies upside down, marked, gets a bushing pressed in, is checked and set onto a carrier, whose tag gets 1. Once the magazine is empty and the last part is out, the cell stops and asks for Start again. The bushing feeder brings only right bushings. The example program does this.",
   "station": "assembly-cell",
+  "changes": { "params": { "feeder": { "mixed": false } } },
   "conditions": {
     "base": "!out.M1 && !out.Y1 && !out.Y6 && !out.Y11 && !out.Y13 && in.B1 && in.S11 && in.S14 && in.S13 && in.S19 && in.S18 && in.S26 && in.S25 && in.S20 && in.S21 && in.S15 && in.S29",
     "out": "conveyor.out.count"

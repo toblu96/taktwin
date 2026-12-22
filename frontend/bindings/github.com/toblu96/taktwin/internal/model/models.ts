@@ -238,6 +238,14 @@ export interface OntoDef {
     "depth"?: number;
 
     /**
+     * Press is how much of its depth only a press pushes it in, in mm, as a bushing with an
+     * interference fit: set down, it goes in by the rest of its depth and stays standing
+     * proud by this much, and a process that fixes it pushes it the rest of the way over its
+     * time. Without it, it goes in all its depth at once.
+     */
+    "press"?: number;
+
+    /**
      * Free lets it go anywhere on top of the other one and stay where it was put, also onto
      * what was put there before, as boxes stacked on a pallet. Without it, it only goes onto
      * the middle of the other one's top, as a cap.
@@ -1065,6 +1073,12 @@ export interface WorkpieceKind {
      * as a lid onto a body.
      */
     "onto"?: OntoDef | null;
+
+    /**
+     * Tight is how far short of home, in mm, a press leaves a part that it pushes into this
+     * one, as a housing whose bore is too tight: the part stays standing proud by that much.
+     */
+    "tight"?: number;
 
     /**
      * Size makes it a rectangular block of that length and width in mm, as a pallet or a

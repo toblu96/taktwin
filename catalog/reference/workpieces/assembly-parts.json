@@ -257,6 +257,285 @@
       ]
     },
     {
+      "id": "housing-burred",
+      "label": "Housing with a burred bore",
+      "family": "housing",
+      "height": 40,
+      "points": [[0, 0], [30, 0], [30, 40], [16, 40], [16, 8], [0, 8]],
+      "material": {
+        "type": "MeshPhongMaterial",
+        "color": "#c3c8cc",
+        "shininess": 60,
+        "specular": "#9aa0a6"
+      },
+      "metal": true,
+      "inductive": 0.4,
+      "reflectivity": 65,
+      "mass": 190,
+      "onto": {
+        "family": "carrier",
+        "bond": "rests",
+        "tolerance": 4
+      },
+      "model": [
+        {
+          "geometry": {
+            "type": "CylinderGeometry",
+            "radius": 30,
+            "from": [0, 0, 0],
+            "to": [0, 0, 8],
+            "radialSegments": 32
+          },
+          "material": "aluminium"
+        },
+        {
+          "position": [0, 0, 8],
+          "geometry": {
+            "type": "SectorGeometry",
+            "center": [0, 0],
+            "inner": 16,
+            "outer": 30,
+            "start": 0,
+            "end": 360,
+            "height": 32
+          },
+          "material": "aluminium"
+        },
+        {
+          "position": [0, 0, 39.6],
+          "geometry": {
+            "type": "SectorGeometry",
+            "center": [0, 0],
+            "inner": 29,
+            "outer": 30,
+            "start": 0,
+            "end": 360,
+            "height": 0.4
+          },
+          "material": "steelBright"
+        },
+        {
+          "position": [0, 0, 36],
+          "geometry": {
+            "type": "SectorGeometry",
+            "center": [0, 0],
+            "inner": 15.2,
+            "outer": 16,
+            "start": 200,
+            "end": 320,
+            "height": 4
+          },
+          "material": "steelBright"
+        }
+      ],
+      "tight": 6
+    },
+    {
+      "id": "housing-burred-marked",
+      "label": "Marked housing with a burred bore",
+      "code": 25,
+      "family": "housing",
+      "height": 40,
+      "points": [[0, 0], [30, 0], [30, 40], [16, 40], [16, 8], [0, 8]],
+      "material": {
+        "type": "MeshPhongMaterial",
+        "color": "#c3c8cc",
+        "shininess": 60,
+        "specular": "#9aa0a6"
+      },
+      "metal": true,
+      "inductive": 0.4,
+      "reflectivity": 65,
+      "mass": 190,
+      "onto": {
+        "family": "carrier",
+        "bond": "rests",
+        "tolerance": 4
+      },
+      "model": [
+        {
+          "geometry": {
+            "type": "CylinderGeometry",
+            "radius": 30,
+            "from": [0, 0, 0],
+            "to": [0, 0, 8],
+            "radialSegments": 32
+          },
+          "material": "aluminium"
+        },
+        {
+          "position": [0, 0, 8],
+          "geometry": {
+            "type": "SectorGeometry",
+            "center": [0, 0],
+            "inner": 16,
+            "outer": 30,
+            "start": 0,
+            "end": 360,
+            "height": 32
+          },
+          "material": "aluminium"
+        },
+        {
+          "position": [0, 0, 39.6],
+          "geometry": {
+            "type": "SectorGeometry",
+            "center": [0, 0],
+            "inner": 29,
+            "outer": 30,
+            "start": 0,
+            "end": 360,
+            "height": 0.4
+          },
+          "material": "steelBright"
+        },
+        {
+          "position": [0, 0, 36],
+          "geometry": {
+            "type": "SectorGeometry",
+            "center": [0, 0],
+            "inner": 15.2,
+            "outer": 16,
+            "start": 200,
+            "end": 320,
+            "height": 4
+          },
+          "material": "steelBright"
+        },
+        {
+          "position": [0, 0, 40],
+          "geometry": {
+            "type": "SectorGeometry",
+            "center": [0, 0],
+            "inner": 23,
+            "outer": 28,
+            "start": 0,
+            "end": 22,
+            "height": 0.3
+          },
+          "material": "markDark"
+        },
+        {
+          "position": [0, 0, 40],
+          "geometry": {
+            "type": "SectorGeometry",
+            "center": [0, 0],
+            "inner": 23,
+            "outer": 28,
+            "start": 36,
+            "end": 58,
+            "height": 0.3
+          },
+          "material": "markDark"
+        },
+        {
+          "position": [0, 0, 40],
+          "geometry": {
+            "type": "SectorGeometry",
+            "center": [0, 0],
+            "inner": 23,
+            "outer": 28,
+            "start": 72,
+            "end": 94,
+            "height": 0.3
+          },
+          "material": "markDark"
+        },
+        {
+          "position": [0, 0, 40],
+          "geometry": {
+            "type": "SectorGeometry",
+            "center": [0, 0],
+            "inner": 23,
+            "outer": 28,
+            "start": 108,
+            "end": 130,
+            "height": 0.3
+          },
+          "material": "markDark"
+        },
+        {
+          "position": [0, 0, 40],
+          "geometry": {
+            "type": "SectorGeometry",
+            "center": [0, 0],
+            "inner": 23,
+            "outer": 28,
+            "start": 144,
+            "end": 166,
+            "height": 0.3
+          },
+          "material": "markDark"
+        },
+        {
+          "position": [0, 0, 40],
+          "geometry": {
+            "type": "SectorGeometry",
+            "center": [0, 0],
+            "inner": 23,
+            "outer": 28,
+            "start": 180,
+            "end": 202,
+            "height": 0.3
+          },
+          "material": "markDark"
+        },
+        {
+          "position": [0, 0, 40],
+          "geometry": {
+            "type": "SectorGeometry",
+            "center": [0, 0],
+            "inner": 23,
+            "outer": 28,
+            "start": 216,
+            "end": 238,
+            "height": 0.3
+          },
+          "material": "markDark"
+        },
+        {
+          "position": [0, 0, 40],
+          "geometry": {
+            "type": "SectorGeometry",
+            "center": [0, 0],
+            "inner": 23,
+            "outer": 28,
+            "start": 252,
+            "end": 274,
+            "height": 0.3
+          },
+          "material": "markDark"
+        },
+        {
+          "position": [0, 0, 40],
+          "geometry": {
+            "type": "SectorGeometry",
+            "center": [0, 0],
+            "inner": 23,
+            "outer": 28,
+            "start": 288,
+            "end": 310,
+            "height": 0.3
+          },
+          "material": "markDark"
+        },
+        {
+          "position": [0, 0, 40],
+          "geometry": {
+            "type": "SectorGeometry",
+            "center": [0, 0],
+            "inner": 23,
+            "outer": 28,
+            "start": 324,
+            "end": 346,
+            "height": 0.3
+          },
+          "material": "markDark"
+        }
+      ],
+      "tight": 6
+    },
+    {
       "id": "bushing",
       "label": "Bushing",
       "family": "bushing",
@@ -275,6 +554,31 @@
       "onto": {
         "family": "housing",
         "depth": 24,
+        "press": 21,
+        "bond": "rests",
+        "tolerance": 2
+      }
+    },
+    {
+      "id": "bushing-high",
+      "label": "Bushing with a high collar",
+      "family": "bushing",
+      "height": 34,
+      "points": [[0, 0], [15.5, 0], [15.5, 24], [22, 24], [22, 34], [10, 34], [10, 3], [0, 3]],
+      "material": {
+        "type": "MeshPhongMaterial",
+        "color": "#c9a24a",
+        "shininess": 80,
+        "specular": "#fff0c0"
+      },
+      "metal": true,
+      "inductive": 0.3,
+      "reflectivity": 55,
+      "mass": 45,
+      "onto": {
+        "family": "housing",
+        "depth": 24,
+        "press": 21,
         "bond": "rests",
         "tolerance": 2
       }

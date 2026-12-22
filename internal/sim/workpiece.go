@@ -273,6 +273,62 @@ func together(x, y body, lo, hi float64) float64 {
 	return best
 }
 
+// sideReachOf is sideReach, kept for each pair of workpieces upright with the same shapes,
+// what they carry and where, at the same heights: a workpiece that queues on a transport
+// asks it of the one ahead many times in every step.
+func (p *Plant) sideReachOf(a, b *part) float64 {
+	if p.tilted(a) || p.tilted(b) || a.fall != nil || b.fall != nil {
+		return p.sideReach(a, b)
+	}
+	key := reachKey{a.id, b.id, shapeOf(a), shapeOf(b), p.world(a).Z - p.world(b).Z}
+	if r, ok := p.sideMemo[key]; ok {
+		return r
+	}
+	if len(p.sideMemo) > 4096 {
+		clear(p.sideMemo)
+	}
+	r := p.sideReach(a, b)
+	p.sideMemo[key] = r
+	return r
+}
+
+// reachKey is what sideReach of two workpieces depends on while they stand upright.
+type reachKey struct {
+	a, b   int
+	sa, sb uint64
+	dz     float64
+}
+
+// shapeOf sums up a workpiece's shape and what it carries where, as a hash.
+func shapeOf(w *part) uint64 {
+	h := uint64(14695981039346656037)
+	mix := func(v uint64) { h = (h ^ v) * 1099511628211 }
+	word := func(s string) {
+		for i := range len(s) {
+			mix(uint64(s[i]))
+		}
+		mix(0xff)
+	}
+	flag := func(b bool) {
+		if b {
+			mix(1)
+		} else {
+			mix(2)
+		}
+	}
+	word(w.kind)
+	flag(w.upsideDown)
+	flag(w.side)
+	for _, l := range w.loads {
+		word(l.kind)
+		flag(l.upsideDown)
+		for _, v := range []float64{l.off.X, l.off.Y, l.off.Z, l.up.X, l.up.Y, l.up.Z} {
+			mix(math.Float64bits(v))
+		}
+	}
+	return h
+}
+
 // sideReach is how near the middles of two round workpieces can come before they touch: the
 // most that any two of their bodies reach out at a height they share, and how far each of
 // these is off the middle of its workpiece.

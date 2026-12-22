@@ -858,6 +858,11 @@ export class StationScene {
     for (const piece of snapshot.workpieces ?? []) {
       seen.add(piece.id)
       let mesh = this.workpieceMeshes.get(piece.id)
+      // A process can make it another kind where it stands, as marking does a housing.
+      if (mesh && mesh.userData.kind !== piece.kind) {
+        this.root.remove(mesh)
+        mesh = undefined
+      }
       if (!mesh) {
         mesh = this.newPiece(piece.kind)
         mesh.userData.workpiece = piece.id
