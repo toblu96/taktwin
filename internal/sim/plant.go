@@ -80,6 +80,8 @@ type load struct {
 	up model.Point
 	// upsideDown is a load that lies with its top down.
 	upsideDown bool
+	// proud is how far it still stands out of its seat until a press pushes it home, in mm.
+	proud float64
 	// data are the words written to its RFID tag.
 	data []float64
 }
@@ -172,6 +174,7 @@ type Plant struct {
 	carrier  []int            // per segment, the gripper whose workpiece it carries, or -1
 	moves    map[int]moved    // what each cylinder's position moves
 	limited  map[int]bool     // positions of cylinders and axes that stop on what they press on
+	stopped  bool             // the last travel stopped short on what it met
 	boxes    []box            // where the solids are while the sensors look, or nil while things move
 	bounds   [][2]model.Point // the axis-aligned boxes around those
 	free     map[int]bool     // positions of cylinders without force, by their valve or without air

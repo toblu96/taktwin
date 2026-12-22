@@ -275,6 +275,7 @@
       "onto": {
         "family": "housing",
         "depth": 24,
+        "press": 21,
         "bond": "rests",
         "tolerance": 2
       }

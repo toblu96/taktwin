@@ -248,6 +248,8 @@ func (p *Plant) updateCylinders(dt float64) {
 			case -1:
 				pos = p.travel(c.Position, c.Position, pos, math.Max(0, pos-dt/c.TravelBack))
 			}
+			// Its pressure builds up where what it presses on stops it short of its end.
+			p.v[c.Pressing] = b2f(c.Limited && way != 0 && p.stopped)
 		}
 		p.free[c.Position] = free
 		p.v[c.Extended] = b2f(pos == 1)
@@ -265,6 +267,7 @@ func (p *Plant) updateCylinders(dt float64) {
 func (p *Plant) travel(state, position int, from, to float64) float64 {
 	p.v[state] = to
 	m, moves := p.moves[state]
+	p.stopped = false
 	if from == to || !moves {
 		return to
 	}
@@ -300,6 +303,7 @@ func (p *Plant) travel(state, position int, from, to float64) float64 {
 	}
 	p.v[state] = reachable
 	p.refreshTips()
+	p.stopped = true
 	switch {
 	case first.solid >= 0 && first.part >= 0 && p.isJaw(position):
 		p.stalled[position] = first.part // gripping, or it will say so

@@ -1,6 +1,7 @@
 package sim
 
 import (
+	"math"
 	"strings"
 	"testing"
 	"testing/fstest"
@@ -79,5 +80,44 @@ func TestANestKeepsItsPartUntilAPusherTakesIt(t *testing.T) {
 	steps(p, 1.5, nil)
 	if got := on(); got != "ejector.out" {
 		t.Errorf("the ejector pushes the housing out of the nest, which is on %q", got)
+	}
+}
+
+// A bushing set onto a housing goes in only its lead-in and stands proud, as an
+// interference fit does (K41). The press's ram stops on it, and its pressure switch says so;
+// held there for the dwell time, the ram pushes it home, following it down, and it sits
+// for good.
+func TestAPressPushesABushingHome(t *testing.T) {
+	plan := dialCell(t, `,{"id":"press","module":"press","place":{"on":"dial.p1","at":0}}`)
+	p := New(plan)
+	put(t, p, "dial.put", "housing")
+	steps(p, 0.5, nil)
+	setDown(t, p, "bushing", 0)
+	housing := &p.parts[0]
+	if l := housing.loads; len(l) != 1 || l[0].off.Z != 37 || l[0].bond != rests {
+		t.Fatalf("the bushing goes 3 mm into the housing, 40 mm high, and rests there: %+v", l)
+	}
+	set(t, p, plan, "press.ram.extend", 1)
+	low := 1.0
+	steps(p, 0.4, func() {
+		if state(t, p, plan, "press.ram.pressing") == 1 {
+			low = min(low, state(t, p, plan, "press.ram.position"))
+		}
+	})
+	if low > 0.32 || low < 0.3 {
+		t.Errorf("the ram stops on the bushing standing 21 mm proud, 18.5 mm down its stroke of 60, not at %.3f", low)
+	}
+	steps(p, 0.5, nil)
+	if l := housing.loads; math.Abs(l[0].off.Z-16) > 1e-9 || l[0].bond != pressed {
+		t.Fatalf("the press pushes the bushing home and fixes it: %+v", l)
+	}
+	if pos := state(t, p, plan, "press.ram.position"); math.Abs(pos-39.5/60) > 0.01 || state(t, p, plan, "press.ram.pressing") != 1 {
+		t.Errorf("the ram follows it down to 39.5 mm and presses on: %.3f", pos)
+	}
+	set(t, p, plan, "press.ram.extend", 0)
+	set(t, p, plan, "press.ram.retract", 1)
+	steps(p, 0.1, nil)
+	if state(t, p, plan, "press.ram.pressing") != 0 {
+		t.Error("the pressure switch drops as the ram goes up")
 	}
 }

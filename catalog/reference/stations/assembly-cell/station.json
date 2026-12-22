@@ -570,15 +570,6 @@
         }
       ],
       "empty": "conveyor.clear"
-    },
-    {
-      "action": "dial.put",
-      "label": "Dial, nest 1",
-      "offer": [
-        {
-          "kind": "housing"
-        }
-      ]
     }
   ],
   "docks": [

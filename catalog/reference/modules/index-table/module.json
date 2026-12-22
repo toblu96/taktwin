@@ -2106,8 +2106,7 @@
       "id": "put",
       "type": "placeWorkpiece",
       "over": [-320, 0, 161],
-      "family": "housing",
-      "dock": true
+      "family": "housing"
     },
     {
       "id": "takeOut",

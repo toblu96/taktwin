@@ -299,6 +299,7 @@ type CylinderPlan struct {
 	Retracted  int
 	Commanded  int
 	Midway     int
+	Pressing   int     // driven, but stopped by what it presses on
 	Limited    bool    // stops on what it presses on without that being a collision
 	Stop       int     // a state that holds it at StopAt on its way out, or -1
 	StopAt     float64 // 0 to 1
@@ -904,7 +905,7 @@ func deviceHasState(d *DeviceDef, state string) bool {
 	switch d.Type {
 	case "cylinder", "rotarySolenoid", "rotaryDrive":
 		switch state {
-		case "position", "extended", "retracted", "commanded", "midway":
+		case "position", "extended", "retracted", "commanded", "midway", "pressing":
 			return true
 		case "extend":
 			return twoCoils(d) || d.Rest != "extended"
@@ -2725,7 +2726,7 @@ func (r *resolver) cylinder(d *DeviceDef, name string) {
 		Name: name, Bistable: twoCoils(d), RestOut: d.Rest == "extended", Travel: stroke / speed, TravelBack: stroke / back, Extend: -1, Retract: -1, Air: -1,
 		Position: r.state(name + ".position"), Extended: r.state(name + ".extended"), Retracted: r.state(name + ".retracted"),
 		Commanded: r.state(name + ".commanded"), Midway: r.state(name + ".midway"),
-		Limited: r.num(d.Limited) >= 0.5, Stop: -1,
+		Pressing: r.state(name + ".pressing"), Limited: r.num(d.Limited) >= 0.5, Stop: -1,
 	}
 	if d.Stop != "" {
 		c.Stop, c.StopAt = r.local(d.Stop), r.num(d.StopAt)/stroke

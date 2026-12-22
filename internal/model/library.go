@@ -598,6 +598,12 @@ func (b *Bundle) complete(instances []InstanceDef) error {
 		if k.Onto != nil && k.Onto.Bond != "" && k.Onto.Bond != "rests" && k.Onto.Bond != "fixed" {
 			return fmt.Errorf("workpieces %s: kind %s rests or is fixed where it goes onto another one, not %q", b.Station.Workpieces, k.ID, k.Onto.Bond)
 		}
+		if k.Onto != nil && (k.Onto.Press < 0 || k.Onto.Press > k.Onto.Depth) {
+			return fmt.Errorf("workpieces %s: kind %s is pressed in %g mm of its depth of %g mm", b.Station.Workpieces, k.ID, k.Onto.Press, k.Onto.Depth)
+		}
+		if k.Onto != nil && k.Onto.Press > 0 && k.Onto.Bond != "rests" {
+			return fmt.Errorf("workpieces %s: kind %s is pressed in, so it needs to rest where it goes onto another one until it is", b.Station.Workpieces, k.ID)
+		}
 		if err := b.loadParts(l, k.Model, nil); err != nil {
 			return fmt.Errorf("workpieces %s, kind %s: %w", b.Station.Workpieces, k.ID, err)
 		}
