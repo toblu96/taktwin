@@ -121,7 +121,7 @@ func (p *Plant) Taken() map[string]int { return maps.Clone(p.taken) }
 // its tag (K41).
 func (p *Plant) rework(pr *model.ProcessPlan, w *part) {
 	if pr.Becomes != "" {
-		w.kind = pr.Becomes
+		w.kind = model.KindBecomes(pr.Becomes, w.kind)
 	}
 	if words := p.kinds[w.kind].Tag; pr.Word >= 0 && pr.Word < words {
 		data := make([]float64, words)

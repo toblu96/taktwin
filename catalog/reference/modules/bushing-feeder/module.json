@@ -27,6 +27,13 @@
       "min": 20,
       "max": 200,
       "step": 5
+    },
+    {
+      "id": "mixed",
+      "default": false,
+      "label": "Wrong bushings",
+      "kind": "build",
+      "description": "Mixes a bushing with a high collar in among the right ones now and then, about one in six, as from a wrong batch, the same way each run."
     }
   ],
   "mounts": [
@@ -1207,7 +1214,16 @@
       "type": "source",
       "id": "bowl",
       "origin": [0, 330, 160],
-      "kinds": ["bushing"]
+      "kinds": ["bushing"],
+      "when": "!mixed"
+    },
+    {
+      "type": "source",
+      "id": "bowl",
+      "origin": [0, 330, 160],
+      "kinds": ["bushing", "bushing", "bushing", "bushing", "bushing-high", "bushing"],
+      "pick": "random",
+      "when": "mixed"
     },
     {
       "type": "sensor",

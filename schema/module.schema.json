@@ -280,7 +280,7 @@
           "description": "lightGrid: Beams through-beams from Origin along Direction, each Reach long, Pitch apart, as a curtain of light. Each is broken while less than Threshold percent of the light gets through it, 50 without it, and its states beam1 and on say so, count how many are and highest the number of the highest one, 0 for none, as a grid that measures heights."
         },
         "becomes": {
-          "description": "Becomes changes the kind of the workpiece it works on, as a press makes a cap of a blank. It keeps its marks, what is set onto it and its tag. With Word it also writes Amount into that word of the workpiece's RFID tag, counted from 0, as a station that logs what it did to each workpiece.",
+          "description": "Becomes changes the kind of the workpiece it works on, as a press makes a cap of a blank. It keeps its marks, what is set onto it and its tag. {kind} in it stands for the kind the workpiece is, as in \"{kind}-marked\", so that one laser marks each kind its own way: it then works only on workpieces whose new kind the set has. With Word it also writes Amount into that word of the workpiece's RFID tag, counted from 0, as a station that logs what it did to each workpiece.",
           "type": "string"
         },
         "box": {

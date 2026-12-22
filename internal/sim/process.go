@@ -4,6 +4,8 @@ import (
 	"maps"
 	"math"
 	"slices"
+
+	"github.com/toblu96/taktwin/internal/model"
 )
 
 // updateProcesses works on the workpieces under processes that are on. A process works on a
@@ -16,7 +18,7 @@ func (p *Plant) updateProcesses(dt float64) {
 		under := -1
 		for i := range p.parts {
 			w := &p.parts[i]
-			if w.fall != nil {
+			if w.fall != nil || !p.becomes(pr, w) {
 				continue
 			}
 			c := p.world(w)
@@ -85,8 +87,18 @@ func (p *Plant) updateProcesses(dt float64) {
 	}
 }
 
+// becomes reports whether process pr works on workpiece w: always, unless it makes of w a kind
+// that the set does not have.
+func (p *Plant) becomes(pr *model.ProcessPlan, w *part) bool {
+	if pr.Becomes == "" {
+		return true
+	}
+	_, ok := p.kinds[model.KindBecomes(pr.Becomes, w.kind)]
+	return ok
+}
+
 // pressHome pushes what stands proud of its seat on workpiece w, and what is on it, that far
-// home, from 0 when the press starts to 1 when it is done (K41).
+// home, from 0 when the press starts to 1 when it is done, but never past how tight w is (K41).
 func (p *Plant) pressHome(w *part, done float64) {
 	if !slices.ContainsFunc(w.loads, func(l load) bool { return l.proud > 0 && l.bond == rests }) {
 		return
@@ -100,6 +112,10 @@ func (p *Plant) pressHome(w *part, done float64) {
 		left := 0.0
 		if done < 1 {
 			left = math.Min(l.proud, p.kinds[l.kind].Onto.Press*(1-done))
+		}
+		if l.on < 0 {
+			// A tight bore stops what is pressed into it short of home.
+			left = math.Max(left, math.Min(l.proud, p.kinds[w.kind].Tight))
 		}
 		d := l.proud - left
 		with := map[int]bool{k: true}

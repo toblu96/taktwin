@@ -91,6 +91,14 @@ func TestTheExampleProgramAssemblesParts(t *testing.T) {
 	}
 }
 
+// The example program sorts out the faulty parts: the housing with a burred bore, whose
+// bushing the press cannot push home, and the part that gets a bushing with a high collar.
+func TestTheExampleProgramSortsOutFaultyParts(t *testing.T) {
+	if !exercise.Passed(runCell(t, "sort-out-parts")) {
+		t.Fatal("the example does not sort out the faulty parts")
+	}
+}
+
 // With the code reader taught another code, the example program pushes every part out at
 // the reject station, down the chute into the bin, and sets none onto a carrier.
 func TestTheExampleProgramRejectsParts(t *testing.T) {

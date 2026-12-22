@@ -470,7 +470,7 @@
       "id": "mark",
       "origin": [0, 0, 200.5],
       "reach": 3,
-      "becomes": "housing-marked",
+      "becomes": "{kind}-marked",
       "time": "markTime"
     },
     {

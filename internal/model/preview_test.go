@@ -129,7 +129,7 @@ func TestWhatAPusherFillsTakesWhatItTakesFrom(t *testing.T) {
 		for _, test := range in.Tests {
 			if !test.Holds {
 				n++
-				if !slices.Equal(test.Kinds, []string{"housing", "housing-marked"}) {
+				if !slices.Equal(test.Kinds, []string{"housing", "housing-marked", "housing-burred", "housing-burred-marked"}) {
 					t.Errorf("%s offers %v, not the housings", test.Label, test.Kinds)
 				}
 			}

@@ -1,0 +1,33 @@
+{
+  "format": 1,
+  "id": "sort-out-parts",
+  "name": "Sort out faulty parts",
+  "description": "The cell assembles the five housings in its magazine on Start, as in Assemble parts, but not every part comes out right. The third housing has a burr in its bore, so the press cannot push its bushing home, and the bushing feeder mixes in a bushing with a high collar now and then, here the fourth. The press's travel sensor and the inspection laser find both: such a part is pushed out at the reject station, down the chute into the bin, and only the good ones are set onto carriers. The example program does this.",
+  "station": "assembly-cell",
+  "conditions": {
+    "base": "!out.M1 && !out.Y1 && !out.Y6 && !out.Y11 && !out.Y13 && in.B1 && in.S11 && in.S14 && in.S13 && in.S19 && in.S18 && in.S26 && in.S25 && in.S20 && in.S21 && in.S15 && in.S29",
+    "out": "conveyor.out.count",
+    "rejects": "rejects.bin.count"
+  },
+  "steps": [
+    { "set": "conveyor.supply", "on": true },
+    { "place": "magazine.fill", "kind": "housing" },
+    { "wait": 0.5 },
+    { "place": "magazine.fill", "kind": "housing" },
+    { "wait": 0.5 },
+    { "place": "magazine.fill", "kind": "housing-burred" },
+    { "wait": 0.5 },
+    { "place": "magazine.fill", "kind": "housing" },
+    { "wait": 0.5 },
+    { "place": "magazine.fill", "kind": "housing" },
+    { "wait": 1 },
+    { "line": "The start lamp asks for Start", "until": "out.P1", "within": 3 },
+    { "line": "The cell is in its base position", "until": "base", "within": 3 },
+    { "press": "console.start" },
+    { "line": "The first part leaves on a carrier", "until": "out == 1", "within": 60 },
+    { "line": "The burred housing, whose bushing the press cannot push home, and the part with a high collar end in the bin", "until": "rejects == 2", "within": 60 },
+    { "line": "The other three leave on carriers", "until": "out == 3", "within": 40 },
+    { "line": "With the magazine empty and every part out, the cell asks for Start again", "until": "out.P1", "within": 40 },
+    { "line": "No other part is rejected, and nothing is lost or hit", "until": "rejects == 2 && lost == 0 && hits == 0", "within": 1 }
+  ]
+}

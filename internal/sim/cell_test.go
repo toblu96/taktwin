@@ -121,3 +121,41 @@ func TestAPressPushesABushingHome(t *testing.T) {
 		t.Error("the pressure switch drops as the ram goes up")
 	}
 }
+
+// A housing whose bore is too tight stops the bushing that a press pushes into it short of
+// home, by as much as its kind says, however long the press presses (K41).
+func TestATightBoreStopsABushingShortOfHome(t *testing.T) {
+	plan := dialCell(t, `,{"id":"press","module":"press","place":{"on":"dial.p1","at":0}}`)
+	p := New(plan)
+	put(t, p, "dial.put", "housing-burred")
+	steps(p, 0.5, nil)
+	setDown(t, p, "bushing", 0)
+	set(t, p, plan, "press.ram.extend", 1)
+	steps(p, 2, nil)
+	if l := p.parts[0].loads; math.Abs(l[0].off.Z-22) > 1e-9 || l[0].bond != pressed {
+		t.Fatalf("the bushing stays 6 mm proud of home, at 22 mm, and is fixed there: %+v", l)
+	}
+	if pos := state(t, p, plan, "press.ram.position"); math.Abs(pos-33.5/60) > 0.01 {
+		t.Errorf("the ram stops 6 mm short of home, at 33.5 mm: %.3f", pos)
+	}
+}
+
+// The marking laser makes a marked housing of each kind of housing, by its "{kind}-marked":
+// a burred one stays burred. It does not work on one that is marked already, as the set has
+// no kind for it marked again.
+func TestALaserMarksEachKindItsOwnWay(t *testing.T) {
+	plan := dialCell(t, `,{"id":"marker","module":"marking-laser","place":{"on":"dial.p1","at":0}}`)
+	for kind, want := range map[string]string{"housing": "housing-marked", "housing-burred": "housing-burred-marked", "housing-marked": "housing-marked"} {
+		p := New(plan)
+		put(t, p, "dial.put", kind)
+		steps(p, 0.5, nil)
+		set(t, p, plan, "marker.mark.on", 1)
+		steps(p, 3, nil)
+		if got := p.parts[0].kind; got != want {
+			t.Errorf("the laser makes %s of %s, not %s", want, kind, got)
+		}
+		if busy := state(t, p, plan, "marker.mark.busy"); kind == "housing-marked" && busy != 0 {
+			t.Error("the laser does not work on a marked housing")
+		}
+	}
+}

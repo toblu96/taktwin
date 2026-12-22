@@ -401,7 +401,9 @@ type DeviceDef struct {
 	Time   Num    `json:"time"`
 	Rate   Num    `json:"rate"`
 	// Becomes changes the kind of the workpiece it works on, as a press makes a cap of a blank.
-	// It keeps its marks, what is set onto it and its tag. With Word it also writes Amount
+	// It keeps its marks, what is set onto it and its tag. {kind} in it stands for the kind
+	// the workpiece is, as in "{kind}-marked", so that one laser marks each kind its own way:
+	// it then works only on workpieces whose new kind the set has. With Word it also writes Amount
 	// into that word of the workpiece's RFID tag, counted from 0, as a station that logs what
 	// it did to each workpiece.
 	Becomes string `json:"becomes,omitempty"`
@@ -1106,6 +1108,9 @@ type WorkpieceKind struct {
 	// Onto lets it join a workpiece of another family that it is set down or dropped onto,
 	// as a lid onto a body.
 	Onto *OntoDef `json:"onto,omitempty"`
+	// Tight is how far short of home, in mm, a press leaves a part that it pushes into this
+	// one, as a housing whose bore is too tight: the part stays standing proud by that much.
+	Tight float64 `json:"tight,omitempty"`
 	// Size makes it a rectangular block of that length and width in mm, as a pallet or a
 	// cardboard box, instead of round with the set's diameter. Its length points along its
 	// heading, which is the transport's where it is put on one.

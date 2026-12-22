@@ -353,6 +353,10 @@
         "tag": {
           "type": "integer"
         },
+        "tight": {
+          "description": "Tight is how far short of home, in mm, a press leaves a part that it pushes into this one, as a housing whose bore is too tight: the part stays standing proud by that much.",
+          "type": "number"
+        },
         "transparency": {
           "type": "number"
         }

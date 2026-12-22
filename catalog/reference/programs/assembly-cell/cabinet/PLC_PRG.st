@@ -15,11 +15,13 @@
    The analogue inputs are 0 to 27648 for 0 to 10 V:
      B17, the press's travel: the ram meets a bushing that stands proud at about 3.2 V
        (8765) and follows it down until it is home, at about 6.6 V (18200); on a housing
-       without one it goes on to 7.5 V (20736). Only from 6.4 V to 7.1 V (17700 to 19584)
-       is the bushing home.
+       without one it goes on to 7.5 V (20736). A bushing that sticks in a burred bore, or
+       one with a high collar, stops it 5 to 6 mm higher, at about 5.6 V (15400 to 15900).
+       Only from 6.4 V to 7.1 V (17700 to 19584) is the bushing home.
      B18, the inspection laser, 20 to 120 mm: 55 mm to the flange of a bushing that sits
-       right (9677), less to one that stands proud, and 60 mm to the rim of a housing
-       without one (11059). Only 53 to 57 mm (9124 to 10230) is right. *)
+       right (9677), about 50 mm to one that sticks or has a high collar (8300), and 60 mm
+       to the rim of a housing without one (11059). Only 53 to 57 mm (9124 to 10230) is
+       right. *)
 PROGRAM PLC_PRG
 VAR
 	currentStep : INT;      (* the step the chain is in: the simulation shows it *)

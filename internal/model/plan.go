@@ -133,9 +133,9 @@ type ProcessPlan struct {
 	Mark           string
 	Amount         float64
 	Adds           bool
-	Fixes          bool // fixes what rests on the workpiece
-	Becomes        string
-	Word           int // of the tag it writes Amount into, or -1
+	Fixes          bool   // fixes what rests on the workpiece
+	Becomes        string // {kind} in it is the kind it works on
+	Word           int    // of the tag it writes Amount into, or -1
 	Time           float64
 	Rate           float64 // added to Mark each second while on, instead of after Time
 	On, Busy, Done int
@@ -2277,7 +2277,7 @@ func (r *resolver) devicesOf(in *instance) {
 				continue
 			}
 			becomes := r.text(d.Becomes)
-			if becomes != "" && !r.isKind(becomes) {
+			if becomes != "" && !r.isKind(becomes) && !slices.ContainsFunc(r.bundle.Workpieces.Kinds, func(k WorkpieceKind) bool { return r.isKind(KindBecomes(becomes, k.ID)) }) {
 				r.fail("process %s makes an unknown kind of workpiece, %q", d.ID, becomes)
 			}
 			if d.Word.set && word < 0 {
@@ -3666,4 +3666,10 @@ func (r *resolver) placeOnTrack(in *instance, owner *instance, route *Route, tra
 		name := def.ID + "." + in.mod.Devices[slices.IndexFunc(in.mod.Devices, func(d DeviceDef) bool { return d.Type == "vehicle" && r.enabled(d.When) })].ID
 		in.route = &Chain{Links: []ChainLink{{Joint: true, Route: route, State: r.state(name + ".value"), Track: r.state(name + ".track"), RestTrack: track, From: along}}}
 	}
+}
+
+// KindBecomes is the kind that a process whose Becomes is becomes makes of a workpiece of
+// kind kind: becomes, with {kind} in it standing for kind.
+func KindBecomes(becomes, kind string) string {
+	return strings.ReplaceAll(becomes, "{kind}", kind)
 }

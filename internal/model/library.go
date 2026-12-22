@@ -601,6 +601,9 @@ func (b *Bundle) complete(instances []InstanceDef) error {
 		if k.Onto != nil && (k.Onto.Press < 0 || k.Onto.Press > k.Onto.Depth) {
 			return fmt.Errorf("workpieces %s: kind %s is pressed in %g mm of its depth of %g mm", b.Station.Workpieces, k.ID, k.Onto.Press, k.Onto.Depth)
 		}
+		if k.Tight < 0 {
+			return fmt.Errorf("workpieces %s: kind %s leaves a pressed part %g mm short of home, which cannot be less than 0", b.Station.Workpieces, k.ID, k.Tight)
+		}
 		if k.Onto != nil && k.Onto.Press > 0 && k.Onto.Bond != "rests" {
 			return fmt.Errorf("workpieces %s: kind %s is pressed in, so it needs to rest where it goes onto another one until it is", b.Station.Workpieces, k.ID)
 		}

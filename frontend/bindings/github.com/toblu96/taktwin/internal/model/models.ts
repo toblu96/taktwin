@@ -1075,6 +1075,12 @@ export interface WorkpieceKind {
     "onto"?: OntoDef | null;
 
     /**
+     * Tight is how far short of home, in mm, a press leaves a part that it pushes into this
+     * one, as a housing whose bore is too tight: the part stays standing proud by that much.
+     */
+    "tight"?: number;
+
+    /**
      * Size makes it a rectangular block of that length and width in mm, as a pallet or a
      * cardboard box, instead of round with the set's diameter. Its length points along its
      * heading, which is the transport's where it is put on one.
