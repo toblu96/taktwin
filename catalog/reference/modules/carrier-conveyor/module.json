@@ -3,7 +3,7 @@
   "id": "carrier-conveyor",
   "version": 3,
   "name": "Carrier conveyor",
-  "description": "A conveyor of two flat belts between guide rails that carries round workpiece carriers through a cell. Carriers come in at its start from the line before, one every few seconds while its key switch is on. A stop that a spring holds up between the belts keeps a carrier where a machine loads it; a diffuse sensor sees it there, and an RFID head under the belts reads and writes the tag in it through its own small controller, with four bits of data each way. At the end the carriers leave for the next station.",
+  "description": "A conveyor of two flat belts between guide rails that carries round workpiece carriers through a cell. Carriers come in at its start from the line before, one every few seconds while its key switch is on. A stop that a spring holds up between the belts keeps a carrier where a machine loads it; a diffuse sensor sees it there, and an RFID head under the belts reads and writes the tag in it through its own small controller, with four bits of data each way. Past the stop the belts are a section of their own that always runs, as the next station's would, so that a loaded carrier leaves while the next one waits.",
   "workpieces": "assembly-parts",
   "parameters": [
     {
@@ -1149,15 +1149,16 @@
     {
       "type": "logic",
       "id": "feed",
-      "expr": "supply.active",
-      "drives": "carriers.put"
+      "expr": "supply.active && !feed.on",
+      "drives": "carriers.put",
+      "onDelay": "every"
     },
     {
       "type": "source",
       "id": "carriers",
       "origin": [60, 0, 148],
       "kinds": ["carrier"],
-      "every": "every"
+      "gap": 100
     },
     {
       "type": "sink",
@@ -1212,6 +1213,19 @@
       "path": {
         "line": {
           "from": [0, 0, 148],
+          "to": ["stopAt + 120", 0, 148]
+        }
+      }
+    },
+    {
+      "id": "exit",
+      "label": "the belt beyond the stop",
+      "drive": "motor.ready",
+      "speed": "speed",
+      "ramp": 0.2,
+      "path": {
+        "line": {
+          "from": ["stopAt + 120", 0, 148],
           "to": ["length", 0, 148]
         }
       }
@@ -1339,14 +1353,20 @@
       "transport": "belt",
       "at": 60,
       "family": "carrier",
-      "blockedBy": "carriers.waiting",
-      "dock": true
+      "blockedBy": "carriers.waiting"
     },
     {
       "id": "clear",
       "type": "clearTransport",
       "transport": "belt",
       "label": "Take all carriers off"
+    }
+  ],
+  "links": [
+    {
+      "type": "continue",
+      "transport": "belt",
+      "to": "exit"
     }
   ]
 }

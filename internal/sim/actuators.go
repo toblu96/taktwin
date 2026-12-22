@@ -72,6 +72,18 @@ func (p *Plant) copyNets() {
 	}
 }
 
+// detent returns where a stopped axis goes in this step: towards the nearest of its detent
+// positions while it is within catch of one, at its speed.
+func (p *Plant) detent(a *model.AxisPlan, pos, dt float64) float64 {
+	at := pos * a.Stroke
+	off := math.Round(at/a.Detent)*a.Detent - at
+	if off == 0 || math.Abs(off) > a.Catch+1e-9 {
+		return pos
+	}
+	step := math.Min(math.Abs(off), a.Stroke*dt/a.Travel)
+	return pos + math.Copysign(step, off)/a.Stroke
+}
+
 // updateMotors applies the function table of the DC motor controller: one
 // direction input runs the motor, both brake it, none lets it stop. Creep speed
 // is half of the set speed.
@@ -151,6 +163,9 @@ func (p *Plant) updateAxes(dt float64) {
 		}
 		p.speeds[i] = towards(p.speeds[i], want, a.Ramp, dt)
 		to := pos + p.speeds[i]*dt/a.Travel
+		if a.Detent > 0 && want == 0 && p.speeds[i] == 0 {
+			to = p.detent(a, pos, dt)
+		}
 		if driving && (p.speeds[i] > 0 && to >= goal || p.speeds[i] < 0 && to <= goal || p.speeds[i] == 0 && want == 0) {
 			to, p.speeds[i] = goal, 0
 		}

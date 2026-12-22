@@ -231,6 +231,9 @@ type DeviceDef struct {
 	// Ramp is how many seconds an axis or a transport takes to get up to its speed, and to
 	// stop from it: an axis driving to a target brakes in time to stop there.
 	Ramp Num `json:"ramp"`
+	// Detent pulls an axis that has stopped onto the nearest of its detent positions, as a
+	// spring detent or a tapered index bolt centres a dial.
+	Detent *DetentDef `json:"detent,omitempty"`
 	// Targets make it a positioning axis, as a motor controller with taught records: while
 	// its input go comes on, it drives to the target that its inputs record0, record1 and
 	// record2 select, counted in binary, in mm (or degrees) from its start. Its state done is
@@ -1185,4 +1188,12 @@ type ConnectorType struct {
 	Analog  []string `json:"analog,omitempty"`
 	// Color is how the wiring view draws the connector and its cables, as #rrggbb.
 	Color string `json:"color,omitempty"`
+}
+
+// DetentDef gives an axis detent positions: every that many degrees (or mm) from its start.
+// Once its motor has stopped within catch of one, it is pulled onto it at its speed, however
+// it is driven, so that where it stops does not depend on how quickly its PLC stopped it.
+type DetentDef struct {
+	Every Num `json:"every"`
+	Catch Num `json:"catch"`
 }

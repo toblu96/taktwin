@@ -337,6 +337,9 @@ type AxisPlan struct {
 	// an axis with a force limit, which stops on what it presses on.
 	Ramp    float64
 	Limited bool
+	// Detent is how far apart its detent positions are, in mm or degrees from its start, or 0
+	// without, and Catch how far from one it pulls the axis onto it once it has stopped.
+	Detent, Catch float64
 }
 
 // EncoderPlan counts how far a transport or an axis has moved: Count once each Resolution
@@ -2060,6 +2063,12 @@ func (r *resolver) devicesOf(in *instance) {
 			}
 			if a.Ramp < 0 {
 				r.fail("axis %s needs a ramp of 0 s or more", d.ID)
+			}
+			if d.Detent != nil {
+				a.Detent, a.Catch = r.num(d.Detent.Every), r.num(d.Detent.Catch)
+				if a.Detent <= 0 || a.Catch <= 0 || a.Catch > a.Detent/2 {
+					r.fail("axis %s needs detents every more than 0, caught from more than 0 up to half of that, not every %g and catch %g", d.ID, a.Detent, a.Catch)
+				}
 			}
 			if d.Setpoint {
 				if len(d.Targets) > 0 || d.Wrap {

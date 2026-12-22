@@ -3,7 +3,7 @@
   "id": "index-table",
   "version": 2,
   "name": "Index table",
-  "description": "A round steel dial, 800 mm across, with eight nests that carry the parts from station to station, 45° apart, each a pair of V-jaws on a tool plate. It sits on the flange of an indexing drive, whose gear motor beside it turns it on, at creep speed as its controller says, and an encoder on the motor counts how far. Under each nest a steel flag tells an inductive sensor that the dial is in position, its leading edge a few millimetres ahead, so that a dial stopped at creep speed as the sensor switches comes to rest with the nest at the station, and nest 1 has a second flag for a home sensor. A notch beside the flag takes the locking bolt. The stations stand on the table around it, and on the fixed column in its middle.",
+  "description": "A round steel dial, 800 mm across, with eight nests that carry the parts from station to station, 45° apart, each a pair of V-jaws on a tool plate. It sits on the flange of an indexing drive, whose gear motor beside it turns it on, at creep speed as its controller says, and an encoder on the motor counts how far. Under each nest a steel flag tells an inductive sensor that the dial is in position, its leading edge a few millimetres ahead, so that a dial stopped at creep speed as the sensor switches comes to rest with the nest at the station, and nest 1 has a second flag for a home sensor. The cam of the indexing drive settles it there whether the motor stopped a little early or late: once the motor stops within 8° of a station, the dial runs onto it, so that a PLC that answers late still locks it in place. A notch beside the flag takes the locking bolt. The stations stand on the table around it, and on the fixed column in its middle.",
   "workpieces": "assembly-parts",
   "parameters": [
     {
@@ -3288,7 +3288,11 @@
       "wrap": true,
       "forward": "drive.forward",
       "backward": "drive.backward",
-      "factor": "drive.factor"
+      "factor": "drive.factor",
+      "detent": {
+        "every": 45,
+        "catch": 8
+      }
     },
     {
       "type": "encoder",

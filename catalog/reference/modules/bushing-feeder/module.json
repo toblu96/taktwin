@@ -1161,6 +1161,17 @@
       "material": "plasticGrey"
     },
     {
+      "name": "runLed",
+      "geometry": {
+        "type": "CylinderGeometry",
+        "radius": 3.5,
+        "from": [30.5, 230, 44],
+        "to": [32.5, 230, 44],
+        "radialSegments": 16
+      },
+      "material": "plasticGrey"
+    },
+    {
       "geometry": {
         "type": "CylinderGeometry",
         "radius": 6,
@@ -1196,8 +1207,7 @@
       "type": "source",
       "id": "bowl",
       "origin": [0, 330, 160],
-      "kinds": ["bushing"],
-      "every": "every"
+      "kinds": ["bushing"]
     },
     {
       "type": "sensor",
@@ -1217,6 +1227,21 @@
       "glow": 10
     },
     {
+      "type": "lamp",
+      "id": "runLamp",
+      "node": "runLed",
+      "on": "#5dff8f",
+      "off": "#1f7a43",
+      "glow": 8
+    },
+    {
+      "type": "logic",
+      "id": "clock",
+      "expr": "runLamp.on && !clock.on",
+      "onDelay": "every",
+      "drives": "bowl.put"
+    },
+    {
       "type": "point",
       "id": "waits",
       "kind": "stop",
@@ -1228,7 +1253,7 @@
     {
       "id": "track",
       "label": "the track",
-      "drive": "bowl.put",
+      "drive": "runLamp.on",
       "speed": "speed",
       "path": {
         "line": {
@@ -1247,7 +1272,7 @@
           {
             "pin": "run",
             "function": "Feeder on",
-            "drives": "bowl.put"
+            "drives": "runLamp.on"
           },
           {
             "pin": "atPick",

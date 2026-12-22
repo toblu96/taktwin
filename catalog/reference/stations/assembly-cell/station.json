@@ -176,6 +176,9 @@
         "on": "table.top",
         "slot": 5,
         "at": 50
+      },
+      "params": {
+        "stopAt": 780
       }
     },
     {
@@ -560,16 +563,6 @@
         }
       ],
       "empty": "magazine.empty"
-    },
-    {
-      "action": "conveyor.put",
-      "label": "Carriers",
-      "offer": [
-        {
-          "kind": "carrier"
-        }
-      ],
-      "empty": "conveyor.clear"
     }
   ],
   "docks": [
@@ -590,6 +583,11 @@
               "type": "value",
               "label": "Out",
               "state": "conveyor.out.count"
+            },
+            {
+              "type": "button",
+              "label": "Take all carriers off",
+              "action": "conveyor.clear"
             }
           ]
         },
