@@ -57,6 +57,8 @@ A module is a physical unit you could unscrew from where it stands. Its coordina
 | `plc` | For a PLC: how it shows its addresses. See [PLCs](#plcs) |
 | `group` | Where the library lists an accessory: Sensors, Actuators, PLC and I/O, or Mechanical |
 
+Each device and each transport of a module has an id of its own, and each moving node one joint. Items that `when` switches between, of which only one is there at a time, may share one. A device and a transport of one id do not load where they share a state, such as a sink and a transport that both count with `out.count`.
+
 A `description` on a module is what people read in the library, so say what it is and what it does. The library previews every entry on its own, without a PLC. It does so with the workpieces its collection names, or with the set the module names in `workpieces` where it handles kinds that set does not have, and offers on each transport only the kinds of the `family` that the module's own `placeWorkpiece` actions on that transport name, such as cartons on a carton conveyor; without one, every kind.
 
 Any number can be an expression over parameters, such as `"length - 47"` or `"radius * sin(45)"`. Angles are degrees. Expressions know `+ - * /`, comparisons, `&&`, `||` and `!` (true is 1, and anything from 0.5 counts as true), and `sin`, `cos`, `asin`, `sqrt`, `abs`, `min` and `max`. Anything with `"when"` only exists if the expression isn't zero. A station can pass text with `texts`, used as `{name}` in text fields.

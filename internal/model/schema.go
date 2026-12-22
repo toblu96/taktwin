@@ -778,6 +778,9 @@ type ModuleDef struct {
 	// collection is the collection the module comes from, "" for the user's own, and ref the
 	// reference that names it there.
 	collection, ref string
+	// file is the file it was read from inside its collection, such as
+	// modules/belt-conveyor/module.json, which errors about it name.
+	file string
 }
 
 // Roles of modules.
