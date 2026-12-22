@@ -5,6 +5,7 @@ package sim
 // over it (ADR 0003, K12, K17, K25).
 
 import (
+	"fmt"
 	"math"
 	"testing"
 	"testing/fstest"
@@ -183,6 +184,12 @@ func TestWhatRestsOnATumblingWorkpieceFallsOff(t *testing.T) {
 // its wrist turns what they hold by the axis turn about x, through that middle.
 func jawCell(t *testing.T) (*Plant, *model.Plan) {
 	t.Helper()
+	return jawCellWith(t, "")
+}
+
+// jawCellWith is the jaw cell with more devices, such as solids on the arm.
+func jawCellWith(t *testing.T, more string) (*Plant, *model.Plan) {
+	t.Helper()
 	bundle, err := model.NewLibrary(fstest.MapFS{
 		"stations/s/station.json": {Data: []byte(`{"format":5,"id":"s","name":"S","workpieces":"test-stacks",
 			"modules":[{"id":"m","module":"turner"}]}`)},
@@ -199,7 +206,7 @@ func jawCell(t *testing.T) (*Plant, *model.Plan) {
 				{"type":"cylinder","id":"turn","valve":"monostable","rest":"retracted","stroke":180,"speed":360},
 				{"type":"gripper","id":"grip","cylinder":"jaws","tip":"tip","reach":4},
 				{"type":"solid","id":"fingerA","node":"jawA","label":"Finger","box":{"from":[14,-5,135],"to":[20,5,150]}},
-				{"type":"solid","id":"fingerB","node":"jawB","label":"Finger","box":{"from":[-20,-5,135],"to":[-14,5,150]}}],
+				{"type":"solid","id":"fingerB","node":"jawB","label":"Finger","box":{"from":[-20,-5,135],"to":[-14,5,150]}}` + more + `],
 			"transport":[{"id":"table","static":true,"width":200,"path":{"line":{"from":[0,0,100],"to":[600,0,100]}}}],
 			"actions":[{"id":"put","type":"placeWorkpiece","transport":"table","at":100}]}`)},
 	}, testLayer, stacks, catalog.Base).Load("s")
@@ -241,5 +248,38 @@ func TestJawsTurnAWorkpieceOverBetweenThem(t *testing.T) {
 	}
 	if hits := p.Hits(); len(hits) > 0 {
 		t.Errorf("the jaws that hold it are not hit: %v", hits)
+	}
+}
+
+// A workpiece that is turned over reaches only as far as its true shape does: the cup between
+// the jaws, 25 mm high and 40 mm across, held by its middle, reaches at most 23.6 mm above the
+// axis it turns about, with a corner of its rim. So it passes under the head of the gripper
+// 24.5 mm above that axis, though measured upright from where its base is, it would reach 25
+// mm as it lies on its side, and it hits a head 22.5 mm above the axis (K13, K17).
+func TestATurnedWorkpieceReachesAsFarAsItsShape(t *testing.T) {
+	for _, c := range []struct {
+		above float64
+		hits  bool
+	}{{24.5, false}, {22.5, true}} {
+		head := fmt.Sprintf(`,{"type":"solid","id":"head","node":"arm","label":"Head","box":{"from":[-12,-12,%g],"to":[12,12,%g]}}`, 142.5+c.above, 152.5+c.above)
+		p, plan := jawCellWith(t, head)
+		put(t, p, "m.put", "cup")
+		set(t, p, plan, "m.z.extend", 1)
+		run(p, 0.2, plcio.Image{})
+		set(t, p, plan, "m.jaws.retract", 1)
+		run(p, 0.2, plcio.Image{})
+		if state(t, p, plan, "m.grip.holding") != 1 {
+			t.Fatal("the jaws take the cup by its sides")
+		}
+		set(t, p, plan, "m.z.extend", 0)
+		run(p, 0.2, plcio.Image{})
+		set(t, p, plan, "m.turn.extend", 1)
+		run(p, 0.8, plcio.Image{})
+		if hit := len(p.Hits()) > 0; hit != c.hits {
+			t.Errorf("a head %g mm above the axis: hit %v, want %v: %v", c.above, hit, c.hits, p.Hits())
+		}
+		if ws := p.Workpieces(); !c.hits && (len(ws) != 1 || !ws[0].UpsideDown) {
+			t.Errorf("under a head %g mm above the axis it turns over: %+v", c.above, ws)
+		}
 	}
 }

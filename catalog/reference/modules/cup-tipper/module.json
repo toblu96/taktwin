@@ -1642,6 +1642,16 @@
       }
     },
     {
+      "type": "solid",
+      "id": "body",
+      "node": "lift",
+      "label": "The gripper of the cup tipper",
+      "box": {
+        "from": [-56, -22, 264],
+        "to": [56, 22, 288]
+      }
+    },
+    {
       "type": "cylinder",
       "id": "turn",
       "valve": "monostable",
