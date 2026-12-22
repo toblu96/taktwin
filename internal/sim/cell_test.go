@@ -141,8 +141,8 @@ func TestATightBoreStopsABushingShortOfHome(t *testing.T) {
 }
 
 // The marking laser makes a marked housing of each kind of housing, by its "{kind}-marked":
-// a burred one stays burred. It does not work on one that is marked already, as the set has
-// no kind for it marked again.
+// a burred one stays burred. One that is marked already, for which the set has no kind marked
+// again, it marks all the same and stays as it is, so that the laser is done with it.
 func TestALaserMarksEachKindItsOwnWay(t *testing.T) {
 	plan := dialCell(t, `,{"id":"marker","module":"marking-laser","place":{"on":"dial.p1","at":0}}`)
 	for kind, want := range map[string]string{"housing": "housing-marked", "housing-burred": "housing-burred-marked", "housing-marked": "housing-marked"} {
@@ -154,8 +154,8 @@ func TestALaserMarksEachKindItsOwnWay(t *testing.T) {
 		if got := p.parts[0].kind; got != want {
 			t.Errorf("the laser makes %s of %s, not %s", want, kind, got)
 		}
-		if busy := state(t, p, plan, "marker.mark.busy"); kind == "housing-marked" && busy != 0 {
-			t.Error("the laser does not work on a marked housing")
+		if done := state(t, p, plan, "marker.mark.done"); done != 1 {
+			t.Errorf("the laser is done with %s", kind)
 		}
 	}
 }

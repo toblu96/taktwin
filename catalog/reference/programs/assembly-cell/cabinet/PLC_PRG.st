@@ -40,7 +40,7 @@ VAR
 	jobLoad, jobMark, jobInsert, jobPress, jobInspect, jobEject, jobUnload : INT;
 	load, insert, unload : PickPlace;
 	pressStep, ejectStep, unloadStep, magStep : INT;
-	pressTimer, pressLimit, markTimer, inspectTimer, bushingTimer, rfidTimer, releaseTimer : TON;
+	pressTimer, pressLimit, markTimer, markLimit, loadWait, inspectTimer, bushingTimer, rfidTimer, releaseTimer : TON;
 
 	count : INT;                  (* encoder steps since the dial set off *)
 	encEdge : R_TRIG;
@@ -202,8 +202,14 @@ CASE currentStep OF
 END_CASE
 
 (* Station 1: a housing out of the magazine into the nest, turned over on the way if it lies
-   upside down at the magazine. *)
-load(start := jobLoad = 1, intoNest := TRUE, canPick := magAtPick AND magBack, canPlace := TRUE,
+   upside down at the magazine. It starts once one waits there. With the magazine empty and
+   none on its way, the nest goes on empty after a moment, and the cell takes the next housing
+   once the magazine is filled again. *)
+loadWait(IN := jobLoad = 1 AND NOT load.busy AND NOT magAtPick AND magEmpty AND magStep = 0, PT := T#1s);
+IF loadWait.Q THEN
+	jobLoad := 2;
+END_IF
+load(start := jobLoad = 1 AND (magAtPick AND magBack OR load.busy), intoNest := TRUE, canPick := magAtPick AND magBack, canPlace := TRUE,
 	atDial := loadAtDial, atOuter := loadAtOuter, up := loadUp, holding := loadHolding,
 	turnOver := NOT magUpright, turned := loadTurned, turnedBack := loadTurnedBack, reset := NOT powerOk);
 loadToDial := load.toDial;
@@ -240,6 +246,7 @@ END_CASE
 IF jobMark = 1 THEN
 	markStart := markPresent;
 	markTimer(IN := NOT markPresent, PT := T#500ms);
+	markLimit(IN := markPresent, PT := T#8s);
 	IF markDone THEN
 		markStart := FALSE;
 		part[2] := 2;
@@ -247,10 +254,16 @@ IF jobMark = 1 THEN
 	ELSIF markTimer.Q THEN
 		part[2] := 0;
 		jobMark := 2;
+	ELSIF markLimit.Q THEN
+		(* The laser did not say it was done: the part goes on unmarked, as a reject. *)
+		markStart := FALSE;
+		part[2] := 6;
+		jobMark := 2;
 	END_IF
 ELSE
 	markStart := FALSE;
 	markTimer(IN := FALSE);
+	markLimit(IN := FALSE);
 END_IF
 
 (* Station 3: a bushing from the feeder into the housing. Without one within 5 s the part

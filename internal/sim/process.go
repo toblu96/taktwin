@@ -4,8 +4,6 @@ import (
 	"maps"
 	"math"
 	"slices"
-
-	"github.com/toblu96/taktwin/internal/model"
 )
 
 // updateProcesses works on the workpieces under processes that are on. A process works on a
@@ -18,7 +16,7 @@ func (p *Plant) updateProcesses(dt float64) {
 		under := -1
 		for i := range p.parts {
 			w := &p.parts[i]
-			if w.fall != nil || !p.becomes(pr, w) {
+			if w.fall != nil {
 				continue
 			}
 			c := p.world(w)
@@ -85,16 +83,6 @@ func (p *Plant) updateProcesses(dt float64) {
 		p.v[pr.Busy] = b2f(on && under >= 0 && !st.done)
 		p.v[pr.Done] = b2f(under >= 0 && st.done)
 	}
-}
-
-// becomes reports whether process pr works on workpiece w: always, unless it makes of w a kind
-// that the set does not have.
-func (p *Plant) becomes(pr *model.ProcessPlan, w *part) bool {
-	if pr.Becomes == "" {
-		return true
-	}
-	_, ok := p.kinds[model.KindBecomes(pr.Becomes, w.kind)]
-	return ok
 }
 
 // pressHome pushes what stands proud of its seat on workpiece w, and what is on it, that far

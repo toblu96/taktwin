@@ -402,8 +402,8 @@ type DeviceDef struct {
 	Rate   Num    `json:"rate"`
 	// Becomes changes the kind of the workpiece it works on, as a press makes a cap of a blank.
 	// It keeps its marks, what is set onto it and its tag. {kind} in it stands for the kind
-	// the workpiece is, as in "{kind}-marked", so that one laser marks each kind its own way:
-	// it then works only on workpieces whose new kind the set has. With Word it also writes Amount
+	// the workpiece is, as in "{kind}-marked", so that one laser marks each kind its own way;
+	// a kind for which the set has no such kind stays as it is, as one marked again. With Word it also writes Amount
 	// into that word of the workpiece's RFID tag, counted from 0, as a station that logs what
 	// it did to each workpiece.
 	Becomes string `json:"becomes,omitempty"`
