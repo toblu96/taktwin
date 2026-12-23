@@ -109,7 +109,7 @@ const indent = (depth = 0) => ({ paddingLeft: `${4 + depth * 16}px` })
       <button
         v-if="isSection(item)"
         :data-row="item.key"
-        class="sticky top-0 z-10 -mx-1.5 flex h-7 w-[calc(100%+0.75rem)] cursor-default items-center gap-1.5 border-0 border-solid border-line bg-s1 px-2 text-left text-[11px] font-semibold tracking-wide text-muted uppercase hover:text-fg focus-visible:-outline-offset-2"
+        class="sticky top-0 z-10 -mx-1.5 flex h-7 w-[calc(100%+0.75rem)] cursor-default items-center gap-1.5 border-0 border-solid border-line bg-s1 px-2 text-left text-2xs font-semibold tracking-wide text-muted uppercase hover:text-fg focus-visible:-outline-offset-2"
         :class="i > 0 ? 'mt-2 border-t' : ''"
         :aria-expanded="item.open"
         @click="emit('toggle', item.key, !item.open)"
@@ -125,7 +125,7 @@ const indent = (depth = 0) => ({ paddingLeft: `${4 + depth * 16}px` })
           <component :is="item.icon" v-if="item.icon" class="size-4 shrink-0 text-muted" />
           <input
             :ref="field"
-            class="t-input h-6 min-w-0 flex-1 px-1.5 font-mono text-[13px]"
+            class="t-input h-6 min-w-0 flex-1 px-1.5 font-mono text-body"
             :class="item.problem ? 'border-danger' : ''"
             :value="draft(item)"
             :data-key="item.key"
@@ -150,9 +150,9 @@ const indent = (depth = 0) => ({ paddingLeft: `${4 + depth * 16}px` })
           :data-row="item.key"
           class="flex h-7 w-full min-w-0 cursor-default items-center gap-1.5 rounded-[5px] border-0 pr-2 text-left focus-visible:-outline-offset-2"
           :class="[
-            item.selected ? 'bg-highlight' : 'bg-transparent group-hover/row:bg-hover',
+            item.selected ? 't-selected' : 'bg-transparent group-hover/row:bg-hover',
             hasActions(item) && !item.selected ? 'group-has-focus-visible/row:bg-hover' : '',
-            item.danger ? 'text-danger' : item.quiet ? 'text-muted' : 'text-fg',
+            item.danger ? 'text-danger' : item.quiet && !item.selected ? 'text-muted' : 'text-fg',
           ]"
           :style="indent(item.depth)"
           :title="item.title"
@@ -175,7 +175,7 @@ const indent = (depth = 0) => ({ paddingLeft: `${4 + depth * 16}px` })
           <span class="min-w-0 flex-1 truncate" :class="item.strong ? 'font-medium' : ''">{{ item.label }}</span>
           <span
             v-if="item.hint"
-            class="shrink-0 font-mono text-[11px]"
+            class="shrink-0 font-mono text-2xs"
             :class="[item.selected ? 'text-fg/80' : 'text-muted', hasActions(item) ? 'group-hover/row:invisible group-has-focus-visible/row:invisible' : '']"
             >{{ item.hint }}</span
           >
@@ -200,7 +200,7 @@ const indent = (depth = 0) => ({ paddingLeft: `${4 + depth * 16}px` })
           <UiMenu v-if="item.menu?.length" :items="item.menu" :label="item.menuLabel ?? `More for ${item.label}`" class="size-6 focus-visible:-outline-offset-2" />
         </span>
       </div>
-      <h3 v-else class="m-0 mt-3 mb-1 flex items-center pr-2 text-[11px] font-medium text-faint first:mt-1" :style="{ paddingLeft: `${8 + (item.depth ?? 0) * 16}px` }">
+      <h3 v-else class="m-0 mt-3 mb-1 flex items-center pr-2 text-2xs font-medium text-faint first:mt-1" :style="{ paddingLeft: `${8 + (item.depth ?? 0) * 16}px` }">
         <span class="flex-1">{{ item.heading }}</span>
         <span v-if="item.count !== undefined">{{ item.count }}</span>
       </h3>

@@ -543,7 +543,7 @@ defineExpose({ focus: () => view.value?.focus() })
       <span v-if="showValues">Values of <span class="font-mono text-fg">{{ scope || 'the global variables' }}</span></span>
       <span v-else>Online, values hidden</span>
       <span class="flex-1" />
-      <button class="t-btn h-5 px-2 text-[11px]" :aria-pressed="showValues" @click="showValues = !showValues">{{ showValues ? 'Hide values' : 'Show values' }}</button>
+      <button class="t-btn h-5 px-2 text-2xs" :aria-pressed="showValues" @click="showValues = !showValues">{{ showValues ? 'Hide values' : 'Show values' }}</button>
     </div>
     <div ref="host" class="relative min-h-0 flex-1 overflow-hidden focus-within:outline-2 focus-within:-outline-offset-2 focus-within:outline-focus" />
     <div v-if="prep" class="absolute z-10" :style="{ left: `${prep.x}px`, top: `${prep.y}px` }">

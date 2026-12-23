@@ -36,7 +36,7 @@ const row = 'flex min-h-8 items-center gap-2.5 border-0 border-b border-solid bo
     <ul class="m-0 list-none p-0">
       <li v-for="pin in connector.pins" :key="pin.pin" :class="row">
         <span class="grid w-4 shrink-0 place-items-center" :class="pin.wired ? '' : 'opacity-50'">
-          <span v-if="pin.analog" class="text-sm leading-none text-muted" title="Analogue signal">~</span>
+          <span v-if="pin.analog" class="text-title leading-none text-muted" title="Analogue signal">~</span>
           <button
             v-else-if="canSwitch(pin)"
             class="-m-1 grid size-5 cursor-default place-items-center rounded-full border-0 bg-transparent p-0 hover:bg-hover"
@@ -60,9 +60,9 @@ const row = 'flex min-h-8 items-center gap-2.5 border-0 border-b border-solid bo
           <span v-if="pin.analog && pin.wired" class="mr-2 text-lamp-in">{{ (snapshot?.states?.[pin.state] ?? 0).toFixed(2) }} V</span>
           <template v-if="pin.plcName">
             <span class="block">{{ pin.invert ? '¬' : '' }}{{ pin.plcName }}</span>
-            <span class="block text-[11px] text-muted" :title="pin.address">{{ pin.shown || pin.address }}</span>
+            <span class="block text-2xs text-muted" :title="pin.address">{{ pin.shown || pin.address }}</span>
           </template>
-          <span v-else-if="pin.wired && !pin.address && !service.SetPin && !pin.analog" class="text-[11px] text-muted">not wired to the PLC</span>
+          <span v-else-if="pin.wired && !pin.address && !service.SetPin && !pin.analog" class="text-2xs text-muted">not wired to the PLC</span>
         </span>
       </li>
     </ul>

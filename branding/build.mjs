@@ -1,16 +1,19 @@
 /*
-  Writes the brand's files from branding/mascot/mascot.js, and checks that the colours in
-  branding/README.md are those of the app's theme.
+  Writes the brand's files from branding/mascot/mascot.js, with the amber and teal of the app's
+  theme.
 
-    node branding/build.mjs           # writes the files, then checks
-    node branding/build.mjs --check   # only checks, and changes nothing
+    node branding/build.mjs           # writes the files
+    node branding/build.mjs --check   # only checks that they are up to date
+
+  branding/check.mjs checks the colours themselves.
 
   The letters of the wordmark are outlines of Inter (SIL Open Font License), kept in letters.json,
   so that they look the same everywhere.
 */
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
-import { MOODS, draw, markup, svg } from './mascot/mascot.js'
+import { COLOURS, MOODS, draw, markup, svg } from './mascot/mascot.js'
+import { palette } from './theme.mjs'
 
 const root = fileURLToPath(new URL('..', import.meta.url))
 const letters = JSON.parse(readFileSync(root + 'branding/letters.json', 'utf8'))
@@ -41,8 +44,9 @@ const word = (text, fill) => `<g fill="${fill}">${letters[text].letters.map((l) 
 const wordmarkFile = (takt, twin) =>
   `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 -76 ${letters.Taktwin.width} 80" role="img" aria-label="Taktwin">${wordmark('shared', takt, twin)}</svg>\n`
 
-const AMBER = '#f5b83d'
-const TEAL = '#4ec5b2'
+const AMBER = palette['amber-400']
+const TEAL = palette['teal-400']
+if (COLOURS.takt.front !== AMBER || COLOURS.twin.line !== TEAL) wrong.push('mascot.js draws Takt or Twin in another colour than the theme has: amber-400 and teal-400.')
 
 /** How the name came to be: Takt and Twin, each with its signal, and both together. */
 function namePicture() {
@@ -80,34 +84,24 @@ function namePicture() {
 
 const logo = svg(draw('rest'))
 const small = svg(draw('rest', 0, { small: true }))
+const tiny = svg(draw('rest', 0, { small: true, eyes: false }))
 write('branding/logos/taktwin.svg', logo)
 write('branding/logos/taktwin-small.svg', small)
+write('branding/logos/taktwin-tiny.svg', tiny)
 write('branding/logos/taktwin-mark.svg', svg(draw('rest'), { plate: false }))
 write('branding/logos/wordmark.svg', wordmarkFile(AMBER, TEAL))
-write('branding/logos/wordmark-on-light.svg', wordmarkFile('#a87400', '#0b7f6f'))
+write('branding/logos/wordmark-on-light.svg', wordmarkFile(palette['amber-600'], palette['teal-700']))
 write('branding/name.svg', namePicture())
 for (const mood of Object.keys(MOODS)) write(`branding/moods/${mood}.svg`, svg(draw(mood), { label: `Takt and Twin, ${mood}` }))
 
 // What the app and its icon use.
 write('frontend/public/logo.svg', logo)
 write('frontend/public/logo-small.svg', small)
+write('frontend/public/logo-tiny.svg', tiny)
 write('build/appicon.icon/Assets/taktwin_mark.svg', svg(draw('rest'), { plate: false }).replace('<svg ', '<svg width="1024" height="1024" '))
-
-// The guide's tables name each token with its dark and its light value: | `--t-x` | `#dark` | `#light` |
-const theme = readFileSync(root + 'frontend/src/ui/theme.css', 'utf8')
-const [dark, light] = [":root[data-theme='dark'] {", ":root[data-theme='light'] {"].map((start) => {
-  const from = theme.indexOf(start)
-  return Object.fromEntries([...theme.slice(from, theme.indexOf('\n}', from)).matchAll(/(--t-[\w-]+): (#\w+);/g)].map((m) => [m[1], m[2]]))
-})
-let rows = 0
-for (const [, token, d, l] of readFileSync(root + 'branding/README.md', 'utf8').matchAll(/\| `(--t-[\w-]+)` \| `(#\w+)` \| `(#\w+)` \|/g)) {
-  rows++
-  if (dark[token] !== d || light[token] !== l) wrong.push(`branding/README.md gives ${token} as ${d} and ${l}, but theme.css has ${dark[token]} and ${light[token]}.`)
-}
-if (!rows) wrong.push('branding/README.md has no colour table to check.')
 
 if (wrong.length) {
   console.error(wrong.join('\n'))
   process.exit(1)
 }
-console.log(`${checking ? 'Checked' : 'Wrote'} the brand's files, and ${rows} colours match the theme.`)
+console.log(checking ? "The brand's files are up to date." : "Wrote the brand's files.")

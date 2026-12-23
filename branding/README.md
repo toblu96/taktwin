@@ -28,17 +28,19 @@ Each thing has one home, and this guide points to it:
 | File | Use it for |
 |---|---|
 | [logos/taktwin.svg](logos/taktwin.svg) | The logo on its dark plate, from 33 pixels up |
-| [logos/taktwin-small.svg](logos/taktwin-small.svg) | The same at 32 pixels and below: bolder lines, closer together |
+| [logos/taktwin-small.svg](logos/taktwin-small.svg) | The same from 21 to 32 pixels: bolder lines, closer together |
+| [logos/taktwin-tiny.svg](logos/taktwin-tiny.svg) | The same at 20 pixels and below, as in the status bar: without eyes, which only blur there |
 | [logos/taktwin-mark.svg](logos/taktwin-mark.svg) | The two without the plate, on a dark ground |
 | [logos/wordmark.svg](logos/wordmark.svg) | The name on a dark ground |
 | [logos/wordmark-on-light.svg](logos/wordmark-on-light.svg) | The name on a light ground |
 
-In the app they are `/logo.svg` and `/logo-small.svg`.
+In the app they are `/logo.svg`, `/logo-small.svg` and `/logo-tiny.svg`.
 
 - Takt stands in front on the left, Twin behind it on the right. Never swap or mirror them.
 - Takt is always solid and amber. Twin is always a ghost, never filled in as a solid block.
 - Keep a quarter of the logo's width free around it.
-- Don't stretch, tilt or recolour it, and add no shadow or glow.
+- Takt's faces meet exactly at the edges they share, and only its outer corners are round. Never give its faces outlines of their own, which would overlap.
+- Don't stretch, tilt, fade or recolour it, and add no shadow or glow.
 - In running text the name is Taktwin, with one capital and in the text's own colour.
 
 ## The mascot
@@ -74,64 +76,88 @@ To see all moods move, serve this folder with `npx vite branding/mascot` and ope
 
 ## The colours
 
-Two colours have a meaning, taken from the logo. Everything else is a neutral grey, so that they stand out.
+Grey carries the app. Two colours, taken from the logo, say something, and stand out because the rest is quiet:
 
-- **Amber is Takt: the thing to do, and what is active.** One amber main action on a page or in a dialog, never two.
-- **Teal is Twin: where you are.** Focus, selection and the tab in front.
-- **Grey is everything else:** surfaces, text, lines and ordinary controls. The greys are neutral. The old dark green ground is gone, so don't bring it back.
+- **Teal is Twin: where you are.** The focus ring, the mark of the selected row or page, the line of the tab in front, the edge of a pressed button.
+- **Amber is Takt: the main action, or something to take note of.** One amber button on a page or in a dialog, never two. Besides it, amber marks what is not saved, a warning, the I/O test and an exercise's solution.
+- **Green and red are states:** right and running, or wrong and lost. Teal never means that something is right.
+- **Grey is everything else,** also a switch that is on, a tick, a menu's item under the pointer and a tag.
 
-Use the tokens, never the values. `bg-accent` in a component gives the right colour in dark and in light, and a raw `#f5b83d` does not. The tables show the values so that you can recognise them, and `node branding/build.mjs --check` tells you when they no longer match the theme.
+### Palette and roles
 
-### Brand
+`frontend/src/ui/theme.css` has both, and nothing else has a colour's value:
 
-| Token | Dark | Light | For |
+1. **The palette** is a fixed set of steps, as Tailwind's is: `grey`, `amber`, `teal`, `red` and `green`, from pale (50) to dark (950). The brand's amber and teal are at 400. Grey has more dark steps, as the dark look needs five surfaces close together.
+2. **The roles** each name a step for dark and one for light. Pages and components use only these, as Tailwind utilities: `bg-s1`, `text-muted`, `bg-accent`.
+
+Need a colour? Take a role. If none fits, add a role that names a step. Add a step only when no other is close, and never a value beside the palette. Tailwind's own colours are switched off.
+
+| Role | Dark | Light | For |
 |---|---|---|---|
-| `--t-accent` | `#f5b83d` | `#ffc847` | The main action, as a fill |
-| `--t-on-accent` | `#1d1503` | `#2a1d00` | Text on that fill |
-| `--t-accent-ink` | `#f5b83d` | `#7a5200` | Amber text and icons |
-| `--t-accent-ring` | `#f5b83d` | `#a87400` | The focus ring and edges of amber controls |
-| `--t-focus` | `#4ec5b2` | `#0b7f6f` | Focus, teal text and icons, the line of the tab in front |
-| `--t-highlight` | `#1f4a44` | `#cdeee8` | The selected row or menu item |
+| `--t-s0` | grey 950 | grey 0 | Content |
+| `--t-s1` | grey 900 | grey 50 | The bars around it |
+| `--t-s2` | grey 850 | grey 0 | Raised: menus, dialogs, cards |
+| `--t-s3` | grey 800 | grey 100 | A raised control under the pointer |
+| `--t-ground` | grey 1000 | grey 100 | Under a tool's sections that stand apart |
+| `--t-highlight` | grey 800 | grey 100 | The selected row, a menu's item under the pointer |
+| `--t-line` | grey 800 | grey 200 | Hairlines between surfaces |
+| `--t-control` | grey 600 | grey 500 | Edges of controls |
+| `--t-fg` | grey 200 | grey 900 | Text |
+| `--t-muted` | grey 400 | grey 700 | Text that matters less |
+| `--t-faint` | grey 500 | grey 600 | Placeholders |
+| `--t-neutral` | grey 500 | grey 600 | A neutral control that is on |
+| `--t-focus` | teal 400 | teal 700 | Where you are |
+| `--t-focus-ink` | teal 400 | teal 800 | Teal text on a teal tint |
+| `--t-accent` | amber 400 | amber 400 | The main action, as a fill |
+| `--t-on-accent` | amber 950 | amber 950 | Text on that fill |
+| `--t-accent-ink` | amber 400 | amber 700 | Amber text and icons |
+| `--t-accent-ring` | amber 400 | amber 600 | The edges and focus ring of amber controls |
+| `--t-ok` | green 400 | green 700 | Running, passed |
+| `--t-danger` | red 400 | red 600 | A fault, failed, or an action that loses something |
+| `--t-danger-ink` | red 400 | red 700 | Red text on a red tint |
 
-### Neutral
-
-| Token | Dark | Light | For |
-|---|---|---|---|
-| `--t-ground` | `#0b0c0d` | `#eceef1` | Under a tool's sections that stand apart |
-| `--t-s0` | `#121416` | `#ffffff` | Content |
-| `--t-s1` | `#1a1d20` | `#f4f5f7` | The bars around it |
-| `--t-s2` | `#22262a` | `#ffffff` | Raised: menus, dialogs, cards |
-| `--t-s3` | `#2e3338` | `#e8ebee` | A raised control under the pointer |
-| `--t-line` | `#2c3136` | `#e1e4e8` | Hairlines between surfaces |
-| `--t-control` | `#6b737a` | `#868f97` | Edges of controls |
-| `--t-fg` | `#e2e5e7` | `#1b1f23` | Text |
-| `--t-muted` | `#a0a8ae` | `#565f67` | Text that matters less |
-| `--t-faint` | `#858d94` | `#636c74` | Placeholders |
-
-### State
-
-| Token | Dark | Light | For |
-|---|---|---|---|
-| `--t-ok` | `#5cd29a` | `#1a7f50` | Running, passed |
-| `--t-danger` | `#f2766b` | `#c0352b` | A fault, failed, or an action that loses something |
-
-- Green says that something is right. Teal never does: it only says where you are.
 - A state never relies on its colour alone. Add a word, an icon or a shape.
 - The colours of code, live values and lamps are in the theme as well, and are for those things only.
+- **The 3D view has a palette of its own,** the same in both looks, in `frontend/src/viewer/`: its ground is light, and its marks must stand out from machines of any colour. There, orange marks what is selected.
+
+### The colour of a control
+
+`UiSwitch`, `UiCheckbox`, `UiProgress`, `UiChoiceMenu` and `UiTag` have a `color`: `neutral`, `teal`, `amber` or `red`. Neutral is the default, so a colour is always a decision:
+
+| Colour | Use it for | Not for |
+|---|---|---|
+| `neutral` | Settings, choices, ticks, progress, tags | |
+| `teal` | Rarely: a control that itself says where you are | Anything that is merely on |
+| `amber` | A mode that changes how everything runs, the solution | Making something look important |
+| `red` | What loses something, or has failed | A warning, which is amber |
+
+Buttons are `t-btn`, and `t-btn-primary` for the main action, `t-btn-danger` for one that loses something, `t-btn-ghost` for a quiet one. A selected row, page or section has `t-selected`.
+
+A new component draws itself with `bg-tone`, `text-on-tone`, `border-tone-edge`, `text-tone-ink` and `bg-tone-soft`, and takes its class from `colorClass` in `frontend/src/ui/color.ts`. It then has every colour in both looks.
 
 ### Outside the app
 
-Pictures, the banner, slides and the website have no tokens. Use the dark column there: `#121416` as the ground, `#e2e5e7` for text, `#f5b83d` and `#4ec5b2`. As text on white, both colours are too pale, so take the light column's `#7a5200` and `#0b7f6f`.
+Pictures, the banner, slides and the website have no roles. Use the palette's values for dark there: grey 950 as the ground, grey 200 for text, amber 400 and teal 400. As text on white both are too pale, so take amber 700 and teal 700.
 
 The drawing of Takt and Twin has lighter and darker shades of its own, in `COLOURS` in `mascot.js`. They are for the drawing only.
 
 ## Type, shape and motion
 
-- **Type:** the system's own font, and its monospaced one for code and signal names. Body text is 13 pixels. The wordmark is set in Inter, as outlines. The banner uses Inter too.
+- **Type:** the system's own font, and its monospaced one for code and signal names. The wordmark is set in Inter, as outlines. The banner uses Inter too.
+- **Sizes:** five, and no others. `text-2xs` (11 pixels) for tags and small headings, `text-xs` (12) for what stands beside, `text-body` (13) for text and controls, `text-title` (15) for titles, `text-page` (20) for the name of a page.
 - **Corners:** 6 pixels for controls, 8 for cards, 10 for dialogs (`rounded-control`, `rounded-card`, `rounded-dialog`).
 - **Depth:** surfaces step from `s0` to `s3` with hairlines between them. Only what floats has a shadow (`shadow-pop`).
-- **Motion:** controls change at once. Only the simulation and the mascot move.
+- **Motion:** colours change at once. Only what changes its place may move there, in 150 milliseconds at most: a switch's thumb, the choice in a row of options. A dialog may fade in. Beyond that, only the simulation and the mascot move.
 - **Decoration:** no gradients or glass in the app. The logo's plate has the only gradient.
+
+## Checking it
+
+| Command, in `frontend/` | What it checks |
+|---|---|
+| `npm run check:look` | The contrast of every pair in both looks, raw colours and text sizes in the code, this guide's table, and that the drawings are up to date. CI runs it |
+| `npm run check:lab` | Opens the lab in a browser, runs axe-core over every control in both looks, and saves a picture of each. Needs Chrome, Edge, Brave or Chromium |
+
+A new pair of roles that people read goes into `pairs` in [check.mjs](check.mjs).
 
 ## The app icon
 
@@ -149,7 +175,7 @@ macOS cuts the corners and adds the light itself, so `appicon.icon` holds the tw
 ## Changing something here
 
 1. Change the shape, a colour or a mood in [mascot/mascot.js](mascot/mascot.js), never in an SVG file.
-2. Run `node branding/build.mjs`. It writes every SVG here, the app's `logo.svg` and `logo-small.svg`, and the mark in `appicon.icon`.
+2. Run `node branding/build.mjs`. It writes every SVG here, the app's `logo.svg`, `logo-small.svg` and `logo-tiny.svg`, and the mark in `appicon.icon`.
 3. If the logo changed, draw the PNG and make the icons:
    ```sh
    rsvg-convert -w 1024 branding/logos/taktwin.svg -o build/appicon.png
@@ -157,4 +183,4 @@ macOS cuts the corners and adds the light itself, so `appicon.icon` holds the tw
    ```
 4. If the logo or the look of the app changed, take a new picture of [banner.html](banner.html), as it says at its top.
 
-To change a colour of the app, change `theme.css` first, then its row here.
+To change a colour of the app, change `theme.css` first, then its row here, and run `npm run check:look`.

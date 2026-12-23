@@ -141,7 +141,7 @@ onBeforeUnmount(() => sizes?.disconnect())
         <h3 class="t-section-title">{{ s.name }}</h3>
         <div class="flex items-start gap-20">
           <div v-for="col in s.columns" :key="col.title" class="flex w-64 shrink-0 flex-col gap-3">
-            <h4 class="m-0 text-[11px] font-medium text-faint">{{ col.title }}</h4>
+            <h4 class="m-0 text-2xs font-medium text-faint">{{ col.title }}</h4>
             <article
               v-for="box in col.boxes"
               :key="box.id"
@@ -198,11 +198,11 @@ onBeforeUnmount(() => sizes?.disconnect())
                     />
                     <span class="min-w-0 flex-1 leading-tight">
                       <span class="font-mono text-xs font-semibold">{{ c.id }}</span>
-                      <span class="ml-1.5 text-[11px] text-muted"
+                      <span class="ml-1.5 text-2xs text-muted"
                         >{{ c.label.split(',')[0] }}<template v-if="c.byte !== undefined && c.byte !== null"> · byte {{ c.byte }}</template></span
                       >
-                      <span v-if="pinsOf(c)" class="block text-[11px] text-faint">{{ pinsOf(c) }}</span>
-                      <span v-else-if="!partner(c.ref)" class="block text-[11px] text-faint">free</span>
+                      <span v-if="pinsOf(c)" class="block text-2xs text-faint">{{ pinsOf(c) }}</span>
+                      <span v-else-if="!partner(c.ref)" class="block text-2xs text-faint">free</span>
                     </span>
                   </li>
                 </ul>

@@ -165,12 +165,12 @@ async function reload() {
 <template>
   <main class="flex min-h-0 bg-s0">
     <nav class="flex w-52 shrink-0 flex-col gap-0.5 border-r border-line bg-s1 p-2" aria-label="Settings">
-      <h1 class="m-0 px-2 pt-1.5 pb-3 text-[15px] font-semibold">Settings</h1>
+      <h1 class="m-0 px-2 pt-1.5 pb-3 text-title font-semibold">Settings</h1>
       <button
         v-for="t in tabs"
         :key="t.id"
         class="flex h-8 cursor-default items-center gap-2.5 rounded-control border-0 px-2 text-left focus-visible:-outline-offset-2"
-        :class="tab === t.id ? 'bg-highlight text-fg' : 'bg-transparent text-muted hover:bg-hover hover:text-fg'"
+        :class="tab === t.id ? 't-selected' : 'bg-transparent text-muted hover:bg-hover hover:text-fg'"
         :aria-current="tab === t.id ? 'page' : undefined"
         @click="showTab(t.id)"
       >
@@ -182,7 +182,7 @@ async function reload() {
 
     <div class="flex min-w-0 flex-1 flex-col">
       <header class="flex h-12 shrink-0 items-center gap-3 border-b border-line px-8">
-        <h2 class="m-0 flex-1 text-[15px] font-semibold">{{ title }}</h2>
+        <h2 class="m-0 flex-1 text-title font-semibold">{{ title }}</h2>
         <button v-if="tab === 'collections'" class="t-btn t-btn-primary" :disabled="busy" @click="importCollection"><IconImport class="size-4" />Import collection…</button>
         <button class="t-icon-btn" title="Close (Esc)" aria-label="Close the settings" @click="closeSettings"><IconClose class="size-5" /></button>
       </header>
@@ -192,7 +192,7 @@ async function reload() {
           <template v-if="tab === 'general'">
             <section class="flex flex-col gap-3">
               <div>
-                <h3 class="m-0 text-[13px] font-semibold">Your folder</h3>
+                <h3 class="m-0 text-body font-semibold">Your folder</h3>
                 <p class="m-0 mt-1 text-muted">
                   Your projects are kept in this folder, under <code class="font-mono text-xs text-fg">projects</code>, and imported collections under
                   <code class="font-mono text-xs text-fg">collections</code>. The app also reads stations of your own from it, in front of the collections, each in
@@ -216,7 +216,7 @@ async function reload() {
               </ul>
             </section>
             <section class="mt-8 flex flex-col gap-2 border-0 border-t border-solid border-line pt-6">
-              <h3 class="m-0 text-[13px] font-semibold">Experimental</h3>
+              <h3 class="m-0 text-body font-semibold">Experimental</h3>
               <UiSwitch :model-value="expert" trailing label="Expert mode" @update:model-value="(on: boolean) => void setExpert(on)" />
               <p class="m-0 text-xs text-muted">
                 For teachers: a switch in an open project's top bar edits the station and its wiring, and a project can start from an empty station. It shows more, but locks
@@ -238,8 +238,8 @@ async function reload() {
                   <div class="flex flex-wrap items-center gap-2">
                     <strong class="font-semibold">{{ c.name }}</strong>
                     <span v-if="c.version" class="font-mono text-xs text-muted">{{ c.version }}</span>
-                    <span class="rounded-sm bg-s3 px-1.5 text-[11px] leading-4.5 text-muted">{{ SOURCES[c.source] ?? c.source }}</span>
-                    <span v-if="c.hidden" class="rounded-sm border border-control px-1.5 text-[11px] leading-4 text-muted">Hidden</span>
+                    <span class="rounded-sm bg-s3 px-1.5 text-2xs leading-4.5 text-muted">{{ SOURCES[c.source] ?? c.source }}</span>
+                    <span v-if="c.hidden" class="rounded-sm border border-control px-1.5 text-2xs leading-4 text-muted">Hidden</span>
                   </div>
                   <p v-if="c.description" class="m-0 mt-1 text-muted">{{ c.description }}</p>
                   <p class="m-0 mt-1 text-xs text-faint">
@@ -304,7 +304,7 @@ async function reload() {
             <section class="flex items-start gap-4">
               <img src="/logo.svg" alt="" class="size-12 shrink-0" />
               <div>
-                <p class="m-0 text-[15px] font-semibold">Taktwin <span class="font-mono text-xs font-normal text-muted">{{ update?.version ?? '' }}</span></p>
+                <p class="m-0 text-title font-semibold">Taktwin <span class="font-mono text-xs font-normal text-muted">{{ update?.version ?? '' }}</span></p>
                 <p class="m-0 mt-1 text-muted">A PLC training simulator with a 3D digital twin of production stations.</p>
                 <p class="m-0 mt-3 text-xs text-faint">Apache License 2.0. Icons: Fluent UI System Icons, MIT.</p>
               </div>

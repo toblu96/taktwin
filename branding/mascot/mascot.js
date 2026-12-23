@@ -33,9 +33,9 @@ export const STILL = { rest: 0, idle: 2.5, running: 0.6, happy: 0.45, angry: 0.7
 
 /** The colours of the brand's drawing. The app's own come from frontend/src/ui/theme.css. */
 export const COLOURS = {
-  takt: { top: '#ffe09a', front: '#f5b83d', side: '#c9861a', edge: '#ffedc4', eye: '#15181a', glint: '#ffffff' },
+  takt: { top: '#ffe09a', front: '#f5b83d', side: '#c9861a', eye: '#15181a', glint: '#ffffff' },
   twin: { top: '#3d7a72', front: '#28544f', side: '#1d3f3c', line: '#4ec5b2', eye: '#a5efe2' },
-  fault: { top: '#ffb8a0', front: '#ee7350', side: '#ab4128', edge: '#ffd6c8' },
+  fault: { top: '#ffb8a0', front: '#ee7350', side: '#ab4128' },
   faultTwin: { top: '#7a453f', front: '#54302c', side: '#3f2523', line: '#f2766b', eye: '#ffc3bb' },
   asleepTwin: { top: '#2f5752', front: '#22423f', side: '#1a3230', line: '#3b8176', eye: '#5fa99d' },
   plate: ['#343a40', '#15181a'],
@@ -142,7 +142,7 @@ class Pen {
   line(points, stroke, width) {
     this.add(points.map((p, i) => (i ? 'L' : 'M') + this.at(...p).map(num).join(' ')).join(''), 'none', stroke, width * this.scale)
   }
-  /** The pulse as a solid body, from the back to the front. */
+  /** The pulse as a wireframe with see-through faces, from the back to the front. */
   body(p, x, y0, y1, c, width) {
     const parts = [
       [0, PULSE[0], FOOT],
@@ -159,7 +159,84 @@ class Pen {
     })
     outline.push([parts[2][1], y1, z])
     this.face(outline, c.front, c.line, width)
-    if (c.edge && p.head > 60) this.line([[parts[1][0] + 3, y1, p.head + z], [parts[1][1] - 1, y1, p.head + z]], c.edge, 4)
+  }
+  /**
+   * The pulse as one solid block without outlines. Its faces meet exactly at the edges they share,
+   * and only its outer corners are round: where two faces meet at one, each has half of the curve.
+   */
+  solid(p, x, y0, y1, c, round) {
+    // The block is as big as its faces would be with an outline this wide around them.
+    const grow = round / Math.sqrt(3)
+    const [back, front, ground] = [y0 - grow, y1 + grow, p.lift - grow]
+    const at = [-grow, PULSE[0] - grow, PULSE[1] + grow, PULSE[2] + grow].map((v) => v + x + p.shift)
+    const tops = [FOOT, p.head, FOOT].map((h) => h + p.lift + grow)
+    const faces = []
+    const outline = [[at[0], front, ground]]
+    tops.forEach((h, i) => {
+      const [a, b, next] = [at[i], at[i + 1], tops[i + 1] ?? ground]
+      faces.push({ fill: c.top, points: [[a, back, h], [b, back, h], [b, front, h], [a, front, h]] })
+      if (h > next) faces.push({ fill: c.side, points: [[b, back, next], [b, front, next], [b, front, h], [b, back, h]] })
+      outline.push([a, front, h], [b, front, h])
+    })
+    outline.push([at[3], front, ground])
+    faces.push({ fill: c.front, points: outline })
+    for (const face of faces) face.points = face.points.map((q) => this.at(...q))
+
+    // An edge that two faces have is inside the block, one that a single face has is on its outside.
+    const name = (q) => q.map(num).join(' ')
+    const edges = new Map()
+    for (const { points, fill } of faces)
+      points.forEach((from, i) => {
+        const to = points[(i + 1) % points.length]
+        const key = [name(from), name(to)].sort().join('|')
+        edges.set(key, { from, to, fill, faces: (edges.get(key)?.faces ?? 0) + 1 })
+      })
+    const towards = (from, to, by) => {
+      const length = Math.hypot(to[0] - from[0], to[1] - from[1])
+      return [from[0] + ((to[0] - from[0]) * by) / length, from[1] + ((to[1] - from[1]) * by) / length]
+    }
+    const middle = (a, b) => [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2]
+    // Where the curve of an outer corner begins and ends, or nothing for a corner that stays sharp:
+    // one inside the block, or one where the outline turns inwards.
+    const corner = (q) => {
+      const ends = [...edges.values()].flatMap((e) => (name(e.from) === name(q) ? [{ ...e, to: e.to }] : name(e.to) === name(q) ? [{ ...e, to: e.from }] : []))
+      const outer = ends.filter((e) => e.faces === 1)
+      const inner = ends.filter((e) => e.faces > 1)
+      if (outer.length !== 2 || inner.length > 1) return null
+      const [u, v] = outer.map((e) => towards([0, 0], [e.to[0] - q[0], e.to[1] - q[1]], 1))
+      if (inner.length) {
+        const w = towards([0, 0], [inner[0].to[0] - q[0], inner[0].to[1] - q[1]], 1)
+        if (w[0] * (u[0] + v[0]) + w[1] * (u[1] + v[1]) < 0.5) return null
+      }
+      return outer.map((e) => towards(q, e.to, Math.min(round * this.scale, Math.hypot(e.to[0] - q[0], e.to[1] - q[1]) / 2)))
+    }
+    // A thin line under each inner edge, so that nothing behind the block shines through the seam.
+    for (const e of edges.values()) if (e.faces > 1) this.add(`M${name(towards(e.from, e.to, 5))}L${name(towards(e.to, e.from, 5))}`, 'none', e.fill, 2)
+    for (const { points, fill } of faces) {
+      let d = ''
+      points.forEach((q, i) => {
+        const before = points[(i + points.length - 1) % points.length]
+        const after = points[(i + 1) % points.length]
+        const to = (r) => (d += (d ? 'L' : 'M') + name(r))
+        const curve = corner(q)
+        if (!curve) return to(q)
+        const outside = (r) => edges.get([name(q), name(r)].sort().join('|')).faces === 1
+        // The end of the curve that lies on this face's edge towards a neighbour.
+        const on = (r) => curve.find((k) => Math.abs((k[0] - q[0]) * (r[1] - q[1]) - (k[1] - q[1]) * (r[0] - q[0])) < 0.01 * Math.hypot(r[0] - q[0], r[1] - q[1]))
+        const top = middle(middle(curve[0], q), middle(q, curve[1]))
+        if (outside(before) && outside(after)) {
+          to(on(before))
+          d += `Q${name(q)} ${name(on(after))}`
+        } else if (outside(before)) {
+          to(on(before))
+          d += `Q${name(middle(on(before), q))} ${name(top)}`
+        } else {
+          to(top)
+          d += `Q${name(middle(q, on(after)))} ${name(on(after))}`
+        }
+      })
+      this.add(d + 'Z', fill)
+    }
   }
   /** A pair of eyes on the front of the head, at two places along it. */
   eyes(p, x, y, places, c, size) {
@@ -198,20 +275,21 @@ class Pen {
   }
 }
 
-function paint([takt, twin], { small = false, only, beat = 0, asleep = false } = {}) {
+function paint([takt, twin], { small = false, eyes = true, only, beat = 0, asleep = false } = {}) {
+  if (!eyes) [takt, twin] = [takt, twin].map((p) => ({ ...p, eyes: 'none' }))
   const c = COLOURS
   const ghost = blendAll(blendAll(c.twin, c.faultTwin, twin.fault), c.asleepTwin, twin.sleep)
-  const solid = { ...c.takt, ...blendAll({ top: c.takt.top, front: c.takt.front, side: c.takt.side, edge: c.takt.edge }, c.fault, takt.fault) }
+  const solid = { ...c.takt, ...blendAll({ top: c.takt.top, front: c.takt.front, side: c.takt.side }, c.fault, takt.fault) }
   // The small drawing is closer and bolder, for 32 pixels and below, where thin lines blur.
   const pen = small ? new Pen(203, 230, 1.3) : new Pen(197, 234, 1.16)
   if (only !== 'takt') {
     const [x, y0, y1] = small ? [44, 4, 62] : [60, -14, 48]
     pen.body(twin, x, y0, y1, ghost, small ? 20 : 13)
-    if (small) pen.eyes(twin, x, y1, [128], ghost, 1.5)
+    if (small) pen.eyes(twin, x, y1, [120], ghost, 1.5)
     else pen.eyes(twin, x, y1, [80, 130], ghost, 1.14)
   }
   if (only !== 'twin') {
-    pen.body(takt, small ? -4 : -8, 84, 148, small ? { ...solid, edge: undefined } : solid, 7)
+    pen.solid(takt, small ? -4 : -8, 84, 148, solid, small ? 5 : 6)
     pen.eyes(takt, small ? -4 : -8, 148, small ? [68, 128] : [72, 124], small ? { ...solid, glint: undefined } : solid, small ? 1.5 : 1.18)
   }
   if (asleep) pen.sleep(beat, 236, 84)
@@ -220,7 +298,8 @@ function paint([takt, twin], { small = false, only, beat = 0, asleep = false } =
 
 /**
  * The drawing of a mood at a beat, as shapes on a 512 by 512 field, from the back to the front.
- * `rest` is the logo itself. Options: `small` for 32 pixels and below, `only` for 'takt' or 'twin'.
+ * `rest` is the logo itself. Options: `small` for 32 pixels and below, `eyes: false` with it for 20 and
+ * below, where eyes only blur, and `only` for 'takt' or 'twin'.
  */
 export function draw(mood = 'rest', beat = STILL[mood], options = {}) {
   return paint(poses(mood, beat), { ...options, beat, asleep: mood === 'asleep' })

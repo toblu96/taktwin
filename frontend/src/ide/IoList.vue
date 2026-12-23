@@ -111,7 +111,7 @@ function station(r: Channel) {
          line up; the list has the same heading for screen readers. -->
     <div class="shrink-0 [scrollbar-gutter:stable] overflow-y-hidden bg-s1 shadow-[inset_0_-1px_0_var(--t-line)]">
       <table
-        class="w-full shrink-0 table-fixed border-collapse bg-s1 text-[13px] shadow-[inset_0_-1px_0_var(--t-line)] [&_td:first-child]:pl-4.5 [&_td:last-child]:pr-4.5 [&_th:first-child]:pl-4.5 [&_th:last-child]:pr-4.5"
+        class="w-full shrink-0 table-fixed border-collapse bg-s1 text-body shadow-[inset_0_-1px_0_var(--t-line)] [&_td:first-child]:pl-4.5 [&_td:last-child]:pr-4.5 [&_th:first-child]:pl-4.5 [&_th:last-child]:pr-4.5"
         aria-hidden="true"
       >
         <colgroup>
@@ -134,7 +134,7 @@ function station(r: Channel) {
     </div>
     <div class="min-h-0 flex-1 [scrollbar-gutter:stable] overflow-auto pb-4">
       <table
-        class="w-full table-fixed border-collapse text-[13px] [&_td:first-child]:pl-4.5 [&_td:last-child]:pr-4.5 [&_th:first-child]:pl-4.5 [&_th:last-child]:pr-4.5"
+        class="w-full table-fixed border-collapse text-body [&_td:first-child]:pl-4.5 [&_td:last-child]:pr-4.5 [&_th:first-child]:pl-4.5 [&_th:last-child]:pr-4.5"
         aria-label="I/O list"
       >
         <colgroup>

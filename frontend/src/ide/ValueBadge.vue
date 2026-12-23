@@ -8,7 +8,7 @@ defineProps<{ value: string; type?: string; forced?: boolean }>()
 
 <template>
   <span
-    class="inline-flex h-4 max-w-full min-w-0 items-center gap-[3px] rounded-[2px] border border-solid px-1 font-mono text-[11px] leading-[14px]"
+    class="inline-flex h-4 max-w-full min-w-0 items-center gap-[3px] rounded-[2px] border border-solid px-1 font-mono text-2xs leading-[14px]"
     :title="value"
     :class="type === 'BOOL' && value === 'TRUE' ? 'border-value-on bg-value-on text-value-on-fg' : 'border-value-edge bg-value-bg text-value-fg'"
   >

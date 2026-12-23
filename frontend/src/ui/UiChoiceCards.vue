@@ -21,7 +21,7 @@ const model = defineModel<string>({ required: true })
     >
       <span class="mt-0.5 size-3.5 shrink-0 rounded-full border-solid" :class="model === o.value ? 'border-4 border-focus' : 'border-[1.5px] border-control'" aria-hidden="true" />
       <span class="flex min-w-0 flex-1 flex-col gap-0.5">
-        <span class="flex items-center gap-1.5 text-[13px] font-medium"><component :is="o.icon" v-if="o.icon" class="size-4 text-muted" />{{ o.label }}</span>
+        <span class="flex items-center gap-1.5 text-body font-medium"><component :is="o.icon" v-if="o.icon" class="size-4 text-muted" />{{ o.label }}</span>
         <span v-if="o.description" class="text-xs leading-snug" :class="model === o.value ? 'text-fg/80' : 'text-muted'">{{ o.description }}</span>
       </span>
     </button>

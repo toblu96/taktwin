@@ -12,7 +12,7 @@ const ide = ref<InstanceType<typeof ProgramIde> | null>(null)
 </script>
 
 <template>
-  <UiSheet :open="true" :label="`Program of ${ide?.title ?? 'the PLC'}`" :accent="!!ide?.solution" @update:open="(open: boolean) => !open && ide?.closeEditor()">
+  <UiSheet :open="true" :label="`Program of ${ide?.title ?? 'the PLC'}`" :amber="!!ide?.solution" @update:open="(open: boolean) => !open && ide?.closeEditor()">
     <ProgramIde ref="ide" :plc="plc" :version="version" :mode="mode" @close="emit('close')" />
   </UiSheet>
 </template>

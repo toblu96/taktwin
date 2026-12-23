@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue'
 import { signals } from './data'
+import LabColours from './LabColours.vue'
 import UiAlert from '../ui/UiAlert.vue'
 import UiDialog from '../ui/UiDialog.vue'
 import UiSheet from '../ui/UiSheet.vue'
@@ -130,7 +131,7 @@ const evaluateLab = async (e: string) => (e.includes('nope') ? { value: 0, error
 <template>
   <div class="flex h-full flex-col">
     <div class="flex h-9 shrink-0 items-center gap-3 border-b border-line bg-s2 px-3 text-xs">
-      <strong class="text-[13px]">UI lab</strong>
+      <strong class="text-body">UI lab</strong>
       <select v-model="theme" class="t-input h-6 w-auto py-0 text-xs" aria-label="Theme">
         <option value="system">System</option>
         <option value="dark">Dark</option>
@@ -140,6 +141,7 @@ const evaluateLab = async (e: string) => (e.includes('nope') ? { value: 0, error
 
     <div class="min-h-0 flex-1">
       <div class="flex h-full flex-col gap-7 overflow-auto p-6">
+        <LabColours />
         <section class="flex flex-wrap items-center gap-3">
           <UiSegmented
             v-model="seg"
@@ -150,8 +152,8 @@ const evaluateLab = async (e: string) => (e.includes('nope') ? { value: 0, error
             ]"
           />
           <UiMenu :items="menu" label="More" />
-          <UiChoiceMenu v-model="version" label="Version" :accent="version === 'solution'" :options="versionOptions" />
-          <UiChoiceMenu v-model="version" label="Version, icon only" :accent="version === 'solution'" :options="versionOptions" icon-only />
+          <UiChoiceMenu v-model="version" label="Version" :color="version === 'solution' ? 'amber' : 'neutral'" :options="versionOptions" />
+          <UiChoiceMenu v-model="version" label="Version, icon only" :color="version === 'solution' ? 'amber' : 'neutral'" :options="versionOptions" icon-only />
           <button class="t-btn" @click="open = true">Open dialog</button>
           <button class="t-btn" @click="sheet = true">Open sheet</button>
           <button class="t-btn" @click="alert = 'plain'">Question</button>
@@ -166,7 +168,7 @@ const evaluateLab = async (e: string) => (e.includes('nope') ? { value: 0, error
           <UiField class="t-input w-32 font-mono text-xs select-text" :value="tick" aria-label="A field over a changing value" />
           <UiSwitch v-model="on" label="A switch" />
           <UiSwitch v-model="testing" label="A switch with an icon" :icon="IconHand" hide-label />
-          <UiSwitch v-model="testing" label="An amber switch with an icon" :icon="IconHand" hide-label accent />
+          <UiSwitch v-model="testing" label="An amber switch with an icon" :icon="IconHand" hide-label color="amber" />
           <UiCheckbox v-model="ticked" label="A checkbox" />
           <UiProgress class="w-40" :value="tick % 100" :max="100" label="Progress" />
           <UiSwitch v-model="editMode" label="Edit" :icon="IconEditFilled" />
@@ -290,7 +292,7 @@ const evaluateLab = async (e: string) => (e.includes('nope') ? { value: 0, error
         />
         <UiSheet v-model:open="sheet" label="A sheet">
           <header class="flex h-11 shrink-0 items-center gap-2 border-b border-line bg-s1 pr-2 pl-3.5">
-            <h2 class="m-0 flex-1 text-sm font-semibold">A sheet</h2>
+            <h2 class="m-0 flex-1 text-title font-semibold">A sheet</h2>
             <button class="t-icon-btn" aria-label="Close (Esc)" @click="sheet = false"><IconClose class="size-4" /></button>
           </header>
           <p class="m-0 p-5">A tool of its own over the page, with its own title bar. Esc closes it, and focus returns to the button that opened it.</p>

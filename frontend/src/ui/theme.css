@@ -2,8 +2,8 @@
   Taktwin's look. Surfaces step from the content (s0) to the chrome around it (s1), to what is
   raised above it (s2: menus, dialogs, cards), with hairline borders between them, as VS Code's
   modern UI does. Taktwin's own colours mark what matters: amber for the one action a page is
-  about and the active item, teal for focus and selection. Every colour has a dark and a light
-  value, and every pair of them that people read or press meets WCAG 2.2 AA: text 4.5:1, the
+  about and for what asks to be noted, teal for where you are. branding/README.md says when to use
+  which. Every colour has a dark and a light value, and every pair of them that people read or press meets WCAG 2.2 AA: text 4.5:1, the
   edges of controls and the focus ring 3:1.
 
   Pages and components use the tokens as Tailwind utilities (bg-s1, text-muted, border-control).
@@ -13,34 +13,113 @@
 @import 'tailwindcss/theme.css' layer(theme);
 @import 'tailwindcss/utilities.css' layer(utilities);
 
+/*
+  The palette: every colour of the app's own, in steps from pale to dark, as Tailwind's are. Amber
+  and teal have the brand's own value at 400. Grey has more dark steps, as the dark look needs five
+  surfaces close together. Only the roles below use a step; pages and components use the roles.
+*/
+:root {
+  --grey-0: #ffffff;
+  --grey-50: #f4f5f7;
+  --grey-100: #e8ebee;
+  --grey-200: #e1e4e8;
+  --grey-300: #c5ccd1;
+  --grey-400: #a0a8ae;
+  --grey-500: #858d94;
+  --grey-600: #6a7077;
+  --grey-700: #565f67;
+  --grey-800: #2e3338;
+  --grey-850: #22262a;
+  --grey-900: #1a1d20;
+  --grey-950: #121416;
+  --grey-1000: #0b0c0d;
+
+  --amber-50: #fef8ee;
+  --amber-100: #ffeed0;
+  --amber-200: #ffe09a;
+  --amber-300: #fbcc6b;
+  --amber-400: #f5b83d;
+  --amber-500: #cf9420;
+  --amber-600: #a87400;
+  --amber-700: #7a5200;
+  --amber-800: #5e3f00;
+  --amber-900: #432d00;
+  --amber-950: #1d1503;
+
+  --teal-50: #effcfa;
+  --teal-100: #d9f8f1;
+  --teal-200: #b6efe3;
+  --teal-300: #8ae1d1;
+  --teal-400: #4ec5b2;
+  --teal-500: #2caf9c;
+  --teal-600: #189a88;
+  --teal-700: #0a7a6b;
+  --teal-800: #025d52;
+  --teal-900: #08443c;
+  --teal-950: #042520;
+
+  --red-50: #fff7f6;
+  --red-100: #feebe9;
+  --red-200: #fed7d1;
+  --red-300: #febab2;
+  --red-400: #f2766b;
+  --red-500: #e4554b;
+  --red-600: #c0352b;
+  --red-700: #9c2b22;
+  --red-800: #7a231c;
+  --red-900: #571712;
+  --red-950: #1a0605;
+
+  --green-50: #effdf4;
+  --green-100: #d9fae5;
+  --green-200: #b5f2cd;
+  --green-300: #88e5b1;
+  --green-400: #5cd29a;
+  --green-500: #28b374;
+  --green-600: #229c66;
+  --green-700: #1a7a4d;
+  --green-800: #03603a;
+  --green-900: #06462a;
+  --green-950: #032615;
+}
+
+/*
+  The roles, each a step for dark and one for light. The colours of code, live values and the 3D
+  view are sets of their own. `npm run check:look` measures the pairs that people read or press.
+*/
 :root,
 :root[data-theme='dark'] {
   color-scheme: dark;
-  --t-s0: #121416;
-  --t-s1: #1a1d20;
-  --t-s2: #22262a;
-  --t-s3: #2e3338;
+  --t-s0: var(--grey-950);
+  --t-s1: var(--grey-900);
+  --t-s2: var(--grey-850);
+  --t-s3: var(--grey-800);
   /* Under a tool's sections, such as the program editor's, which stand on it with gaps. */
-  --t-ground: #0b0c0d;
+  --t-ground: var(--grey-1000);
   --t-hover: #ffffff0f;
   --t-press: #ffffff1a;
-  --t-line: #2c3136;
-  --t-control: #6b737a;
-  --t-fg: #e2e5e7;
-  --t-muted: #a0a8ae;
-  --t-faint: #858d94;
-  --t-accent: #f5b83d;
-  --t-on-accent: #1d1503;
-  --t-accent-soft: #f5b83d24;
-  --t-accent-ink: #f5b83d;
-  --t-accent-ring: #f5b83d;
-  --t-focus: #4ec5b2;
-  --t-select: #4ec5b229;
-  --t-highlight: #1f4a44;
-  --t-danger: #f2766b;
-  --t-on-danger: #1a0605;
-  --t-ok: #5cd29a;
-  --t-lamp-in: #5cd29a;
+  --t-line: var(--grey-800);
+  --t-control: var(--grey-600);
+  --t-fg: var(--grey-200);
+  --t-muted: var(--grey-400);
+  --t-faint: var(--grey-500);
+  --t-accent: var(--amber-400);
+  --t-on-accent: var(--amber-950);
+  --t-accent-soft: color-mix(in oklab, var(--amber-400) 14%, transparent);
+  --t-accent-ink: var(--amber-400);
+  --t-accent-ring: var(--amber-400);
+  --t-focus: var(--teal-400);
+  --t-focus-ink: var(--teal-400);
+  --t-select: color-mix(in oklab, var(--teal-400) 16%, transparent);
+  --t-highlight: var(--grey-800);
+  /* A neutral control that is on, such as a switch, and what lies on it. */
+  --t-neutral: var(--grey-500);
+  --t-on-neutral: var(--grey-0);
+  --t-danger: var(--red-400);
+  --t-danger-ink: var(--red-400);
+  --t-on-danger: var(--red-950);
+  --t-ok: var(--green-400);
+  --t-lamp-in: var(--green-400);
   --t-lamp-out: #ff9d2e;
   /* Structured Text in the program editor, each 4.5:1 on s0 and on the line in focus. */
   --t-code-keyword: #7fb7ff;
@@ -60,35 +139,45 @@
   --t-value-on-fg: #ffffff;
   --t-shadow: 0 8px 24px #00000073, 0 0 0 1px #ffffff0a;
   /* The glow round a workpiece's picture, which keeps a black one 3:1 off a dark button. */
-  --t-piece-edge: #c5ccd1;
+  --t-piece-edge: var(--grey-300);
+  /* The same in both looks: the page dimmed behind a dialog, and the 3D view's ground and hint. */
+  --t-scrim: #00000073;
+  --t-view: #d5dcdc;
+  --t-view-note: #ffffff73;
+  --t-on-view: #000000a6;
 }
 
 :root[data-theme='light'] {
   color-scheme: light;
-  --t-s0: #ffffff;
-  --t-s1: #f4f5f7;
-  --t-s2: #ffffff;
-  --t-s3: #e8ebee;
-  --t-ground: #eceef1;
+  --t-s0: var(--grey-0);
+  --t-s1: var(--grey-50);
+  --t-s2: var(--grey-0);
+  --t-s3: var(--grey-100);
+  --t-ground: var(--grey-100);
   --t-hover: #0000000b;
   --t-press: #00000014;
-  --t-line: #e1e4e8;
-  --t-control: #868f97;
-  --t-fg: #1b1f23;
-  --t-muted: #565f67;
-  --t-faint: #636c74;
-  --t-accent: #ffc847;
-  --t-on-accent: #2a1d00;
-  --t-accent-soft: #ffc84738;
-  --t-accent-ink: #7a5200;
-  --t-accent-ring: #a87400;
-  --t-focus: #0b7f6f;
-  --t-select: #0b7f6f1f;
-  --t-highlight: #cdeee8;
-  --t-danger: #c0352b;
-  --t-on-danger: #ffffff;
-  --t-ok: #1a7f50;
-  --t-lamp-in: #1a7f50;
+  --t-line: var(--grey-200);
+  --t-control: var(--grey-500);
+  --t-fg: var(--grey-900);
+  --t-muted: var(--grey-700);
+  --t-faint: var(--grey-600);
+  --t-accent: var(--amber-400);
+  --t-on-accent: var(--amber-950);
+  --t-accent-soft: color-mix(in oklab, var(--amber-400) 22%, transparent);
+  --t-accent-ink: var(--amber-700);
+  --t-accent-ring: var(--amber-600);
+  --t-focus: var(--teal-700);
+  --t-focus-ink: var(--teal-800);
+  --t-select: color-mix(in oklab, var(--teal-700) 12%, transparent);
+  --t-highlight: var(--grey-100);
+  /* A neutral control that is on, such as a switch, and what lies on it. */
+  --t-neutral: var(--grey-600);
+  --t-on-neutral: var(--grey-0);
+  --t-danger: var(--red-600);
+  --t-danger-ink: var(--red-700);
+  --t-on-danger: var(--grey-0);
+  --t-ok: var(--green-700);
+  --t-lamp-in: var(--green-700);
   --t-lamp-out: #b85c00;
   --t-code-keyword: #1a5fb4;
   --t-code-type: #00695c;
@@ -104,11 +193,21 @@
   --t-value-forced: #b8321f;
   --t-value-on-fg: #ffffff;
   --t-shadow: 0 8px 24px #1b1f2324, 0 0 0 1px #1b1f2312;
-  --t-piece-edge: #565f67;
+  --t-piece-edge: var(--grey-700);
 }
 
 /* The tokens as Tailwind utilities: bg-s1, text-muted, border-control, ring-focus and so on. */
 @theme inline {
+  /* Tailwind's own colours and text sizes are off, so that only the theme's exist. */
+  --color-*: initial;
+  --text-*: initial;
+  --text-2xs: 11px;
+  --text-xs: 12px;
+  --text-xs--line-height: calc(1 / 0.75);
+  --text-body: 13px;
+  --text-title: 15px;
+  --text-page: 20px;
+  --text-page--line-height: 1.4;
   --color-s0: var(--t-s0);
   --color-s1: var(--t-s1);
   --color-s2: var(--t-s2);
@@ -129,6 +228,16 @@
   --color-focus: var(--t-focus);
   --color-select: var(--t-select);
   --color-highlight: var(--t-highlight);
+  /* What a control with a colour of its own wears: see t-color-neutral and the others. */
+  --color-tone: var(--c-fill);
+  --color-on-tone: var(--c-on);
+  --color-tone-ink: var(--c-ink);
+  --color-tone-edge: var(--c-edge);
+  --color-tone-soft: var(--c-soft);
+  --color-scrim: var(--t-scrim);
+  --color-view: var(--t-view);
+  --color-view-note: var(--t-view-note);
+  --color-on-view: var(--t-on-view);
   --color-danger: var(--t-danger);
   --color-on-danger: var(--t-on-danger);
   --color-ok: var(--t-ok);
@@ -141,6 +250,7 @@
   --color-value-on-fg: var(--t-value-on-fg);
   --color-value-forced: var(--t-value-forced);
   --shadow-pop: var(--t-shadow);
+  --shadow-thumb: 0 0 0 1px var(--t-line), 0 1px 2px #0000002e;
   --radius-control: 6px;
   --radius-card: 8px;
   --radius-dialog: 10px;
@@ -231,8 +341,52 @@
 
 /* What the components share. Interactive controls carry the control edge, which keeps 3:1. */
 @layer components {
+  /*
+    The colour of a control, which its `color` picks (ui/color.ts): neutral unless something is
+    meant by it, teal for where you are, amber for what acts or asks to be noted, red for what loses
+    something or has failed. A component draws itself with bg-tone, text-on-tone, border-tone-edge,
+    text-tone-ink and bg-tone-soft, and so has every colour without a rule of its own for each.
+  */
+  .t-color-neutral {
+    --c-fill: var(--t-neutral);
+    --c-on: var(--t-on-neutral);
+    --c-ink: var(--t-muted);
+    --c-edge: var(--t-neutral);
+    --c-soft: color-mix(in oklab, var(--t-muted) 15%, transparent);
+  }
+  .t-color-teal {
+    --c-fill: var(--t-focus);
+    --c-on: var(--t-s0);
+    --c-ink: var(--t-focus-ink);
+    --c-edge: var(--t-focus);
+    --c-soft: color-mix(in oklab, var(--t-focus) 14%, transparent);
+  }
+  .t-color-amber {
+    --c-fill: var(--t-accent);
+    --c-on: var(--t-on-accent);
+    --c-ink: var(--t-accent-ink);
+    --c-edge: var(--t-accent-ring);
+    --c-soft: var(--t-accent-soft);
+    --t-ring-color: var(--t-accent-ring);
+  }
+  .t-color-red {
+    --c-fill: var(--t-danger);
+    --c-on: var(--t-on-danger);
+    --c-ink: var(--t-danger-ink);
+    --c-edge: var(--t-danger);
+    --c-soft: color-mix(in oklab, var(--t-danger) 12%, transparent);
+    --t-ring-color: var(--t-danger);
+  }
+  /* The row, page or section in front, in a list or a side bar: grey, with a teal mark at its start. */
+  .t-selected {
+    @apply relative bg-highlight text-fg before:absolute before:inset-y-1.5 before:left-0 before:w-0.5 before:rounded-full before:bg-focus before:content-[''];
+  }
   .t-btn {
-    @apply inline-flex h-7 cursor-default items-center gap-1.5 rounded-control border border-control bg-s2 px-2.5 text-[13px] font-medium whitespace-nowrap text-fg select-none enabled:hover:bg-s3 disabled:opacity-45;
+    @apply inline-flex h-7 cursor-default items-center gap-1.5 rounded-control border border-control bg-s2 px-2.5 text-body font-medium whitespace-nowrap text-fg select-none enabled:hover:bg-s3 disabled:opacity-45;
+  }
+  /* A button that stays pressed, such as one that shows a panel, has a teal edge while it is. */
+  .t-btn[aria-pressed='true'] {
+    @apply border-focus bg-highlight;
   }
   .t-btn-primary {
     --t-ring-color: var(--t-accent-ring);
@@ -261,14 +415,14 @@
     stays readable.
   */
   .t-input {
-    @apply h-7 w-full rounded-control border border-control bg-s0 px-2 text-[13px] text-fg placeholder:text-faint focus-visible:border-focus disabled:border-line disabled:bg-s1 disabled:text-muted disabled:select-none;
+    @apply h-7 w-full rounded-control border border-control bg-s0 px-2 text-body text-fg placeholder:text-faint focus-visible:border-focus disabled:border-line disabled:bg-s1 disabled:text-muted disabled:select-none;
   }
   /* A part of a side bar's details, such as a module's settings, with its title. */
   .t-section {
     @apply border-0 border-b border-solid border-line p-3 last:border-b-0;
   }
   .t-section-title {
-    @apply m-0 mb-2.5 text-[11px] font-semibold tracking-wide text-muted uppercase;
+    @apply m-0 mb-2.5 text-2xs font-semibold tracking-wide text-muted uppercase;
   }
   /* A workpiece's picture, with a glow round its outline in the colour that stands off the
      button: light in the dark look, for black workpieces, and dark in the light one, for white. */
@@ -287,7 +441,7 @@
     data-selected; a tab of the program editor, with buttons inside, with t-tab-on.
   */
   .t-tab {
-    @apply relative flex shrink-0 cursor-default items-center gap-1.5 rounded-t-[7px] border-x border-y-0 border-solid border-transparent bg-transparent px-3 text-[13px] text-muted select-none hover:bg-hover hover:text-fg;
+    @apply relative flex shrink-0 cursor-default items-center gap-1.5 rounded-t-[7px] border-x border-y-0 border-solid border-transparent bg-transparent px-3 text-body text-muted select-none hover:bg-hover hover:text-fg;
   }
   .t-tab:not([data-selected], .t-tab-on) + .t-tab:not([data-selected], .t-tab-on)::before {
     @apply absolute top-2 bottom-2 -left-px w-px bg-line content-[''];

@@ -143,15 +143,15 @@ async function reveal(p: Problem) {
   <div class="flex h-full min-h-0">
     <div class="relative flex shrink-0 flex-col border-0 border-r border-solid border-line bg-s1" :style="{ width: `${treeWidth}px` }">
       <div class="px-3 pt-3 pb-2">
-        <h2 class="m-0 truncate text-[13px] font-semibold" :title="name">{{ name || 'Exercise' }}</h2>
+        <h2 class="m-0 truncate text-body font-semibold" :title="name">{{ name || 'Exercise' }}</h2>
         <p class="m-0 mt-0.5 truncate text-xs text-muted">On {{ project?.stationName }}</p>
       </div>
       <nav class="flex flex-col gap-px px-1.5" aria-label="Parts of the exercise">
         <button
           v-for="s in sections"
           :key="s.value"
-          class="t-item w-full border-0 text-left text-[13px] focus-visible:-outline-offset-2"
-          :class="section === s.value ? 'bg-highlight' : 'bg-transparent hover:bg-hover'"
+          class="t-item w-full border-0 text-left text-body focus-visible:-outline-offset-2"
+          :class="section === s.value ? 't-selected' : 'bg-transparent hover:bg-hover'"
           :aria-current="section === s.value ? 'page' : undefined"
           @click="section = s.value"
         >
@@ -189,9 +189,9 @@ async function reveal(p: Problem) {
           <p v-if="loadProblem" class="m-0 text-danger" role="alert">{{ loadProblem }}</p>
           <template v-else-if="draft">
             <div class="mb-2 flex items-center gap-2">
-              <h2 class="m-0 flex-1 text-lg font-semibold">{{ sectionLabel }}</h2>
+              <h2 class="m-0 flex-1 text-page font-semibold">{{ sectionLabel }}</h2>
               <button
-                class="t-btn aria-pressed:bg-highlight"
+                class="t-btn"
                 :aria-pressed="exerciseHelpOpen"
                 :title="exerciseHelpOpen ? 'Close the help at the right' : 'How this part works, with an example, at the right'"
                 @click="exerciseHelpOpen = !exerciseHelpOpen"
@@ -343,13 +343,13 @@ The diverters have no sensors for the parcels: use the encoder to know where eac
       :aria-label="`How it works: ${sectionLabel}`"
     >
       <div class="flex items-center gap-2 px-4 pt-3 pb-1">
-        <h2 class="m-0 flex-1 truncate text-[13px] font-semibold">How it works</h2>
+        <h2 class="m-0 flex-1 truncate text-body font-semibold">How it works</h2>
         <button class="t-icon-btn" aria-label="Close the help" title="Close the help" @click="exerciseHelpOpen = false"><IconClose class="size-4" /></button>
       </div>
       <div
         id="exercise-help"
         tabindex="0"
-        class="min-h-0 flex-1 overflow-auto px-4 pt-1 pb-4 leading-normal select-text focus-visible:-outline-offset-2 [&_code]:rounded-sm [&_code]:bg-s3 [&_code]:px-1 [&_code]:font-mono [&_code]:text-xs [&_code]:[overflow-wrap:anywhere] [&_code]:text-fg [&_h4]:m-0 [&_h4]:mt-4 [&_h4]:mb-1 [&_h4]:text-[13px] [&_h4]:font-semibold [&_h4]:text-fg [&_h4:first-child]:mt-0 [&_li]:my-1 [&_p]:m-0 [&_p+p]:mt-2 [&_table]:w-full [&_table]:border-collapse [&_table]:text-xs [&_table+p]:mt-2 [&_td]:py-1 [&_td]:pr-3 [&_td]:align-top [&_th]:py-1 [&_th]:pr-3 [&_th]:text-left [&_th]:text-xs [&_th]:font-medium [&_th]:text-muted [&_tr+tr]:border-0 [&_tr+tr]:border-t [&_tr+tr]:border-solid [&_tr+tr]:border-line [&_ul]:m-0 [&_ul]:pl-5"
+        class="min-h-0 flex-1 overflow-auto px-4 pt-1 pb-4 leading-normal select-text focus-visible:-outline-offset-2 [&_code]:rounded-sm [&_code]:bg-s3 [&_code]:px-1 [&_code]:font-mono [&_code]:text-xs [&_code]:[overflow-wrap:anywhere] [&_code]:text-fg [&_h4]:m-0 [&_h4]:mt-4 [&_h4]:mb-1 [&_h4]:text-body [&_h4]:font-semibold [&_h4]:text-fg [&_h4:first-child]:mt-0 [&_li]:my-1 [&_p]:m-0 [&_p+p]:mt-2 [&_table]:w-full [&_table]:border-collapse [&_table]:text-xs [&_table+p]:mt-2 [&_td]:py-1 [&_td]:pr-3 [&_td]:align-top [&_th]:py-1 [&_th]:pr-3 [&_th]:text-left [&_th]:text-xs [&_th]:font-medium [&_th]:text-muted [&_tr+tr]:border-0 [&_tr+tr]:border-t [&_tr+tr]:border-solid [&_tr+tr]:border-line [&_ul]:m-0 [&_ul]:pl-5"
       />
       <UiSash v-model="exerciseHelpWidth" side="right" :min="260" :max="560" label="Width of the help" />
     </aside>

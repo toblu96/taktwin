@@ -1390,14 +1390,14 @@ defineExpose({ closeEditor, title, solution })
     ]"
   >
     <header class="flex h-11 shrink-0 items-center gap-1 pr-2 pl-3.5">
-      <h2 class="m-0 truncate text-sm font-semibold">{{ title }}</h2>
-      <span class="mr-2 ml-1.5 text-[13px] text-muted">Program</span>
+      <h2 class="m-0 truncate text-title font-semibold">{{ title }}</h2>
+      <span class="mr-2 ml-1.5 text-body text-muted">Program</span>
       <UiChoiceMenu
         v-if="versions"
         :model-value="version"
         :options="versionOptions"
-        :accent="solution"
-        :label="`Version of the programs: ${solution ? 'the solution' : 'the start'}`"
+        :color="solution ? 'amber' : 'neutral'"
+        label="Version of the programs"
         @update:model-value="switchVersion"
       />
       <span class="mx-2 h-4.5 w-px bg-line" />
@@ -1667,7 +1667,7 @@ defineExpose({ closeEditor, title, solution })
                   <!-- The heading of the columns stands above the list, as the I/O list's does, with
                        the same room for a scrollbar; the list has it too, for screen readers. -->
                   <div class="shrink-0 [scrollbar-gutter:stable] overflow-y-hidden bg-s1 px-3 shadow-[inset_0_-1px_0_var(--t-line),inset_0_1px_0_var(--t-line)]">
-                    <table class="w-full table-fixed border-collapse text-[13px]" aria-hidden="true">
+                    <table class="w-full table-fixed border-collapse text-body" aria-hidden="true">
                       <colgroup>
                         <col />
                         <col class="w-36" />
@@ -1683,7 +1683,7 @@ defineExpose({ closeEditor, title, solution })
                     </table>
                   </div>
                   <div class="min-h-0 flex-1 [scrollbar-gutter:stable] overflow-auto px-3 pb-2">
-                    <table class="w-full table-fixed border-collapse text-[13px]" aria-label="Watched variables">
+                    <table class="w-full table-fixed border-collapse text-body" aria-label="Watched variables">
                       <colgroup>
                         <col />
                         <col class="w-36" />

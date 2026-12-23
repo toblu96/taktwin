@@ -112,7 +112,7 @@ onUnmounted(() => keysOff?.())
     <div class="mx-auto max-w-295 px-8 pt-7 pb-10">
       <header class="mb-5 flex items-end gap-3">
         <div>
-          <h1 class="m-0 text-xl font-semibold tracking-tight">Projects</h1>
+          <h1 class="m-0 text-page font-semibold tracking-tight">Projects</h1>
           <p class="m-0 mt-0.5 text-muted">Your work on stations and exercises, saved into its file as you go.</p>
         </div>
         <span class="flex-1" />
@@ -154,7 +154,7 @@ onUnmounted(() => keysOff?.())
       </div>
       <p v-else-if="query" class="m-0 text-muted">No project matches “{{ query }}”.</p>
 
-      <h2 v-if="kind !== 'exercise'" class="m-0 mt-9 mb-3 text-[13px] font-semibold text-muted">Start from</h2>
+      <h2 v-if="kind !== 'exercise'" class="m-0 mt-9 mb-3 text-body font-semibold text-muted">Start from</h2>
       <div v-if="kind !== 'exercise'" class="grid grid-cols-[repeat(auto-fill,minmax(240px,1fr))] gap-4">
         <button
           v-for="e in shownExamples"
@@ -164,7 +164,7 @@ onUnmounted(() => keysOff?.())
           :title="e.description || 'Start a project of your own on this station'"
           @click="act(() => newProject({ station: e.station, exercise: '' }))"
         >
-          <span class="flex h-12 w-19 shrink-0 items-center justify-center rounded-[5px] bg-s3"><img src="/logo-small.svg" alt="" class="size-7 opacity-70" /></span>
+          <span class="flex h-12 w-19 shrink-0 items-center justify-center rounded-[5px] bg-s3"><img src="/logo-small.svg" alt="" class="size-7" /></span>
           <span class="min-w-0">
             <span class="block truncate font-semibold">{{ e.stationName }}</span>
             <span class="block truncate text-xs text-muted">Example · {{ e.collection }}</span>
@@ -186,7 +186,7 @@ onUnmounted(() => keysOff?.())
     </div>
     <!-- Wails marks the page while a file is dragged over the window. -->
     <div
-      class="pointer-events-none absolute inset-3 hidden items-center justify-center rounded-dialog border-2 border-dashed border-accent bg-s0/85 text-base font-semibold text-accent-ink group-[.file-drop-target-active]:flex"
+      class="pointer-events-none absolute inset-3 hidden items-center justify-center rounded-dialog border-2 border-dashed border-accent bg-s0/85 text-title font-semibold text-accent-ink group-[.file-drop-target-active]:flex"
       aria-hidden="true"
     >
       Drop a project file to open it

@@ -160,7 +160,7 @@ defineExpose({ save, unsaved: () => files.value.some(dirty) })
 <template>
   <div class="flex min-h-0 flex-1">
     <section class="flex min-w-0 flex-1 flex-col" aria-label="The start and the solution">
-      <div class="grid shrink-0 grid-cols-2 border-0 border-b border-solid border-line text-[13px]">
+      <div class="grid shrink-0 grid-cols-2 border-0 border-b border-solid border-line text-body">
         <div class="flex h-8 items-center gap-2 px-3">
           <component :is="versionIcons.start" class="size-4 text-muted" />
           <span class="font-semibold">Start</span><span class="text-xs text-muted">what students get</span>

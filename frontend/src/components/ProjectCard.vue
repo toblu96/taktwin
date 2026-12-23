@@ -2,6 +2,7 @@
 import { computed, nextTick, ref } from 'vue'
 import type { ProjectInfo } from '../../bindings/github.com/toblu96/taktwin/internal/simapp/models'
 import UiMenu, { type MenuEntry } from '../ui/UiMenu.vue'
+import UiTag from '../ui/UiTag.vue'
 import IconCube from '~icons/fluent/cube-16-regular'
 import IconTask from '~icons/fluent/clipboard-task-20-regular'
 import IconPassed from '~icons/fluent/checkmark-circle-16-filled'
@@ -98,7 +99,7 @@ const exact = (iso?: string) => (iso ? new Date(iso).toLocaleString() : '')
 <template>
   <article class="group flex flex-col overflow-hidden rounded-card border border-line bg-s1 hover:border-control">
     <button
-      class="relative block aspect-16/10 w-full cursor-default overflow-hidden border-0 bg-[#cfd7d8] p-0 focus-visible:outline-offset-[-3px]"
+      class="relative block aspect-16/10 w-full cursor-default overflow-hidden border-0 bg-view p-0 focus-visible:outline-offset-[-3px]"
       :class="p.problem ? 'opacity-60' : ''"
       :disabled="busy || !!p.problem"
       :aria-label="`Open ${p.name}${p.exercise ? ', Exercise' : ''}`"
@@ -106,8 +107,8 @@ const exact = (iso?: string) => (iso ? new Date(iso).toLocaleString() : '')
       @click="emit('open')"
     >
       <img v-if="p.thumbnail" :src="p.thumbnail" alt="" class="block size-full object-cover" :class="p.problem ? 'grayscale' : ''" />
-      <img v-else src="/logo.svg" alt="" class="absolute top-1/2 left-1/2 size-14 -translate-1/2 opacity-60" />
-      <span v-if="p.exercise" class="absolute top-2 left-2 rounded-sm bg-accent px-1.5 text-[11px] leading-4.5 font-semibold text-on-accent">Exercise</span>
+      <img v-else src="/logo.svg" alt="" class="absolute top-1/2 left-1/2 size-14 -translate-1/2" />
+      <UiTag v-if="p.exercise" solid class="absolute top-2 left-2">Exercise</UiTag>
     </button>
     <!-- The text below the picture opens the project as well; its menu and the name being typed do not. -->
     <div class="flex items-start gap-2 px-3 pt-2.5 pb-3" @click="openFromText">

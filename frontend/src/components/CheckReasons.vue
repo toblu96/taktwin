@@ -21,7 +21,6 @@ defineProps<{ line: Check; words?: boolean }>()
     <button
       v-if="line.instances?.length && !words"
       class="t-btn mt-1.5 gap-1.5 text-xs"
-      :class="showsLine(line) ? 'bg-highlight' : ''"
       :aria-pressed="showsLine(line)"
       title="Mark the modules this line is about in the 3D view"
       @click="showLine(line)"
