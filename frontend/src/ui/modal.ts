@@ -1,8 +1,10 @@
-import { inject, onUnmounted, provide, ref, watch, type InjectionKey, type Ref } from 'vue'
+import { computed, inject, onMounted, onUnmounted, provide, ref, watch, type InjectionKey, type Ref } from 'vue'
+import { bindPersistentLayer } from '@ui-sdk/core'
 
 // Whether a dialog is open over the page. While one is, the page behind it takes no keys: its
 // own shortcuts, such as Delete for a workpiece or Esc for the settings, are not meant then.
 const open = ref(0)
+export const modalOpen = computed(() => open.value > 0)
 
 // Counts a dialog as open while it is, until it leaves the page. It gives the dialog's layer:
 // how many are open with it, which a sheet's own shortcuts listen at.
@@ -35,6 +37,19 @@ export function onLayerKey(layer: number, hear: (e: KeyboardEvent) => void): () 
 // Hears the keys pressed on the page, wherever its focus is, but not those for a dialog over it.
 export function onPageKey(hear: (e: KeyboardEvent) => void): () => void {
   return onLayerKey(0, hear)
+}
+
+// Keeps an element over every dialog and its dimmed page, and usable: the buttons of the window.
+// A press on it closes no dialog. It is a popover="manual", which is what puts it there, as a
+// dialog is over any z-index.
+export function staysOverModals(el: Ref<HTMLElement | null>) {
+  let undo: (() => void) | undefined
+  onMounted(() => {
+    if (!el.value) return
+    undo = bindPersistentLayer(el.value)
+    el.value.showPopover()
+  })
+  onUnmounted(() => undo?.())
 }
 
 // A sheet tells what it holds which layer it is, so that the tool inside listens there; outside

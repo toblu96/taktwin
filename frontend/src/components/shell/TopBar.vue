@@ -31,7 +31,7 @@ import { handOut, keepAsOriginal, original, putBack, refreshOriginal } from '../
 import { makeStart, putBackOpen, refreshUnlocks, student, teacher, unlocks } from '../../state/unlocks'
 import IconStart from '~icons/fluent/flag-20-regular'
 
-// The bar above an open project: where it is, how its station runs, and in expert mode the switch
+// What the window's bar shows of an open project: where it is, how its station runs, and in expert mode the switch
 // between running its views and editing them. The activity bar has the ways to go elsewhere;
 // warnings that need an answer sit on the 3D view.
 const { scene, snapshot } = simulation
@@ -166,7 +166,7 @@ const speeds = computed(() =>
 </script>
 
 <template>
-  <header v-if="project" class="flex h-11 shrink-0 items-center gap-2 pr-3.5 pl-2">
+  <div v-if="project" class="flex h-full min-w-0 flex-1 items-center gap-2">
     <UiButton variant="ghost" tip="Close the project and go back to your projects" @click="closeProject">Projects</UiButton>
     <IconChevron class="size-3.5 shrink-0 text-faint" />
     <span class="min-w-0 truncate font-semibold" v-tip="project.path">{{ project.name }}</span>
@@ -242,5 +242,5 @@ const speeds = computed(() =>
         <UiButton color="amber" type="submit" form="new-exercise" :disabled="!exerciseName.trim()">Make exercise</UiButton>
       </template>
     </UiDialog>
-  </header>
+  </div>
 </template>

@@ -93,18 +93,17 @@ func main() {
 		service.Opened(e.Context().Filename())
 	})
 
-	window := app.Window.NewWithOptions(application.WebviewWindowOptions{
+	window := app.Window.NewWithOptions(simapp.Window(application.WebviewWindowOptions{
 		Title:              "Taktwin",
 		UseApplicationMenu: true,
 		Width:              1360,
 		Height:             860,
 		MinWidth:           1080,
 		MinHeight:          700,
-		BackgroundColour:   application.NewRGB(11, 12, 13),
 		URL:                "/",
 		// Project files dropped onto the projects page open there.
 		EnableFileDrop: true,
-	})
+	}))
 	window.OnWindowEvent(events.Common.WindowFilesDropped, func(e *application.WindowEvent) {
 		app.Event.Emit(simapp.FilesDroppedEvent, e.Context().DroppedFiles())
 	})

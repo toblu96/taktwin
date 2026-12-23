@@ -6,6 +6,7 @@ import type { EditorState, ProgramProject, ProgramStation, ProgramStatus } from 
 import type { Diagnostic, WatchVar } from '../../../bindings/github.com/toblu96/taktwin/st/models'
 import { putBack } from '../../state/original'
 import { project as openProject } from '../../state/sim'
+import TitleBar from '../shell/TitleBar.vue'
 import UiChoiceMenu from '../../ui/UiChoiceMenu.vue'
 import { versionIcons, versionOptions } from './versions'
 import UiMenu, { type MenuEntry } from '../../ui/UiMenu.vue'
@@ -1392,8 +1393,8 @@ defineExpose({ closeEditor, title, solution })
       window && solution ? 'after:pointer-events-none after:absolute after:inset-0 after:z-30 after:border-2 after:border-solid after:border-accent after:content-[\'\']' : '',
     ]"
   >
-    <header class="flex h-11 shrink-0 items-center gap-1 pr-2 pl-3.5">
-      <h2 class="m-0 truncate text-title font-semibold">{{ title }}</h2>
+    <component :is="window ? TitleBar : 'header'" class="gap-1" :class="window ? '' : 'flex h-11 shrink-0 items-center pr-2 pl-3.5'">
+      <h2 class="m-0 truncate font-semibold" :class="window ? 'pl-1.5 text-body' : 'text-title'">{{ title }}</h2>
       <span class="mr-2 ml-1.5 text-body text-muted">Program</span>
       <UiChoiceMenu
         v-if="versions"
@@ -1445,7 +1446,7 @@ defineExpose({ closeEditor, title, solution })
         <IconWindow />
       </UiIconButton>
       <UiIconButton v-if="!window" label="Close (Esc)" @click="closeEditor"><IconClose /></UiIconButton>
-    </header>
+    </component>
     <UiMessage v-if="message" class="mx-1.5 mb-1.5 shrink-0" dismissable @dismiss="message = ''">{{ message }}</UiMessage>
     <UiMessage v-if="status?.error" class="mx-1.5 mt-0 mb-1.5">
       The program stopped at {{ status.error.pos.file }}:{{ status.error.pos.line }}: {{ status.error.msg }}. Run loads it again, or Reset puts it back.

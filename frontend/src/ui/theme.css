@@ -418,6 +418,31 @@
   .t-icon-btn-pressed {
     @apply bg-highlight text-fg shadow-[inset_0_0_0_1px_var(--t-focus)];
   }
+  /*
+    A bar that moves its window, but for its controls and what opens from them. Wails moves it as
+    --wails-draggable says. Windows does by itself where app-region says, as for a title bar of
+    its own: that is a surface of its own under the bar's content (t-window-drag), 5px off the
+    window's edges, which resize it. There a text with a tooltip is left out, as the page hears
+    no pointer over a title bar.
+  */
+  .t-window-bar {
+    --wails-draggable: drag;
+    isolation: isolate;
+  }
+  .t-window-drag {
+    app-region: drag;
+    position: absolute;
+    inset: 5px 5px 0;
+    z-index: -1;
+  }
+  .t-window-buttons,
+  .t-window-bar :is(button, a, input, select, label, [popover], [role='menu'], [role='dialog']) {
+    --wails-draggable: no-drag;
+    app-region: no-drag;
+  }
+  .t-window-bar [data-tip] {
+    app-region: no-drag;
+  }
   .t-popup {
     @apply z-50 min-w-44 rounded-card border border-line bg-s2 p-1 text-fg shadow-pop;
   }

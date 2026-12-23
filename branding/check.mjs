@@ -110,9 +110,8 @@ for (const [, token, d, l] of readFileSync(join(root, 'branding/README.md'), 'ut
 }
 if (!rows) wrong.push('branding/README.md has no table of roles to check.')
 const ground = colour(dark, '--t-ground').slice(0, 3).map((v) => Math.round(v * 255)).join(', ')
-for (const file of ['main.go', 'internal/simapp/programs.go']) {
-  if (!readFileSync(join(root, file), 'utf8').includes(`application.NewRGB(${ground})`)) wrong.push(`${file} does not open its window on the theme's ground, ${ground}.`)
-}
+const windows = 'internal/simapp/window.go'
+if (!readFileSync(join(root, windows), 'utf8').includes(`application.NewRGB(${ground})`)) wrong.push(`${windows} does not open the app's windows on the theme's ground, ${ground}.`)
 
 if (wrong.length) {
   console.error(wrong.join('\n'))
