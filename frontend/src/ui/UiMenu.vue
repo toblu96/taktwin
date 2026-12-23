@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import type { Component } from 'vue'
+import { vTip } from './tip'
 import { Menu, MenuContent, MenuItem, MenuSeparator, MenuShortcut, MenuTrigger } from '@ui-sdk/vue/menu'
 import IconMore from '~icons/fluent/more-horizontal-20-regular'
 
@@ -8,14 +9,19 @@ import IconMore from '~icons/fluent/more-horizontal-20-regular'
 // trigger is a button with its text, from the slot, such as Add step ▾, rather than an icon. A
 // class given goes to the trigger, as the menu itself renders no element.
 export type MenuEntry = { label?: string; icon?: Component; shortcut?: string; danger?: boolean; disabled?: boolean; run?: () => void }
-defineProps<{ items: MenuEntry[]; label: string; button?: boolean }>()
+defineProps<{ items: MenuEntry[]; label: string; button?: boolean; size?: 'md' | 'sm' }>()
 defineOptions({ inheritAttrs: false })
 </script>
 
 <template>
   <Menu>
-    <MenuTrigger v-bind="$attrs" :aria-label="label" :class="button ? 't-btn data-open:bg-s3' : 't-icon-btn data-open:bg-press data-open:text-fg'">
-      <slot><IconMore class="size-4.5" /></slot>
+    <MenuTrigger
+      v-bind="$attrs"
+      v-tip="button ? undefined : label"
+      :aria-label="label"
+      :class="button ? 't-btn data-open:bg-s3' : ['t-icon-btn data-open:bg-highlight data-open:text-fg', size === 'sm' ? 't-icon-btn-sm' : '']"
+    >
+      <slot><IconMore /></slot>
     </MenuTrigger>
     <MenuContent class="t-popup">
       <template v-for="(item, i) in items" :key="i">

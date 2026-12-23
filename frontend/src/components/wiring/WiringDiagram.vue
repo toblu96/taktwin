@@ -4,6 +4,7 @@ import type { WiringBox, WiringConnector, WiringState } from '../../../bindings/
 import { busy, plug, unplug } from '../../state/builder'
 import { KINDS, wiringIndex } from '../../state/wiring'
 import { cableLocked, LOCKED } from '../../state/unlocks'
+import UiButton from '../../ui/UiButton.vue'
 
 // The wiring of the station as a diagram: for each stand, its PLC and console on the left, the
 // interfaces in the middle and the I/O terminals on the right, each a box with its connectors,
@@ -129,8 +130,8 @@ onBeforeUnmount(() => sizes?.disconnect())
   <div class="flex min-h-0 flex-col bg-s0">
     <div v-if="editable" class="flex min-h-9 shrink-0 items-center gap-2 border-0 border-b border-solid border-line bg-s1 px-3 py-1.5 text-xs text-muted">
       <span class="flex-1">{{ hint }}</span>
-      <button v-if="picked && partner(picked.ref)" class="t-btn h-6 px-2 text-xs text-danger" :disabled="busy" @click="unplugPicked">Unplug</button>
-      <button v-if="picked" class="t-btn h-6 px-2 text-xs" @click="picked = null">Cancel</button>
+      <UiButton v-if="picked && partner(picked.ref)" color="red" variant="outline" size="sm" :disabled="busy" @click="unplugPicked">Unplug</UiButton>
+      <UiButton v-if="picked" size="sm" @click="picked = null">Cancel</UiButton>
     </div>
     <div ref="canvas" class="relative min-h-0 flex-1 overflow-auto" @scroll="layout">
       <svg class="pointer-events-none absolute top-0 left-0 z-10" :width="size.width" :height="size.height" aria-hidden="true">
@@ -172,7 +173,7 @@ onBeforeUnmount(() => sizes?.disconnect())
                       :data-side="side(box, c)"
                       :data-type="c.type"
                       :aria-label="`${c.id}, ${c.label}${partner(c.ref) ? `, cabled to ${index.name.get(partner(c.ref))}` : ', free'}${locked(c) ? `, ${LOCKED.toLowerCase()}` : ''}`"
-                      :title="locked(c) ? LOCKED : undefined"
+                      v-tip="locked(c) ? LOCKED : undefined"
                       :disabled="busy || locked(c)"
                       @click="clickConnector(c)"
                     >

@@ -24,6 +24,8 @@ import IconFolder from '~icons/fluent/folder-20-regular'
 import IconNewExercise from '~icons/fluent/clipboard-task-add-20-regular'
 import UiDialog from '../../ui/UiDialog.vue'
 import UiMenu, { type MenuEntry } from '../../ui/UiMenu.vue'
+import UiButton from '../../ui/UiButton.vue'
+import UiIconButton from '../../ui/UiIconButton.vue'
 import { handOut, keepAsOriginal, original, putBack, refreshOriginal } from '../../state/original'
 import { makeStart, putBackOpen, refreshUnlocks, student, teacher, unlocks } from '../../state/unlocks'
 import IconStart from '~icons/fluent/flag-20-regular'
@@ -164,31 +166,31 @@ const speeds = computed(() =>
 
 <template>
   <header v-if="project" class="flex h-10 shrink-0 items-center gap-2 border-b border-line bg-s1 px-3">
-    <button class="t-btn t-btn-ghost h-7 px-1.5" title="Close the project and go back to your projects" @click="closeProject">Projects</button>
+    <UiButton variant="ghost" tip="Close the project and go back to your projects" @click="closeProject">Projects</UiButton>
     <IconChevron class="size-3.5 shrink-0 text-faint" />
-    <span class="min-w-0 truncate font-semibold" :title="project.path">{{ project.name }}</span>
+    <span class="min-w-0 truncate font-semibold" v-tip="project.path">{{ project.name }}</span>
     <template v-if="saveState?.state === 'readOnly'">
-      <span class="shrink-0 rounded-sm border border-control px-1.5 text-2xs leading-4 text-muted" :title="`${project.path} cannot be written`">Read only</span>
-      <button class="t-btn h-6 shrink-0 px-2 text-xs" title="Save the project as a copy that can be written, and go on in it" @click="saveProjectAs().catch(() => undefined)">
+      <span class="shrink-0 rounded-sm border border-control px-1.5 text-2xs leading-4 text-muted" v-tip="`${project.path} cannot be written`">Read only</span>
+      <UiButton class="shrink-0" size="sm" tip="Save the project as a copy that can be written, and go on in it" @click="saveProjectAs().catch(() => undefined)">
         Save a copy…
-      </button>
+      </UiButton>
     </template>
     <UiTag v-if="project.exerciseName">Exercise</UiTag>
     <span v-if="(project.exerciseName || project.stationName) !== project.name" class="min-w-0 truncate text-muted">{{ project.exerciseName || project.stationName }}</span>
-    <UiMenu :items="projectMenu" :label="`More for ${project.name}`" class="-mx-1 size-7" />
-    <span v-if="viewProblem || menuProblem" class="flex min-w-0 items-center gap-1.5 truncate text-danger" :title="viewProblem || menuProblem">
+    <UiMenu :items="projectMenu" :label="`More for ${project.name}`" class="-mx-1" />
+    <span v-if="viewProblem || menuProblem" class="flex min-w-0 items-center gap-1.5 truncate text-danger" v-tip="viewProblem || menuProblem">
       <IconWarning class="size-4 shrink-0" />{{ viewProblem || menuProblem }}
     </span>
     <span class="flex-1" />
     <template v-if="running">
-      <span class="font-mono text-xs text-muted" title="Simulated time">{{ time }}</span>
+      <span class="font-mono text-xs text-muted" v-tip="'Simulated time'">{{ time }}</span>
       <UiSegmented v-model="speed" label="Simulation speed" :options="speeds" />
-      <button class="t-icon-btn" :title="paused ? 'Resume' : 'Pause'" :aria-label="paused ? 'Resume' : 'Pause'" @click="service.SetPaused(!paused)">
-        <component :is="paused ? IconPlay : IconPause" class="size-4.5" />
-      </button>
-      <button class="t-icon-btn" title="Restart the station and its PLC" aria-label="Restart" @click="service.Reset()">
-        <IconRestart class="size-4.5" />
-      </button>
+      <UiIconButton :label="paused ? 'Resume' : 'Pause'" @click="service.SetPaused(!paused)">
+        <component :is="paused ? IconPlay : IconPause" />
+      </UiIconButton>
+      <UiIconButton label="Restart" tip="Restart the station and its PLC" @click="service.Reset()">
+        <IconRestart />
+      </UiIconButton>
       <span class="mx-1 h-4 w-px bg-line" />
       <UiSwitch
         v-model="testing"
@@ -196,12 +198,12 @@ const speeds = computed(() =>
         :icon="IconTest"
         color="amber"
         class="shrink-0"
-        :title="testing ? 'I/O test: on. Switch off to give the outputs back to the programs' : 'I/O test: switch the outputs of every PLC by hand, without their programs'"
+        :tip="testing ? 'I/O test: on. Switch off to give the outputs back to the programs' : 'I/O test: switch the outputs of every PLC by hand, without their programs'"
       />
     </template>
     <template v-if="expert">
       <span class="mx-1 h-4 w-px bg-line" />
-      <UiSwitch v-model="edit" label="Edit" :icon="IconEdit" class="shrink-0" :title="editTitle" />
+      <UiSwitch v-model="edit" label="Edit" :icon="IconEdit" class="shrink-0" :tip="editTitle" />
     </template>
     <template v-else-if="studentEdits">
       <span class="mx-1 h-4 w-px bg-line" />
@@ -211,7 +213,7 @@ const speeds = computed(() =>
         :icon="IconEdit"
         class="shrink-0"
         :disabled="!studentView && !edit"
-        :title="
+        :tip="
           !studentView && !edit
             ? unlocks?.wiring
               ? 'The exercise lets you change parts of its wiring: edit them in Wiring'
@@ -233,8 +235,8 @@ const speeds = computed(() =>
         <p v-if="namingProblem" class="m-0 mt-1 text-xs text-danger" role="alert">{{ namingProblem }}</p>
       </form>
       <template #footer>
-        <button class="t-btn" @click="naming = false">Cancel</button>
-        <button class="t-btn t-btn-primary" type="submit" form="new-exercise" :disabled="!exerciseName.trim()">Make exercise</button>
+        <UiButton @click="naming = false">Cancel</UiButton>
+        <UiButton color="amber" type="submit" form="new-exercise" :disabled="!exerciseName.trim()">Make exercise</UiButton>
       </template>
     </UiDialog>
   </header>

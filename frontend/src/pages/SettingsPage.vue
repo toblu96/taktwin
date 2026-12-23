@@ -7,6 +7,8 @@ import type { CollectionInfo } from '../../bindings/github.com/toblu96/taktwin/i
 import { closeSettings, lastSettingsTab, type SettingsTab } from '../router'
 import { reloadCollections, reloadFiles } from '../state/sim'
 import UiSwitch from '../ui/UiSwitch.vue'
+import UiButton from '../ui/UiButton.vue'
+import UiIconButton from '../ui/UiIconButton.vue'
 import { expert, setExpert } from '../state/expert'
 import IconGeneral from '~icons/fluent/options-20-regular'
 import IconCollections from '~icons/fluent/box-multiple-20-regular'
@@ -176,15 +178,15 @@ async function reload() {
       >
         <component :is="t.icon" class="size-4.5 shrink-0" />
         <span class="flex-1">{{ t.name }}</span>
-        <span v-if="t.id === 'updates' && updateAvailable" class="size-2 rounded-full bg-accent" title="An update is available" />
+        <span v-if="t.id === 'updates' && updateAvailable" class="size-2 rounded-full bg-accent" v-tip="'An update is available'" />
       </button>
     </nav>
 
     <div class="flex min-w-0 flex-1 flex-col">
       <header class="flex h-12 shrink-0 items-center gap-3 border-b border-line px-8">
         <h2 class="m-0 flex-1 text-title font-semibold">{{ title }}</h2>
-        <button v-if="tab === 'collections'" class="t-btn t-btn-primary" :disabled="busy" @click="importCollection"><IconImport class="size-4" />Import collection…</button>
-        <button class="t-icon-btn" title="Close (Esc)" aria-label="Close the settings" @click="closeSettings"><IconClose class="size-5" /></button>
+        <UiButton v-if="tab === 'collections'" color="amber" :disabled="busy" @click="importCollection"><IconImport />Import collection…</UiButton>
+        <UiIconButton label="Close the settings" tip="Close (Esc)" @click="closeSettings"><IconClose /></UiIconButton>
       </header>
 
       <div class="min-h-0 flex-1 overflow-auto">
@@ -199,12 +201,12 @@ async function reload() {
                   <code class="font-mono text-xs text-fg">stations/&lt;id&gt;/station.json</code>.
                 </p>
               </div>
-              <code class="block truncate rounded-control border border-line bg-s1 px-2.5 py-1.5 font-mono text-xs" :title="folder">{{ folder }}</code>
+              <code class="block truncate rounded-control border border-line bg-s1 px-2.5 py-1.5 font-mono text-xs" v-tip="folder">{{ folder }}</code>
               <div class="flex flex-wrap items-center gap-2">
-                <button class="t-btn" @click="openFolder"><IconOpen class="size-4" />Open folder</button>
-                <button class="t-btn" :disabled="busy" title="Read the stations in the folder again" @click="reload"><IconReload class="size-4" />Reload</button>
-                <button class="t-btn" :disabled="busy || fixed" @click="change(true)"><IconChange class="size-4" />Change…</button>
-                <button v-if="!isDefault" class="t-btn" :disabled="busy || fixed" @click="change(false)">Use the default folder</button>
+                <UiButton @click="openFolder"><IconOpen />Open folder</UiButton>
+                <UiButton :disabled="busy" tip="Read the stations in the folder again" @click="reload"><IconReload />Reload</UiButton>
+                <UiButton :disabled="busy || fixed" @click="change(true)"><IconChange />Change…</UiButton>
+                <UiButton v-if="!isDefault" :disabled="busy || fixed" @click="change(false)">Use the default folder</UiButton>
                 <span class="text-xs text-muted">{{ fixed ? 'Set by TAKTWIN_HOME.' : 'Stations already in the old folder stay there.' }}</span>
               </div>
               <p v-if="status" class="m-0 text-xs text-muted" role="status">{{ status }}</p>
@@ -249,8 +251,8 @@ async function reload() {
                   <p v-if="c.error" class="m-0 mt-1 text-danger">{{ c.error }}</p>
                 </div>
                 <div class="flex shrink-0 gap-2">
-                  <button v-if="c.id" class="t-btn" :disabled="busy" @click="toggleHidden(c)">{{ c.hidden ? 'Show' : 'Hide' }}</button>
-                  <button v-if="c.source === 'installed'" class="t-btn text-danger" :disabled="busy" @click="removeCollection(c)">Remove…</button>
+                  <UiButton v-if="c.id" :disabled="busy" @click="toggleHidden(c)">{{ c.hidden ? 'Show' : 'Hide' }}</UiButton>
+                  <UiButton v-if="c.source === 'installed'" color="red" variant="outline" :disabled="busy" @click="removeCollection(c)">Remove…</UiButton>
                 </div>
               </li>
             </ul>
@@ -266,20 +268,18 @@ async function reload() {
               <div class="flex flex-wrap items-center gap-3 rounded-card border border-line bg-s1 px-4 py-3">
                 <template v-if="update?.ready">
                   <strong class="flex-1 font-semibold">Taktwin {{ update.latest?.version }} is installed. It takes effect when Taktwin starts again.</strong>
-                  <button class="t-btn t-btn-primary" @click="restartForUpdate">Restart now</button>
+                  <UiButton color="amber" @click="restartForUpdate">Restart now</UiButton>
                 </template>
                 <template v-else-if="update?.latest">
                   <strong class="flex-1 font-semibold">Taktwin {{ update.latest.version }} is available.</strong>
-                  <button class="t-btn" @click="openRelease(update.latest.url)">What's new</button>
-                  <button class="t-btn t-btn-primary" :disabled="updating || !update.installable" @click="installUpdate">
-                    <IconDownload class="size-4" />Download and install
-                  </button>
+                  <UiButton @click="openRelease(update.latest.url)">What's new</UiButton>
+                  <UiButton color="amber" :disabled="updating || !update.installable" @click="installUpdate"> <IconDownload />Download and install </UiButton>
                 </template>
                 <template v-else>
                   <span class="flex-1" :class="update?.state === 'up-to-date' ? 'text-fg' : 'text-muted'">
                     {{ update?.state === 'up-to-date' ? 'Taktwin is up to date.' : 'Look for a newer version of Taktwin.' }}
                   </span>
-                  <button class="t-btn" :disabled="updating" @click="checkForUpdate">{{ updating ? 'Checking…' : 'Check for updates' }}</button>
+                  <UiButton :disabled="updating" @click="checkForUpdate">{{ updating ? 'Checking…' : 'Check for updates' }}</UiButton>
                 </template>
                 <div v-if="progress" class="flex w-full items-center gap-3">
                   <div

@@ -136,7 +136,7 @@ const shown = computed(() => {
       :aria-disabled="disabled || undefined"
     >
       <div ref="host" class="min-w-0 flex-1" :class="{ 'pointer-events-none': disabled }" />
-      <span v-if="shown" class="shrink-0 pr-2 font-mono text-2xs" :class="shown.class" :title="shown.title" role="status">= {{ shown.text }}</span>
+      <span v-if="shown" class="shrink-0 pr-2 font-mono text-2xs" :class="shown.class" v-tip="shown.title" role="status">= {{ shown.text }}</span>
     </div>
     <p v-if="problem" class="m-0 mt-1 text-xs text-danger">{{ problem }}</p>
   </div>

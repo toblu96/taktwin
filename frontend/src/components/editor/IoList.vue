@@ -7,6 +7,8 @@ import IconSuggest from '~icons/fluent/arrow-import-16-regular'
 import IconDelete from '~icons/fluent/delete-16-regular'
 import IconRelease from '~icons/fluent/lock-open-16-regular'
 import ValueEdit from './ValueEdit.vue'
+import UiButton from '../../ui/UiButton.vue'
+import UiIconButton from '../../ui/UiIconButton.vue'
 
 // The I/O list of a PLC's program, as CODESYS's I/O mapping shows it: every input and output of
 // the PLC by its address, under the connector it is wired to, with the name the program gives
@@ -95,15 +97,9 @@ function station(r: Channel) {
         The PLC's inputs and outputs by address, under the connector they are wired to. Give one a name to use it by that name; one without a name is read by its address, as
         <code>%IX0.5</code>. On the station says what is wired there: it is the station's, and the program cannot change it.
       </p>
-      <button
-        v-if="online"
-        :disabled="!forced.length"
-        class="t-btn h-7 shrink-0 gap-1.5 px-2.5 text-xs"
-        title="Let every forced variable go: the program sets them again (Alt+F7)"
-        @click="emit('release', '')"
-      >
-        <IconRelease class="size-4" />Release all forced ({{ forced.length }})
-      </button>
+      <UiButton v-if="online" :disabled="!forced.length" class="shrink-0" tip="Let every forced variable go: the program sets them again (Alt+F7)" @click="emit('release', '')">
+        <IconRelease />Release all forced ({{ forced.length }})
+      </UiButton>
     </div>
     <!-- The heading of the columns, on a surface of its own with a line under it, stands above
          the list rather than sticking in it, so that nothing of the list can show above it, as a
@@ -175,18 +171,17 @@ function station(r: Channel) {
                     @keydown.esc.stop="revert(r, $event)"
                     @blur="commit(r)"
                   />
-                  <button
+                  <UiIconButton
                     v-if="!r.variable && r.suggested && draft[r.at] === undefined"
-                    class="t-icon-btn size-7"
-                    :title="`Name from the station: ${r.suggested}`"
-                    :aria-label="`Name ${r.at} from the station: ${r.suggested}`"
+                    :label="`Name ${r.at} from the station: ${r.suggested}`"
+                    :tip="`Name from the station: ${r.suggested}`"
                     @click="set(r, r.suggested)"
                   >
-                    <IconSuggest class="size-4" />
-                  </button>
-                  <button v-if="r.gone" class="t-icon-btn size-7" :title="`Take the name ${r.variable} away`" :aria-label="`Take the name ${r.variable} away`" @click="set(r, '')">
-                    <IconDelete class="size-4" />
-                  </button>
+                    <IconSuggest />
+                  </UiIconButton>
+                  <UiIconButton v-if="r.gone" :label="`Take the name ${r.variable} away`" @click="set(r, '')">
+                    <IconDelete />
+                  </UiIconButton>
                 </span>
               </td>
               <td class="truncate px-1.5 py-1 font-mono">{{ r.at }}</td>
@@ -201,9 +196,9 @@ function station(r: Channel) {
                   @force="emit('force', $event)"
                   @release="emit('release', $event)"
                 />
-                <span v-else-if="online" class="px-1 text-muted" title="Give it a name to watch it here">—</span>
+                <span v-else-if="online" class="px-1 text-muted" v-tip="'Give it a name to watch it here'">—</span>
               </td>
-              <td class="truncate px-1.5 py-1 text-muted" :title="r.signal ? `${r.signal}${r.description ? ` · ${r.description}` : ''}` : undefined">
+              <td class="truncate px-1.5 py-1 text-muted" v-tip="r.signal ? `${r.signal}${r.description ? ` · ${r.description}` : ''}` : undefined">
                 <template v-if="r.signal && !r.gone"><span class="text-fg">{{ r.signal }}</span><template v-if="r.description"> · {{ r.description }}</template></template>
                 <template v-else>{{ station(r) }}</template>
               </td>

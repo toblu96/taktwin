@@ -31,7 +31,7 @@ countsAsModal(toRef(props, 'open'))
           :key="a"
           :value="a"
           class="t-btn"
-          :class="i === answers.length - 1 ? (danger ? 't-btn-danger' : 't-btn-primary') : ''"
+          :class="i === answers.length - 1 ? ['t-btn-solid', danger ? 't-color-red' : 't-color-amber'] : ''"
           :data-main="i === answers.length - 1 ? '' : undefined"
         >
           {{ a }}

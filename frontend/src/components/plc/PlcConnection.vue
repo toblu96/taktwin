@@ -9,6 +9,7 @@ import UiSwitch from '../../ui/UiSwitch.vue'
 import IconSearch from '~icons/fluent/search-16-regular'
 import IconBindings from '~icons/fluent/arrow-swap-16-regular'
 import UiField from '../../ui/UiField.vue'
+import UiButton from '../../ui/UiButton.vue'
 
 // How a PLC of the station connects, in the simulation's panel with the PLC selected: none, the
 // app's soft PLC, or a controller outside the app. Choosing takes effect at once and is kept in
@@ -332,7 +333,7 @@ function setValue(f: Field, v: unknown) {
           :model-value="chosenOption(f)"
           @update:model-value="(i: string | null) => i !== null && setValue(f, f.options?.[Number(i)]?.value)"
         />
-        <label v-else class="flex flex-col gap-1" :title="f.description">
+        <label v-else class="flex flex-col gap-1" v-tip="f.description">
           <span class="t-label">{{ f.title }}<template v-if="f.required"> *</template></span>
           <UiField
             class="t-input font-mono text-xs select-text"
@@ -350,10 +351,10 @@ function setValue(f: Field, v: unknown) {
         </label>
       </template>
       <div v-if="external" class="flex flex-wrap gap-2">
-        <button v-if="external.kind === 'codesys'" class="t-btn" :disabled="finding" title="Look for the variable list on the server and fill in where it is" @click="find">
-          <IconSearch class="size-4" />{{ finding ? 'Looking…' : 'Find on the server' }}
-        </button>
-        <button class="t-btn" title="Which node each signal is exchanged with" @click="editBindings"><IconBindings class="size-4" />Edit bindings</button>
+        <UiButton v-if="external.kind === 'codesys'" :disabled="finding" tip="Look for the variable list on the server and fill in where it is" @click="find">
+          <IconSearch />{{ finding ? 'Looking…' : 'Find on the server' }}
+        </UiButton>
+        <UiButton tip="Which node each signal is exchanged with" @click="editBindings"><IconBindings />Edit bindings</UiButton>
       </div>
       <p v-if="changed" class="m-0 text-xs text-accent-ink" role="status">
         {{ justSaved ? 'The bindings are saved.' : 'Changed since it connected.' }} Reconnect on the PLC's card on the left to use it.
@@ -362,7 +363,11 @@ function setValue(f: Field, v: unknown) {
 
     <div v-if="link && runs && (mode === 'external' || link.detail || link.problems?.length || link.unbound?.length)" class="mt-3 flex flex-col gap-1.5">
       <p class="m-0 font-mono text-2xs break-all text-muted">{{ link.endpoint }}</p>
-      <p v-if="mode === 'external' && link.state === 'connected'" class="m-0 text-xs text-muted tabular-nums" title="How long one exchange of inputs and outputs takes, on average">
+      <p
+        v-if="mode === 'external' && link.state === 'connected'"
+        class="m-0 text-xs text-muted tabular-nums"
+        v-tip="'How long one exchange of inputs and outputs takes, on average'"
+      >
         Round trip {{ link.roundTrip.toFixed(1) }} ms
       </p>
       <p v-if="link.detail" class="m-0 text-xs" :class="link.state === 'failed' ? 'text-danger' : 'text-muted'">{{ link.detail }}</p>

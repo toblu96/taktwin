@@ -2,6 +2,7 @@
 import { defineAsyncComponent } from 'vue'
 
 import AskDialog from '../shell/AskDialog.vue'
+import UiTooltip from '../../ui/UiTooltip.vue'
 
 const ProgramIde = defineAsyncComponent(() => import('./ProgramIde.vue'))
 
@@ -12,4 +13,5 @@ defineProps<{ plc: string; version?: string }>()
 <template>
   <ProgramIde :plc="plc" :version="version" window />
   <AskDialog />
+  <UiTooltip />
 </template>

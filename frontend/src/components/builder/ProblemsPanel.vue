@@ -23,7 +23,7 @@ function show(check: SceneCheck) {
         class="flex w-full cursor-default items-start gap-2 rounded-[5px] border-0 px-2 py-1 text-left text-fg focus-visible:-outline-offset-2"
         :class="showing(check) ? 't-selected' : 'bg-transparent hover:bg-hover'"
         :aria-pressed="showing(check)"
-        title="Show it in the 3D view"
+        v-tip="'Show it in the 3D view'"
         @click="show(check)"
       >
         <IconWarning class="mt-0.5 size-4 shrink-0 text-danger" />

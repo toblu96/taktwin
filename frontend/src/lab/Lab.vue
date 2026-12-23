@@ -23,6 +23,9 @@ import IconHand from '~icons/fluent/hand-point-16-filled'
 import IconEdit from '~icons/fluent/edit-16-regular'
 import IconEditFilled from '~icons/fluent/edit-16-filled'
 import UiTabs from '../ui/UiTabs.vue'
+import UiButton from '../ui/UiButton.vue'
+import UiIconButton from '../ui/UiIconButton.vue'
+import UiTooltip from '../ui/UiTooltip.vue'
 import UiTree, { type TreeHeading, type TreeRow } from '../ui/UiTree.vue'
 import IconCube from '~icons/fluent/cube-16-regular'
 import IconPlay from '~icons/fluent/play-20-regular'
@@ -139,6 +142,24 @@ const evaluateLab = async (e: string) => (e.includes('nope') ? { value: 0, error
     <div class="min-h-0 flex-1">
       <div class="flex h-full flex-col gap-7 overflow-auto p-6">
         <LabColours />
+        <section class="flex flex-col gap-3" aria-label="Buttons">
+          <div v-for="size in ['md', 'sm'] as const" :key="size" class="flex flex-wrap items-center gap-2">
+            <span class="t-label w-24">{{ size === 'md' ? '28 pixels' : '24 pixels' }}</span>
+            <UiButton :size="size">Save a copy</UiButton>
+            <UiButton :size="size" color="amber" tip="Connect as chosen in its panel, and restart the station"><IconPlay />Connect</UiButton>
+            <UiButton :size="size" color="red">Delete</UiButton>
+            <UiButton :size="size" color="red" variant="outline"><IconDelete />Delete…</UiButton>
+            <UiButton :size="size" variant="ghost">Cancel</UiButton>
+            <UiButton :size="size" disabled tip="Connect: choose how the PLC connects first">Connect</UiButton>
+            <UiButton :size="size" color="amber" disabled>Connect</UiButton>
+            <UiIconButton :size="size" label="Run" tip="Run (F8): load the program into the soft PLC and start it"><IconPlay /></UiIconButton>
+            <UiIconButton :size="size" label="Rename (F2)"><IconRename /></UiIconButton>
+            <UiIconButton :size="size" label="Edit" pressed><IconEdit /></UiIconButton>
+            <UiIconButton :size="size" label="Delete" disabled><IconDelete /></UiIconButton>
+            <UiMenu :size="size" :items="menu" label="More" />
+          </div>
+          <p v-tip="'A name that is cut off where there is little room shows in full'" class="m-0 w-48 truncate">A name that is cut off where there is little room shows in full</p>
+        </section>
         <section class="flex flex-wrap items-center gap-3">
           <UiSegmented
             v-model="seg"
@@ -151,15 +172,12 @@ const evaluateLab = async (e: string) => (e.includes('nope') ? { value: 0, error
           <UiMenu :items="menu" label="More" />
           <UiChoiceMenu v-model="version" label="Version" :color="version === 'solution' ? 'amber' : 'neutral'" :options="versionOptions" />
           <UiChoiceMenu v-model="version" label="Version, icon only" :color="version === 'solution' ? 'amber' : 'neutral'" :options="versionOptions" icon-only />
-          <button class="t-btn" @click="open = true">Open dialog</button>
-          <button class="t-btn" @click="sheet = true">Open sheet</button>
-          <button class="t-btn" @click="alert = 'plain'">Question</button>
-          <button class="t-btn" @click="alert = 'danger'">Dangerous question</button>
-          <button class="t-btn" @click="alert = 'choice'">Choice</button>
-          <button class="t-btn" @click="alert = 'message'">Message</button>
-          <button class="t-btn t-btn-primary">Primary</button>
-          <button class="t-btn t-btn-danger">Danger</button>
-          <button class="t-btn t-btn-ghost">Ghost</button>
+          <UiButton @click="open = true">Open dialog</UiButton>
+          <UiButton @click="sheet = true">Open sheet</UiButton>
+          <UiButton @click="alert = 'plain'">Question</UiButton>
+          <UiButton @click="alert = 'danger'">Dangerous question</UiButton>
+          <UiButton @click="alert = 'choice'">Choice</UiButton>
+          <UiButton @click="alert = 'message'">Message</UiButton>
           <input class="t-input w-56" placeholder="An input" aria-label="An input" />
           <input class="t-input w-56 font-mono text-xs select-text" value="opc.tcp://127.0.0.1:62555" aria-label="A disabled input" disabled />
           <UiField class="t-input w-32 font-mono text-xs select-text" :value="tick" aria-label="A field over a changing value" />
@@ -286,15 +304,16 @@ const evaluateLab = async (e: string) => (e.includes('nope') ? { value: 0, error
         <UiSheet v-model:open="sheet" label="A sheet">
           <header class="flex h-11 shrink-0 items-center gap-2 border-b border-line bg-s1 pr-2 pl-3.5">
             <h2 class="m-0 flex-1 text-title font-semibold">A sheet</h2>
-            <button class="t-icon-btn" aria-label="Close (Esc)" @click="sheet = false"><IconClose class="size-4" /></button>
+            <UiIconButton label="Close (Esc)" @click="sheet = false"><IconClose /></UiIconButton>
           </header>
           <p class="m-0 p-5">A tool of its own over the page, with its own title bar. Esc closes it, and focus returns to the button that opened it.</p>
         </UiSheet>
+        <UiTooltip />
         <UiDialog v-model:open="open" title="A dialog" description="With a title, a description and buttons.">
           <p>Esc closes it, and focus returns to the button that opened it.</p>
           <template #footer>
-            <button class="t-btn" @click="open = false">Cancel</button>
-            <button class="t-btn t-btn-primary" @click="open = false">OK</button>
+            <UiButton @click="open = false">Cancel</UiButton>
+            <UiButton color="amber" @click="open = false">OK</UiButton>
           </template>
         </UiDialog>
       </div>

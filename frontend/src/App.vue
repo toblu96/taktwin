@@ -7,6 +7,7 @@ import ActivityBar from './components/shell/ActivityBar.vue'
 import AskDialog from './components/shell/AskDialog.vue'
 import HandOutDialog from './components/project/HandOutDialog.vue'
 import PickFile from './components/shell/PickFile.vue'
+import UiTooltip from './ui/UiTooltip.vue'
 import { connect, loadError } from './state/sim'
 import { connectUpdates } from './state/update'
 import { trackEvents } from './state/events'
@@ -43,4 +44,5 @@ onMounted(() => {
   <HandOutDialog />
   <PickFile />
   <AskDialog />
+  <UiTooltip />
 </template>

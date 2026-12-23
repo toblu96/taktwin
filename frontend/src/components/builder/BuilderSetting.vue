@@ -5,6 +5,7 @@ import UiSelect from '../../ui/UiSelect.vue'
 import UiSwitch from '../../ui/UiSwitch.vue'
 import IconReset from '~icons/fluent/arrow-counterclockwise-16-regular'
 import UiField from '../../ui/UiField.vue'
+import UiIconButton from '../../ui/UiIconButton.vue'
 import LockToggle from '../exercise/LockToggle.vue'
 import IconLock from '~icons/fluent/lock-closed-16-regular'
 import { LOCKED } from '../../state/unlocks'
@@ -40,7 +41,7 @@ const id = useId()
         trailing
         :label="param.label"
         :disabled="off"
-        :title="locked ? LOCKED : undefined"
+        :tip="locked ? LOCKED : undefined"
         :model-value="on"
         @update:model-value="(v: boolean) => emit('set', v ? 'true' : 'false')"
       />
@@ -62,7 +63,7 @@ const id = useId()
             class="t-input w-24 text-right font-mono text-xs select-text"
             :value="param.value"
             :placeholder="param.default"
-            :title="locked ? LOCKED : limits"
+            v-tip="locked ? LOCKED : limits"
             :disabled="off"
             @change="emit('set', ($event.target as HTMLInputElement).value)"
           />
@@ -70,17 +71,18 @@ const id = useId()
         </span>
       </template>
       <IconLock v-if="locked" class="mx-1 size-4 shrink-0 text-faint" :aria-label="LOCKED" />
-      <button
+      <UiIconButton
         v-else
-        class="t-icon-btn size-6 shrink-0"
+        class="shrink-0"
+        size="sm"
+        :label="`Put ${param.label} back to how it comes`"
+        :tip="`${param.label}: back to how it comes`"
         :class="param.value ? '' : 'invisible'"
         :disabled="!param.value || busy"
-        :title="`${param.label}: back to how it comes`"
-        :aria-label="`Put ${param.label} back to how it comes`"
         @click="emit('set', '')"
       >
-        <IconReset class="size-4" />
-      </button>
+        <IconReset />
+      </UiIconButton>
     </div>
     <p v-if="param.description" class="m-0 mt-1 text-xs text-muted">{{ param.description }}<template v-if="limits && !pickable"> From {{ limits }}.</template></p>
   </div>

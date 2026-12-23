@@ -31,6 +31,8 @@ import {
 import { exerciseHelpOpen, exerciseHelpWidth, treeWidth } from '../state/layout'
 import { programming, programmingMode, programmingOn, programmingVersion, project } from '../state/sim'
 import UiSash from '../ui/UiSash.vue'
+import UiButton from '../ui/UiButton.vue'
+import UiIconButton from '../ui/UiIconButton.vue'
 import MarkdownText from '../components/shell/MarkdownText.vue'
 import PagePanel from '../components/shell/PagePanel.vue'
 import CheckIcon from '../components/exercise/CheckIcon.vue'
@@ -143,7 +145,7 @@ async function reveal(p: Problem) {
   <div class="flex h-full min-h-0">
     <div class="relative flex shrink-0 flex-col border-0 border-r border-solid border-line bg-s1" :style="{ width: `${treeWidth}px` }">
       <div class="px-3 pt-3 pb-2">
-        <h2 class="m-0 truncate text-body font-semibold" :title="name">{{ name || 'Exercise' }}</h2>
+        <h2 class="m-0 truncate text-body font-semibold" v-tip="name">{{ name || 'Exercise' }}</h2>
         <p class="m-0 mt-0.5 truncate text-xs text-muted">On {{ project?.stationName }}</p>
       </div>
       <nav class="flex flex-col gap-px px-1.5" aria-label="Parts of the exercise">
@@ -166,10 +168,10 @@ async function reveal(p: Problem) {
         <div class="flex items-center gap-2">
           <span class="font-semibold" :class="status.class" role="status">{{ status.text }}</span>
           <span class="flex-1" />
-          <button v-if="result?.running" class="t-btn" @click="stopCheck()">Stop</button>
-          <button v-else class="t-btn t-btn-primary" title="Reset the station and check it line by line, with the exercise as it is saved" :disabled="!draft" @click="runCheck">
+          <UiButton v-if="result?.running" @click="stopCheck()">Stop</UiButton>
+          <UiButton v-else color="amber" tip="Reset the station and check it line by line, with the exercise as it is saved" :disabled="!draft" @click="runCheck">
             {{ result ? 'Check again' : 'Check' }}
-          </button>
+          </UiButton>
         </div>
         <p class="m-0 mt-2 text-xs text-muted">The check resets the station, runs it with the PLC as it is connected, and marks each step it goes through.</p>
         <p v-if="result?.error || checkProblem" class="m-0 mt-2 text-xs text-danger" role="alert">{{ result?.error || checkProblem }}</p>
@@ -190,21 +192,20 @@ async function reveal(p: Problem) {
           <template v-else-if="draft">
             <div class="mb-2 flex items-center gap-2">
               <h2 class="m-0 flex-1 text-page font-semibold">{{ sectionLabel }}</h2>
-              <button
-                class="t-btn"
+              <UiButton
                 :aria-pressed="exerciseHelpOpen"
-                :title="exerciseHelpOpen ? 'Close the help at the right' : 'How this part works, with an example, at the right'"
+                :tip="exerciseHelpOpen ? 'Close the help at the right' : 'How this part works, with an example, at the right'"
                 @click="exerciseHelpOpen = !exerciseHelpOpen"
               >
-                <IconHelp class="size-4" />How it works
-              </button>
+                <IconHelp />How it works
+              </UiButton>
             </div>
             <div v-if="!draft.own && section !== 'programs'" class="mb-4 flex items-start gap-3 rounded-control border border-solid border-line bg-s1 px-3 py-2.5">
               <IconWarning class="mt-0.5 size-4 shrink-0 text-accent-ink" />
               <p class="m-0 flex-1">
                 This exercise comes from {{ draft.collection }}. To change it, make it this project's own: it gets an id of its own, and the collection's stays as it is.
               </p>
-              <button class="t-btn shrink-0" @click="own">Make it my own…</button>
+              <UiButton class="shrink-0" @click="own">Make it my own…</UiButton>
             </div>
 
             <ExercisePrograms v-if="section === 'programs'" />
@@ -344,7 +345,7 @@ The diverters have no sensors for the parcels: use the encoder to know where eac
     >
       <div class="flex items-center gap-2 px-4 pt-3 pb-1">
         <h2 class="m-0 flex-1 truncate text-body font-semibold">How it works</h2>
-        <button class="t-icon-btn" aria-label="Close the help" title="Close the help" @click="exerciseHelpOpen = false"><IconClose class="size-4" /></button>
+        <UiIconButton label="Close the help" @click="exerciseHelpOpen = false"><IconClose /></UiIconButton>
       </div>
       <div
         id="exercise-help"

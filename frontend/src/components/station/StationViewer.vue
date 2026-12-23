@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import WidgetList from './WidgetList.vue'
+import UiIconButton from '../../ui/UiIconButton.vue'
 import IconClose from '~icons/fluent/dismiss-16-regular'
 import { thumbnails, useSim } from '../../state/sim'
 import type { SceneInstance, SceneWidget } from '../../../bindings/github.com/toblu96/taktwin/internal/model'
@@ -240,7 +241,7 @@ onBeforeUnmount(() => {
     <div v-if="popupWidgets.length" ref="popup" class="t-popup absolute top-0 left-0 min-w-44 p-3" role="dialog" :aria-label="selected?.name">
       <header class="mb-2 flex items-center justify-between gap-3">
         <strong class="font-semibold">{{ selected?.name }}</strong>
-        <button class="t-icon-btn size-6" aria-label="Close" @click="selection = null"><IconClose class="size-4" /></button>
+        <UiIconButton size="sm" label="Close" @click="selection = null"><IconClose /></UiIconButton>
       </header>
       <WidgetList :widgets="popupWidgets" />
     </div>

@@ -3,6 +3,8 @@ import { Clipboard } from '@wailsio/runtime'
 import { computed, nextTick, ref, watch } from 'vue'
 import { stored } from '../../ui/stored'
 import HelpDiagram from './HelpDiagram.vue'
+import UiButton from '../../ui/UiButton.vue'
+import UiIconButton from '../../ui/UiIconButton.vue'
 import { entryOf, library, loadLibrary, type Entry, type Topic } from './library'
 import { tokenize, type TokenKind } from './st'
 import IconBack from '~icons/fluent/chevron-left-16-regular'
@@ -183,7 +185,7 @@ const nested = `${rowBase} grid-cols-[84px_1fr] pl-6.5`
   <section class="flex h-full min-h-0 flex-col overflow-hidden rounded-card border border-solid border-line bg-s0" aria-label="Help" @keydown="key">
     <div class="flex h-9 shrink-0 items-center pr-1.5 pl-3">
       <h3 class="t-section-title m-0 flex-1">Help</h3>
-      <button class="t-icon-btn size-6" aria-label="Close the help (Esc)" title="Close the help (Esc)" @click="emit('close')"><IconClose class="size-4" /></button>
+      <UiIconButton size="sm" label="Close the help (Esc)" @click="emit('close')"><IconClose /></UiIconButton>
     </div>
     <div class="relative mx-2.5 mb-2 shrink-0">
       <IconSearch class="pointer-events-none absolute top-1.5 left-2 size-4 text-faint" />
@@ -202,14 +204,9 @@ const nested = `${rowBase} grid-cols-[84px_1fr] pl-6.5`
       <!-- A page. -->
       <article v-if="entry" class="px-2.5">
         <div class="-ml-1.5 flex h-7 items-center gap-1 text-xs text-muted">
-          <button
-            class="t-icon-btn size-6"
-            :aria-label="back.length ? `Back to ${back.at(-1)}` : 'Back to the list'"
-            :title="back.length ? `Back to ${back.at(-1)}` : 'Back to the list'"
-            @click="goBack"
-          >
-            <IconBack class="size-3.5" />
-          </button>
+          <UiIconButton size="sm" :label="back.length ? `Back to ${back.at(-1)}` : 'Back to the list'" @click="goBack">
+            <IconBack />
+          </UiIconButton>
           {{ where }}
         </div>
         <div class="mt-1.5 flex flex-wrap items-baseline gap-2">
@@ -237,7 +234,7 @@ const nested = `${rowBase} grid-cols-[84px_1fr] pl-6.5`
           >
             <span class="flex flex-col">
               <b class="font-mono font-semibold" :class="pinColour(p)">{{ p.name }}</b>
-              <span v-if="p.also" class="text-2xs text-faint" :title="`The name IEC 61131-3 gives it, which works as well`">or {{ p.also }}</span>
+              <span v-if="p.also" class="text-2xs text-faint" v-tip="`The name IEC 61131-3 gives it, which works as well`">or {{ p.also }}</span>
             </span>
             <span class="font-mono text-faint">{{ p.type }}</span>
             <span class="text-fg">{{ p.text }}</span>
@@ -253,9 +250,9 @@ const nested = `${rowBase} grid-cols-[84px_1fr] pl-6.5`
 
         <div class="mt-4 mb-1.5 flex items-center">
           <h4 class="t-section-title m-0 flex-1">Example</h4>
-          <button class="t-btn h-6 gap-1.5 px-2 text-xs" :aria-label="copied ? 'Copied' : 'Copy the example'" @click="copy">
-            <component :is="copied ? IconDone : IconCopy" class="size-3.5" />{{ copied ? 'Copied' : 'Copy' }}
-          </button>
+          <UiButton size="sm" :aria-label="copied ? 'Copied' : 'Copy the example'" @click="copy">
+            <component :is="copied ? IconDone : IconCopy" />{{ copied ? 'Copied' : 'Copy' }}
+          </UiButton>
         </div>
         <pre
           class="m-0 rounded-control bg-s1 px-3 py-2 font-mono text-xs/[19px] break-words whitespace-pre-wrap [tab-size:4]"
@@ -264,7 +261,7 @@ const nested = `${rowBase} grid-cols-[84px_1fr] pl-6.5`
         <template v-if="entry.see?.length">
           <h4 :class="heading">See also</h4>
           <div class="flex flex-wrap gap-1.5">
-            <button v-for="s in entry.see" :key="s" class="t-btn h-6 px-2 font-mono text-xs" @click="open(s)">{{ s }}</button>
+            <UiButton v-for="s in entry.see" :key="s" class="font-mono" size="sm" @click="open(s)">{{ s }}</UiButton>
           </div>
         </template>
       </article>
@@ -275,7 +272,7 @@ const nested = `${rowBase} grid-cols-[84px_1fr] pl-6.5`
           <b class="font-mono font-semibold">{{ topicWord }}</b>{{ about.slice(topicWord.length) }}: the help covers the function blocks and functions the PLC brings.
         </p>
         <p v-if="!found.length && !about" class="mx-2.5 mt-1 mb-2 text-xs text-muted">Nothing found for “{{ query.trim() }}”.</p>
-        <button v-if="!found.length" class="t-btn mx-2.5 h-7 px-2.5" @click="query = ''">Show the whole list</button>
+        <UiButton v-if="!found.length" class="mx-2.5" @click="query = ''">Show the whole list</UiButton>
         <template v-for="kind in ['fb', 'function']" :key="kind">
           <template v-if="found.some((e) => e.kind === kind)">
             <h4 :class="[heading, 'mx-2.5']">{{ kind === 'fb' ? 'Function blocks' : 'Functions' }}</h4>

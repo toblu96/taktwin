@@ -106,6 +106,7 @@ Need a colour? Take a role. If none fits, add a role that names a step. Add a st
 | `--t-muted` | grey 400 | grey 700 | Text that matters less |
 | `--t-faint` | grey 500 | grey 600 | Placeholders |
 | `--t-neutral` | grey 500 | grey 600 | A neutral control that is on |
+| `--t-neutral-mark` | grey 1000 | grey 1000 | The icon on its white thumb |
 | `--t-focus` | teal 400 | teal 700 | Where you are |
 | `--t-focus-ink` | teal 400 | teal 800 | Teal text on a teal tint |
 | `--t-accent` | amber 400 | amber 400 | The main action, as a fill |
@@ -131,7 +132,7 @@ Need a colour? Take a role. If none fits, add a role that names a step. Add a st
 | `amber` | A mode that changes how everything runs, the solution | Making something look important |
 | `red` | What loses something, or has failed | A warning, which is amber |
 
-Buttons are `t-btn`, and `t-btn-primary` for the main action, `t-btn-danger` for one that loses something, `t-btn-ghost` for a quiet one. A selected row, page or section has `t-selected`.
+`UiButton` takes the same colours, and fills itself with them: `amber` for the one main action, `red` for one that loses something. Neutral, it has an outline, and with `variant` a red one can have one too, or a quiet one be `ghost`, only text until it is pointed at. `UiIconButton` has no colour. A selected row, page or section has `t-selected`.
 
 A new component draws itself with `bg-tone`, `text-on-tone`, `border-tone-edge`, `text-tone-ink` and `bg-tone-soft`, and takes its class from `colorClass` in `frontend/src/ui/color.ts`. It then has every colour in both looks.
 

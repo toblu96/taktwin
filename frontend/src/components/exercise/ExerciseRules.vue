@@ -6,6 +6,7 @@ import { moveIn, useListOrder } from '../../ui/list'
 import UiListRow from '../../ui/UiListRow.vue'
 import UiSegmented from '../../ui/UiSegmented.vue'
 import UiSelect from '../../ui/UiSelect.vue'
+import UiButton from '../../ui/UiButton.vue'
 import IconAdd from '~icons/fluent/add-16-regular'
 
 // Where each workpiece belongs, as rules in order: the first one a workpiece matches, by its
@@ -143,6 +144,6 @@ const duplicate = (i: number) => rules.value.splice(i + 1, 0, { id: ids--, rule:
       </UiListRow>
     </ol>
     <p v-if="!rules.length" class="m-0 py-2 text-muted">No rules yet: workpieces may end anywhere.</p>
-    <button v-if="editable" class="t-btn mt-1.5" @click="add"><IconAdd class="size-4" />Add rule</button>
+    <UiButton v-if="editable" class="mt-1.5" @click="add"><IconAdd />Add rule</UiButton>
   </div>
 </template>

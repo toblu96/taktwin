@@ -3,6 +3,8 @@ import { computed } from 'vue'
 import { project, simulation, useSim } from '../../state/sim'
 import { exerciseSide } from '../../state/layout'
 import UiTabs from '../../ui/UiTabs.vue'
+import UiButton from '../../ui/UiButton.vue'
+import UiIconButton from '../../ui/UiIconButton.vue'
 import CheckList from '../exercise/CheckList.vue'
 import ConnectorsSection from '../wiring/ConnectorsSection.vue'
 import PlcSection from '../plc/PlcSection.vue'
@@ -34,7 +36,7 @@ const exercise = computed(() => (sim === simulation ? (project.value?.exercise ?
   <aside class="flex h-full min-h-0 flex-col bg-s1" aria-label="Selected">
     <template v-if="pickedWorkpiece">
       <header class="flex h-11 shrink-0 items-center gap-1.5 border-b border-line px-2">
-        <button class="t-icon-btn shrink-0" title="Back to the inputs and outputs" aria-label="Back to the inputs and outputs" @click="back"><IconBack class="size-4" /></button>
+        <UiIconButton class="shrink-0" label="Back to the inputs and outputs" @click="back"><IconBack /></UiIconButton>
         <h2 class="m-0 truncate text-title font-semibold">{{ kindName(pickedWorkpiece.kind) }}</h2>
       </header>
       <section class="t-section flex flex-col gap-2">
@@ -42,14 +44,14 @@ const exercise = computed(() => (sim === simulation ? (project.value?.exercise ?
           With {{ pickedWorkpiece.loads.length === 1 ? kindName(pickedWorkpiece.loads[0].kind).toLowerCase() : `${pickedWorkpiece.loads.length} workpieces` }} on it, which go with
           it.
         </p>
-        <button class="t-btn self-start" @click="takeWorkpiece"><IconDelete class="size-4" />Take it off the station</button>
+        <UiButton class="self-start" @click="takeWorkpiece"><IconDelete />Take it off the station</UiButton>
         <p class="m-0 text-xs text-muted">Delete or Backspace does the same. Clicking beside it lets go of it.</p>
       </section>
     </template>
     <template v-else-if="selected">
       <header class="flex h-11 shrink-0 items-center gap-1.5 border-b border-line px-2">
-        <button class="t-icon-btn shrink-0" title="Back to the inputs and outputs" aria-label="Back to the inputs and outputs" @click="back"><IconBack class="size-4" /></button>
-        <h2 class="m-0 truncate text-title font-semibold" :title="selected.description">{{ selected.name }}</h2>
+        <UiIconButton class="shrink-0" label="Back to the inputs and outputs" @click="back"><IconBack /></UiIconButton>
+        <h2 class="m-0 truncate text-title font-semibold" v-tip="selected.description">{{ selected.name }}</h2>
       </header>
       <div class="min-h-0 flex-1 overflow-y-auto">
         <section v-if="panelWidgets.length" class="t-section">

@@ -78,7 +78,7 @@ const number = 't-input h-6 w-16 px-1.5 text-right font-mono text-xs'
           </template>
         </colgroup>
         <tbody>
-          <tr v-for="signal in group.list" :key="signal.address" :title="signal.description">
+          <tr v-for="signal in group.list" :key="signal.address" v-tip="signal.description">
             <td :class="cell">
               <button
                 v-if="testing && group.outputs"
@@ -99,7 +99,7 @@ const number = 't-input h-6 w-16 px-1.5 text-right font-mono text-xs'
                   <label
                     v-if="settingOf(signal.address)"
                     class="inline-flex items-center gap-1 text-xs text-muted"
-                    :title="`${settingOf(signal.address)?.label} of ${instanceOf(signal.address)?.name}`"
+                    v-tip="`${settingOf(signal.address)?.label} of ${instanceOf(signal.address)?.name}`"
                   >
                     <UiField
                       type="number"
@@ -116,8 +116,8 @@ const number = 't-input h-6 w-16 px-1.5 text-right font-mono text-xs'
               </span>
             </td>
             <template v-if="!testing">
-              <td :class="[cell, wide ? '' : 'pr-0']" class="truncate font-mono text-xs" :title="wide ? undefined : signal.shown || signal.address">{{ signal.variable }}</td>
-              <td v-if="wide" :class="cell" class="pr-0 text-right font-mono text-xs whitespace-nowrap text-muted" :title="signal.address">{{ signal.shown || signal.address }}</td>
+              <td :class="[cell, wide ? '' : 'pr-0']" class="truncate font-mono text-xs" v-tip="wide ? undefined : signal.shown || signal.address">{{ signal.variable }}</td>
+              <td v-if="wide" :class="cell" class="pr-0 text-right font-mono text-xs whitespace-nowrap text-muted" v-tip="signal.address">{{ signal.shown || signal.address }}</td>
             </template>
           </tr>
         </tbody>
@@ -127,7 +127,7 @@ const number = 't-input h-6 w-16 px-1.5 text-right font-mono text-xs'
       <h3 class="m-0 mb-1 text-xs font-semibold text-muted">{{ group.title }}</h3>
       <table class="w-full border-collapse">
         <tbody>
-          <tr v-for="signal in group.list" :key="signal.address" :title="signal.description">
+          <tr v-for="signal in group.list" :key="signal.address" v-tip="signal.description">
             <td :class="cell" class="w-24 font-mono text-xs whitespace-nowrap text-ok">
               <UiField
                 v-if="group.outputs && testing"
@@ -147,7 +147,7 @@ const number = 't-input h-6 w-16 px-1.5 text-right font-mono text-xs'
             <td v-if="wide" :class="cell" class="text-muted">
               <span class="block truncate">{{ signal.description }}</span>
             </td>
-            <td :class="cell" class="pr-0 text-right font-mono text-xs whitespace-nowrap text-muted" :title="`${signal.address}, ${signal.type}`">
+            <td :class="cell" class="pr-0 text-right font-mono text-xs whitespace-nowrap text-muted" v-tip="`${signal.address}, ${signal.type}`">
               {{ signal.shown || signal.address }}
             </td>
           </tr>
@@ -158,13 +158,13 @@ const number = 't-input h-6 w-16 px-1.5 text-right font-mono text-xs'
       <h3 class="m-0 mb-1 text-xs font-semibold text-muted">Counters</h3>
       <table class="w-full border-collapse">
         <tbody>
-          <tr v-for="counter in counters" :key="counter.address" :title="[counter.description, counts(counter)].filter(Boolean).join('. ')">
+          <tr v-for="counter in counters" :key="counter.address" v-tip="[counter.description, counts(counter)].filter(Boolean).join('. ')">
             <td :class="cell" class="w-24 font-mono text-xs whitespace-nowrap text-ok">{{ plcView?.analog?.[counter.address] ?? 0 }}</td>
             <td :class="cell" class="w-16 font-semibold whitespace-nowrap">{{ counter.name }}</td>
             <td v-if="wide" :class="cell" class="text-muted">
               <span class="block truncate">{{ counter.description || counts(counter) }}</span>
             </td>
-            <td :class="cell" class="pr-0 text-right font-mono text-xs whitespace-nowrap text-muted" :title="`${counter.address}, DINT`">
+            <td :class="cell" class="pr-0 text-right font-mono text-xs whitespace-nowrap text-muted" v-tip="`${counter.address}, DINT`">
               {{ counter.shown || counter.address }}
             </td>
           </tr>

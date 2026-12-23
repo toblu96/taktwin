@@ -10,6 +10,7 @@ import IconConnect from '~icons/fluent/plug-connected-16-regular'
 import IconDrag from '~icons/fluent/re-order-dots-vertical-16-regular'
 import IconUnplug from '~icons/fluent/plug-disconnected-16-regular'
 import UiField from '../../ui/UiField.vue'
+import UiButton from '../../ui/UiButton.vue'
 import LockToggle from '../exercise/LockToggle.vue'
 import IconLock from '~icons/fluent/lock-closed-16-regular'
 import { cableLocked, isLocked, isOpen, LOCKED, setOpen, teacher, type OpenKind } from '../../state/unlocks'
@@ -122,7 +123,7 @@ function rename(pin: WiringPin, e: Event) {
           <section class="t-section">
             <h3 class="t-section-title">Connection</h3>
             <p class="m-0 mb-2.5 text-xs text-muted">How the PLC is connected, to the soft PLC or a controller outside the app, is set up in the simulation.</p>
-            <button class="t-btn" @click="showConnection"><IconConnect class="size-4" />Show the connection</button>
+            <UiButton @click="showConnection"><IconConnect />Show the connection</UiButton>
           </section>
           <section class="t-section">
             <h3 class="t-section-title">Signals</h3>
@@ -155,7 +156,7 @@ function rename(pin: WiringPin, e: Event) {
                   :class="picked?.terminal === terminalOf(c) && picked.pin === pin.pin ? 'border-focus bg-highlight text-fg' : 'border-control bg-s2 text-fg hover:bg-s3'"
                   :aria-pressed="picked?.terminal === terminalOf(c) && picked.pin === pin.pin"
                   :aria-label="pinLocked(c, pin) ? `Pin ${pin.pin}: ${LOCKED.toLowerCase()}` : `Pin ${pin.pin}: pick it, then another ${pinClass(pin.pin)}, to swap them`"
-                  :title="pinLocked(c, pin) ? LOCKED : undefined"
+                  v-tip="pinLocked(c, pin) ? LOCKED : undefined"
                   :disabled="busy || pinLocked(c, pin)"
                   @click="clickPin(c, pin)"
                 >
@@ -186,12 +187,12 @@ function rename(pin: WiringPin, e: Event) {
                     :value="pin.name"
                     placeholder="—"
                     :aria-label="`What the PLC calls ${pin.pin}`"
-                    :title="isLocked('name', pin.nameRef ?? '') ? LOCKED : undefined"
+                    v-tip="isLocked('name', pin.nameRef ?? '') ? LOCKED : undefined"
                     :disabled="busy || isLocked('name', pin.nameRef ?? '')"
                     @change="rename(pin, $event)"
                   />
                   <span v-else class="block truncate font-mono text-xs">{{ pin.name || '' }}</span>
-                  <span class="block font-mono text-2xs text-muted" :title="pin.address">{{ pin.shown || pin.address }}</span>
+                  <span class="block font-mono text-2xs text-muted" v-tip="pin.address">{{ pin.shown || pin.address }}</span>
                 </span>
               </li>
             </ul>
@@ -212,15 +213,9 @@ function rename(pin: WiringPin, e: Event) {
                 <span class="block truncate text-xs text-muted">{{ partner(c.ref) ? `to ${index.name.get(partner(c.ref))}` : 'free' }}</span>
               </span>
               <IconLock v-if="editable && unplugLocked(c.ref)" class="size-4 shrink-0 text-faint" :aria-label="LOCKED" />
-              <button
-                v-if="editable && partner(c.ref)"
-                class="t-btn h-6 px-2 text-xs"
-                :title="unplugLocked(c.ref) ? LOCKED : undefined"
-                :disabled="busy || unplugLocked(c.ref)"
-                @click="unplug(c.ref)"
-              >
-                <IconUnplug class="size-3.5" />Unplug
-              </button>
+              <UiButton v-if="editable && partner(c.ref)" size="sm" :tip="unplugLocked(c.ref) ? LOCKED : undefined" :disabled="busy || unplugLocked(c.ref)" @click="unplug(c.ref)">
+                <IconUnplug />Unplug
+              </UiButton>
               <LockToggle
                 v-if="editable && teacher"
                 :model-value="isOpen('cable', c.ref)"

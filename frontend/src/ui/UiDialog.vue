@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { Dialog, DialogBackdrop, DialogClose, DialogContent, DialogDescription, DialogTitle } from '@ui-sdk/vue/dialog'
 import { countsAsModal } from './modal'
+import { vTip } from './tip'
 import IconDismiss from '~icons/fluent/dismiss-20-regular'
 
 // A dialog over the page, with UI SDK's dialog: a title, what it is about, its content, and its
@@ -25,7 +26,7 @@ countsAsModal(open)
           <DialogTitle class="m-0 text-title font-semibold">{{ title }}</DialogTitle>
           <DialogDescription v-if="description" class="m-0 mt-0.5 text-muted">{{ description }}</DialogDescription>
         </div>
-        <DialogClose class="t-icon-btn -mr-2" aria-label="Close"><IconDismiss class="size-4.5" /></DialogClose>
+        <DialogClose v-tip="'Close (Esc)'" class="t-icon-btn -mr-2" aria-label="Close"><IconDismiss /></DialogClose>
       </header>
       <div v-if="large" class="flex min-h-0 flex-1 flex-col"><slot /></div>
       <div v-else class="min-h-0 overflow-auto px-5 py-3"><slot /></div>

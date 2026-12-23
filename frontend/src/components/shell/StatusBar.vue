@@ -54,7 +54,7 @@ const button = `${item} hover:bg-hover hover:text-fg focus-visible:-outline-offs
 
 <template>
   <footer class="flex h-6 min-w-0 shrink-0 items-center gap-0.5 overflow-hidden border-t border-line bg-s1 px-1.5 whitespace-nowrap">
-    <button :class="button" :title="updateAvailable ? 'An update is available' : 'Updates'" @click="openSettings('updates')">
+    <button :class="button" v-tip="updateAvailable ? 'An update is available' : 'Updates'" @click="openSettings('updates')">
       <img src="/logo-tiny.svg" alt="" class="size-3.5" />
       Taktwin {{ update?.version ?? '' }}
       <span v-if="updateAvailable" class="size-1.5 rounded-full bg-accent" />
@@ -67,10 +67,10 @@ const button = `${item} hover:bg-hover hover:text-fg focus-visible:-outline-offs
 
     <span class="flex-1" />
     <span v-if="problem" :class="item" class="text-danger">{{ problem }}</span>
-    <button v-if="panelHere" :class="button" :aria-pressed="panelOpen" title="Show or hide the panel (⌘J or Ctrl+J)" @click="togglePanel">
+    <button v-if="panelHere" :class="button" :aria-pressed="panelOpen" v-tip="'Show or hide the panel (⌘J or Ctrl+J)'" @click="togglePanel">
       <IconPanel class="size-3.5" />Panel
     </button>
-    <button v-if="project" :class="[button, saving.warn ? 'text-danger hover:text-danger' : '']" :title="saving.title" @click="reveal">
+    <button v-if="project" :class="[button, saving.warn ? 'text-danger hover:text-danger' : '']" v-tip="saving.title" @click="reveal">
       <component :is="saving.icon" class="size-3.5" />{{ saving.text }}
     </button>
   </footer>

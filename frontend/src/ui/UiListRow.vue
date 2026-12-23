@@ -2,12 +2,14 @@
 import { computed } from 'vue'
 import type { ListOrder } from './list'
 import UiMenu, { type MenuEntry } from './UiMenu.vue'
+import UiIconButton from './UiIconButton.vue'
 import IconDrag from '~icons/fluent/re-order-dots-vertical-16-regular'
 import IconUp from '~icons/fluent/arrow-up-20-regular'
 import IconDown from '~icons/fluent/arrow-down-20-regular'
 import IconCopy from '~icons/fluent/copy-20-regular'
 import IconBin from '~icons/fluent/delete-16-regular'
 import IconWarning from '~icons/fluent/warning-16-regular'
+import { vTip } from './tip'
 
 // A row of a list that a person writes, such as a rule, a condition or a step: every list of
 // the exercise editor has the same. Its number, its fields from the slot, then a bin that
@@ -97,7 +99,7 @@ const menu = computed<MenuEntry[]>(() => {
       <span
         v-if="grip"
         class="flex h-7 w-4 shrink-0 cursor-grab items-center text-faint hover:text-muted"
-        title="Drag to move it"
+        v-tip="'Drag to move it'"
         aria-hidden="true"
         @pointerdown="order!.grabbed.value = index"
         @pointerup="order!.grabbed.value = null"
@@ -105,7 +107,7 @@ const menu = computed<MenuEntry[]>(() => {
         <IconDrag class="size-4" />
       </span>
       <span v-if="shown && rail" class="relative z-[1] flex h-7 w-7 shrink-0 items-center justify-center">
-        <span class="box-border grid size-6 place-items-center rounded-full border border-solid font-mono text-xs" :class="circle" :title="shown">{{
+        <span class="box-border grid size-6 place-items-center rounded-full border border-solid font-mono text-xs" :class="circle" v-tip="shown">{{
           shown.split('.').at(-1)
         }}</span>
       </span>
@@ -116,9 +118,9 @@ const menu = computed<MenuEntry[]>(() => {
       </div>
       <div v-if="$slots.end" class="flex h-7 shrink-0 items-center"><slot name="end" /></div>
       <template v-if="editable">
-        <button class="t-icon-btn shrink-0" :aria-label="`${removeLabel}: ${name}`" :title="removeLabel" @click="emit('remove')">
-          <IconBin class="size-4" />
-        </button>
+        <UiIconButton class="shrink-0" :label="`${removeLabel}: ${name}`" :tip="removeLabel" @click="emit('remove')">
+          <IconBin />
+        </UiIconButton>
         <UiMenu v-if="menu.length" :items="menu" :label="`More for ${name}`" class="shrink-0" />
       </template>
     </div>

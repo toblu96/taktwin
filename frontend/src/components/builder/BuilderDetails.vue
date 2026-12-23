@@ -28,6 +28,7 @@ import IconTurn from '~icons/fluent/arrow-rotate-clockwise-16-regular'
 import IconCursor from '~icons/fluent/cursor-click-20-regular'
 import IconChevron from '~icons/fluent/chevron-right-12-regular'
 import UiField from '../../ui/UiField.vue'
+import UiButton from '../../ui/UiButton.vue'
 import { isLocked, isOpen, setOpen, student, teacher } from '../../state/unlocks'
 
 // The builder's side bar on the right: the module being added, with where it would go and
@@ -108,13 +109,13 @@ const field = 't-input w-24 text-right font-mono text-xs select-text'
           <p v-else-if="check.ok" class="m-0 font-medium text-ok">Fits here.</p>
           <template v-else>
             <p class="m-0 text-danger">{{ check.reason }}</p>
-            <button v-if="check.fix" class="t-btn self-start" :disabled="busy" @click="putDown(true)">{{ check.fix }} and put it here</button>
+            <UiButton v-if="check.fix" class="self-start" :disabled="busy" @click="putDown(true)">{{ check.fix }} and put it here</UiButton>
           </template>
         </template>
         <div class="flex flex-wrap gap-2">
-          <button v-if="confirming || check?.ok" class="t-btn t-btn-primary" :disabled="busy || !check?.ok" @click="putDown(false)">Put it here</button>
-          <button class="t-btn" :disabled="busy" title="R" @click="rotate"><IconTurn class="size-4" />Turn 90°</button>
-          <button class="t-btn" title="Esc" @click="cancelPlacing">Cancel</button>
+          <UiButton v-if="confirming || check?.ok" color="amber" :disabled="busy || !check?.ok" @click="putDown(false)">Put it here</UiButton>
+          <UiButton :disabled="busy" tip="R" @click="rotate"><IconTurn />Turn 90°</UiButton>
+          <UiButton tip="Esc" @click="cancelPlacing">Cancel</UiButton>
         </div>
       </section>
     </template>
@@ -144,26 +145,24 @@ const field = 't-input w-24 text-right font-mono text-xs select-text'
             </label>
             <div class="flex items-center gap-1.5">
               <span class="flex-1 text-xs text-muted">Nudge, or the arrow keys</span>
-              <button v-for="d in [-10, -1, 1, 10]" :key="d" class="t-btn h-6 w-10 justify-center px-0 font-mono text-xs" :disabled="busy" @click="nudge(d)">
+              <UiButton v-for="d in [-10, -1, 1, 10]" :key="d" class="w-10 justify-center px-0 font-mono" size="sm" :disabled="busy" @click="nudge(d)">
                 {{ d > 0 ? '+' : '' }}{{ d }}
-              </button>
+              </UiButton>
             </div>
             <div v-if="!onFloor" class="flex items-center gap-3">
               <span class="flex-1">Turned</span>
               <UiSegmented v-model="turn" label="Turned" :options="[0, 90, 180, 270].map((t) => ({ value: String(t), label: `${t}°` }))" />
             </div>
             <div class="flex flex-wrap gap-2">
-              <button v-if="!onFloor" class="t-btn" :disabled="busy" title="Moves it along its line to where it fits best with the rest" @click="fit(selected.id)">
-                <IconFit class="size-4" />Fit
-              </button>
-              <button v-if="removable" class="t-btn text-danger" :disabled="busy" title="Backspace or Delete" @click="remove(selected)"><IconDelete class="size-4" />Remove</button>
+              <UiButton v-if="!onFloor" :disabled="busy" tip="Moves it along its line to where it fits best with the rest" @click="fit(selected.id)"> <IconFit />Fit </UiButton>
+              <UiButton v-if="removable" color="red" variant="outline" :disabled="busy" tip="Backspace or Delete" @click="remove(selected)"><IconDelete />Remove</UiButton>
             </div>
           </template>
           <template v-else>
             <p class="m-0 text-muted">{{ selected.parent ? `Part of ${parentName}, where it stays.` : 'It stands at a fixed place.' }}</p>
-            <button v-if="removable && !student" class="t-btn self-start text-danger" :disabled="busy" title="Backspace or Delete" @click="remove(selected)">
-              <IconDelete class="size-4" />Remove
-            </button>
+            <UiButton v-if="removable && !student" class="self-start" color="red" variant="outline" :disabled="busy" tip="Backspace or Delete" @click="remove(selected)">
+              <IconDelete />Remove
+            </UiButton>
           </template>
         </section>
 
@@ -186,7 +185,7 @@ const field = 't-input w-24 text-right font-mono text-xs select-text'
           <ul class="m-0 flex list-none flex-col gap-1.5 p-0">
             <li v-for="part in selected.removed" :key="part.id" class="flex items-center gap-2">
               <span class="flex-1 text-muted">{{ part.name }}</span>
-              <button v-if="!student" class="t-btn h-6 px-2 text-xs" :disabled="busy" @click="putBack(part.id)">Put back</button>
+              <UiButton v-if="!student" size="sm" :disabled="busy" @click="putBack(part.id)">Put back</UiButton>
             </li>
           </ul>
         </section>

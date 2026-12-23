@@ -4,6 +4,8 @@ import type { PlacingDef } from '../../../bindings/github.com/toblu96/taktwin/in
 import type { BuilderPlaceable } from '../../../bindings/github.com/toblu96/taktwin/internal/simapp'
 import { busy, setPlaces, state } from '../../state/builder'
 import UiCheckbox from '../../ui/UiCheckbox.vue'
+import UiButton from '../../ui/UiButton.vue'
+import UiIconButton from '../../ui/UiIconButton.vue'
 import { picture } from '../../viewer/pictures'
 import IconUp from '~icons/fluent/arrow-up-20-regular'
 import IconDown from '~icons/fluent/arrow-down-20-regular'
@@ -85,14 +87,14 @@ function shift(p: BuilderPlaceable, by: number) {
     <p v-if="!placeable.length" class="m-0 px-3 py-3 text-xs text-muted">Nothing in the station takes workpieces put in by hand.</p>
     <section v-for="p in placeable" :key="p.action" class="t-section flex flex-col gap-2" :aria-label="p.name">
       <div class="flex items-center gap-1">
-        <h3 class="m-0 min-w-0 flex-1 truncate text-body font-semibold" :class="shown(p) ? '' : 'text-muted'" :title="p.action">{{ p.name }}</h3>
+        <h3 class="m-0 min-w-0 flex-1 truncate text-body font-semibold" :class="shown(p) ? '' : 'text-muted'" v-tip="p.action">{{ p.name }}</h3>
         <template v-if="indexOf(p) >= 0">
-          <button class="t-icon-btn" :disabled="busy || indexOf(p) === 0" :aria-label="`Show ${p.name} earlier`" title="Earlier" @click="shift(p, -1)">
-            <IconUp class="size-4" />
-          </button>
-          <button class="t-icon-btn" :disabled="busy || indexOf(p) === places.length - 1" :aria-label="`Show ${p.name} later`" title="Later" @click="shift(p, 1)">
-            <IconDown class="size-4" />
-          </button>
+          <UiIconButton :label="`Show ${p.name} earlier`" tip="Earlier" :disabled="busy || indexOf(p) === 0" @click="shift(p, -1)">
+            <IconUp />
+          </UiIconButton>
+          <UiIconButton :label="`Show ${p.name} later`" tip="Later" :disabled="busy || indexOf(p) === places.length - 1" @click="shift(p, 1)">
+            <IconDown />
+          </UiIconButton>
         </template>
       </div>
       <label v-if="shown(p)" class="flex flex-col gap-1">
@@ -102,19 +104,19 @@ function shift(p: BuilderPlaceable, by: number) {
       <div v-for="down in [false, true]" :key="String(down)" class="flex flex-col gap-1">
         <span class="t-label">{{ down ? 'Upside down' : 'The right way up' }}</span>
         <div class="flex flex-wrap gap-1">
-          <button
+          <UiButton
             v-for="kind in p.kinds ?? []"
             :key="kind"
-            class="t-btn size-11 justify-center p-0"
+            class="size-11 justify-center p-0"
             :aria-pressed="offers(p, kind, down)"
             :aria-label="`${kindName(kind)}${down ? ', upside down' : ''}`"
-            :title="`${kindName(kind)}${down ? ', upside down' : ''}`"
+            :tip="`${kindName(kind)}${down ? ', upside down' : ''}`"
             :disabled="busy"
             @click="toggle(p, kind, down)"
           >
             <img v-if="picture(set, kind, down)" :src="picture(set, kind, down)" alt="" class="t-piece pointer-events-none size-9" draggable="false" />
             <span v-else class="text-2xs">{{ kindName(kind) }}</span>
-          </button>
+          </UiButton>
         </div>
       </div>
       <UiCheckbox v-if="p.empty && shown(p)" :model-value="empties(p)" label="A button that empties it" :disabled="busy" @update:model-value="(on: boolean) => setEmpties(p, on)" />

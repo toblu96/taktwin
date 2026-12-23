@@ -5,6 +5,7 @@ import { ask } from '../../state/ask'
 import { expert } from '../../state/expert'
 import { changedSince, connectAsPlanned, disconnectPlc, openProgram, plcStates, project, refreshPlcs, refreshProject, simulation } from '../../state/sim'
 import UiChoiceMenu from '../../ui/UiChoiceMenu.vue'
+import UiButton from '../../ui/UiButton.vue'
 import { versionOptions } from '../editor/versions'
 import StationDock from '../station/StationDock.vue'
 import IconCode from '~icons/fluent/code-16-regular'
@@ -153,10 +154,10 @@ const hasControls = computed(() => (scene.value?.docks ?? []).some((d) => d.widg
       <section class="t-section">
         <p class="m-0 text-2xs font-semibold tracking-wide text-muted uppercase">{{ project?.exercise ? 'Exercise' : 'Station' }}</p>
         <h2 class="m-0 mt-1 text-title leading-snug font-semibold">{{ title }}</h2>
-        <p v-if="about" class="m-0 mt-1.5 line-clamp-4 text-muted" :title="about">{{ about }}</p>
+        <p v-if="about" class="m-0 mt-1.5 line-clamp-4 text-muted" v-tip="about">{{ about }}</p>
         <div v-if="updates.length" class="mt-3 rounded-card border border-line bg-s0 px-2.5 py-2">
           <p class="m-0 text-xs text-muted">A newer version is installed: {{ updateText }}. This project keeps the one it was made with until you update it.</p>
-          <button class="t-btn mt-2 h-6 px-2 text-xs" :disabled="updating" @click="update">Update…</button>
+          <UiButton class="mt-2" size="sm" :disabled="updating" @click="update">Update…</UiButton>
           <p v-if="updateProblem" class="m-0 mt-2 text-xs text-danger" role="alert">{{ updateProblem }}</p>
         </div>
       </section>
@@ -169,7 +170,7 @@ const hasControls = computed(() => (scene.value?.docks ?? []).some((d) => d.widg
               <button
                 class="flex w-full min-w-0 cursor-default items-start gap-2.5 rounded-t-card border-0 bg-transparent px-2.5 pt-2 pb-1.5 text-left text-fg focus-visible:-outline-offset-2 enabled:hover:bg-hover"
                 :disabled="!p.module"
-                :title="p.module ? `Show how ${p.name} is connected, and its program` : undefined"
+                v-tip="p.module ? `Show how ${p.name} is connected, and its program` : undefined"
                 @click="selection = p.module"
               >
                 <span class="mt-2 size-2 shrink-0 rounded-full" :class="p.lamp" />
@@ -197,23 +198,25 @@ const hasControls = computed(() => (scene.value?.docks ?? []).some((d) => d.widg
             <!-- The buttons share the width, and wrap one under the other where the card is narrow. The first is as
                  wide as its longest label, Disconnect, so that it keeps one width whatever it says. -->
             <div class="flex flex-wrap gap-1.5 border-0 border-t border-solid border-line px-2.5 py-2">
-              <button
-                class="t-btn h-6 min-w-25 flex-[1_1_0] justify-center gap-1 px-1.5 text-xs"
-                :class="{ 't-btn-primary': ACTIONS[p.action].primary }"
+              <UiButton
+                class="min-w-25 flex-[1_1_0] justify-center"
+                size="sm"
+                :color="ACTIONS[p.action].primary ? 'amber' : 'neutral'"
                 :disabled="busy === p.id || (p.action === 'setup' && !p.module)"
-                :title="ACTIONS[p.action].title"
+                :tip="ACTIONS[p.action].title"
                 @click="act(p.id, p.module, p.action)"
               >
-                <component :is="ACTIONS[p.action].icon" class="size-3.5" />{{ ACTIONS[p.action].label }}
-              </button>
-              <button
+                <component :is="ACTIONS[p.action].icon" />{{ ACTIONS[p.action].label }}
+              </UiButton>
+              <UiButton
                 v-if="p.planned === 'soft'"
-                class="t-btn h-6 flex-[1_1_0] justify-center gap-1 px-1.5 text-xs"
-                :title="`Write the program of ${p.name}`"
+                class="flex-[1_1_0] justify-center"
+                size="sm"
+                :tip="`Write the program of ${p.name}`"
                 @click="openProgram(p.id, p.version || '')"
               >
-                <IconCode class="size-3.5" />Program
-              </button>
+                <IconCode />Program
+              </UiButton>
             </div>
             <p v-if="cardProblem[p.id]" class="m-0 px-2.5 pb-2 text-xs text-danger" role="alert">{{ cardProblem[p.id] }}</p>
           </div>

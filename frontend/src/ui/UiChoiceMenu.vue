@@ -4,6 +4,7 @@ import { Menu, MenuContent, MenuItemIndicator, MenuRadioGroup, MenuRadioItem, Me
 import { colorClass, type UiColor } from './color'
 import IconCheck from '~icons/fluent/checkmark-16-regular'
 import IconChevron from '~icons/fluent/chevron-down-16-regular'
+import { vTip } from './tip'
 
 // One of a few, chosen from a menu under a button that shows the one chosen, such as the version
 // of a program an exercise's author works on. Each option can say in a line what it is, and have
@@ -24,10 +25,10 @@ const chosen = computed(() => props.options.find((o) => o.value === model.value)
   <Menu>
     <MenuTrigger
       :aria-label="chosen ? `${label}: ${chosen.label}` : label"
-      :title="iconOnly ? label : undefined"
-      class="t-btn gap-1.5 pr-1.5"
+      v-tip="iconOnly ? label : undefined"
+      class="t-btn pr-1.5"
       :class="[
-        iconOnly ? 'h-6 gap-1 pl-1.5' : 'h-7 pl-2',
+        iconOnly ? 't-btn-sm pr-1.5 pl-1.5' : '',
         color === 'neutral' ? 'data-open:bg-s3' : [colorClass[color], 'border-tone-edge bg-tone-soft text-tone-ink hover:bg-tone-soft hover:brightness-110'],
       ]"
     >

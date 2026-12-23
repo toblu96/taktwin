@@ -9,6 +9,7 @@ import PlcSection from '../plc/PlcSection.vue'
 import SettingsSection from '../station/SettingsSection.vue'
 import WidgetList from '../station/WidgetList.vue'
 import UiTree, { type TreeRow } from '../../ui/UiTree.vue'
+import UiButton from '../../ui/UiButton.vue'
 import IconModule from '~icons/fluent/cube-16-regular'
 import IconAccessory from '~icons/fluent/toolbox-16-regular'
 import IconPlc from '~icons/fluent/developer-board-16-regular'
@@ -120,9 +121,9 @@ const startProject = () => current.value && newProject({ station: current.value.
       <p class="m-0 mt-0.5 font-mono text-2xs text-muted">{{ shown?.module ?? current.id }}<template v-if="shown?.version"> · v{{ shown.version }}</template></p>
       <p v-if="description" class="m-0 mt-1.5 text-muted">{{ description }}</p>
       <div class="mt-3 flex flex-wrap gap-2">
-        <button v-if="current.level === 'station' && !selected" class="t-btn t-btn-primary" @click="startProject"><IconAdd class="size-4" />New project</button>
-        <button v-if="shownEntry" class="t-btn" @click="$emit('open', shownEntry)"><IconOpen class="size-4" />Open on its own</button>
-        <button v-if="!selected" class="t-btn" title="Put it back as it started" @click="reset()"><IconReset class="size-4" />Reset</button>
+        <UiButton v-if="current.level === 'station' && !selected" color="amber" @click="startProject"><IconAdd />New project</UiButton>
+        <UiButton v-if="shownEntry" @click="$emit('open', shownEntry)"><IconOpen />Open on its own</UiButton>
+        <UiButton v-if="!selected" tip="Put it back as it started" @click="reset()"><IconReset />Reset</UiButton>
       </div>
     </header>
 
@@ -147,10 +148,10 @@ const startProject = () => current.value && newProject({ station: current.value.
         <div v-for="test in tests" :key="test.place" class="mb-3 last:mb-0">
           <p class="m-0 mb-1.5 text-muted">{{ test.label }}</p>
           <div class="flex flex-wrap gap-1.5">
-            <button v-for="kind in kindsFor(test)" :key="kind.id" class="t-btn h-6 px-2 text-xs" :title="kind.label" @click="tryWorkpiece(test, kind.id)">
+            <UiButton v-for="kind in kindsFor(test)" :key="kind.id" size="sm" :tip="kind.label" @click="tryWorkpiece(test, kind.id)">
               <span class="size-3 rounded-full shadow-[0_0_0_1px_var(--t-piece-edge)]" :style="{ background: kind.material.color }" />{{ kind.label }}
-            </button>
-            <button class="t-btn t-btn-ghost h-6 px-2 text-xs" @click="runAction(test.clear)">Remove</button>
+            </UiButton>
+            <UiButton variant="ghost" size="sm" @click="runAction(test.clear)">Remove</UiButton>
           </div>
         </div>
         <WidgetList v-if="controls.length" :widgets="controls" />

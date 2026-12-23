@@ -6,6 +6,7 @@ import { built } from '../../state/builder'
 import { editable, problemsAt } from '../../state/exercise-edit'
 import UiListRow from '../../ui/UiListRow.vue'
 import type { MenuEntry } from '../../ui/UiMenu.vue'
+import UiButton from '../../ui/UiButton.vue'
 import { makeStart, refreshUnlocks, setOpen, unlocks, type OpenKind } from '../../state/unlocks'
 import { wiringSelection } from '../../state/wiring'
 import ExerciseHelp from './ExerciseHelp.vue'
@@ -114,11 +115,11 @@ const problemsOf = (i: UnlockItem) =>
 
     <p v-if="!items.length" class="m-0 py-2 text-muted">Nothing is open yet: students change nothing of the station.</p>
     <div v-if="editable" class="mt-1.5 flex flex-wrap gap-2">
-      <button class="t-btn" @click="router.push({ name: 'rewire' })"><IconWiring class="size-4" />Open items in the wiring</button>
-      <button class="t-btn" @click="router.push({ name: 'build' })"><IconStation class="size-4" />Open settings in the station</button>
-      <button v-if="items.length" class="t-btn" :disabled="!changed" title="What is open, as it is now, is what students start from" @click="run(() => makeStart())()">
-        <IconStart class="size-4" />Hand out the open parts as they are now…
-      </button>
+      <UiButton @click="router.push({ name: 'rewire' })"><IconWiring />Open items in the wiring</UiButton>
+      <UiButton @click="router.push({ name: 'build' })"><IconStation />Open settings in the station</UiButton>
+      <UiButton v-if="items.length" :disabled="!changed" tip="What is open, as it is now, is what students start from" @click="run(() => makeStart())()">
+        <IconStart />Hand out the open parts as they are now…
+      </UiButton>
     </div>
   </div>
 </template>

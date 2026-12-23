@@ -3,6 +3,7 @@ import { ref, watch } from 'vue'
 import { ProgramService } from '../../../bindings/github.com/toblu96/taktwin/internal/simapp'
 import UiChoiceCards from '../../ui/UiChoiceCards.vue'
 import UiDialog from '../../ui/UiDialog.vue'
+import UiButton from '../../ui/UiButton.vue'
 import IconProgram from '~icons/fluent/code-16-regular'
 import IconBlock from '~icons/fluent/cube-16-regular'
 import IconFunction from '~icons/fluent/math-formula-16-regular'
@@ -91,8 +92,8 @@ async function add() {
       </div>
     </form>
     <template #footer>
-      <button class="t-btn" type="button" @click="open = false">Cancel</button>
-      <button class="t-btn t-btn-primary" type="submit" form="new-pou" :disabled="adding">Add</button>
+      <UiButton @click="open = false">Cancel</UiButton>
+      <UiButton color="amber" type="submit" form="new-pou" :disabled="adding">Add</UiButton>
     </template>
   </UiDialog>
 </template>

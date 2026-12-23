@@ -7,6 +7,7 @@ import { grouped } from '../../state/collections'
 import { newEmptyProject, newProject } from '../../state/sim'
 import UiDialog from '../../ui/UiDialog.vue'
 import UiSegmented from '../../ui/UiSegmented.vue'
+import UiButton from '../../ui/UiButton.vue'
 import IconCube from '~icons/fluent/cube-16-regular'
 import IconTask from '~icons/fluent/clipboard-task-20-regular'
 import IconWrench from '~icons/fluent/wrench-20-regular'
@@ -124,8 +125,8 @@ async function create() {
       <p v-if="error" class="m-0 text-danger" role="alert">{{ error }}</p>
     </div>
     <template #footer>
-      <button class="t-btn" @click="open = false">Cancel</button>
-      <button class="t-btn t-btn-primary" :disabled="busy || !current" @click="create">Create</button>
+      <UiButton @click="open = false">Cancel</UiButton>
+      <UiButton color="amber" :disabled="busy || !current" @click="create">Create</UiButton>
     </template>
   </UiDialog>
 </template>

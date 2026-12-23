@@ -9,6 +9,8 @@ import { handOut } from '../state/original'
 import NewProjectDialog from '../components/project/NewProjectDialog.vue'
 import ProjectCard from '../components/project/ProjectCard.vue'
 import UiSegmented from '../ui/UiSegmented.vue'
+import UiButton from '../ui/UiButton.vue'
+import UiIconButton from '../ui/UiIconButton.vue'
 import IconSearch from '~icons/fluent/search-20-regular'
 import IconAdd from '~icons/fluent/add-20-regular'
 import IconOpen from '~icons/fluent/folder-open-20-regular'
@@ -116,10 +118,8 @@ onUnmounted(() => keysOff?.())
           <p class="m-0 mt-0.5 text-muted">Your work on stations and exercises, saved into its file as you go.</p>
         </div>
         <span class="flex-1" />
-        <button class="t-btn t-btn-ghost" :disabled="busy" title="Open a .taktwin-project file, or drop one onto this page" @click="act(importProject)">
-          <IconOpen class="size-4" />Open file…
-        </button>
-        <button class="t-btn t-btn-primary" :disabled="busy" @click="create('station')"><IconAdd class="size-4" />New project</button>
+        <UiButton variant="ghost" :disabled="busy" tip="Open a .taktwin-project file, or drop one onto this page" @click="act(importProject)"> <IconOpen />Open file… </UiButton>
+        <UiButton color="amber" :disabled="busy" @click="create('station')"><IconAdd />New project</UiButton>
       </header>
 
       <div class="mb-4 flex flex-wrap items-center gap-3">
@@ -133,7 +133,7 @@ onUnmounted(() => keysOff?.())
       <p v-if="projectError" class="m-0 mb-4 flex items-start gap-2 rounded-card border border-danger/40 bg-s1 px-3 py-2" role="alert">
         <IconWarning class="mt-0.5 size-4 shrink-0 text-danger" />
         <span class="flex-1">{{ projectError }}</span>
-        <button class="t-icon-btn -my-1 size-6" aria-label="Dismiss" @click="projectError = ''"><IconDismiss class="size-4" /></button>
+        <UiIconButton class="-my-1" size="sm" label="Dismiss" @click="projectError = ''"><IconDismiss /></UiIconButton>
       </p>
 
       <div v-if="shown.length" class="grid grid-cols-[repeat(auto-fill,minmax(240px,1fr))] gap-4">
@@ -161,7 +161,7 @@ onUnmounted(() => keysOff?.())
           :key="'example:' + e.station"
           class="flex cursor-default items-center gap-3 rounded-card border border-dashed border-control bg-transparent p-3 text-left text-fg hover:bg-hover"
           :disabled="busy"
-          :title="e.description || 'Start a project of your own on this station'"
+          v-tip="e.description || 'Start a project of your own on this station'"
           @click="act(() => newProject({ station: e.station, exercise: '' }))"
         >
           <span class="flex h-12 w-19 shrink-0 items-center justify-center rounded-[5px] bg-s3"><img src="/logo-small.svg" alt="" class="size-7" /></span>

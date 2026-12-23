@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { nextTick, onBeforeUnmount, onMounted, ref, watch, type Component } from 'vue'
+import { vTip } from './tip'
 
 // A row of options where exactly one is on, such as All, Stations and Exercises, with an indicator
 // that slides to it. Each option is a button of its own, pressed or not, so Tab reaches every one
@@ -43,7 +44,7 @@ watch([model, () => props.options], () => nextTick(measure), { deep: true })
       type="button"
       :aria-pressed="model === o.value"
       :disabled="o.disabled"
-      :title="o.title"
+      v-tip="o.title"
       class="relative z-10 inline-flex h-full cursor-default items-center gap-1.5 rounded-sm border-0 bg-transparent px-2.5 py-0 text-body leading-none text-muted select-none hover:text-fg focus-visible:-outline-offset-2 disabled:opacity-45 disabled:hover:text-muted aria-pressed:text-fg"
       @click="model = o.value"
     >

@@ -3,6 +3,7 @@ import { computed } from 'vue'
 import { useSim } from '../../state/sim'
 import type { SceneWidget } from '../../../bindings/github.com/toblu96/taktwin/internal/model'
 import UiSegmented from '../../ui/UiSegmented.vue'
+import UiButton from '../../ui/UiButton.vue'
 import { picture } from '../../viewer/pictures'
 
 // Renders the widgets a module or station file defines. It holds no knowledge of
@@ -79,18 +80,18 @@ const keyOptions = (widget: SceneWidget) => (widget.labels ?? []).slice(0, 2).ma
 
     <template v-for="(item, index) in others" :key="index">
       <div v-if="item.type === 'pieces'" class="flex flex-wrap gap-1">
-        <button
+        <UiButton
           v-for="(widget, i) in piecesOf(item)"
           :key="i"
-          class="t-btn size-11 justify-center p-0"
-          :title="widget.label"
+          class="size-11 justify-center p-0"
+          :tip="widget.label"
           :aria-label="widget.label"
           :disabled="stateOn(widget.disabledWhen)"
           @click="runAction(widget.action ?? '', widget.args)"
         >
           <img v-if="pictureOf(widget)" :src="pictureOf(widget)" alt="" class="t-piece pointer-events-none size-9" draggable="false" />
           <span v-else class="size-4 rounded-full shadow-[0_0_0_1px_var(--t-piece-edge)]" :style="{ background: widget.swatch }" />
-        </button>
+        </UiButton>
       </div>
       <template v-else>
         <template v-for="widget in [widgetOf(item)]" :key="index">
@@ -126,9 +127,9 @@ const keyOptions = (widget: SceneWidget) => (widget.labels ?? []).slice(0, 2).ma
             <span class="text-xs tabular-nums">{{ valueOf(widget) }}</span>
           </div>
 
-          <button v-else-if="widget.type === 'button'" class="t-btn self-start" :disabled="stateOn(widget.disabledWhen)" @click="runAction(widget.action ?? '', widget.args)">
+          <UiButton v-else-if="widget.type === 'button'" class="self-start" :disabled="stateOn(widget.disabledWhen)" @click="runAction(widget.action ?? '', widget.args)">
             <span v-if="widget.swatch" class="size-3 rounded-full shadow-[0_0_0_1px_var(--t-piece-edge)]" :style="{ background: widget.swatch }" />{{ widget.label }}
-          </button>
+          </UiButton>
 
           <section v-else-if="widget.type === 'group'" class="min-w-0">
             <h3 class="t-section-title mb-1.5">

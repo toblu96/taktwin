@@ -4,6 +4,7 @@ import { nextTick, onMounted, onUnmounted, ref } from 'vue'
 import { Service } from '../../../bindings/github.com/toblu96/taktwin/internal/simapp'
 import type { FilePick } from '../../../bindings/github.com/toblu96/taktwin/internal/simapp/models'
 import UiDialog from '../../ui/UiDialog.vue'
+import UiButton from '../../ui/UiButton.vue'
 
 // Asks for a file or folder by its path, in Wails' server mode, where there is no system
 // dialog to pick one in: for running the app in a browser, as to test it. The app in its own
@@ -39,8 +40,8 @@ function answer(value: string) {
       </label>
     </form>
     <template #footer>
-      <button class="t-btn" @click="answer('')">Cancel</button>
-      <button class="t-btn t-btn-primary" type="submit" form="pick-file" :disabled="!path.trim()">{{ pick.save ? 'Save' : 'Open' }}</button>
+      <UiButton @click="answer('')">Cancel</UiButton>
+      <UiButton color="amber" type="submit" form="pick-file" :disabled="!path.trim()">{{ pick.save ? 'Save' : 'Open' }}</UiButton>
     </template>
   </UiDialog>
 </template>

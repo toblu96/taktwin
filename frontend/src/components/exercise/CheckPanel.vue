@@ -4,6 +4,7 @@ import { Service, type ExerciseInfo } from '../../../bindings/github.com/toblu96
 import { project, simulation } from '../../state/sim'
 import CheckList from './CheckList.vue'
 import MarkdownText from '../shell/MarkdownText.vue'
+import UiButton from '../../ui/UiButton.vue'
 import IconTask from '~icons/fluent/clipboard-task-16-regular'
 import IconWarning from '~icons/fluent/warning-16-regular'
 import IconUnlocks from '~icons/fluent/lock-open-16-regular'
@@ -60,7 +61,7 @@ const current = computed(() => exercises.value.find((e) => e.open && e.id === pr
           <ul class="m-0 mt-1 pl-4">
             <li v-for="i in changed" :key="`${i.kind}:${i.ref}`">{{ i.label }}: {{ i.start || '—' }} <span class="text-muted">→</span> {{ i.now || '—' }}</li>
           </ul>
-          <button class="t-btn mt-2" @click="putBack">Put them back as handed out…</button>
+          <UiButton class="mt-2" @click="putBack">Put them back as handed out…</UiButton>
           <p v-if="putBackProblem" class="m-0 mt-1 text-xs text-danger" role="alert">{{ putBackProblem }}</p>
         </template>
       </div>
