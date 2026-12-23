@@ -82,6 +82,12 @@ function namePicture() {
   )
 }
 
+/** One term of the name's sum, for the app: Takt, Twin or both, still, standing at the same height. */
+function term(mood, only, middle, top) {
+  const [width, height] = [440, 400]
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${middle - width / 2} ${top} ${width} ${height}"><g stroke-linejoin="round" stroke-linecap="round">${markup(draw(mood, undefined, { only }))}</g></svg>\n`
+}
+
 /** The floor of a station, for Takt and Twin to stand on where the app shows them large. */
 const stage = () =>
   `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 290 180"><g transform="translate(145 84)">` +
@@ -107,6 +113,10 @@ write('frontend/public/logo-small.svg', small)
 write('frontend/public/logo-tiny.svg', tiny)
 write('frontend/public/wordmark-on-light.svg', wordmarkFile(palette['amber-600'], palette['teal-700']))
 write('frontend/public/stage.svg', stage())
+// Where each stands is as in namePicture.
+write('frontend/public/name-takt.svg', term('rest', 'takt', 178, 40))
+write('frontend/public/name-twin.svg', term('rest', 'twin', 342, 22))
+write('frontend/public/name-taktwin.svg', term('happy', undefined, 256, 34))
 write('build/appicon.icon/Assets/taktwin_mark.svg', svg(draw('rest'), { plate: false }).replace('<svg ', '<svg width="1024" height="1024" '))
 
 if (wrong.length) {
