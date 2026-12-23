@@ -265,6 +265,13 @@
 }
 
 @layer base {
+  /* A scrolling area holds what is placed in it. Words for screen readers only (sr-only) would
+     stick out of it otherwise, and let the whole window scroll. */
+  .overflow-auto,
+  .overflow-y-auto {
+    position: relative;
+  }
+
   /* As the older pages' styles have it too; the components rely on it. */
   *,
   ::before,

@@ -7,8 +7,9 @@ import { vTip } from './tip'
 // of them, rather than the one stop with arrow keys of a radio group. They lie in a field
 // like a text field's, and the one chosen has the grey of a selected row. The edge is an inset
 // shadow rather than a border, so that the indicator lines up with the options to the pixel.
+// With hide-labels only the icons show, and each label is its tooltip.
 const props = // An option may count what it shows, as a plain number after its label.
-  defineProps<{ options: { value: string; label: string; icon?: Component; disabled?: boolean; title?: string; count?: number }[]; label: string }>()
+  defineProps<{ options: { value: string; label: string; icon?: Component; disabled?: boolean; title?: string; count?: number }[]; label: string; hideLabels?: boolean }>()
 const model = defineModel<string>({ required: true })
 
 // Where the indicator sits: under the pressed button, measured whenever it or the sizes change.
@@ -33,7 +34,12 @@ watch([model, () => props.options], () => nextTick(measure), { deep: true })
 </script>
 
 <template>
-  <div ref="root" role="group" :aria-label="label" class="relative inline-flex h-7 items-stretch gap-0.5 rounded-control bg-s0 p-0.75 shadow-[inset_0_0_0_1px_var(--t-control)]">
+  <div
+    ref="root"
+    role="group"
+    :aria-label="label"
+    class="relative isolate inline-flex h-7 items-stretch gap-0.5 rounded-control bg-s0 p-0.75 shadow-[inset_0_0_0_1px_var(--t-control)]"
+  >
     <span v-if="box" class="absolute inset-y-0.75 rounded-sm bg-highlight transition-[left,width] duration-150" :style="{ left: `${box.left}px`, width: `${box.width}px` }" />
     <button
       v-for="o in options"
@@ -41,13 +47,13 @@ watch([model, () => props.options], () => nextTick(measure), { deep: true })
       type="button"
       :aria-pressed="model === o.value"
       :disabled="o.disabled"
-      v-tip="o.title"
-      class="relative z-10 inline-flex h-full cursor-default items-center gap-1.5 rounded-sm border-0 bg-transparent px-3 py-0 text-body leading-none select-none focus-visible:-outline-offset-2 disabled:opacity-45"
-      :class="model === o.value ? 'text-fg' : 'text-muted enabled:hover:bg-hover enabled:hover:text-fg'"
+      v-tip="o.title ?? (hideLabels ? o.label : undefined)"
+      class="relative z-10 inline-flex h-full cursor-default items-center gap-1.5 rounded-sm border-0 bg-transparent py-0 text-body leading-none select-none focus-visible:-outline-offset-2 disabled:opacity-45"
+      :class="[hideLabels ? 'px-2' : 'px-3', model === o.value ? 'text-fg' : 'text-muted enabled:hover:bg-hover enabled:hover:text-fg']"
       @click="model = o.value"
     >
       <component :is="o.icon" v-if="o.icon" class="size-4" />
-      {{ o.label }}
+      <span :class="{ 'sr-only': hideLabels }">{{ o.label }}</span>
       <span v-if="o.count !== undefined" class="text-xs leading-none tabular-nums">{{ o.count }}</span>
     </button>
   </div>
