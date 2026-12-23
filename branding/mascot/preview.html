@@ -1,0 +1,41 @@
+<!doctype html>
+<!-- All moods of the mascot, moving. Serve this folder, such as with `npx vite branding/mascot`. -->
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Takt and Twin</title>
+    <style>
+      body { margin: 0; min-height: 100vh; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 24px; background: #121416; color: #e2e5e7; font: 16px/1.5 system-ui, sans-serif; }
+      #stage { width: min(420px, 80vw); }
+      #moods { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; padding: 0 16px; }
+      button { min-height: 44px; padding: 0 16px; border: 1px solid #6b737a; border-radius: 6px; background: #22262a; color: inherit; font: inherit; }
+      button[aria-pressed='true'] { border-color: transparent; background: #f5b83d; color: #1d1503; }
+      button:focus-visible { outline: 2px solid #4ec5b2; outline-offset: 2px; }
+      p { margin: 0; color: #a0a8ae; }
+    </style>
+  </head>
+  <body>
+    <div id="stage"></div>
+    <div id="moods"></div>
+    <p id="meaning" aria-live="polite"></p>
+    <script type="module">
+      import { MOODS, mount } from './mascot.js'
+
+      const mascot = mount(document.getElementById('stage'), { mood: 'idle' })
+      const buttons = Object.entries(MOODS).map(([mood, meaning]) => {
+        const button = document.createElement('button')
+        button.type = 'button'
+        button.textContent = mood[0].toUpperCase() + mood.slice(1)
+        button.onclick = () => {
+          mascot.set(mood)
+          document.getElementById('meaning').textContent = meaning
+          for (const other of buttons) other.setAttribute('aria-pressed', String(other === button))
+        }
+        document.getElementById('moods').append(button)
+        return button
+      })
+      buttons[0].click()
+    </script>
+  </body>
+</html>

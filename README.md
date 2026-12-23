@@ -5,10 +5,10 @@
 # Taktwin
 
 <p>
-  <a href="https://github.com/toblu96/taktwin/releases/latest"><img src="https://img.shields.io/github/v/release/toblu96/taktwin?style=flat&colorA=0b1f22&colorB=ffc04d&label=release" alt="Latest release"></a>
-  <a href="https://github.com/toblu96/taktwin/actions/workflows/test.yml"><img src="https://img.shields.io/github/actions/workflow/status/toblu96/taktwin/test.yml?branch=main&style=flat&colorA=0b1f22&label=tests" alt="Tests"></a>
-  <img src="https://img.shields.io/badge/platform-Windows%20%7C%20macOS-6ff0c4?style=flat&colorA=0b1f22" alt="Windows and macOS">
-  <a href="LICENSE"><img src="https://img.shields.io/github/license/toblu96/taktwin?style=flat&colorA=0b1f22&colorB=6ff0c4" alt="License"></a>
+  <a href="https://github.com/toblu96/taktwin/releases/latest"><img src="https://img.shields.io/github/v/release/toblu96/taktwin?style=flat&colorA=1a1d20&colorB=f5b83d&label=release" alt="Latest release"></a>
+  <a href="https://github.com/toblu96/taktwin/actions/workflows/test.yml"><img src="https://img.shields.io/github/actions/workflow/status/toblu96/taktwin/test.yml?branch=main&style=flat&colorA=1a1d20&label=tests" alt="Tests"></a>
+  <img src="https://img.shields.io/badge/platform-Windows%20%7C%20macOS-4ec5b2?style=flat&colorA=1a1d20" alt="Windows and macOS">
+  <a href="LICENSE"><img src="https://img.shields.io/github/license/toblu96/taktwin?style=flat&colorA=1a1d20&colorB=4ec5b2" alt="License"></a>
 </p>
 
 Taktwin is a free, open-source digital twin for PLC training. It simulates automated stations in 3D, with their conveyors, magazines, grippers, sensors and wiring, so you can write and test a PLC program without the real machine.

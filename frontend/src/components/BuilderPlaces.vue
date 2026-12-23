@@ -85,7 +85,7 @@ function shift(p: BuilderPlaceable, by: number) {
     <p v-if="!placeable.length" class="m-0 px-3 py-3 text-xs text-muted">Nothing in the station takes workpieces put in by hand.</p>
     <section v-for="p in placeable" :key="p.action" class="t-section flex flex-col gap-2" :aria-label="p.name">
       <div class="flex items-center gap-1">
-        <h3 class="m-0 min-w-0 flex-1 truncate text-[13px] font-semibold" :class="shown(p) ? '' : 'text-muted'" :title="p.action">{{ p.name }}</h3>
+        <h3 class="m-0 min-w-0 flex-1 truncate text-body font-semibold" :class="shown(p) ? '' : 'text-muted'" :title="p.action">{{ p.name }}</h3>
         <template v-if="indexOf(p) >= 0">
           <button class="t-icon-btn" :disabled="busy || indexOf(p) === 0" :aria-label="`Show ${p.name} earlier`" title="Earlier" @click="shift(p, -1)">
             <IconUp class="size-4" />
@@ -106,7 +106,6 @@ function shift(p: BuilderPlaceable, by: number) {
             v-for="kind in p.kinds ?? []"
             :key="kind"
             class="t-btn size-11 justify-center p-0"
-            :class="offers(p, kind, down) ? 'border-focus bg-highlight' : ''"
             :aria-pressed="offers(p, kind, down)"
             :aria-label="`${kindName(kind)}${down ? ', upside down' : ''}`"
             :title="`${kindName(kind)}${down ? ', upside down' : ''}`"
@@ -114,7 +113,7 @@ function shift(p: BuilderPlaceable, by: number) {
             @click="toggle(p, kind, down)"
           >
             <img v-if="picture(set, kind, down)" :src="picture(set, kind, down)" alt="" class="t-piece pointer-events-none size-9" draggable="false" />
-            <span v-else class="text-[10px]">{{ kindName(kind) }}</span>
+            <span v-else class="text-2xs">{{ kindName(kind) }}</span>
           </button>
         </div>
       </div>

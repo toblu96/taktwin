@@ -159,7 +159,8 @@ tasks:
     dir: build
     sources:
       - "appicon.png"
-      - "appicon.icon"
+      # A folder: its files are listed, as a change inside it is not seen otherwise.
+      - "appicon.icon/**/*"
     generates:
       - "darwin/icons.icns"
       - "windows/icon.ico"

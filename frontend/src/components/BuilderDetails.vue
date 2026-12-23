@@ -98,7 +98,7 @@ const field = 't-input w-24 text-right font-mono text-xs select-text'
     <template v-if="pending">
       <header class="shrink-0 border-0 border-b border-solid border-line px-3 py-2.5">
         <p class="m-0 text-xs text-muted">Adding</p>
-        <h2 class="m-0 truncate text-[15px] font-semibold">{{ pending.name }}</h2>
+        <h2 class="m-0 truncate text-title font-semibold">{{ pending.name }}</h2>
       </header>
       <section class="t-section flex flex-col gap-2">
         <p v-if="!hovered" class="m-0 text-muted">Point at one of the lines in the 3D view: that is where it can be screwed on.</p>
@@ -121,8 +121,8 @@ const field = 't-input w-24 text-right font-mono text-xs select-text'
 
     <template v-else-if="selected">
       <header class="shrink-0 border-0 border-b border-solid border-line px-3 py-2.5">
-        <h2 class="m-0 truncate text-[15px] font-semibold">{{ selected.name }}</h2>
-        <p class="m-0 truncate font-mono text-[11px] text-muted">{{ selected.module }}<template v-if="selected.parent"> · part of {{ parentName }}</template></p>
+        <h2 class="m-0 truncate text-title font-semibold">{{ selected.name }}</h2>
+        <p class="m-0 truncate font-mono text-2xs text-muted">{{ selected.module }}<template v-if="selected.parent"> · part of {{ parentName }}</template></p>
       </header>
       <div class="min-h-0 flex-1 overflow-y-auto">
         <section class="t-section flex flex-col gap-2.5">

@@ -116,8 +116,8 @@ const startProject = () => current.value && newProject({ station: current.value.
         <IconUp class="size-3.5" />{{ parent?.name ?? entry?.name }}
       </button>
       <p class="m-0 text-xs text-muted">{{ LEVELS[level] ?? level }}<template v-if="group"> · {{ group }}</template><template v-if="collection"> · {{ collection }}</template></p>
-      <h2 class="m-0 mt-0.5 text-[15px] leading-snug font-semibold">{{ name }}</h2>
-      <p class="m-0 mt-0.5 font-mono text-[11px] text-muted">{{ shown?.module ?? current.id }}<template v-if="shown?.version"> · v{{ shown.version }}</template></p>
+      <h2 class="m-0 mt-0.5 text-title leading-snug font-semibold">{{ name }}</h2>
+      <p class="m-0 mt-0.5 font-mono text-2xs text-muted">{{ shown?.module ?? current.id }}<template v-if="shown?.version"> · v{{ shown.version }}</template></p>
       <p v-if="description" class="m-0 mt-1.5 text-muted">{{ description }}</p>
       <div class="mt-3 flex flex-wrap gap-2">
         <button v-if="current.level === 'station' && !selected" class="t-btn t-btn-primary" @click="startProject"><IconAdd class="size-4" />New project</button>

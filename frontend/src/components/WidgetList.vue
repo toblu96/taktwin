@@ -73,7 +73,7 @@ const keyOptions = (widget: SceneWidget) => (widget.labels ?? []).slice(0, 2).ma
         />
         <span v-else class="lamp" :class="[widget.tone, { lit: stateOn(widget.state) }]" />
         <span class="text-xs">{{ widget.label }}</span>
-        <span class="font-mono text-[10px] text-muted">{{ widget.tag }}</span>
+        <span class="font-mono text-2xs text-muted">{{ widget.tag }}</span>
       </div>
     </div>
 
@@ -95,7 +95,7 @@ const keyOptions = (widget: SceneWidget) => (widget.labels ?? []).slice(0, 2).ma
       <template v-else>
         <template v-for="widget in [widgetOf(item)]" :key="index">
           <div v-if="widget.type === 'switch'" class="flex items-center justify-between gap-3">
-            <span>{{ widget.label }} <span class="font-mono text-[10px] text-muted">{{ widget.tag }}</span></span>
+            <span>{{ widget.label }} <span class="font-mono text-2xs text-muted">{{ widget.tag }}</span></span>
             <UiSegmented
               :label="widget.label ?? 'Switch'"
               :options="keyOptions(widget)"

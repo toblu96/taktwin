@@ -113,7 +113,7 @@ function rename(pin: WiringPin, e: Event) {
   <aside class="flex h-full min-h-0 flex-col bg-s1" aria-label="Details">
     <template v-if="box">
       <header class="shrink-0 border-0 border-b border-solid border-line px-3 py-2.5">
-        <h2 class="m-0 truncate text-[15px] font-semibold">{{ box.name }}</h2>
+        <h2 class="m-0 truncate text-title font-semibold">{{ box.name }}</h2>
         <p class="m-0 text-xs text-muted">{{ KINDS[box.kind] ?? box.kind }}<template v-if="box.of"> of {{ box.of }}</template></p>
       </header>
       <p v-if="lockProblem" class="m-0 shrink-0 border-0 border-b border-solid border-line px-3 py-2 text-xs text-danger" role="alert">{{ lockProblem }}</p>
@@ -139,7 +139,7 @@ function rename(pin: WiringPin, e: Event) {
                 v-for="pin in c.pins ?? []"
                 :key="pin.pin"
                 class="flex min-h-9 items-center gap-2 rounded-[5px] border-0 border-b border-solid border-line px-1 py-1 last:border-b-0"
-                :class="over === `${terminalOf(c)}.${pin.pin}` || fits(c, pin, picked) ? 'bg-highlight' : ''"
+                :class="over === `${terminalOf(c)}.${pin.pin}` || fits(c, pin, picked) ? 't-selected' : ''"
                 :draggable="editable && !busy && !pinLocked(c, pin)"
                 @dragstart="dragStart(c, pin, $event)"
                 @dragend="((dragged = null), (over = ''))"
@@ -191,7 +191,7 @@ function rename(pin: WiringPin, e: Event) {
                     @change="rename(pin, $event)"
                   />
                   <span v-else class="block truncate font-mono text-xs">{{ pin.name || '' }}</span>
-                  <span class="block font-mono text-[11px] text-muted" :title="pin.address">{{ pin.shown || pin.address }}</span>
+                  <span class="block font-mono text-2xs text-muted" :title="pin.address">{{ pin.shown || pin.address }}</span>
                 </span>
               </li>
             </ul>

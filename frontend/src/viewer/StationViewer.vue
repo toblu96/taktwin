@@ -90,7 +90,7 @@ let builtFrom = ''
 let renderer: WebGLRenderer | undefined
 // The hint sits on the view in a quiet label, light as the view, that stays readable over the
 // station without drawing the eye.
-const chip = 'pointer-events-none absolute top-2 m-0 rounded-sm bg-white/45 px-1.5 py-0.5 text-[11px] text-black/60'
+const chip = 'pointer-events-none absolute top-2 m-0 rounded-sm bg-view-note px-1.5 py-0.5 text-2xs text-on-view'
 
 function start() {
   if (scene || !sceneData.value || !host.value || failed.value) return
@@ -232,7 +232,7 @@ onBeforeUnmount(() => {
 
 <template>
   <!-- The 3D view keeps its own colours in a light and a dark look, as the station does. -->
-  <div ref="host" class="relative min-h-0 bg-[#d5dcdc]">
+  <div ref="host" class="relative min-h-0 bg-view">
     <p v-if="failed" class="absolute top-1/2 left-1/2 m-0 -translate-1/2 rounded-card bg-s1 px-4 py-3 text-danger shadow-pop" role="alert">
       3D view unavailable: this machine could not start WebGL.
     </p>

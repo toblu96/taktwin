@@ -42,5 +42,8 @@ jobs:
         working-directory: frontend
       - run: npm run lint
         working-directory: frontend
+      # Contrast, raw colours and text sizes, and the brand's files: see branding/README.md.
+      - run: npm run check:look
+        working-directory: frontend
       - run: npm run build
         working-directory: frontend

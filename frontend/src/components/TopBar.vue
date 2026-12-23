@@ -14,6 +14,7 @@ import IconPlay from '~icons/fluent/play-20-filled'
 import IconRestart from '~icons/fluent/arrow-counterclockwise-20-regular'
 import IconTest from '~icons/fluent/hand-point-16-filled'
 import UiSwitch from '../ui/UiSwitch.vue'
+import UiTag from '../ui/UiTag.vue'
 import IconWarning from '~icons/fluent/warning-16-filled'
 import IconUndo from '~icons/fluent/arrow-undo-20-regular'
 import IconKeep from '~icons/fluent/bookmark-20-regular'
@@ -167,12 +168,12 @@ const speeds = computed(() =>
     <IconChevron class="size-3.5 shrink-0 text-faint" />
     <span class="min-w-0 truncate font-semibold" :title="project.path">{{ project.name }}</span>
     <template v-if="saveState?.state === 'readOnly'">
-      <span class="shrink-0 rounded-sm border border-control px-1.5 text-[11px] leading-4 text-muted" :title="`${project.path} cannot be written`">Read only</span>
+      <span class="shrink-0 rounded-sm border border-control px-1.5 text-2xs leading-4 text-muted" :title="`${project.path} cannot be written`">Read only</span>
       <button class="t-btn h-6 shrink-0 px-2 text-xs" title="Save the project as a copy that can be written, and go on in it" @click="saveProjectAs().catch(() => undefined)">
         Save a copy…
       </button>
     </template>
-    <span v-if="project.exerciseName" class="shrink-0 rounded-sm bg-accent-soft px-1.5 text-[11px] leading-4.5 font-medium text-accent-ink">Exercise</span>
+    <UiTag v-if="project.exerciseName">Exercise</UiTag>
     <span v-if="(project.exerciseName || project.stationName) !== project.name" class="min-w-0 truncate text-muted">{{ project.exerciseName || project.stationName }}</span>
     <UiMenu :items="projectMenu" :label="`More for ${project.name}`" class="-mx-1 size-7" />
     <span v-if="viewProblem || menuProblem" class="flex min-w-0 items-center gap-1.5 truncate text-danger" :title="viewProblem || menuProblem">
@@ -193,7 +194,7 @@ const speeds = computed(() =>
         v-model="testing"
         label="I/O test"
         :icon="IconTest"
-        accent
+        color="amber"
         class="shrink-0"
         :title="testing ? 'I/O test: on. Switch off to give the outputs back to the programs' : 'I/O test: switch the outputs of every PLC by hand, without their programs'"
       />

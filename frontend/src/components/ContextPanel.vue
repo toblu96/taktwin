@@ -35,7 +35,7 @@ const exercise = computed(() => (sim === simulation ? (project.value?.exercise ?
     <template v-if="pickedWorkpiece">
       <header class="flex h-11 shrink-0 items-center gap-1.5 border-b border-line px-2">
         <button class="t-icon-btn shrink-0" title="Back to the inputs and outputs" aria-label="Back to the inputs and outputs" @click="back"><IconBack class="size-4" /></button>
-        <h2 class="m-0 truncate text-[15px] font-semibold">{{ kindName(pickedWorkpiece.kind) }}</h2>
+        <h2 class="m-0 truncate text-title font-semibold">{{ kindName(pickedWorkpiece.kind) }}</h2>
       </header>
       <section class="t-section flex flex-col gap-2">
         <p v-if="pickedWorkpiece.loads?.length" class="m-0 text-muted">
@@ -49,7 +49,7 @@ const exercise = computed(() => (sim === simulation ? (project.value?.exercise ?
     <template v-else-if="selected">
       <header class="flex h-11 shrink-0 items-center gap-1.5 border-b border-line px-2">
         <button class="t-icon-btn shrink-0" title="Back to the inputs and outputs" aria-label="Back to the inputs and outputs" @click="back"><IconBack class="size-4" /></button>
-        <h2 class="m-0 truncate text-[15px] font-semibold" :title="selected.description">{{ selected.name }}</h2>
+        <h2 class="m-0 truncate text-title font-semibold" :title="selected.description">{{ selected.name }}</h2>
       </header>
       <div class="min-h-0 flex-1 overflow-y-auto">
         <section v-if="panelWidgets.length" class="t-section">
@@ -76,7 +76,7 @@ const exercise = computed(() => (sim === simulation ? (project.value?.exercise ?
     </UiTabs>
     <template v-else>
       <header class="flex h-11 shrink-0 items-center border-b border-line px-3">
-        <h2 class="m-0 truncate text-[15px] font-semibold">Inputs and outputs</h2>
+        <h2 class="m-0 truncate text-title font-semibold">Inputs and outputs</h2>
       </header>
       <IoPanel class="min-h-0 flex-1 overflow-y-auto" />
     </template>

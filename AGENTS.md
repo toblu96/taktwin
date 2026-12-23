@@ -14,6 +14,7 @@ Read these before larger changes:
 | [docs/user-guide.md](docs/user-guide.md) | What the app does, as its users see it |
 | [docs/adr/](docs/adr) | Design decisions, such as how signals reach an external PLC |
 | [docs/adr/0003-kinematic-rules.md](docs/adr/0003-kinematic-rules.md) | How workpieces, machines and sensors act on each other: the rules every station is built on, and their known limits. Read it before a module that moves, holds or senses workpieces |
+| [branding/README.md](branding/README.md) | The brand and look: the name's story, the logo, the mascot and its moods, and what each colour is for. Read it before anything that changes how the app, its icon or a picture looks |
 | [st/README.md](st/README.md) | The Structured Text compiler and runtime |
 
 ## Commands
@@ -24,6 +25,8 @@ wails3 task build                                # a native binary into bin/
 go test ./internal/... ./cmd/... ./catalog/...   # Go tests; the root package also needs frontend/dist
 (cd st && go test ./...)                         # the ST compiler, a Go module of its own
 (cd frontend && npm run fmt && npm run lint && npx vue-tsc --noEmit && npx vite build)
+(cd frontend && npm run check:look)               # colours, contrast, text sizes and the brand's files
+(cd frontend && npm run check:lab)                # axe-core and pictures of every control, in a browser
 wails3 generate bindings -clean=true -ts -i      # after changing a Go service's methods or types
 go run ./cmd/taktwin-schema                      # after changing the Go types of a file format
 go run ./cmd/taktwin-cli -validate <folder or .taktwin>
@@ -54,16 +57,19 @@ The frontend's TypeScript bindings in `frontend/bindings/` are generated from th
 
 ## The UI
 
-The app is moving to a new look, page by page. New and reworked UI follows these rules:
+The app is moving to a new look, page by page. New and reworked UI follows these rules, and [branding/README.md](branding/README.md) says what the look means:
 
-- **Components:** `frontend/src/ui/` has the shared ones (`UiDialog`, `UiSheet`, `UiAlert`, `UiMenu`, `UiContextMenu`, `UiChoiceMenu`, `UiChoiceCards`, `UiSelect`, `UiSegmented`, `UiTabs`, `UiSwitch`, `UiCheckbox`, `UiTree`, `UiSash`, `UiProgress`, `UiLamp`, `UiIoList`) on [UI SDK](https://ui-sdk.dev)'s headless Vue parts. Pages use these, never UI SDK directly, so a part can change library in one place. Add a new shared control there.
+- **Components:** `frontend/src/ui/` has the shared ones (`UiDialog`, `UiSheet`, `UiAlert`, `UiMenu`, `UiContextMenu`, `UiChoiceMenu`, `UiChoiceCards`, `UiSelect`, `UiSegmented`, `UiTabs`, `UiSwitch`, `UiCheckbox`, `UiTree`, `UiSash`, `UiProgress`, `UiTag`, `UiLamp`, `UiIoList`) on [UI SDK](https://ui-sdk.dev)'s headless Vue parts. Pages use these, never UI SDK directly, so a part can change library in one place. Add a new shared control there.
 - **No UI SDK styles:** never import `@ui-sdk/core/web.css`. It is a full default theme whose rules (positions, focus rings, transitions) mix with ours; every style is our own.
 - **Immediate states:** hover, focus and selection change at once, with no colour transitions. A control's look never changes its size: no bolder text for the selected item, which would shift its neighbours. A disabled control is greyed and shows the not-allowed cursor, which `theme.css` gives every one, so don't block its pointer with `pointer-events-none`.
 - **The focus ring:** `:focus-visible` draws one for every control, an outline 2px wide that stands 2px off it, so it never touches a coloured one. It is teal, and amber around an amber control (`--t-ring-color`), as `t-btn-primary` sets it. A button shows it only when reached with the keyboard; a text field shows it whenever it is being typed in. An outline is drawn over neighbouring elements, so only an ancestor that clips or scrolls can cut it: give the controls inside one `--t-ring` (4px) of room, or draw their ring inside them (`focus-visible:outline-offset-[-2px]`).
 - **Keyboard:** every control can be reached with Tab. WebKit, the Mac's webview, leaves buttons out of the tab order, so `frontend/src/ui/keyboard.ts` gives each one a tabindex. Each option of a choice is a stop of its own, as in `UiSegmented`, rather than one stop with arrow keys. Leave a second control that does the same as its neighbour out with `tabindex="-1"`, as a card's name does beside its picture.
 - **Shortcuts of a page** listen through `onPageKey` in `frontend/src/ui/modal.ts`, never on `window` directly, so that Delete or Esc in a dialog does nothing to the page behind it. A new kind of dialog counts itself with `countsAsModal`. A tool in a `UiSheet`, such as the program editor, listens with `onLayerKey` at the sheet's layer (`injectLayer`), so that its keys work over the page but not under a question.
-- **Styling:** Tailwind utilities with the tokens of `frontend/src/ui/theme.css`: `bg-s0`…`bg-s3` for surfaces, `bg-ground` under a tool's sections that stand on it with gaps, as the program editor's do, `text-fg`, `text-muted`, `border-line`, `border-control` for the edges of controls, `bg-accent` for the one main action, `text-focus` and `bg-highlight` for focus and selection, and the classes `t-btn`, `t-input`, `t-item`, and `t-tab` for a tab as VS Code draws them, which `UiTabs` and the program editor's tabs share. No raw colours: every token has a dark and a light value.
-- **Contrast:** every token pair people read or press meets WCAG 2.2 AA (text 4.5:1, control edges and focus 3:1). Check a changed page with axe-core in the browser.
+- **Styling:** Tailwind utilities with the tokens of `frontend/src/ui/theme.css`: `bg-s0`…`bg-s3` for surfaces, `bg-ground` under a tool's sections that stand on it with gaps, as the program editor's do, `text-fg`, `text-muted`, `border-line`, `border-control` for the edges of controls, `bg-accent` for the one main action, `text-focus` for focus and marks, `bg-highlight` for selected and pointed-at rows, and the classes `t-btn`, `t-input`, `t-item`, and `t-tab` for a tab as VS Code draws them, which `UiTabs` and the program editor's tabs share. Every token has a dark and a light value.
+- **Colours have a meaning:** grey is the default, teal is where you are, amber is the one main action or something to take note of, green and red are states. A page or dialog has one amber button at most. A selected row has `t-selected`. A control takes a `color` (`ui/color.ts`), neutral unless it means something.
+- **Roles only:** no raw colours, steps of the palette, Tailwind colours or text sizes of your own. The sizes are `text-2xs`, `text-xs`, `text-body`, `text-title` and `text-page`. `npm run check:look` fails on anything else.
+- **The logo** is `/logo.svg`, `/logo-small.svg` at 32 pixels and below, and `/logo-tiny.svg` at 20 and below. Never edit these files: they are drawn by `node branding/build.mjs`.
+- **Contrast:** every token pair people read or press meets WCAG 2.2 AA (text 4.5:1, control edges and focus 3:1). `npm run check:look` measures the pairs, and `npm run check:lab` runs axe-core over the lab. Check a changed page with axe-core in the browser.
 - **No Tailwind reset:** buttons, lists and headings keep the browser's defaults, so components set margins, padding and line height themselves. The theme's base layer only sizes the page, inherits fonts into controls and keeps text from being selected outside `select-text`.
 - **Icons:** [Fluent UI System Icons](https://github.com/microsoft/fluentui-system-icons) (MIT), imported as `~icons/fluent/<name>-20-regular` and compiled in, never fetched.
 - **The lab:** `npm run dev`, then `/lab.html`, shows every shared control in dark and light (`?theme=light`); a new one goes in there too.
@@ -88,5 +94,6 @@ Then open `http://127.0.0.1:8765/`. Questions are the app's own there too, and w
 - `internal/plcprog`, `st/`: the soft PLC and its compiler.
 - `frontend/src`: the pages in `components/`, the 3D view in `viewer/` (plain three.js), the programming tool in `ide/` (its editor on CodeMirror 6).
 - `catalog/base` and `catalog/reference`: the built-in collections.
+- `branding`: the logo, the mascot and the style guide. Its scripts draw the files and check the look.
 
 [docs/development.md](docs/development.md) has the full map.

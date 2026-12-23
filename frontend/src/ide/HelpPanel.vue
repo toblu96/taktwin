@@ -213,11 +213,11 @@ const nested = `${rowBase} grid-cols-[84px_1fr] pl-6.5`
           {{ where }}
         </div>
         <div class="mt-1.5 flex flex-wrap items-baseline gap-2">
-          <h2 class="m-0 font-mono text-xl font-semibold text-fg">{{ entry.name }}</h2>
-          <span class="rounded border border-solid border-line px-1.5 text-[11px]/4 text-muted">{{ entry.kind === 'fb' ? 'Function block' : 'Function' }}</span>
-          <span class="rounded border border-solid border-line px-1.5 text-[11px]/4 text-muted">{{ entry.library }}</span>
+          <h2 class="m-0 font-mono text-page font-semibold text-fg">{{ entry.name }}</h2>
+          <span class="rounded border border-solid border-line px-1.5 text-2xs/4 text-muted">{{ entry.kind === 'fb' ? 'Function block' : 'Function' }}</span>
+          <span class="rounded border border-solid border-line px-1.5 text-2xs/4 text-muted">{{ entry.library }}</span>
         </div>
-        <p class="mt-2 mb-0 text-[13.5px]/5 text-fg">{{ entry.text }}</p>
+        <p class="mt-2 mb-0 text-body/5 text-fg">{{ entry.text }}</p>
         <p v-if="entry.call" class="mt-2 mb-0 rounded-control bg-s1 px-3 py-1.5 font-mono text-xs text-fg">{{ entry.call }}</p>
 
         <template v-if="entry.diagram">
@@ -227,7 +227,7 @@ const nested = `${rowBase} grid-cols-[84px_1fr] pl-6.5`
 
         <h4 :class="heading">{{ entry.kind === 'fb' ? 'Inputs and outputs' : 'Inputs and result' }}</h4>
         <!-- One grid for all rows, so that names, types and texts line up. -->
-        <div class="-mx-2 grid grid-cols-[max-content_max-content_1fr] gap-y-0.5 text-[12.5px]/[17px]">
+        <div class="-mx-2 grid grid-cols-[max-content_max-content_1fr] gap-y-0.5 text-xs/[17px]">
           <div
             v-for="p in entry.pins"
             :key="p.name"
@@ -237,7 +237,7 @@ const nested = `${rowBase} grid-cols-[84px_1fr] pl-6.5`
           >
             <span class="flex flex-col">
               <b class="font-mono font-semibold" :class="pinColour(p)">{{ p.name }}</b>
-              <span v-if="p.also" class="text-[11px] text-faint" :title="`The name IEC 61131-3 gives it, which works as well`">or {{ p.also }}</span>
+              <span v-if="p.also" class="text-2xs text-faint" :title="`The name IEC 61131-3 gives it, which works as well`">or {{ p.also }}</span>
             </span>
             <span class="font-mono text-faint">{{ p.type }}</span>
             <span class="text-fg">{{ p.text }}</span>
@@ -246,7 +246,7 @@ const nested = `${rowBase} grid-cols-[84px_1fr] pl-6.5`
 
         <template v-if="entry.notes?.length">
           <h4 :class="heading">Good to know</h4>
-          <ul class="m-0 flex flex-col gap-1 pl-4 text-[12.5px]/[18px] text-fg">
+          <ul class="m-0 flex flex-col gap-1 pl-4 text-xs/[18px] text-fg">
             <li v-for="(n, i) in entry.notes" :key="i">{{ n }}</li>
           </ul>
         </template>
@@ -271,17 +271,17 @@ const nested = `${rowBase} grid-cols-[84px_1fr] pl-6.5`
 
       <!-- What the search finds. -->
       <template v-else-if="words.length">
-        <p v-if="about" class="mx-2.5 mt-1 mb-2 text-[13px]/[19px] text-fg">
+        <p v-if="about" class="mx-2.5 mt-1 mb-2 text-body/[19px] text-fg">
           <b class="font-mono font-semibold">{{ topicWord }}</b>{{ about.slice(topicWord.length) }}: the help covers the function blocks and functions the PLC brings.
         </p>
-        <p v-if="!found.length && !about" class="mx-2.5 mt-1 mb-2 text-[12.5px] text-muted">Nothing found for “{{ query.trim() }}”.</p>
+        <p v-if="!found.length && !about" class="mx-2.5 mt-1 mb-2 text-xs text-muted">Nothing found for “{{ query.trim() }}”.</p>
         <button v-if="!found.length" class="t-btn mx-2.5 h-7 px-2.5" @click="query = ''">Show the whole list</button>
         <template v-for="kind in ['fb', 'function']" :key="kind">
           <template v-if="found.some((e) => e.kind === kind)">
             <h4 :class="[heading, 'mx-2.5']">{{ kind === 'fb' ? 'Function blocks' : 'Functions' }}</h4>
             <button v-for="e in found.filter((x) => x.kind === kind)" :key="e.name" :class="row" @click="open(e.name)">
-              <b class="truncate font-mono text-[12.5px] font-semibold text-fg">{{ e.name }}</b>
-              <span class="text-[12.5px]/[17px] text-muted"
+              <b class="truncate font-mono text-xs font-semibold text-fg">{{ e.name }}</b>
+              <span class="text-xs/[17px] text-muted"
                 ><template v-for="(s, i) in marked(e.summary)" :key="i"
                   ><mark v-if="s.m" class="bg-transparent text-fg underline decoration-focus underline-offset-2">{{ s.t }}</mark><template v-else>{{ s.t }}</template></template
                 ></span
@@ -297,31 +297,31 @@ const nested = `${rowBase} grid-cols-[84px_1fr] pl-6.5`
         <template v-for="g in blockGroups" :key="g.name">
           <p class="mx-2.5 mt-2 mb-0.5 text-xs text-muted">{{ g.name }}</p>
           <button v-for="e in g.entries" :key="e.name" :class="row" @click="open(e.name)">
-            <b class="truncate font-mono text-[12.5px] font-semibold text-fg">{{ e.name }}</b>
-            <span class="text-[12.5px]/[17px] text-muted">{{ e.summary }}</span>
+            <b class="truncate font-mono text-xs font-semibold text-fg">{{ e.name }}</b>
+            <span class="text-xs/[17px] text-muted">{{ e.summary }}</span>
           </button>
         </template>
         <h4 :class="[heading, 'mx-2.5 mt-5']">Functions</h4>
         <template v-for="g in functionGroups" :key="g.name">
           <button
-            class="flex h-7 w-full cursor-default items-center gap-1.5 rounded-[5px] border-0 bg-transparent px-2 text-left text-[13px] text-fg hover:bg-hover focus-visible:-outline-offset-2"
+            class="flex h-7 w-full cursor-default items-center gap-1.5 rounded-[5px] border-0 bg-transparent px-2 text-left text-body text-fg hover:bg-hover focus-visible:-outline-offset-2"
             :aria-expanded="openGroups.includes(g.name)"
             @click="toggleGroup(g.name)"
           >
             <IconChevron class="size-3 shrink-0 text-muted" :class="openGroups.includes(g.name) ? 'rotate-90' : ''" />
             <span class="shrink-0">{{ g.name }}</span>
-            <span v-if="!openGroups.includes(g.name)" class="min-w-0 truncate font-mono text-[11px] text-faint">{{
+            <span v-if="!openGroups.includes(g.name)" class="min-w-0 truncate font-mono text-2xs text-faint">{{
               g.entries
                 .slice(0, 4)
                 .map((e) => e.name)
                 .join(', ') + (g.entries.length > 4 ? ' …' : '')
             }}</span>
-            <span class="ml-auto pl-2 text-[11px] text-faint">{{ g.entries.length }}</span>
+            <span class="ml-auto pl-2 text-2xs text-faint">{{ g.entries.length }}</span>
           </button>
           <template v-if="openGroups.includes(g.name)">
             <button v-for="e in g.entries" :key="e.name" :class="nested" @click="open(e.name)">
-              <b class="truncate font-mono text-[12.5px] font-semibold text-fg">{{ e.name }}</b>
-              <span class="text-[12.5px]/[17px] text-muted">{{ e.summary }}</span>
+              <b class="truncate font-mono text-xs font-semibold text-fg">{{ e.name }}</b>
+              <span class="text-xs/[17px] text-muted">{{ e.summary }}</span>
             </button>
           </template>
         </template>

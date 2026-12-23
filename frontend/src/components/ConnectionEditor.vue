@@ -356,7 +356,7 @@ const counts = computed(() => {
               <col class="w-9" />
             </colgroup>
             <thead>
-              <tr class="text-left text-[11px] font-semibold tracking-wide text-muted uppercase">
+              <tr class="text-left text-2xs font-semibold tracking-wide text-muted uppercase">
                 <th class="pb-1.5 font-semibold" />
                 <th class="pb-1.5 font-semibold">Signal</th>
                 <th class="pb-1.5 font-semibold">Node</th>
@@ -375,7 +375,7 @@ const counts = computed(() => {
                 :title="s.description"
                 @click="selected = s.address"
               >
-                <td class="py-1 pl-1">
+                <td class="py-1 pl-1 group-data-selected:shadow-[inset_2px_0_0_var(--t-focus)]">
                   <component
                     :is="s.input ? IconIn : IconOut"
                     class="size-4"
@@ -386,7 +386,7 @@ const counts = computed(() => {
                 <td class="py-1 pr-3 leading-tight">
                   <span class="flex items-baseline gap-2">
                     <span v-if="s.symbol" class="font-mono text-xs font-semibold">{{ s.symbol }}</span>
-                    <span class="font-mono text-[11px] text-muted group-data-selected:text-fg/80" :title="s.address">{{ s.shown }}<template v-if="s.analog"> ~</template></span>
+                    <span class="font-mono text-2xs text-muted group-data-selected:text-fg/80" :title="s.address">{{ s.shown }}<template v-if="s.analog"> ~</template></span>
                   </span>
                   <span class="block truncate text-xs text-muted group-data-selected:text-fg/80">{{ s.description || 'Not used' }}</span>
                 </td>

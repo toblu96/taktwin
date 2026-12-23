@@ -9,7 +9,7 @@ const props = defineProps<{ source: string }>()
 const blocks = computed(() => markdown(props.source))
 const tag = (s: Span) => (s.code ? 'code' : s.bold ? 'strong' : s.em ? 'em' : 'span')
 const spanClass = (s: Span) => (s.code ? 'rounded-sm bg-s3 px-1 font-mono text-xs' : s.bold ? 'font-semibold' : '')
-const heading = (level: number) => (level <= 1 ? 'mt-4 mb-1.5 text-[15px] font-semibold first:mt-0' : 'mt-3 mb-1 text-[13px] font-semibold first:mt-0')
+const heading = (level: number) => (level <= 1 ? 'mt-4 mb-1.5 text-title font-semibold first:mt-0' : 'mt-3 mb-1 text-body font-semibold first:mt-0')
 </script>
 
 <template>

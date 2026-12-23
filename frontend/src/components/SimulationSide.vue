@@ -151,8 +151,8 @@ const hasControls = computed(() => (scene.value?.docks ?? []).some((d) => d.widg
   <aside class="flex h-full min-w-0 flex-col bg-s1" aria-label="Station">
     <div class="min-h-0 flex-1 overflow-auto">
       <section class="t-section">
-        <p class="m-0 text-[11px] font-semibold tracking-wide text-muted uppercase">{{ project?.exercise ? 'Exercise' : 'Station' }}</p>
-        <h2 class="m-0 mt-1 text-[15px] leading-snug font-semibold">{{ title }}</h2>
+        <p class="m-0 text-2xs font-semibold tracking-wide text-muted uppercase">{{ project?.exercise ? 'Exercise' : 'Station' }}</p>
+        <h2 class="m-0 mt-1 text-title leading-snug font-semibold">{{ title }}</h2>
         <p v-if="about" class="m-0 mt-1.5 line-clamp-4 text-muted" :title="about">{{ about }}</p>
         <div v-if="updates.length" class="mt-3 rounded-card border border-line bg-s0 px-2.5 py-2">
           <p class="m-0 text-xs text-muted">A newer version is installed: {{ updateText }}. This project keeps the one it was made with until you update it.</p>
@@ -187,9 +187,9 @@ const hasControls = computed(() => (scene.value?.docks ?? []).some((d) => d.widg
                 <UiChoiceMenu
                   :model-value="p.version || 'start'"
                   :options="versionOptions"
-                  :accent="p.version === 'solution'"
+                  :color="p.version === 'solution' ? 'amber' : 'neutral'"
                   icon-only
-                  :label="`Which program ${p.name} runs: ${p.version === 'solution' ? 'the solution' : 'the start'}`"
+                  :label="`Which program ${p.name} runs`"
                   @choose="(v: string) => runVersion(p.id, v)"
                 />
               </span>

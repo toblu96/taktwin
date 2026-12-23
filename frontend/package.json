@@ -10,7 +10,9 @@
     "preview": "vite preview",
     "fmt": "oxfmt src",
     "fmt:check": "oxfmt --check src",
-    "lint": "oxlint --deny-warnings src"
+    "lint": "oxlint --deny-warnings src",
+    "check:look": "node ../branding/build.mjs --check && node ../branding/check.mjs",
+    "check:lab": "node scripts/check-lab.mjs"
   },
   "dependencies": {
     "@codemirror/autocomplete": "6.20.4",
@@ -34,6 +36,7 @@
     "@tailwindcss/vite": "4.3.5",
     "@types/three": "^0.187.0",
     "@vitejs/plugin-vue": "^6.1.1",
+    "axe-core": "4.14.1",
     "oxfmt": "0.82.0",
     "oxlint": "1.97.0",
     "tailwindcss": "4.3.5",

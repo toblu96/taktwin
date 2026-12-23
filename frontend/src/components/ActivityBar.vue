@@ -14,7 +14,7 @@ import IconExercise from '~icons/fluent/clipboard-task-20-regular'
 import IconSettings from '~icons/fluent/settings-20-regular'
 
 // The bar along the left edge, as in VS Code: where you are, one icon each, with the active one
-// marked by an amber line. Without a project it leads to the projects and the library; in a
+// marked by a teal line. Without a project it leads to the projects and the library; in a
 // project, back to them, and to its views: the simulation, the wiring and, in a project on an
 // exercise, the exercise, each run or edited as the switch in the top bar says. Settings sit at
 // the foot.
@@ -48,7 +48,7 @@ const items = computed<Item[]>(() => {
         :disabled="!!item.disabled"
         @click="item.run()"
       >
-        <span v-if="item.active" class="absolute top-2 bottom-2 -left-1.5 w-0.5 rounded-full bg-accent" />
+        <span v-if="item.active" class="absolute top-2 bottom-2 -left-1.5 w-0.5 rounded-full bg-focus" />
         <component :is="item.icon" class="size-5" />
       </button>
       <span v-if="item.back" class="my-1 h-px w-6 bg-line" />
@@ -62,7 +62,7 @@ const items = computed<Item[]>(() => {
       title="Settings"
       @click="toggleSettings"
     >
-      <span v-if="route.name === 'settings'" class="absolute top-2 bottom-2 -left-1.5 w-0.5 rounded-full bg-accent" />
+      <span v-if="route.name === 'settings'" class="absolute top-2 bottom-2 -left-1.5 w-0.5 rounded-full bg-focus" />
       <IconSettings class="size-5" />
       <span v-if="updateAvailable" class="absolute top-1.5 right-1.5 size-2 rounded-full bg-accent" title="An update is available" />
     </button>

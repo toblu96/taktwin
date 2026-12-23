@@ -361,7 +361,7 @@ function setValue(f: Field, v: unknown) {
     </div>
 
     <div v-if="link && runs && (mode === 'external' || link.detail || link.problems?.length || link.unbound?.length)" class="mt-3 flex flex-col gap-1.5">
-      <p class="m-0 font-mono text-[11px] break-all text-muted">{{ link.endpoint }}</p>
+      <p class="m-0 font-mono text-2xs break-all text-muted">{{ link.endpoint }}</p>
       <p v-if="mode === 'external' && link.state === 'connected'" class="m-0 text-xs text-muted tabular-nums" title="How long one exchange of inputs and outputs takes, on average">
         Round trip {{ link.roundTrip.toFixed(1) }} ms
       </p>
@@ -370,7 +370,7 @@ function setValue(f: Field, v: unknown) {
         <summary class="cursor-default text-xs font-medium text-danger">
           {{ link.problems.length }} {{ link.problems.length === 1 ? 'signal' : 'signals' }} cannot be exchanged
         </summary>
-        <ul class="m-0 mt-1 pl-4 font-mono text-[11px] text-muted">
+        <ul class="m-0 mt-1 pl-4 font-mono text-2xs text-muted">
           <li v-for="p in link.problems" :key="p">{{ p }}</li>
         </ul>
       </details>
@@ -378,7 +378,7 @@ function setValue(f: Field, v: unknown) {
         <summary class="cursor-default text-xs font-medium text-muted">
           {{ link.unbound.length }} {{ link.unbound.length === 1 ? 'signal is' : 'signals are' }} not part of the connection
         </summary>
-        <ul class="m-0 mt-1 pl-4 font-mono text-[11px] text-muted">
+        <ul class="m-0 mt-1 pl-4 font-mono text-2xs text-muted">
           <li v-for="u in link.unbound" :key="u">{{ u }}</li>
         </ul>
       </details>
