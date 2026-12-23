@@ -14,6 +14,9 @@ import UiContextMenu from '../../ui/UiContextMenu.vue'
 import NewPou from './NewPou.vue'
 import UiTabs from '../../ui/UiTabs.vue'
 import UiTree, { type TreeRow } from '../../ui/UiTree.vue'
+import UiButton from '../../ui/UiButton.vue'
+import UiIconButton from '../../ui/UiIconButton.vue'
+import UiMessage from '../../ui/UiMessage.vue'
 import ExpressionField, { type ExpressionName } from '../exercise/ExpressionField.vue'
 import { complete, parseUnit } from './complete'
 import StEditor from './StEditor.vue'
@@ -1372,7 +1375,6 @@ const bottomTabs = computed(() => [
   { value: 'problems', label: 'Problems', count: problems.value.length },
   { value: 'watch', label: 'Watch', fill: true },
 ])
-const btn = 't-btn h-7 gap-1.5 px-2'
 // As the app's status bar has them.
 const statusBtn =
   'flex h-6 shrink-0 cursor-default items-center gap-1.5 rounded-sm border-0 bg-transparent px-1.5 text-xs text-muted hover:bg-hover hover:text-fg focus-visible:-outline-offset-2'
@@ -1401,81 +1403,73 @@ defineExpose({ closeEditor, title, solution })
         @update:model-value="switchVersion"
       />
       <span class="mx-2 h-4.5 w-px bg-line" />
-      <button class="t-icon-btn" :disabled="busy || !prog || (running && !stale)" :aria-label="runTitle" :title="runTitle" @click="start">
-        <IconRun class="size-4" :class="busy || !prog || (running && !stale) ? '' : 'text-ok'" />
-      </button>
-      <button class="t-icon-btn" :disabled="busy || !running" aria-label="Stop (Shift+F8)" title="Stop (Shift+F8): hold the program where it is" @click="stop">
-        <IconStop class="size-4" />
-      </button>
-      <button class="t-icon-btn" :disabled="busy || !online" aria-label="Reset" title="Reset: every variable to its start value, stopped" @click="reset">
-        <IconReset class="size-4" />
-      </button>
+      <UiIconButton :label="runTitle" :disabled="busy || !prog || (running && !stale)" @click="start">
+        <IconRun :class="busy || !prog || (running && !stale) ? '' : 'text-ok'" />
+      </UiIconButton>
+      <UiIconButton label="Stop (Shift+F8)" tip="Stop (Shift+F8): hold the program where it is" :disabled="busy || !running" @click="stop">
+        <IconStop />
+      </UiIconButton>
+      <UiIconButton label="Reset" tip="Reset: every variable to its start value, stopped" :disabled="busy || !online" @click="reset">
+        <IconReset />
+      </UiIconButton>
       <span class="ml-2 flex min-w-0 items-center gap-1.5 truncate text-xs text-muted" role="status">
         <span class="size-2 shrink-0 rounded-full" :class="lamp" /><template v-if="many && prog">{{ prog.name }}: </template>{{ stateLabel
         }}<template v-if="runningVersion"> · {{ runningVersion }}</template>
         <template v-if="online && stale"> · <span class="text-accent-ink">changes not loaded</span></template>
       </span>
       <span class="flex-1" />
-      <button
-        class="t-icon-btn"
-        :class="helpOpen ? 'bg-press text-fg' : ''"
-        :aria-pressed="helpOpen"
-        :aria-label="helpOpen ? 'Close the help (Esc)' : 'Help (F1)'"
-        :title="helpOpen ? 'Close the help (Esc)' : 'Help (F1): the function blocks and functions of the PLC. F1 in the code opens it at what the cursor is on'"
+      <UiIconButton
+        :label="helpOpen ? 'Close the help (Esc)' : 'Help (F1)'"
+        :tip="helpOpen ? 'Close the help (Esc)' : 'Help (F1): the function blocks and functions of the PLC. F1 in the code opens it at what the cursor is on'"
+        :pressed="helpOpen"
         @click="helpOpen ? closeHelp() : openHelp()"
       >
-        <IconHelp class="size-4" />
-      </button>
-      <button
+        <IconHelp />
+      </UiIconButton>
+      <UiIconButton
         v-if="versions"
-        class="t-icon-btn"
-        :class="tab?.diff ? 'bg-press text-fg' : ''"
-        :aria-pressed="!!tab?.diff"
-        :aria-label="`Compare with the ${other}`"
-        :title="tab?.diff ? 'Back to the file' : `Compare with the ${other}: both side by side, in a tab`"
+        :label="`Compare with the ${other}`"
+        :tip="tab?.diff ? 'Back to the file' : `Compare with the ${other}: both side by side, in a tab`"
+        :pressed="!!tab?.diff"
         @click="compare"
       >
-        <IconCompare class="size-4" />
-      </button>
-      <button
+        <IconCompare />
+      </UiIconButton>
+      <UiIconButton
         v-if="!window"
-        class="t-icon-btn"
-        aria-label="Open in a window of its own"
-        title="Open in a window of its own, beside the simulation"
+        label="Open in a window of its own"
+        tip="Open in a window of its own, beside the simulation"
         @click="ProgramService.OpenWindow(cur, version).catch(fail)"
       >
-        <IconWindow class="size-4" />
-      </button>
-      <button v-if="!window" class="t-icon-btn" aria-label="Close (Esc)" title="Close (Esc)" @click="closeEditor"><IconClose class="size-4" /></button>
+        <IconWindow />
+      </UiIconButton>
+      <UiIconButton v-if="!window" label="Close (Esc)" @click="closeEditor"><IconClose /></UiIconButton>
     </header>
-    <div v-if="message" class="mx-1.5 mb-1.5 flex shrink-0 items-start gap-2 rounded-card bg-s0 py-1 pr-1 pl-3" role="alert">
-      <p class="m-0 min-w-0 flex-1 py-0.5 text-danger select-text">{{ message }}</p>
-      <button class="t-icon-btn size-6 shrink-0" aria-label="Dismiss the message" title="Dismiss the message" @click="message = ''"><IconClose class="size-3.5" /></button>
-    </div>
-    <p v-if="status?.error" class="mx-1.5 mt-0 mb-1.5 shrink-0 rounded-card bg-s0 px-3 py-1.5 text-danger" role="alert">
+    <UiMessage v-if="message" class="mx-1.5 mb-1.5 shrink-0" dismissable @dismiss="message = ''">{{ message }}</UiMessage>
+    <UiMessage v-if="status?.error" class="mx-1.5 mt-0 mb-1.5">
       The program stopped at {{ status.error.pos.file }}:{{ status.error.pos.line }}: {{ status.error.msg }}. Run loads it again, or Reset puts it back.
-    </p>
+    </UiMessage>
     <div class="flex min-h-0 flex-1 gap-1.5 px-1.5">
       <aside class="relative flex shrink-0 flex-col rounded-card border border-solid border-line bg-s0" :style="{ width: `${treeWidth}px` }" aria-label="Programs">
         <UiSash v-model="treeWidth" side="left" gap :min="180" :max="480" label="Width of the programs" />
         <div class="group relative flex h-9 shrink-0 items-center pr-1.5 pl-3">
-          <h3 class="t-section-title m-0 min-w-0 flex-1 truncate" :title="title">{{ title }}</h3>
+          <h3 class="t-section-title m-0 min-w-0 flex-1 truncate" v-tip="title">{{ title }}</h3>
           <!-- As VS Code's, the explorer's buttons show while the pointer or the focus is there, over
                the end of the title rather than taking its room: here what is done with every PLC,
                and at each PLC's row what is done with it alone. -->
           <span
             class="absolute inset-y-0 right-1.5 flex items-center gap-0.5 bg-s0 pl-1 opacity-0 group-hover:opacity-100 group-has-focus-visible:opacity-100 has-data-open:opacity-100"
           >
-            <button class="t-icon-btn size-7" :disabled="stationMenu[0].disabled" title="Run all: every PLC in the soft PLC" aria-label="Run all" @click="runAll">
-              <IconRunAll class="size-4" />
-            </button>
-            <button class="t-icon-btn size-7" :disabled="stationMenu[1].disabled" title="Stop all" aria-label="Stop all" @click="stopAll">
-              <IconStop class="size-4" />
-            </button>
-            <button class="t-icon-btn size-7" :title="stationMenu[4].label" :aria-label="stationMenu[4].label" @click="foldAll">
-              <component :is="anyOpen ? IconCollapse : IconExpand" class="size-4" />
-            </button>
-            <UiMenu :items="stationMenu" :label="`More for ${title}`" class="size-7" />
+            <UiIconButton label="Run all" tip="Run all: every PLC in the soft PLC" :disabled="stationMenu[0].disabled" @click="runAll">
+              <IconRunAll />
+            </UiIconButton>
+            <UiIconButton label="Stop all" :disabled="stationMenu[1].disabled" @click="stopAll">
+              <IconStop />
+            </UiIconButton>
+            <UiIconButton :label="stationMenu[4].label ?? ''" @click="foldAll">
+              <component :is="anyOpen ? IconCollapse : IconExpand" />
+            </UiIconButton>
+            <UiMenu :items="stationMenu" :label="`More for ${title}`" />
           </span>
         </div>
         <UiContextMenu :items="fileMenu">
@@ -1495,12 +1489,12 @@ defineExpose({ closeEditor, title, solution })
                   :data-tab="keyOf(t)"
                   class="t-tab group px-0"
                   :class="{ 't-tab-on': keyOf(t) === active }"
-                  :title="tabTitle(t)"
+                  v-tip="tabTitle(t)"
                   @mousedown.middle.prevent
                   @auxclick="(e: MouseEvent) => e.button === 1 && closeTab(keyOf(t))"
                 >
                   <button
-                    class="flex h-full cursor-default items-center gap-1.5 rounded-t-[7px] border-0 bg-transparent py-0 pr-1 pl-3 text-inherit focus-visible:-outline-offset-2"
+                    class="flex h-full cursor-default items-center gap-1.5 rounded-t-control border-0 bg-transparent py-0 pr-1 pl-3 text-inherit focus-visible:-outline-offset-2"
                     :aria-current="keyOf(t) === active ? 'page' : undefined"
                     @click="activate(keyOf(t))"
                   >
@@ -1509,42 +1503,41 @@ defineExpose({ closeEditor, title, solution })
                     <span v-if="tabLabel(t).where" class="text-xs text-muted">{{ tabLabel(t).where }}</span>
                   </button>
                   <!-- A dot while it is not saved, which turns into the close button under the pointer. -->
-                  <button
-                    class="t-icon-btn mr-1 size-6 focus-visible:-outline-offset-2"
+                  <UiIconButton
+                    class="mr-1 focus-visible:-outline-offset-2"
+                    size="sm"
+                    :label="`Close ${tabLabel(t).base}${dirty(t) ? ', not saved' : ''}`"
+                    :tip="dirty(t) ? 'Not saved yet (Ctrl+S or ⌘S): close' : `Close ${tabLabel(t).base}`"
                     :class="dirty(t) ? '' : keyOf(t) === active ? '' : 'opacity-0 group-hover:opacity-100 focus-visible:opacity-100'"
-                    :aria-label="`Close ${tabLabel(t).base}${dirty(t) ? ', not saved' : ''}`"
-                    :title="dirty(t) ? 'Not saved yet (Ctrl+S or ⌘S): close' : `Close ${tabLabel(t).base}`"
                     @click="closeTab(keyOf(t))"
                   >
                     <span v-if="dirty(t)" class="size-2 rounded-full bg-fg group-hover:hidden" />
-                    <IconClose class="size-3.5" :class="dirty(t) ? 'hidden group-hover:block' : ''" />
-                  </button>
+                    <IconClose :class="dirty(t) ? 'hidden group-hover:block' : ''" />
+                  </UiIconButton>
                 </div>
               </nav>
             </UiContextMenu>
             <div class="flex h-full shrink-0 items-center gap-0.5 px-1.5">
-              <button
-                class="t-icon-btn size-7"
-                :disabled="!fixable"
-                :aria-label="fixable ? `Fix ${fixable === 1 ? 'the mistake' : `${fixable} mistakes`} the compiler can mend (Shift+Alt+.)` : 'Fix mistakes (Shift+Alt+.)'"
-                :title="
+              <UiIconButton
+                :label="fixable ? `Fix ${fixable === 1 ? 'the mistake' : `${fixable} mistakes`} the compiler can mend (Shift+Alt+.)` : 'Fix mistakes (Shift+Alt+.)'"
+                :tip="
                   fixable
                     ? `Fix ${fixable === 1 ? 'the mistake' : `${fixable} mistakes`} the compiler can mend (Shift+Alt+.): a missing ; THEN, DO or OF at the end of a line, and = for :=`
                     : 'Fix mistakes (Shift+Alt+.): nothing here that the compiler can mend'
                 "
+                :disabled="!fixable"
                 @click="fixAll"
               >
-                <IconFix class="size-4" />
-              </button>
-              <button
-                class="t-icon-btn size-7"
+                <IconFix />
+              </UiIconButton>
+              <UiIconButton
+                label="Format Document (Shift+Alt+F)"
+                tip="Format Document (Shift+Alt+F): keywords in capitals, spaces and indentation"
                 :disabled="!tab || tab.readOnly"
-                aria-label="Format Document (Shift+Alt+F)"
-                title="Format Document (Shift+Alt+F): keywords in capitals, spaces and indentation"
                 @click="format"
               >
-                <IconFormat class="size-4" />
-              </button>
+                <IconFormat />
+              </UiIconButton>
             </div>
           </div>
           <div class="flex min-h-0 flex-1 flex-col">
@@ -1583,7 +1576,7 @@ defineExpose({ closeEditor, title, solution })
                   :problem="taskProblems.step"
                 />
               </div>
-              <button class="t-btn self-start" type="submit" :disabled="busy || taskProblems.incomplete || !!taskProblems.programs || !!taskProblems.step">Save task</button>
+              <UiButton class="self-start" type="submit" :disabled="busy || taskProblems.incomplete || !!taskProblems.programs || !!taskProblems.step">Save task</UiButton>
             </form>
             <IoList
               v-else-if="tab && isIO(tab.plc, tab.name) && progs[tab.plc]"
@@ -1631,9 +1624,9 @@ defineExpose({ closeEditor, title, solution })
           <section class="h-full overflow-hidden rounded-card border border-solid border-line bg-s0" aria-label="Panel">
             <UiTabs v-model="bottom" :tabs="bottomTabs" label="Problems and watch" class="h-full">
               <template #actions>
-                <button class="t-icon-btn size-6" aria-label="Close the panel (⌘J or Ctrl+J)" title="Close the panel (⌘J or Ctrl+J)" @click="panelOpen = false">
-                  <IconClose class="size-4" />
-                </button>
+                <UiIconButton size="sm" label="Close the panel (⌘J or Ctrl+J)" @click="panelOpen = false">
+                  <IconClose />
+                </UiIconButton>
               </template>
               <template #problems>
                 <p v-if="anyBuilt && allOk && !problems.length" class="m-0 text-ok">No problems in the {{ many ? 'programs' : 'program' }}.</p>
@@ -1660,9 +1653,9 @@ defineExpose({ closeEditor, title, solution })
                     <span class="flex-1 text-xs text-muted"
                       >Click a value to prepare a new one, here or in the code, then write it once (Ctrl+F7) or force it (F7). Alt+F7 releases all.</span
                     >
-                    <button :class="btn" :disabled="busy || !Object.keys(prepared).length" @click="writeAll">Write all</button>
-                    <button :class="btn" :disabled="busy || !Object.keys(prepared).length" @click="forceAll">Force all</button>
-                    <button :class="btn" :disabled="busy || !status?.forced?.length" @click="release('')">Release all ({{ status?.forced?.length ?? 0 }})</button>
+                    <UiButton :disabled="busy || !Object.keys(prepared).length" @click="writeAll">Write all</UiButton>
+                    <UiButton :disabled="busy || !Object.keys(prepared).length" @click="forceAll">Force all</UiButton>
+                    <UiButton :disabled="busy || !status?.forced?.length" @click="release('')">Release all ({{ status?.forced?.length ?? 0 }})</UiButton>
                   </div>
                   <!-- The heading of the columns stands above the list, as the I/O list's does, with
                        the same room for a scrollbar; the list has it too, for screen readers. -->
@@ -1714,10 +1707,10 @@ defineExpose({ closeEditor, title, solution })
     </div>
     <NewPou v-model:open="adding" :plc="addingPlc" :version="version" :kind="addingKind" :where="many ? nameOf(addingPlc) : ''" @added="added" />
     <footer class="flex h-7 shrink-0 items-center gap-1 px-1.5 text-xs text-muted">
-      <span class="flex items-center gap-1.5 px-1.5" :title="status?.endpoint ? `OPC UA ${status.endpoint}` : ''">
+      <span class="flex items-center gap-1.5 px-1.5" v-tip="status?.endpoint ? `OPC UA ${status.endpoint}` : ''">
         <span class="size-1.5 rounded-full" :class="lamp" /><template v-if="many && prog">{{ prog.name }}: </template>{{ stateLabel }}
       </span>
-      <button v-if="online && !status?.connected" :class="statusBtn" :disabled="busy" title="Connect the simulation to this PLC over OPC UA" @click="connect">
+      <button v-if="online && !status?.connected" :class="statusBtn" :disabled="busy" v-tip="'Connect the simulation to this PLC over OPC UA'" @click="connect">
         <IconLink class="size-3.5" />Connect the simulation
       </button>
       <span v-else-if="status?.connected" class="px-1.5">Simulation connected</span>
@@ -1726,7 +1719,7 @@ defineExpose({ closeEditor, title, solution })
       <button
         :class="statusBtn"
         :aria-pressed="panelOpen && bottom === 'problems'"
-        :title="panelOpen && bottom === 'problems' ? 'Hide the panel (⌘J or Ctrl+J)' : 'Show the problems in the panel (⌘J or Ctrl+J)'"
+        v-tip="panelOpen && bottom === 'problems' ? 'Hide the panel (⌘J or Ctrl+J)' : 'Show the problems in the panel (⌘J or Ctrl+J)'"
         @click="panelOpen && bottom === 'problems' ? (panelOpen = false) : showPanel('problems')"
       >
         <IconPanel class="size-3.5" />
@@ -1738,7 +1731,7 @@ defineExpose({ closeEditor, title, solution })
         </template>
       </button>
       <span v-if="lineCol" class="px-1.5">{{ lineCol }}</span>
-      <span class="truncate px-1.5" :title="project?.folder">Saved in the project file</span>
+      <span class="truncate px-1.5" v-tip="project?.folder">Saved in the project file</span>
     </footer>
   </div>
 </template>

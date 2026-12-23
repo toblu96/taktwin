@@ -46,7 +46,7 @@ const pairs = [
 ]
 // What a control wears in each of its colours: its text on its tint, what lies on its fill, its edge.
 const controls = ['neutral', 'teal', 'amber', 'red']
-const wornPairs = grounds.flatMap((on) => [['c-ink', [on, 'c-soft'], TEXT], ['c-edge', [on], EDGE]]).concat([['c-on', ['c-fill'], EDGE]])
+const wornPairs = grounds.flatMap((on) => [['fg', [on, 'c-soft'], TEXT], ['c-ink', [on, 'c-soft'], TEXT], ['c-edge', [on], EDGE]]).concat([['c-on', ['c-fill'], EDGE], ['c-mark', ['c-on'], TEXT]])
 for (const [name, theme] of Object.entries({ dark, light })) {
   const measure = (tokens, who, [top, under, need]) => {
     const of = (t) => colour(tokens, t.startsWith('c-') ? `--${t}` : `--t-${t}`)
@@ -74,12 +74,25 @@ const rules = [
   [/\btext-(?:sm|base|lg|xl|\dxl)\b/g, "one of Tailwind's text sizes, which are switched off: use text-body, text-title or text-page"],
 ]
 const files = (folder) => readdirSync(folder, { withFileTypes: true }).flatMap((e) => (e.isDirectory() ? files(join(folder, e.name)) : /\.(vue|ts|css)$/.test(e.name) ? [join(folder, e.name)] : []))
+// What a page does with a shared component instead of on its own. A <template> of the app's pages
+// and parts is searched, not the shared components, which are where it is done.
+const own = [
+  [/<[a-z][\w-]*\s(?:[^>"]|"[^"]*")*?\s:?title="/g, 'a title attribute, whose tooltip is the system\'s: use v-tip'],
+  [/\brounded(?:-[trbl]{1,2})?(?:-(?:xs|md|lg|\dxl|xl|\[[^\]]*\])|(?=[ "'`]))/g, 'a corner of its own: use rounded-sm, rounded-control, rounded-card or rounded-dialog'],
+  [/<input\b(?:[^>"]|"[^"]*")*type="search"/g, 'a search field of its own: use UiSearch'],
+  [/<p\b(?:[^>"]|"[^"]*")*role="alert"/g, 'a message of its own: use UiMessage'],
+  [/\bt-(?:icon-)?btn\b/g, 'a button of its own: use UiButton or UiIconButton'],
+]
+const ownExceptions = { 'frontend/src/components/editor/ProgramDiff.vue': 'the merge view asks for its button as an element' }
 let read = 0
 for (const file of files(join(root, 'frontend/src'))) {
   const path = relative(root, file).replaceAll('\\', '/')
   if (Object.keys(exceptions).some((e) => path === e || (e.endsWith('/') && path.startsWith(e)))) continue
   read++
-  const lines = readFileSync(file, 'utf8').split('\n')
+  const whole = readFileSync(file, 'utf8')
+  const lines = whole.split('\n')
+  if (!path.startsWith('frontend/src/ui/') && !(path in ownExceptions))
+    for (const [pattern, what] of own) for (const m of whole.matchAll(pattern)) wrong.push(`${path}:${whole.slice(0, m.index).split('\n').length} has ${what}.`)
   lines.forEach((line, i) => {
     // A slot's name, such as #add, can look like a colour.
     const text = line.replace(/<template\s+#[\w-]+/g, '<template')

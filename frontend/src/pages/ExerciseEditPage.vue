@@ -31,6 +31,10 @@ import {
 import { exerciseHelpOpen, exerciseHelpWidth, treeWidth } from '../state/layout'
 import { programming, programmingMode, programmingOn, programmingVersion, project } from '../state/sim'
 import UiSash from '../ui/UiSash.vue'
+import UiButton from '../ui/UiButton.vue'
+import UiIconButton from '../ui/UiIconButton.vue'
+import UiMessage from '../ui/UiMessage.vue'
+import UiEmpty from '../ui/UiEmpty.vue'
 import MarkdownText from '../components/shell/MarkdownText.vue'
 import PagePanel from '../components/shell/PagePanel.vue'
 import CheckIcon from '../components/exercise/CheckIcon.vue'
@@ -143,7 +147,7 @@ async function reveal(p: Problem) {
   <div class="flex h-full min-h-0">
     <div class="relative flex shrink-0 flex-col border-0 border-r border-solid border-line bg-s1" :style="{ width: `${treeWidth}px` }">
       <div class="px-3 pt-3 pb-2">
-        <h2 class="m-0 truncate text-body font-semibold" :title="name">{{ name || 'Exercise' }}</h2>
+        <h2 class="m-0 truncate text-body font-semibold" v-tip="name">{{ name || 'Exercise' }}</h2>
         <p class="m-0 mt-0.5 truncate text-xs text-muted">On {{ project?.stationName }}</p>
       </div>
       <nav class="flex flex-col gap-px px-1.5" aria-label="Parts of the exercise">
@@ -166,13 +170,13 @@ async function reveal(p: Problem) {
         <div class="flex items-center gap-2">
           <span class="font-semibold" :class="status.class" role="status">{{ status.text }}</span>
           <span class="flex-1" />
-          <button v-if="result?.running" class="t-btn" @click="stopCheck()">Stop</button>
-          <button v-else class="t-btn t-btn-primary" title="Reset the station and check it line by line, with the exercise as it is saved" :disabled="!draft" @click="runCheck">
+          <UiButton v-if="result?.running" @click="stopCheck()">Stop</UiButton>
+          <UiButton v-else color="amber" tip="Reset the station and check it line by line, with the exercise as it is saved" :disabled="!draft" @click="runCheck">
             {{ result ? 'Check again' : 'Check' }}
-          </button>
+          </UiButton>
         </div>
         <p class="m-0 mt-2 text-xs text-muted">The check resets the station, runs it with the PLC as it is connected, and marks each step it goes through.</p>
-        <p v-if="result?.error || checkProblem" class="m-0 mt-2 text-xs text-danger" role="alert">{{ result?.error || checkProblem }}</p>
+        <UiMessage v-if="result?.error || checkProblem" class="mt-2" shape="line">{{ result?.error || checkProblem }}</UiMessage>
         <ul v-if="loose.length" class="m-0 mt-2 list-none p-0 text-xs">
           <li v-for="(l, i) in loose" :key="i" class="flex items-start gap-1.5"><CheckIcon :state="l.ok ? 'passed' : 'failed'" small class="mt-px" />{{ l.line }}</li>
         </ul>
@@ -186,25 +190,24 @@ async function reveal(p: Problem) {
     <div class="relative flex min-w-0 flex-1 flex-col">
       <main class="min-h-0 flex-1 overflow-auto bg-s0">
         <div class="mx-auto max-w-5xl px-8 py-6">
-          <p v-if="loadProblem" class="m-0 text-danger" role="alert">{{ loadProblem }}</p>
+          <UiMessage v-if="loadProblem">{{ loadProblem }}</UiMessage>
           <template v-else-if="draft">
             <div class="mb-2 flex items-center gap-2">
               <h2 class="m-0 flex-1 text-page font-semibold">{{ sectionLabel }}</h2>
-              <button
-                class="t-btn"
+              <UiButton
                 :aria-pressed="exerciseHelpOpen"
-                :title="exerciseHelpOpen ? 'Close the help at the right' : 'How this part works, with an example, at the right'"
+                :tip="exerciseHelpOpen ? 'Close the help at the right' : 'How this part works, with an example, at the right'"
                 @click="exerciseHelpOpen = !exerciseHelpOpen"
               >
-                <IconHelp class="size-4" />How it works
-              </button>
+                <IconHelp />How it works
+              </UiButton>
             </div>
             <div v-if="!draft.own && section !== 'programs'" class="mb-4 flex items-start gap-3 rounded-control border border-solid border-line bg-s1 px-3 py-2.5">
               <IconWarning class="mt-0.5 size-4 shrink-0 text-accent-ink" />
               <p class="m-0 flex-1">
                 This exercise comes from {{ draft.collection }}. To change it, make it this project's own: it gets an id of its own, and the collection's stays as it is.
               </p>
-              <button class="t-btn shrink-0" @click="own">Make it my own…</button>
+              <UiButton class="shrink-0" @click="own">Make it my own…</UiButton>
             </div>
 
             <ExercisePrograms v-if="section === 'programs'" />
@@ -297,7 +300,7 @@ The diverters have no sensors for the parcels: use the encoder to know where eac
                   <div class="min-w-0">
                     <span class="t-label">As students see it</span>
                     <MarkdownText v-if="instructions.trim()" class="mt-1" :source="instructions" />
-                    <p v-else class="m-0 mt-1 text-muted">No instructions: students see the description.</p>
+                    <UiEmpty v-else class="mt-1">No instructions: students see the description.</UiEmpty>
                   </div>
                 </div>
               </div>
@@ -316,7 +319,7 @@ The diverters have no sensors for the parcels: use the encoder to know where eac
           <ul v-if="problems.length" class="m-0 flex list-none flex-col p-0">
             <li v-for="(p, i) in problems" :key="i">
               <button
-                class="flex w-full cursor-default items-start gap-2 rounded-[5px] border-0 bg-transparent px-2 py-1 text-left text-fg hover:bg-hover focus-visible:-outline-offset-2"
+                class="flex w-full cursor-default items-start gap-2 rounded-sm border-0 bg-transparent px-2 py-1 text-left text-fg hover:bg-hover focus-visible:-outline-offset-2"
                 @click="reveal(p)"
               >
                 <IconWarning class="mt-0.5 size-4 shrink-0 text-danger" />
@@ -324,7 +327,7 @@ The diverters have no sensors for the parcels: use the encoder to know where eac
               </button>
             </li>
           </ul>
-          <p v-else class="m-0 text-muted">Nothing found: the exercise fits the station.</p>
+          <UiEmpty v-else>Nothing found: the exercise fits the station.</UiEmpty>
         </template>
       </PagePanel>
       <ProgramSheet
@@ -344,7 +347,7 @@ The diverters have no sensors for the parcels: use the encoder to know where eac
     >
       <div class="flex items-center gap-2 px-4 pt-3 pb-1">
         <h2 class="m-0 flex-1 truncate text-body font-semibold">How it works</h2>
-        <button class="t-icon-btn" aria-label="Close the help" title="Close the help" @click="exerciseHelpOpen = false"><IconClose class="size-4" /></button>
+        <UiIconButton label="Close the help" @click="exerciseHelpOpen = false"><IconClose /></UiIconButton>
       </div>
       <div
         id="exercise-help"

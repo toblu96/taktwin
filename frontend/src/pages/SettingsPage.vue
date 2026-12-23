@@ -7,6 +7,10 @@ import type { CollectionInfo } from '../../bindings/github.com/toblu96/taktwin/i
 import { closeSettings, lastSettingsTab, type SettingsTab } from '../router'
 import { reloadCollections, reloadFiles } from '../state/sim'
 import UiSwitch from '../ui/UiSwitch.vue'
+import UiButton from '../ui/UiButton.vue'
+import UiIconButton from '../ui/UiIconButton.vue'
+import UiMessage from '../ui/UiMessage.vue'
+import UiProgress from '../ui/UiProgress.vue'
 import { expert, setExpert } from '../state/expert'
 import IconGeneral from '~icons/fluent/options-20-regular'
 import IconCollections from '~icons/fluent/box-multiple-20-regular'
@@ -18,7 +22,6 @@ import IconReload from '~icons/fluent/arrow-clockwise-16-regular'
 import IconChange from '~icons/fluent/folder-swap-16-regular'
 import IconImport from '~icons/fluent/arrow-import-16-regular'
 import IconDownload from '~icons/fluent/arrow-download-16-regular'
-import IconWarning from '~icons/fluent/warning-16-regular'
 import { checkForUpdate, installUpdate, openRelease, progress, restartForUpdate, setAutoCheck, update, updateAvailable, updateFailed, updating } from '../state/update'
 import { onPageKey } from '../ui/modal'
 
@@ -176,15 +179,15 @@ async function reload() {
       >
         <component :is="t.icon" class="size-4.5 shrink-0" />
         <span class="flex-1">{{ t.name }}</span>
-        <span v-if="t.id === 'updates' && updateAvailable" class="size-2 rounded-full bg-accent" title="An update is available" />
+        <span v-if="t.id === 'updates' && updateAvailable" class="size-2 rounded-full bg-accent" v-tip="'An update is available'" />
       </button>
     </nav>
 
     <div class="flex min-w-0 flex-1 flex-col">
       <header class="flex h-12 shrink-0 items-center gap-3 border-b border-line px-8">
         <h2 class="m-0 flex-1 text-title font-semibold">{{ title }}</h2>
-        <button v-if="tab === 'collections'" class="t-btn t-btn-primary" :disabled="busy" @click="importCollection"><IconImport class="size-4" />Import collection…</button>
-        <button class="t-icon-btn" title="Close (Esc)" aria-label="Close the settings" @click="closeSettings"><IconClose class="size-5" /></button>
+        <UiButton v-if="tab === 'collections'" color="amber" :disabled="busy" @click="importCollection"><IconImport />Import collection…</UiButton>
+        <UiIconButton label="Close the settings" tip="Close (Esc)" @click="closeSettings"><IconClose /></UiIconButton>
       </header>
 
       <div class="min-h-0 flex-1 overflow-auto">
@@ -199,19 +202,19 @@ async function reload() {
                   <code class="font-mono text-xs text-fg">stations/&lt;id&gt;/station.json</code>.
                 </p>
               </div>
-              <code class="block truncate rounded-control border border-line bg-s1 px-2.5 py-1.5 font-mono text-xs" :title="folder">{{ folder }}</code>
+              <code class="block truncate rounded-control border border-line bg-s1 px-2.5 py-1.5 font-mono text-xs" v-tip="folder">{{ folder }}</code>
               <div class="flex flex-wrap items-center gap-2">
-                <button class="t-btn" @click="openFolder"><IconOpen class="size-4" />Open folder</button>
-                <button class="t-btn" :disabled="busy" title="Read the stations in the folder again" @click="reload"><IconReload class="size-4" />Reload</button>
-                <button class="t-btn" :disabled="busy || fixed" @click="change(true)"><IconChange class="size-4" />Change…</button>
-                <button v-if="!isDefault" class="t-btn" :disabled="busy || fixed" @click="change(false)">Use the default folder</button>
+                <UiButton @click="openFolder"><IconOpen />Open folder</UiButton>
+                <UiButton :disabled="busy" tip="Read the stations in the folder again" @click="reload"><IconReload />Reload</UiButton>
+                <UiButton :disabled="busy || fixed" @click="change(true)"><IconChange />Change…</UiButton>
+                <UiButton v-if="!isDefault" :disabled="busy || fixed" @click="change(false)">Use the default folder</UiButton>
                 <span class="text-xs text-muted">{{ fixed ? 'Set by TAKTWIN_HOME.' : 'Stations already in the old folder stay there.' }}</span>
               </div>
               <p v-if="status" class="m-0 text-xs text-muted" role="status">{{ status }}</p>
-              <p v-if="failed" class="m-0 text-danger" role="alert">{{ failed }}</p>
+              <UiMessage v-if="failed">{{ failed }}</UiMessage>
               <ul v-if="problems.length" class="m-0 flex list-none flex-col gap-1 p-0">
-                <li v-for="p in problems" :key="p.name" class="flex items-start gap-2 text-danger">
-                  <IconWarning class="mt-0.5 size-4 shrink-0" /><span><strong>{{ p.name }}</strong> {{ p.error }}</span>
+                <li v-for="p in problems" :key="p.name">
+                  <UiMessage><strong>{{ p.name }}</strong> {{ p.error }}</UiMessage>
                 </li>
               </ul>
             </section>
@@ -231,7 +234,7 @@ async function reload() {
               kept in your folder, and importing a newer one replaces it.
             </p>
             <p v-if="collectionStatus" class="m-0 mb-3 text-xs text-muted" role="status">{{ collectionStatus }}</p>
-            <p v-if="collectionFailed" class="m-0 mb-3 text-danger" role="alert">{{ collectionFailed }}</p>
+            <UiMessage v-if="collectionFailed" class="mb-3">{{ collectionFailed }}</UiMessage>
             <ul class="m-0 flex list-none flex-col gap-2 p-0">
               <li v-for="c in collections" :key="c.source + c.id + c.path" class="flex items-start gap-4 rounded-card border border-line bg-s1 px-4 py-3">
                 <div class="min-w-0 flex-1" :class="c.hidden || c.shadowed ? 'opacity-60' : ''">
@@ -246,11 +249,11 @@ async function reload() {
                     {{ count(c.stations, 'station') }} · {{ count(c.modules, 'module or accessory', 'modules and accessories') }} · {{ count(c.parts, 'part') }}
                   </p>
                   <p v-if="c.shadowed" class="m-0 mt-1 text-xs text-muted">Another collection with the id {{ c.id }} comes first and is used instead.</p>
-                  <p v-if="c.error" class="m-0 mt-1 text-danger">{{ c.error }}</p>
+                  <UiMessage v-if="c.error" class="mt-1" shape="line">{{ c.error }}</UiMessage>
                 </div>
                 <div class="flex shrink-0 gap-2">
-                  <button v-if="c.id" class="t-btn" :disabled="busy" @click="toggleHidden(c)">{{ c.hidden ? 'Show' : 'Hide' }}</button>
-                  <button v-if="c.source === 'installed'" class="t-btn text-danger" :disabled="busy" @click="removeCollection(c)">Remove…</button>
+                  <UiButton v-if="c.id" :disabled="busy" @click="toggleHidden(c)">{{ c.hidden ? 'Show' : 'Hide' }}</UiButton>
+                  <UiButton v-if="c.source === 'installed'" color="red" variant="outline" :disabled="busy" @click="removeCollection(c)">Remove…</UiButton>
                 </div>
               </li>
             </ul>
@@ -266,37 +269,26 @@ async function reload() {
               <div class="flex flex-wrap items-center gap-3 rounded-card border border-line bg-s1 px-4 py-3">
                 <template v-if="update?.ready">
                   <strong class="flex-1 font-semibold">Taktwin {{ update.latest?.version }} is installed. It takes effect when Taktwin starts again.</strong>
-                  <button class="t-btn t-btn-primary" @click="restartForUpdate">Restart now</button>
+                  <UiButton color="amber" @click="restartForUpdate">Restart now</UiButton>
                 </template>
                 <template v-else-if="update?.latest">
                   <strong class="flex-1 font-semibold">Taktwin {{ update.latest.version }} is available.</strong>
-                  <button class="t-btn" @click="openRelease(update.latest.url)">What's new</button>
-                  <button class="t-btn t-btn-primary" :disabled="updating || !update.installable" @click="installUpdate">
-                    <IconDownload class="size-4" />Download and install
-                  </button>
+                  <UiButton @click="openRelease(update.latest.url)">What's new</UiButton>
+                  <UiButton color="amber" :disabled="updating || !update.installable" @click="installUpdate"> <IconDownload />Download and install </UiButton>
                 </template>
                 <template v-else>
                   <span class="flex-1" :class="update?.state === 'up-to-date' ? 'text-fg' : 'text-muted'">
                     {{ update?.state === 'up-to-date' ? 'Taktwin is up to date.' : 'Look for a newer version of Taktwin.' }}
                   </span>
-                  <button class="t-btn" :disabled="updating" @click="checkForUpdate">{{ updating ? 'Checking…' : 'Check for updates' }}</button>
+                  <UiButton :disabled="updating" @click="checkForUpdate">{{ updating ? 'Checking…' : 'Check for updates' }}</UiButton>
                 </template>
                 <div v-if="progress" class="flex w-full items-center gap-3">
-                  <div
-                    class="h-1.5 flex-1 overflow-hidden rounded-full bg-s3"
-                    role="progressbar"
-                    aria-label="Download"
-                    :aria-valuenow="percent ?? undefined"
-                    aria-valuemin="0"
-                    aria-valuemax="100"
-                  >
-                    <div class="h-full rounded-full bg-focus" :style="{ width: `${percent ?? 5}%` }" />
-                  </div>
+                  <UiProgress class="flex-1" color="teal" :value="percent ?? 5" :max="100" label="Download" />
                   <span class="text-xs text-muted">{{ percent === null ? 'Downloading…' : `Downloading… ${percent} %` }}</span>
                 </div>
               </div>
               <UiSwitch :model-value="update?.autoCheck ?? true" label="Check for updates when Taktwin starts" @update:model-value="setAutoCheck" />
-              <p v-if="updateFailed || update?.problem" class="m-0 text-danger" role="alert">{{ updateFailed || update?.problem }}</p>
+              <UiMessage v-if="updateFailed || update?.problem">{{ updateFailed || update?.problem }}</UiMessage>
             </section>
           </template>
 

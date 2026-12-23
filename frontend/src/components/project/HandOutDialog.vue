@@ -3,6 +3,8 @@ import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
 import { checkSolution, handingOut, solutionCheck, stopSolution, unwatchSolution, watchSolution } from '../../state/solution'
 import UiDialog from '../../ui/UiDialog.vue'
 import UiProgress from '../../ui/UiProgress.vue'
+import UiButton from '../../ui/UiButton.vue'
+import UiMessage from '../../ui/UiMessage.vue'
 import SolutionLines from '../exercise/SolutionLines.vue'
 
 // Before an exercise is handed out, its solution is checked, unless it passed as it is: this
@@ -57,11 +59,11 @@ function answer(go: boolean) {
       <UiProgress class="flex-1" :value="done" :max="all" label="Lines checked" :text="`${done} of ${all} lines`" />
       <span class="text-xs text-muted tabular-nums">{{ done }} of {{ all }} lines</span>
     </div>
-    <p v-if="problem || solutionCheck?.error" class="m-0 mb-3 text-danger select-text" role="alert">{{ problem || solutionCheck?.error }}</p>
+    <UiMessage v-if="problem || solutionCheck?.error" class="mb-3">{{ problem || solutionCheck?.error }}</UiMessage>
     <SolutionLines />
     <template #footer>
-      <button class="t-btn" @click="answer(true)">Hand out anyway</button>
-      <button class="t-btn" :class="failed ? 't-btn-primary' : ''" @click="answer(false)">Cancel</button>
+      <UiButton @click="answer(true)">Hand out anyway</UiButton>
+      <UiButton :color="failed ? 'amber' : 'neutral'" @click="answer(false)">Cancel</UiButton>
     </template>
   </UiDialog>
 </template>

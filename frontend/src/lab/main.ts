@@ -4,6 +4,7 @@ import '../ui/theme.css'
 import { createApp } from 'vue'
 import Lab from './Lab.vue'
 import { keyboardReach } from '../ui/keyboard'
+import { vTip } from '../ui/tip'
 
-createApp(Lab).mount('#lab')
+createApp(Lab).directive('tip', vTip).mount('#lab')
 keyboardReach()

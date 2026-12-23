@@ -4,8 +4,9 @@ import { Service, type ExerciseInfo } from '../../../bindings/github.com/toblu96
 import { project, simulation } from '../../state/sim'
 import CheckList from './CheckList.vue'
 import MarkdownText from '../shell/MarkdownText.vue'
+import UiButton from '../../ui/UiButton.vue'
+import UiMessage from '../../ui/UiMessage.vue'
 import IconTask from '~icons/fluent/clipboard-task-16-regular'
-import IconWarning from '~icons/fluent/warning-16-regular'
 import IconUnlocks from '~icons/fluent/lock-open-16-regular'
 import { putBackOpen, refreshUnlocks, unlocks } from '../../state/unlocks'
 
@@ -40,10 +41,9 @@ const current = computed(() => exercises.value.find((e) => e.open && e.id === pr
   <div v-if="current" class="grid gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(300px,420px)]">
     <section class="min-w-0">
       <h3 class="m-0 flex items-center gap-1.5 text-body font-semibold"><IconTask class="size-4 text-muted" />{{ current.name }}</h3>
-      <p v-if="project?.exerciseChanged" class="m-0 mt-2 flex max-w-[70ch] items-start gap-1.5 rounded-control border border-danger/40 bg-s1 px-2.5 py-2 text-xs" role="alert">
-        <IconWarning class="mt-px size-4 shrink-0 text-danger" />
-        <span>This exercise or its station is not as it was handed out. To start again from there, put everything back with ⋯ beside the project's name.</span>
-      </p>
+      <UiMessage v-if="project?.exerciseChanged" class="mt-2 max-w-[70ch]" color="amber">
+        This exercise or its station is not as it was handed out. To start again from there, put everything back with ⋯ beside the project's name.
+      </UiMessage>
       <p v-if="current.description" class="m-0 mt-1 max-w-[70ch] text-muted">{{ current.description }}</p>
       <MarkdownText v-if="instructions" class="mt-2 max-w-[70ch]" :source="instructions" />
       <div v-if="open.length" class="mt-4 max-w-[70ch] rounded-card border border-solid border-line bg-s1 px-3 py-2.5">
@@ -60,8 +60,8 @@ const current = computed(() => exercises.value.find((e) => e.open && e.id === pr
           <ul class="m-0 mt-1 pl-4">
             <li v-for="i in changed" :key="`${i.kind}:${i.ref}`">{{ i.label }}: {{ i.start || '—' }} <span class="text-muted">→</span> {{ i.now || '—' }}</li>
           </ul>
-          <button class="t-btn mt-2" @click="putBack">Put them back as handed out…</button>
-          <p v-if="putBackProblem" class="m-0 mt-1 text-xs text-danger" role="alert">{{ putBackProblem }}</p>
+          <UiButton class="mt-2" @click="putBack">Put them back as handed out…</UiButton>
+          <UiMessage v-if="putBackProblem" class="mt-1" shape="line">{{ putBackProblem }}</UiMessage>
         </template>
       </div>
       <div v-if="current.changes?.length" class="mt-3 text-xs text-muted">

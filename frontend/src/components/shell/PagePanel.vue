@@ -4,6 +4,7 @@ import { panelHeight } from '../../state/layout'
 import { panelArrived, panelLeft, panelOpen } from '../../state/panel'
 import UiSash from '../../ui/UiSash.vue'
 import UiTabs from '../../ui/UiTabs.vue'
+import UiIconButton from '../../ui/UiIconButton.vue'
 import IconClose from '~icons/fluent/dismiss-16-regular'
 
 // The panel below a page's middle, with the tabs the page has for it, such as the events of a
@@ -40,7 +41,7 @@ onBeforeUnmount(leave)
     <UiSash v-model="panelHeight" side="bottom" :min="120" :max="720" label="Height of the panel" />
     <UiTabs v-model="tab" label="Panel" :tabs="tabs" class="h-full">
       <template #actions>
-        <button class="t-icon-btn size-6" title="Close the panel" @click="panelOpen = false"><IconClose class="size-4" /></button>
+        <UiIconButton size="sm" label="Close the panel" @click="panelOpen = false"><IconClose /></UiIconButton>
       </template>
       <template v-for="t in tabs" :key="t.value" #[t.value]><slot :name="t.value" /></template>
     </UiTabs>

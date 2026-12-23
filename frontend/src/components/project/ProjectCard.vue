@@ -7,7 +7,6 @@ import IconCube from '~icons/fluent/cube-16-regular'
 import IconTask from '~icons/fluent/clipboard-task-20-regular'
 import IconPassed from '~icons/fluent/checkmark-circle-16-filled'
 import IconFailed from '~icons/fluent/dismiss-circle-16-filled'
-import IconWarning from '~icons/fluent/warning-16-filled'
 import IconRename from '~icons/fluent/rename-20-regular'
 import IconCopy from '~icons/fluent/copy-20-regular'
 import IconFolder from '~icons/fluent/folder-20-regular'
@@ -15,6 +14,7 @@ import IconShare from '~icons/fluent/share-20-regular'
 import IconDelete from '~icons/fluent/delete-20-regular'
 import IconRemove from '~icons/fluent/dismiss-20-regular'
 import IconSearch from '~icons/fluent/search-20-regular'
+import UiMessage from '../../ui/UiMessage.vue'
 
 // A project file on the projects page: a picture of its station, its name, what it is made from,
 // when it last changed, where it is if not with the others, and how its last check went.
@@ -103,7 +103,7 @@ const exact = (iso?: string) => (iso ? new Date(iso).toLocaleString() : '')
       :class="p.problem ? 'opacity-60' : ''"
       :disabled="busy || !!p.problem"
       :aria-label="`Open ${p.name}${p.exercise ? ', Exercise' : ''}`"
-      :title="p.problem || `Open ${p.name}`"
+      v-tip="p.problem || `Open ${p.name}`"
       @click="emit('open')"
     >
       <img v-if="p.thumbnail" :src="p.thumbnail" alt="" class="block size-full object-cover" :class="p.problem ? 'grayscale' : ''" />
@@ -117,7 +117,7 @@ const exact = (iso?: string) => (iso ? new Date(iso).toLocaleString() : '')
           v-if="renaming"
           ref="input"
           v-model="newName"
-          class="t-input h-6 px-1.5 font-semibold"
+          class="t-input t-input-sm text-body font-semibold"
           type="text"
           maxlength="80"
           aria-label="New name"
@@ -129,7 +129,7 @@ const exact = (iso?: string) => (iso ? new Date(iso).toLocaleString() : '')
           v-else
           tabindex="-1"
           class="block w-full cursor-default truncate border-0 bg-transparent p-0 text-left font-semibold text-fg"
-          :title="p.path"
+          v-tip="p.path"
           :disabled="busy || !!p.problem"
         >
           {{ p.name }}
@@ -138,10 +138,10 @@ const exact = (iso?: string) => (iso ? new Date(iso).toLocaleString() : '')
           <component :is="p.exercise ? IconTask : IconCube" class="size-3.5 shrink-0" />
           <span class="truncate">{{ p.exerciseName ? `${p.exerciseName} · ${p.stationName}` : p.stationName }}</span>
         </p>
-        <p v-if="p.problem" class="m-0 mt-2 flex items-start gap-1.5 text-xs text-danger"><IconWarning class="mt-px size-3.5 shrink-0" />{{ p.problem }}</p>
+        <UiMessage v-if="p.problem" class="mt-2" shape="line">{{ p.problem }}</UiMessage>
         <p v-else class="m-0 mt-2 flex items-center justify-between gap-2 text-xs text-faint">
-          <span class="truncate" :title="exact(p.modified)">{{ ago(p.modified) }}<span v-if="folder" :title="p.path"> · in {{ folder }}</span></span>
-          <span v-if="p.lastCheck" class="flex items-center gap-1 font-medium" :class="p.lastCheck.passed ? 'text-ok' : 'text-danger'" :title="`Checked ${exact(p.lastCheck.at)}`">
+          <span class="truncate" v-tip="exact(p.modified)">{{ ago(p.modified) }}<span v-if="folder" v-tip="p.path"> · in {{ folder }}</span></span>
+          <span v-if="p.lastCheck" class="flex items-center gap-1 font-medium" :class="p.lastCheck.passed ? 'text-ok' : 'text-danger'" v-tip="`Checked ${exact(p.lastCheck.at)}`">
             <component :is="p.lastCheck.passed ? IconPassed : IconFailed" class="size-3.5" />{{ p.lastCheck.passed ? 'Check passed' : 'Check failed' }}
           </span>
         </p>

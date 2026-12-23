@@ -18,7 +18,8 @@ const external = computed(() => !!snapshot.value?.plcs?.[index.value]?.link)
 </script>
 
 <template>
-  <div>
+  <!-- It scrolls, so Tab gets there and the arrow keys scroll it. -->
+  <div tabindex="0" role="region" aria-label="Inputs and outputs" class="focus-visible:-outline-offset-2">
     <section v-if="plcs.length > 1 || testing" class="t-section flex flex-col gap-2">
       <UiSegmented v-if="plcs.length > 1" v-model="picked" label="PLC" :options="plcs" class="self-start" />
       <template v-if="testing">

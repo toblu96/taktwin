@@ -2,6 +2,7 @@
 import type { Check } from '../../../bindings/github.com/toblu96/taktwin/internal/exercise'
 import { showLine, showsLine } from '../../state/check'
 import IconEye from '~icons/fluent/eye-20-regular'
+import UiButton from '../../ui/UiButton.vue'
 
 // Why a line of a check failed, set off from the lines around it: what it expected and did
 // not get, what of the station was not as it should be, in words, and below that the values
@@ -18,14 +19,14 @@ defineProps<{ line: Check; words?: boolean }>()
       <li v-for="(r, i) in line.reasons" :key="i">{{ r }}</li>
     </ul>
     <p v-if="line.why" class="m-0 mt-1 font-mono text-muted">{{ line.why }}</p>
-    <button
+    <UiButton
       v-if="line.instances?.length && !words"
-      class="t-btn mt-1.5 gap-1.5 text-xs"
+      class="mt-1.5"
       :aria-pressed="showsLine(line)"
-      title="Mark the modules this line is about in the 3D view"
+      tip="Mark the modules this line is about in the 3D view"
       @click="showLine(line)"
     >
-      <IconEye class="size-4" />Show in the station
-    </button>
+      <IconEye />Show in the station
+    </UiButton>
   </div>
 </template>

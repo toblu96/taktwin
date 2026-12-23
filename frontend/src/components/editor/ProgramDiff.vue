@@ -13,6 +13,8 @@ import { structuredText } from './stLanguage'
 import IconUp from '~icons/fluent/arrow-up-16-regular'
 import IconDown from '~icons/fluent/arrow-down-16-regular'
 import { versionIcons } from './versions'
+import UiIconButton from '../../ui/UiIconButton.vue'
+import { setTip } from '../../ui/tip'
 
 // A file of a PLC's program in the start and the solution side by side, as a tab of the program
 // editor: both can be changed, and an arrow takes a change of the solution into the start. What
@@ -87,10 +89,10 @@ function saveNow() {
 // The arrow between the two takes a change of the solution into the start.
 function revertControl() {
   const b = document.createElement('button')
-  b.className = 't-btn'
+  b.className = 't-btn t-btn-sm'
   b.textContent = '←'
-  b.title = 'Take this change into the start'
   b.setAttribute('aria-label', 'Take this change into the start')
+  setTip(b, 'Take this change into the start')
   return b
 }
 
@@ -168,8 +170,8 @@ defineExpose({ save, unsaved: () => files.value.some(dirty) })
         <div class="flex h-8 items-center gap-2 border-0 border-l border-solid border-line bg-accent-soft px-3">
           <component :is="versionIcons.solution" class="size-4 text-accent-ink" />
           <span class="font-semibold">Solution</span><span class="flex-1 text-xs text-accent-ink">only you</span>
-          <button class="t-icon-btn size-6" title="The change before" aria-label="The change before" @click="previous"><IconUp class="size-4" /></button>
-          <button class="t-icon-btn size-6" title="The next change" aria-label="The next change" @click="next"><IconDown class="size-4" /></button>
+          <UiIconButton size="sm" label="The change before" @click="previous"><IconUp /></UiIconButton>
+          <UiIconButton size="sm" label="The next change" @click="next"><IconDown /></UiIconButton>
         </div>
       </div>
       <div

@@ -5,6 +5,7 @@ import { enter, leave, loadWiring, problem, state, wiring } from '../state/build
 import { treeWidth, wiringDetailsWidth } from '../state/layout'
 import { simulation } from '../state/sim'
 import UiSash from '../ui/UiSash.vue'
+import UiMessage from '../ui/UiMessage.vue'
 import { loadStationWiring, stationWiring, stationWiringProblem, wiringIndex, wiringSelection as selected } from '../state/wiring'
 import PagePanel from '../components/shell/PagePanel.vue'
 import ProblemsPanel from '../components/builder/ProblemsPanel.vue'
@@ -67,7 +68,7 @@ watch(
     </div>
 
     <div class="relative flex min-w-0 flex-1 flex-col">
-      <p v-if="trouble" class="m-0 shrink-0 border-0 border-b border-solid border-line bg-s1 px-3 py-2 text-danger" role="alert">{{ trouble }}</p>
+      <UiMessage v-if="trouble" shape="strip">{{ trouble }}</UiMessage>
       <WiringDiagram class="min-h-0 flex-1" :wiring="shown" :editable="editable" :selected="selected" @select="(id) => (selected = id)" />
       <PagePanel v-if="editable" :tabs="[{ value: 'problems', label: 'Problems', count: checks.length }]">
         <template #problems><ProblemsPanel :checks="checks" /></template>

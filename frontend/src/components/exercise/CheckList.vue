@@ -6,6 +6,8 @@ import { connectAsPlanned, plcStates, simulation } from '../../state/sim'
 import CheckIcon from './CheckIcon.vue'
 import CheckProgress from './CheckProgress.vue'
 import CheckReasons from './CheckReasons.vue'
+import UiButton from '../../ui/UiButton.vue'
+import UiMessage from '../../ui/UiMessage.vue'
 import IconPause from '~icons/fluent/pause-16-regular'
 import IconWarning from '~icons/fluent/warning-16-regular'
 
@@ -58,18 +60,18 @@ async function check() {
     <div class="flex shrink-0 items-center gap-2">
       <span class="font-semibold" :class="status.class" role="status">{{ status.text }}</span>
       <span class="flex-1" />
-      <button v-if="result?.running" class="t-btn" @click="run(stopCheck)">Stop</button>
-      <button
+      <UiButton v-if="result?.running" @click="run(stopCheck)">Stop</UiButton>
+      <UiButton
         v-else
-        class="t-btn t-btn-primary"
+        color="amber"
         :disabled="notSetUp"
-        :title="
+        :tip="
           notSetUp ? 'Set up the PLC first' : unconnected.length ? 'Connect the PLC, reset the station and check it line by line' : 'Reset the station and check it line by line'
         "
         @click="run(check)"
       >
         {{ unconnected.length ? 'Connect and check' : result ? 'Check again' : 'Check' }}
-      </button>
+      </UiButton>
     </div>
     <p v-if="result?.note" class="m-0 mt-2 flex items-start gap-1.5 text-xs text-muted" role="status">
       <IconWarning class="mt-px size-4 shrink-0 text-accent-ink" />{{ result.note }}
@@ -84,7 +86,7 @@ async function check() {
     <p v-if="result?.paused && !result.running && snapshot?.paused" class="m-0 mt-2 flex items-start gap-1.5 text-xs text-muted" role="status">
       <IconPause class="mt-px size-4 shrink-0" />The station is paused where the line failed. Look at it as it was, then resume it in the top bar.
     </p>
-    <p v-if="result?.error || error" class="m-0 mt-2 text-danger" role="alert">{{ result?.error || error }}</p>
+    <UiMessage v-if="result?.error || error" class="mt-2">{{ result?.error || error }}</UiMessage>
     <ol
       ref="list"
       class="m-0 mt-2 flex list-none flex-col gap-1 p-0"

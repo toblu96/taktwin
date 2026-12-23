@@ -9,6 +9,7 @@ import PlcSection from '../plc/PlcSection.vue'
 import SettingsSection from '../station/SettingsSection.vue'
 import WidgetList from '../station/WidgetList.vue'
 import UiTree, { type TreeRow } from '../../ui/UiTree.vue'
+import UiButton from '../../ui/UiButton.vue'
 import IconModule from '~icons/fluent/cube-16-regular'
 import IconAccessory from '~icons/fluent/toolbox-16-regular'
 import IconPlc from '~icons/fluent/developer-board-16-regular'
@@ -16,7 +17,7 @@ import IconUp from '~icons/fluent/chevron-left-16-regular'
 import IconAdd from '~icons/fluent/add-16-regular'
 import IconOpen from '~icons/fluent/open-16-regular'
 import IconReset from '~icons/fluent/arrow-counterclockwise-16-regular'
-import IconWarning from '~icons/fluent/warning-16-regular'
+import UiMessage from '../../ui/UiMessage.vue'
 
 // What the library shows: the entry chosen, or a part of it clicked in the preview, with how it
 // behaves, what it holds as a tree, ways to try it, its settings and its signals.
@@ -120,15 +121,15 @@ const startProject = () => current.value && newProject({ station: current.value.
       <p class="m-0 mt-0.5 font-mono text-2xs text-muted">{{ shown?.module ?? current.id }}<template v-if="shown?.version"> · v{{ shown.version }}</template></p>
       <p v-if="description" class="m-0 mt-1.5 text-muted">{{ description }}</p>
       <div class="mt-3 flex flex-wrap gap-2">
-        <button v-if="current.level === 'station' && !selected" class="t-btn t-btn-primary" @click="startProject"><IconAdd class="size-4" />New project</button>
-        <button v-if="shownEntry" class="t-btn" @click="$emit('open', shownEntry)"><IconOpen class="size-4" />Open on its own</button>
-        <button v-if="!selected" class="t-btn" title="Put it back as it started" @click="reset()"><IconReset class="size-4" />Reset</button>
+        <UiButton v-if="current.level === 'station' && !selected" color="amber" @click="startProject"><IconAdd />New project</UiButton>
+        <UiButton v-if="shownEntry" @click="$emit('open', shownEntry)"><IconOpen />Open on its own</UiButton>
+        <UiButton v-if="!selected" tip="Put it back as it started" @click="reset()"><IconReset />Reset</UiButton>
       </div>
     </header>
 
     <div v-if="current" class="min-h-0 flex-1 overflow-y-auto">
-      <p v-if="entry?.error" class="t-section m-0 flex items-start gap-2 text-danger"><IconWarning class="mt-0.5 size-4 shrink-0" />{{ entry.error }}</p>
-      <p v-if="actionMessage" class="t-section m-0 text-danger first-letter:uppercase" role="status">{{ actionMessage }}</p>
+      <UiMessage v-if="entry?.error" shape="strip">{{ entry.error }}</UiMessage>
+      <UiMessage v-if="actionMessage" shape="strip"><span class="inline-block first-letter:uppercase">{{ actionMessage }}</span></UiMessage>
 
       <section v-if="shown?.behaviour?.length" class="t-section">
         <h3 class="t-section-title">How it behaves</h3>
@@ -147,10 +148,10 @@ const startProject = () => current.value && newProject({ station: current.value.
         <div v-for="test in tests" :key="test.place" class="mb-3 last:mb-0">
           <p class="m-0 mb-1.5 text-muted">{{ test.label }}</p>
           <div class="flex flex-wrap gap-1.5">
-            <button v-for="kind in kindsFor(test)" :key="kind.id" class="t-btn h-6 px-2 text-xs" :title="kind.label" @click="tryWorkpiece(test, kind.id)">
+            <UiButton v-for="kind in kindsFor(test)" :key="kind.id" size="sm" :tip="kind.label" @click="tryWorkpiece(test, kind.id)">
               <span class="size-3 rounded-full shadow-[0_0_0_1px_var(--t-piece-edge)]" :style="{ background: kind.material.color }" />{{ kind.label }}
-            </button>
-            <button class="t-btn t-btn-ghost h-6 px-2 text-xs" @click="runAction(test.clear)">Remove</button>
+            </UiButton>
+            <UiButton variant="ghost" size="sm" @click="runAction(test.clear)">Remove</UiButton>
           </div>
         </div>
         <WidgetList v-if="controls.length" :widgets="controls" />

@@ -115,6 +115,7 @@
   /* A neutral control that is on, such as a switch, and what lies on it. */
   --t-neutral: var(--grey-500);
   --t-on-neutral: var(--grey-0);
+  --t-neutral-mark: var(--grey-1000);
   --t-danger: var(--red-400);
   --t-danger-ink: var(--red-400);
   --t-on-danger: var(--red-950);
@@ -173,6 +174,7 @@
   /* A neutral control that is on, such as a switch, and what lies on it. */
   --t-neutral: var(--grey-600);
   --t-on-neutral: var(--grey-0);
+  --t-neutral-mark: var(--grey-1000);
   --t-danger: var(--red-600);
   --t-danger-ink: var(--red-700);
   --t-on-danger: var(--grey-0);
@@ -231,6 +233,7 @@
   /* What a control with a colour of its own wears: see t-color-neutral and the others. */
   --color-tone: var(--c-fill);
   --color-on-tone: var(--c-on);
+  --color-tone-mark: var(--c-mark);
   --color-tone-ink: var(--c-ink);
   --color-tone-edge: var(--c-edge);
   --color-tone-soft: var(--c-soft);
@@ -350,6 +353,7 @@
   .t-color-neutral {
     --c-fill: var(--t-neutral);
     --c-on: var(--t-on-neutral);
+    --c-mark: var(--t-neutral-mark);
     --c-ink: var(--t-muted);
     --c-edge: var(--t-neutral);
     --c-soft: color-mix(in oklab, var(--t-muted) 15%, transparent);
@@ -357,6 +361,7 @@
   .t-color-teal {
     --c-fill: var(--t-focus);
     --c-on: var(--t-s0);
+    --c-mark: var(--t-focus);
     --c-ink: var(--t-focus-ink);
     --c-edge: var(--t-focus);
     --c-soft: color-mix(in oklab, var(--t-focus) 14%, transparent);
@@ -364,6 +369,7 @@
   .t-color-amber {
     --c-fill: var(--t-accent);
     --c-on: var(--t-on-accent);
+    --c-mark: var(--t-accent);
     --c-ink: var(--t-accent-ink);
     --c-edge: var(--t-accent-ring);
     --c-soft: var(--t-accent-soft);
@@ -372,6 +378,7 @@
   .t-color-red {
     --c-fill: var(--t-danger);
     --c-on: var(--t-on-danger);
+    --c-mark: var(--t-danger);
     --c-ink: var(--t-danger-ink);
     --c-edge: var(--t-danger);
     --c-soft: color-mix(in oklab, var(--t-danger) 12%, transparent);
@@ -382,19 +389,20 @@
     @apply relative bg-highlight text-fg before:absolute before:inset-y-1.5 before:left-0 before:w-0.5 before:rounded-full before:bg-focus before:content-[''];
   }
   .t-btn {
-    @apply inline-flex h-7 cursor-default items-center gap-1.5 rounded-control border border-control bg-s2 px-2.5 text-body font-medium whitespace-nowrap text-fg select-none enabled:hover:bg-s3 disabled:opacity-45;
+    @apply inline-flex h-7 cursor-default items-center gap-1.5 rounded-control border border-control bg-s2 px-2.5 text-body font-medium whitespace-nowrap text-fg select-none enabled:hover:bg-s3 disabled:opacity-45 [&>svg]:size-4;
+  }
+  .t-btn-sm {
+    @apply h-6 gap-1 px-2 text-xs [&>svg]:size-3.5;
   }
   /* A button that stays pressed, such as one that shows a panel, has a teal edge while it is. */
   .t-btn[aria-pressed='true'] {
     @apply border-focus bg-highlight;
   }
-  .t-btn-primary {
-    --t-ring-color: var(--t-accent-ring);
-    @apply border-transparent bg-accent text-on-accent enabled:hover:bg-accent enabled:hover:brightness-105;
+  .t-btn-solid {
+    @apply border-transparent bg-tone text-on-tone enabled:hover:bg-tone enabled:hover:brightness-105;
   }
-  .t-btn-danger {
-    --t-ring-color: var(--t-danger);
-    @apply border-transparent bg-danger text-on-danger enabled:hover:bg-danger enabled:hover:brightness-105;
+  .t-btn-outline:not(.t-color-neutral) {
+    @apply text-tone-ink;
   }
   .t-btn-ghost {
     @apply border-transparent bg-transparent text-muted enabled:hover:bg-hover enabled:hover:text-fg;
@@ -402,13 +410,19 @@
   /* A disabled one is faded, as a disabled t-btn is, and lights up under the pointer no more, so
      that it reads as off without pointing at it. */
   .t-icon-btn {
-    @apply inline-flex size-7 cursor-default items-center justify-center rounded-control border-0 bg-transparent p-0 text-muted enabled:hover:bg-hover enabled:hover:text-fg disabled:opacity-35;
+    @apply inline-flex size-7 cursor-default items-center justify-center rounded-control border-0 bg-transparent p-0 text-muted enabled:hover:bg-hover enabled:hover:text-fg disabled:opacity-35 [&>svg]:size-4;
+  }
+  .t-icon-btn-sm {
+    @apply size-6;
+  }
+  .t-icon-btn-pressed {
+    @apply bg-highlight text-fg shadow-[inset_0_0_0_1px_var(--t-focus)];
   }
   .t-popup {
     @apply z-50 min-w-44 rounded-card border border-line bg-s2 p-1 text-fg shadow-pop;
   }
   .t-item {
-    @apply flex h-7 cursor-default items-center gap-2 rounded-[5px] px-2 text-fg outline-none select-none data-highlighted:bg-highlight;
+    @apply flex h-7 cursor-default items-center gap-2 rounded-sm px-2 text-fg outline-none select-none data-highlighted:bg-highlight;
   }
   /*
     A disabled field cannot be focused or have its text picked, and is greyed while what it holds
@@ -416,6 +430,10 @@
   */
   .t-input {
     @apply h-7 w-full rounded-control border border-control bg-s0 px-2 text-body text-fg placeholder:text-faint focus-visible:border-focus disabled:border-line disabled:bg-s1 disabled:text-muted disabled:select-none;
+  }
+  /* In a table's cell or a row of small controls. */
+  .t-input-sm {
+    @apply h-6 px-1.5 text-xs;
   }
   /* A part of a side bar's details, such as a module's settings, with its title. */
   .t-section {

@@ -16,6 +16,10 @@ import IconRefresh from '~icons/fluent/arrow-clockwise-16-regular'
 import IconAdd from '~icons/fluent/add-16-regular'
 import IconUnbind from '~icons/fluent/link-dismiss-16-regular'
 import UiField from '../../ui/UiField.vue'
+import UiButton from '../../ui/UiButton.vue'
+import UiIconButton from '../../ui/UiIconButton.vue'
+import UiMessage from '../../ui/UiMessage.vue'
+import UiEmpty from '../../ui/UiEmpty.vue'
 
 // The editor of a connection, in a large dialog over the simulation: which item of the controller
 // each signal of the station is exchanged with, picked from what the controller offers, browsed
@@ -311,10 +315,10 @@ const counts = computed(() => {
         ]"
       />
       <span v-if="unsaved" class="text-xs text-accent-ink" role="status">Not saved yet</span>
-      <button class="t-btn t-btn-primary" :disabled="busy || !doc" title="Keeps the bindings in the project, for the PLC's next connection" @click="save()">Save</button>
+      <UiButton color="amber" :disabled="busy || !doc" tip="Keeps the bindings in the project, for the PLC's next connection" @click="save()">Save</UiButton>
     </header>
-    <p v-if="message" class="m-0 shrink-0 border-0 border-b border-solid border-line px-3 py-2 text-danger" role="alert">{{ message }}</p>
-    <p v-else-if="preview?.error" class="m-0 shrink-0 border-0 border-b border-solid border-line px-3 py-2 text-danger">{{ preview.error }}</p>
+    <UiMessage v-if="message" shape="strip">{{ message }}</UiMessage>
+    <UiMessage v-else-if="preview?.error" shape="strip">{{ preview.error }}</UiMessage>
 
     <div v-if="tab === 'json'" class="flex min-h-0 flex-1 flex-col gap-2 p-3">
       <p class="m-0 text-xs text-muted">The whole connection, as its file has it: vars as a JSON Schema, the driver's settings, namespaces, bindings and templates.</p>
@@ -324,19 +328,19 @@ const counts = computed(() => {
         spellcheck="false"
         aria-label="The connection as JSON"
       />
-      <p v-if="jsonError" class="m-0 text-danger" role="alert">{{ jsonError }}</p>
+      <UiMessage v-if="jsonError">{{ jsonError }}</UiMessage>
     </div>
 
     <div v-else-if="doc" class="flex min-h-0 flex-1">
       <aside class="flex w-72 shrink-0 flex-col border-0 border-r border-solid border-line bg-s1" aria-label="On the controller">
         <div class="flex h-9 shrink-0 items-center gap-2 px-3">
           <h3 class="m-0 flex-1 text-xs font-semibold tracking-wide text-muted uppercase">On the controller</h3>
-          <button class="t-icon-btn size-6" :disabled="!!browsing" title="Look again" aria-label="Look again on the controller" @click="browse('')">
-            <IconRefresh class="size-4" />
-          </button>
+          <UiIconButton size="sm" label="Look again on the controller" tip="Look again" :disabled="!!browsing" @click="browse('')">
+            <IconRefresh />
+          </UiIconButton>
         </div>
         <p v-if="browsing" class="m-0 px-3 pb-2 text-xs text-muted">Looking…</p>
-        <p v-else-if="!tree.length" class="m-0 px-3 pb-2 text-xs text-muted">Nothing found: is the controller running, and does the connection's form say where it is?</p>
+        <UiEmpty v-else-if="!tree.length" class="px-3 pb-2">Nothing found: is the controller running, and does the connection's form say where it is?</UiEmpty>
         <UiTree :items="tree" label="Nodes on the controller" class="min-h-0 flex-1 overflow-auto px-1.5 pb-2" @select="pickRow" @toggle="openRow" />
       </aside>
       <div class="min-w-0 flex-1 overflow-auto">
@@ -361,7 +365,7 @@ const counts = computed(() => {
                 <th class="pb-1.5 font-semibold">Signal</th>
                 <th class="pb-1.5 font-semibold">Node</th>
                 <th class="pb-1.5 font-semibold">Follows</th>
-                <th class="pb-1.5 font-semibold" title="Exchanged the other way round">Not</th>
+                <th class="pb-1.5 font-semibold" v-tip="'Exchanged the other way round'">Not</th>
                 <th class="pb-1.5 font-semibold"><span class="sr-only">Clear</span></th>
               </tr>
             </thead>
@@ -372,7 +376,7 @@ const counts = computed(() => {
                 class="group border-0 border-t border-solid border-line"
                 :class="s.address === selected ? 'bg-highlight' : ''"
                 :data-selected="s.address === selected || undefined"
-                :title="s.description"
+                v-tip="s.description"
                 @click="selected = s.address"
               >
                 <td class="py-1 pl-1 group-data-selected:shadow-[inset_2px_0_0_var(--t-focus)]">
@@ -386,13 +390,13 @@ const counts = computed(() => {
                 <td class="py-1 pr-3 leading-tight">
                   <span class="flex items-baseline gap-2">
                     <span v-if="s.symbol" class="font-mono text-xs font-semibold">{{ s.symbol }}</span>
-                    <span class="font-mono text-2xs text-muted group-data-selected:text-fg/80" :title="s.address">{{ s.shown }}<template v-if="s.analog"> ~</template></span>
+                    <span class="font-mono text-2xs text-muted group-data-selected:text-fg/80" v-tip="s.address">{{ s.shown }}<template v-if="s.analog"> ~</template></span>
                   </span>
                   <span class="block truncate text-xs text-muted group-data-selected:text-fg/80">{{ s.description || 'Not used' }}</span>
                 </td>
                 <td class="py-1 pr-2">
                   <UiField
-                    class="t-input h-6 px-1.5 font-mono text-xs select-text"
+                    class="t-input t-input-sm font-mono select-text"
                     :class="missing(s) ? 'border-danger' : ''"
                     type="text"
                     :value="itemText(bindingOf(s)?.item)"
@@ -426,15 +430,9 @@ const counts = computed(() => {
                   />
                 </td>
                 <td class="py-1 text-right">
-                  <button
-                    v-if="bindingOf(s)"
-                    class="t-icon-btn size-6"
-                    :title="`Clear the node of ${s.symbol || s.shown}`"
-                    :aria-label="`Clear the node of ${s.symbol || s.shown}`"
-                    @click.stop="setItem(s, null)"
-                  >
-                    <IconUnbind class="size-4" />
-                  </button>
+                  <UiIconButton v-if="bindingOf(s)" size="sm" :label="`Clear the node of ${s.symbol || s.shown}`" @click.stop="setItem(s, null)">
+                    <IconUnbind />
+                  </UiIconButton>
                 </td>
               </tr>
             </tbody>
@@ -456,9 +454,9 @@ const counts = computed(() => {
               aria-label="NodeId of the template"
               @change="setTemplate(g, $event)"
             />
-            <button class="t-btn shrink-0" @click="doc.generate?.splice(i, 1)">Remove</button>
+            <UiButton class="shrink-0" @click="doc.generate?.splice(i, 1)">Remove</UiButton>
           </div>
-          <button class="t-btn" @click="addTemplate"><IconAdd class="size-4" />Add a template</button>
+          <UiButton @click="addTemplate"><IconAdd />Add a template</UiButton>
         </section>
       </div>
     </div>

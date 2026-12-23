@@ -29,6 +29,7 @@ import UiListRow from '../../ui/UiListRow.vue'
 import UiMenu, { type MenuEntry } from '../../ui/UiMenu.vue'
 import UiSegmented from '../../ui/UiSegmented.vue'
 import UiSelect from '../../ui/UiSelect.vue'
+import UiIconButton from '../../ui/UiIconButton.vue'
 import IconAdd from '~icons/fluent/add-16-regular'
 import IconBin from '~icons/fluent/delete-16-regular'
 import IconCopy from '~icons/fluent/copy-20-regular'
@@ -315,7 +316,7 @@ const numberOf = (v: unknown) => (typeof v === 'number' && !Number.isNaN(v) ? v 
               <span
                 v-if="editable"
                 class="-ml-1 flex h-6 w-3.5 shrink-0 cursor-grab items-center text-faint hover:text-muted"
-                title="Drag to move it"
+                v-tip="'Drag to move it'"
                 aria-hidden="true"
                 @pointerdown="roundOrder(row).grabbed.value = r"
                 @pointerup="roundOrder(row).grabbed.value = null"
@@ -325,10 +326,10 @@ const numberOf = (v: unknown) => (typeof v === 'number' && !Number.isNaN(v) ? v 
               <span class="font-mono text-xs text-muted">{{ r + 1 }}</span>
               <span class="mr-1">{{ kindLabel(k) }}</span>
               <template v-if="editable">
-                <button class="t-icon-btn size-6" :aria-label="`Remove: round ${r + 1} of step ${path(i)}, ${kindLabel(k)}`" title="Remove" @click="row.step.repeat!.splice(r, 1)">
-                  <IconBin class="size-3.5" />
-                </button>
-                <UiMenu :items="roundEntries(row, r)" :label="`More for round ${r + 1} of step ${path(i)}, ${kindLabel(k)}`" class="size-6" />
+                <UiIconButton size="sm" :label="`Remove: round ${r + 1} of step ${path(i)}, ${kindLabel(k)}`" tip="Remove" @click="row.step.repeat!.splice(r, 1)">
+                  <IconBin />
+                </UiIconButton>
+                <UiMenu :items="roundEntries(row, r)" :label="`More for round ${r + 1} of step ${path(i)}, ${kindLabel(k)}`" size="sm" />
               </template>
             </li>
           </ol>

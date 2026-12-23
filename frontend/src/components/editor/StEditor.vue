@@ -29,6 +29,7 @@ import type { Completion } from './complete'
 import { tokenize, wordAt, type Monitored } from './st'
 import { editorTheme as theme } from './setup'
 import { closeBlock, structuredText } from './stLanguage'
+import UiButton from '../../ui/UiButton.vue'
 
 // A code editor for Structured Text, on CodeMirror: what VS Code does with text, such as moving
 // lines (Alt+↑/↓), several cursors, search and replace, folding and comments (Ctrl/⌘+/), with
@@ -543,14 +544,14 @@ defineExpose({ focus: () => view.value?.focus() })
       <span v-if="showValues">Values of <span class="font-mono text-fg">{{ scope || 'the global variables' }}</span></span>
       <span v-else>Online, values hidden</span>
       <span class="flex-1" />
-      <button class="t-btn h-5 px-2 text-2xs" :aria-pressed="showValues" @click="showValues = !showValues">{{ showValues ? 'Hide values' : 'Show values' }}</button>
+      <UiButton size="sm" :aria-pressed="showValues" @click="showValues = !showValues">{{ showValues ? 'Hide values' : 'Show values' }}</UiButton>
     </div>
     <div ref="host" class="relative min-h-0 flex-1 overflow-hidden focus-within:outline-2 focus-within:-outline-offset-2 focus-within:outline-focus" />
     <div v-if="prep" class="absolute z-10" :style="{ left: `${prep.x}px`, top: `${prep.y}px` }">
       <input
         ref="prepInput"
         v-model="prep.text"
-        class="t-input h-6 w-36 px-1.5 font-mono text-xs"
+        class="t-input t-input-sm w-36 font-mono"
         aria-label="Prepared value"
         @keydown.enter.prevent="prepareDone(true)"
         @keydown.esc.prevent="prepareDone(false)"

@@ -8,6 +8,9 @@ import { current, enter, entries, lastEntry, leave, open, openError, preview, ro
 import { simKey } from '../state/sim'
 import UiSash from '../ui/UiSash.vue'
 import UiTree, { type TreeHeading, type TreeRow, type TreeSection } from '../ui/UiTree.vue'
+import UiMessage from '../ui/UiMessage.vue'
+import UiEmpty from '../ui/UiEmpty.vue'
+import UiSearch from '../ui/UiSearch.vue'
 import StationViewer from '../components/station/StationViewer.vue'
 import LibraryDetails from '../components/library/LibraryDetails.vue'
 import StationDock from '../components/station/StationDock.vue'
@@ -15,7 +18,6 @@ import IconStation from '~icons/fluent/grid-16-regular'
 import IconModule from '~icons/fluent/cube-16-regular'
 import IconAccessory from '~icons/fluent/toolbox-16-regular'
 import IconPart from '~icons/fluent/puzzle-piece-16-regular'
-import IconSearch from '~icons/fluent/search-16-regular'
 import IconWarning from '~icons/fluent/warning-16-regular'
 
 // The library: the collections' stations, modules, accessories and parts in a tree on the left,
@@ -150,20 +152,15 @@ const hint = computed(() =>
     <div class="relative shrink-0 border-r border-line" :style="{ width: `${treeWidth}px` }">
       <aside class="flex h-full min-w-0 flex-col bg-s1" aria-label="Catalog">
         <h2 class="m-0 flex h-9 shrink-0 items-center px-3 text-xs font-semibold tracking-wide text-muted uppercase">Library</h2>
-        <div class="relative shrink-0 px-2 pb-2">
-          <IconSearch class="pointer-events-none absolute top-1.5 left-4 size-4 text-faint" />
-          <input v-model="search" class="t-input pl-8" type="search" placeholder="Search the library" aria-label="Search the library" @keydown.esc="search = ''" />
-        </div>
+        <UiSearch v-model="search" label="Search the library" class="mx-2 mb-2 shrink-0" />
         <UiTree :items="items" label="Library" class="min-h-0 flex-1 overflow-auto px-1.5 pb-2" @select="select" @toggle="toggle" />
-        <p v-if="!visible.length" class="m-0 px-3 py-2 text-muted">Nothing matches “{{ search }}”.</p>
+        <UiEmpty v-if="!visible.length" class="px-3 py-2">Nothing matches “{{ search }}”.</UiEmpty>
       </aside>
       <UiSash v-model="treeWidth" side="left" :min="180" :max="480" label="Width of the library's tree" />
     </div>
 
     <div class="relative flex min-w-0 flex-1 flex-col">
-      <p v-if="openError" class="m-auto flex max-w-md items-start gap-2 p-6 text-danger" role="alert">
-        <IconWarning class="mt-0.5 size-4 shrink-0" />Could not open this entry: {{ openError }}
-      </p>
+      <UiMessage v-if="openError" class="m-auto max-w-md">Could not open this entry: {{ openError }}</UiMessage>
       <div v-else-if="scene" class="relative grid min-h-0 flex-1">
         <StationViewer preview :root="rootInstance?.id ?? null" :hint="hint" />
       </div>

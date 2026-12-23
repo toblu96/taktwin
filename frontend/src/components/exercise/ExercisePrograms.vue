@@ -22,6 +22,8 @@ import {
 import { unlocks } from '../../state/unlocks'
 import UiMenu, { type MenuEntry } from '../../ui/UiMenu.vue'
 import UiProgress from '../../ui/UiProgress.vue'
+import UiButton from '../../ui/UiButton.vue'
+import UiMessage from '../../ui/UiMessage.vue'
 import ExerciseHelp from './ExerciseHelp.vue'
 import SolutionLines from './SolutionLines.vue'
 import IconCode from '~icons/fluent/code-16-regular'
@@ -173,7 +175,7 @@ async function remove() {
                 {{ v === 'solution' && !solution.has ? 'No solution yet: it begins as a copy of the start' : names(v === 'start' ? p.files?.start : p.files?.solution) }}
               </span>
             </span>
-            <button class="t-btn h-7 shrink-0 px-2" :title="`Edit the ${v} of ${p.name}`" @click="open(p.id, v)"><IconCode class="size-4" />Open</button>
+            <UiButton class="shrink-0" :tip="`Edit the ${v} of ${p.name}`" @click="open(p.id, v)"><IconCode />Open</UiButton>
           </li>
         </ul>
 
@@ -183,21 +185,21 @@ async function remove() {
               <span class="block font-medium" :class="status(v).class" role="status">{{ status(v).text }}</span>
               <span v-if="when(v)" class="block text-xs text-muted">{{ when(v) }}</span>
             </span>
-            <button v-if="checking(v)" class="t-btn h-7 px-2" @click="run(stopSolution)">Stop</button>
-            <button v-else class="t-btn h-7 px-2" :disabled="running || (v === 'solution' && !solution.has)" @click="run(() => check(v))">Check</button>
+            <UiButton v-if="checking(v)" @click="run(stopSolution)">Stop</UiButton>
+            <UiButton v-else :disabled="running || (v === 'solution' && !solution.has)" @click="run(() => check(v))">Check</UiButton>
           </div>
           <div v-if="checking(v) && all" class="flex items-center gap-2">
             <UiProgress class="flex-1" :value="done" :max="all" label="Lines checked" :text="`${done} of ${all} lines`" />
             <span class="text-xs text-muted tabular-nums">{{ done }} of {{ all }}</span>
           </div>
-          <button
-            class="t-btn h-7 justify-center px-2"
+          <UiButton
+            class="justify-center"
             :disabled="!plcs.length || (v === 'solution' && !solution.has) || (v === 'start' && !solution.programs)"
-            :title="`Load the ${v} into the soft PLC and run the station with it`"
+            :tip="`Load the ${v} into the soft PLC and run the station with it`"
             @click="run(() => runInSimulation(v))"
           >
-            <IconPlay class="size-4" />Run in simulation
-          </button>
+            <IconPlay />Run in simulation
+          </UiButton>
         </div>
       </section>
     </div>
@@ -212,14 +214,14 @@ async function remove() {
             {{ p.files.differ.length > 1 ? 'differ' : 'differs' }}.</template
           >
         </span>
-        <button class="t-btn h-7 shrink-0 px-2" :disabled="!solution.has" :title="`The start and the solution of ${p.name} side by side`" @click="open(p.id, 'solution', 'diff')">
-          <IconCompare class="size-4" />Compare in the editor
-        </button>
+        <UiButton class="shrink-0" :disabled="!solution.has" :tip="`The start and the solution of ${p.name} side by side`" @click="open(p.id, 'solution', 'diff')">
+          <IconCompare />Compare in the editor
+        </UiButton>
       </div>
       <p v-if="solution.same" class="m-0 text-xs text-accent-ink">The start is the solution: students would get it. Change the start before you hand the exercise out.</p>
     </div>
 
-    <p v-if="problem || solutionCheck?.error" class="m-0 mt-3 text-danger select-text" role="alert">{{ problem || solutionCheck?.error }}</p>
+    <UiMessage v-if="problem || solutionCheck?.error" class="mt-3">{{ problem || solutionCheck?.error }}</UiMessage>
     <SolutionLines class="mt-4" />
   </div>
 </template>
