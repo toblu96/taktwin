@@ -11,6 +11,7 @@ import UiContextMenu from '../ui/UiContextMenu.vue'
 import UiMenu from '../ui/UiMenu.vue'
 import UiSegmented from '../ui/UiSegmented.vue'
 import UiSelect from '../ui/UiSelect.vue'
+import UiSortHead, { type Sort } from '../ui/UiSortHead.vue'
 import UiSwitch from '../ui/UiSwitch.vue'
 import UiCheckbox from '../ui/UiCheckbox.vue'
 import UiPictureChoice from '../ui/UiPictureChoice.vue'
@@ -67,6 +68,11 @@ watch(
 )
 
 const seg = ref('simulate')
+const tableSort = ref<Sort>({ by: 'name', down: false })
+const tableRows = [
+  ['B1', 'Pallet at the start', '1'],
+  ['B2', 'Pallet at the stop', '0'],
+]
 const picture = ref('one')
 const tab = ref('check')
 const station = ref<string | null>(null)
@@ -210,6 +216,15 @@ const detailSize = ref(220)
               { value: 'build', label: 'Build', icon: IconWrench },
             ]"
           />
+          <UiSegmented
+            v-model="seg"
+            label="View, icons only"
+            hide-labels
+            :options="[
+              { value: 'simulate', label: 'Simulate', icon: IconPlay },
+              { value: 'build', label: 'Build', icon: IconWrench },
+            ]"
+          />
           <UiMenu :items="menu" label="More" />
           <UiChoiceMenu v-model="version" label="Version" :color="version === 'solution' ? 'amber' : 'neutral'" :options="versionOptions" />
           <UiChoiceMenu v-model="version" label="Version, icon only" :color="version === 'solution' ? 'amber' : 'neutral'" :options="versionOptions" icon-only />
@@ -299,19 +314,13 @@ const detailSize = ref(220)
                   <table class="t-table">
                     <thead>
                       <tr>
-                        <th>Name</th>
+                        <UiSortHead v-model="tableSort" by="name">Name</UiSortHead>
                         <th>What it is for</th>
                         <th>Value</th>
                       </tr>
                     </thead>
                     <tbody>
-                      <tr
-                        v-for="r in [
-                          ['B1', 'Pallet at the start', '1'],
-                          ['B2', 'Pallet at the stop', '0'],
-                        ]"
-                        :key="r[0]"
-                      >
+                      <tr v-for="r in tableSort.down ? [...tableRows].reverse() : tableRows" :key="r[0]">
                         <td class="font-semibold">{{ r[0] }}</td>
                         <td class="w-full text-muted">{{ r[1] }}</td>
                         <td class="font-mono text-xs">{{ r[2] }}</td>
