@@ -26,6 +26,7 @@ import UiDialog from '../../ui/UiDialog.vue'
 import UiMenu, { type MenuEntry } from '../../ui/UiMenu.vue'
 import UiButton from '../../ui/UiButton.vue'
 import UiIconButton from '../../ui/UiIconButton.vue'
+import UiMessage from '../../ui/UiMessage.vue'
 import { handOut, keepAsOriginal, original, putBack, refreshOriginal } from '../../state/original'
 import { makeStart, putBackOpen, refreshUnlocks, student, teacher, unlocks } from '../../state/unlocks'
 import IconStart from '~icons/fluent/flag-20-regular'
@@ -170,7 +171,7 @@ const speeds = computed(() =>
     <IconChevron class="size-3.5 shrink-0 text-faint" />
     <span class="min-w-0 truncate font-semibold" v-tip="project.path">{{ project.name }}</span>
     <template v-if="saveState?.state === 'readOnly'">
-      <span class="shrink-0 rounded-sm border border-control px-1.5 text-2xs leading-4 text-muted" v-tip="`${project.path} cannot be written`">Read only</span>
+      <UiTag color="amber" v-tip="`${project.path} cannot be written`">Read only</UiTag>
       <UiButton class="shrink-0" size="sm" tip="Save the project as a copy that can be written, and go on in it" @click="saveProjectAs().catch(() => undefined)">
         Save a copy…
       </UiButton>
@@ -232,7 +233,7 @@ const speeds = computed(() =>
           <span class="t-label">Name of the exercise</span>
           <input v-model="exerciseName" class="t-input" placeholder="Such as Sort by colour" autofocus />
         </label>
-        <p v-if="namingProblem" class="m-0 mt-1 text-xs text-danger" role="alert">{{ namingProblem }}</p>
+        <UiMessage v-if="namingProblem" class="mt-1" shape="line">{{ namingProblem }}</UiMessage>
       </form>
       <template #footer>
         <UiButton @click="naming = false">Cancel</UiButton>

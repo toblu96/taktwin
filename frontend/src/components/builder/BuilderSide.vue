@@ -7,12 +7,12 @@ import { grouped } from '../../state/collections'
 import UiTabs from '../../ui/UiTabs.vue'
 import UiSelect from '../../ui/UiSelect.vue'
 import UiTree, { type TreeHeading, type TreeRow } from '../../ui/UiTree.vue'
+import UiSearch from '../../ui/UiSearch.vue'
 import BuilderPlaces from './BuilderPlaces.vue'
 import { student } from '../../state/unlocks'
 import IconStand from '~icons/fluent/grid-16-regular'
 import IconModule from '~icons/fluent/cube-16-regular'
 import IconAccessory from '~icons/fluent/toolbox-16-regular'
-import IconSearch from '~icons/fluent/search-16-regular'
 
 // The side bar of the builder: the station's name and what it is about, then either the modules
 // in the station as a tree, each stand with what stands on it and each module with what is
@@ -168,10 +168,7 @@ function add(ref: string) {
       <template #add>
         <div class="flex flex-col gap-2 px-3 pt-3 pb-2">
           <UiSelect v-if="collections.length > 1" v-model="collection" label="Collection" hide-label :options="[...collections, { value: ALL, label: 'All collections' }]" />
-          <div class="relative">
-            <IconSearch class="pointer-events-none absolute top-1.5 left-2 size-4 text-faint" />
-            <input v-model="search" class="t-input pl-8" type="search" placeholder="Search what to add" aria-label="Search what to add" @keydown.esc="search = ''" />
-          </div>
+          <UiSearch v-model="search" label="Search what to add" />
           <p class="m-0 text-xs text-muted">Pick one, then point at a line in the 3D view and click to put it down.</p>
         </div>
         <UiTree :items="palette" label="What can be added" class="px-1.5 pb-2" @select="add" />

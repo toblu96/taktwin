@@ -26,6 +26,11 @@ import UiTabs from '../ui/UiTabs.vue'
 import UiButton from '../ui/UiButton.vue'
 import UiIconButton from '../ui/UiIconButton.vue'
 import UiTooltip from '../ui/UiTooltip.vue'
+import UiMessage from '../ui/UiMessage.vue'
+import UiEmpty from '../ui/UiEmpty.vue'
+import UiSearch from '../ui/UiSearch.vue'
+import IconBox from '~icons/fluent/box-20-regular'
+import IconAdd from '~icons/fluent/add-20-regular'
 import UiTree, { type TreeHeading, type TreeRow } from '../ui/UiTree.vue'
 import IconCube from '~icons/fluent/cube-16-regular'
 import IconPlay from '~icons/fluent/play-20-regular'
@@ -92,6 +97,7 @@ const treeMenu = computed(() => [
   {},
   { label: 'Delete…', icon: IconDelete, danger: true },
 ])
+const query = ref('')
 const kind = ref('fb')
 const tree = computed<(TreeRow | TreeHeading)[]>(() => [
   { key: 'h', heading: 'Modules' },
@@ -132,7 +138,7 @@ const evaluateLab = async (e: string) => (e.includes('nope') ? { value: 0, error
   <div class="flex h-full flex-col">
     <div class="flex h-9 shrink-0 items-center gap-3 border-b border-line bg-s2 px-3 text-xs">
       <strong class="text-body">UI lab</strong>
-      <select v-model="theme" class="t-input h-6 w-auto py-0 text-xs" aria-label="Theme">
+      <select v-model="theme" class="t-input t-input-sm w-auto" aria-label="Theme">
         <option value="system">System</option>
         <option value="dark">Dark</option>
         <option value="light">Light</option>
@@ -159,6 +165,33 @@ const evaluateLab = async (e: string) => (e.includes('nope') ? { value: 0, error
             <UiMenu :size="size" :items="menu" label="More" />
           </div>
           <p v-tip="'A name that is cut off where there is little room shows in full'" class="m-0 w-48 truncate">A name that is cut off where there is little room shows in full</p>
+        </section>
+        <section class="grid max-w-4xl gap-6 lg:grid-cols-2" aria-label="Messages and empty states">
+          <div class="flex flex-col gap-2">
+            <UiMessage dismissable>
+              <b>The project could not be opened.</b> Its file was moved or deleted.
+              <template #action><UiButton size="sm">Find it…</UiButton></template>
+            </UiMessage>
+            <UiMessage color="amber"><b>The exercise was changed.</b> A check may give another result.</UiMessage>
+            <UiMessage color="neutral">Changes to the station show once it runs again.</UiMessage>
+            <div class="rounded-dialog bg-view p-4"><UiMessage floating>The pusher runs into a pallet.</UiMessage></div>
+            <div class="overflow-hidden rounded-card border border-line bg-s1">
+              <UiMessage shape="strip">This pin is locked by the exercise.</UiMessage>
+              <UiEmpty class="p-3"
+                >No conditions yet.<template #action><UiButton size="sm">Add one</UiButton></template></UiEmpty
+              >
+            </div>
+            <UiMessage shape="line">A name starts with a letter.</UiMessage>
+          </div>
+          <div class="flex flex-col gap-3">
+            <UiSearch v-model="query" label="Search the library" />
+            <UiEmpty title="No projects yet" :icon="IconBox">
+              A project holds a station, its PLC programs and your work on it.
+              <template #action
+                ><UiButton><IconAdd />New project</UiButton></template
+              >
+            </UiEmpty>
+          </div>
         </section>
         <section class="flex flex-wrap items-center gap-3">
           <UiSegmented

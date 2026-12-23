@@ -7,6 +7,7 @@ import UiListRow from '../../ui/UiListRow.vue'
 import UiSegmented from '../../ui/UiSegmented.vue'
 import UiSelect from '../../ui/UiSelect.vue'
 import UiButton from '../../ui/UiButton.vue'
+import UiEmpty from '../../ui/UiEmpty.vue'
 import IconAdd from '~icons/fluent/add-16-regular'
 
 // Where each workpiece belongs, as rules in order: the first one a workpiece matches, by its
@@ -143,7 +144,7 @@ const duplicate = (i: number) => rules.value.splice(i + 1, 0, { id: ids--, rule:
         <input v-model="r.rule.place" class="t-input w-36" placeholder="Name of the place" :aria-label="`What a line calls the place of rule ${i + 1}, for {place}`" />
       </UiListRow>
     </ol>
-    <p v-if="!rules.length" class="m-0 py-2 text-muted">No rules yet: workpieces may end anywhere.</p>
+    <UiEmpty v-if="!rules.length" class="py-2">No rules yet: workpieces may end anywhere.</UiEmpty>
     <UiButton v-if="editable" class="mt-1.5" @click="add"><IconAdd />Add rule</UiButton>
   </div>
 </template>

@@ -16,6 +16,7 @@ import UiTabs from '../../ui/UiTabs.vue'
 import UiTree, { type TreeRow } from '../../ui/UiTree.vue'
 import UiButton from '../../ui/UiButton.vue'
 import UiIconButton from '../../ui/UiIconButton.vue'
+import UiMessage from '../../ui/UiMessage.vue'
 import ExpressionField, { type ExpressionName } from '../exercise/ExpressionField.vue'
 import { complete, parseUnit } from './complete'
 import StEditor from './StEditor.vue'
@@ -1444,13 +1445,10 @@ defineExpose({ closeEditor, title, solution })
       </UiIconButton>
       <UiIconButton v-if="!window" label="Close (Esc)" @click="closeEditor"><IconClose /></UiIconButton>
     </header>
-    <div v-if="message" class="mx-1.5 mb-1.5 flex shrink-0 items-start gap-2 rounded-card bg-s0 py-1 pr-1 pl-3" role="alert">
-      <p class="m-0 min-w-0 flex-1 py-0.5 text-danger select-text">{{ message }}</p>
-      <UiIconButton class="shrink-0" size="sm" label="Dismiss the message" @click="message = ''"><IconClose /></UiIconButton>
-    </div>
-    <p v-if="status?.error" class="mx-1.5 mt-0 mb-1.5 shrink-0 rounded-card bg-s0 px-3 py-1.5 text-danger" role="alert">
+    <UiMessage v-if="message" class="mx-1.5 mb-1.5 shrink-0" dismissable @dismiss="message = ''">{{ message }}</UiMessage>
+    <UiMessage v-if="status?.error" class="mx-1.5 mt-0 mb-1.5">
       The program stopped at {{ status.error.pos.file }}:{{ status.error.pos.line }}: {{ status.error.msg }}. Run loads it again, or Reset puts it back.
-    </p>
+    </UiMessage>
     <div class="flex min-h-0 flex-1 gap-1.5 px-1.5">
       <aside class="relative flex shrink-0 flex-col rounded-card border border-solid border-line bg-s0" :style="{ width: `${treeWidth}px` }" aria-label="Programs">
         <UiSash v-model="treeWidth" side="left" gap :min="180" :max="480" label="Width of the programs" />
@@ -1496,7 +1494,7 @@ defineExpose({ closeEditor, title, solution })
                   @auxclick="(e: MouseEvent) => e.button === 1 && closeTab(keyOf(t))"
                 >
                   <button
-                    class="flex h-full cursor-default items-center gap-1.5 rounded-t-[7px] border-0 bg-transparent py-0 pr-1 pl-3 text-inherit focus-visible:-outline-offset-2"
+                    class="flex h-full cursor-default items-center gap-1.5 rounded-t-control border-0 bg-transparent py-0 pr-1 pl-3 text-inherit focus-visible:-outline-offset-2"
                     :aria-current="keyOf(t) === active ? 'page' : undefined"
                     @click="activate(keyOf(t))"
                   >

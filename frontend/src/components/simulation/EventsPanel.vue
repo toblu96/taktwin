@@ -7,6 +7,7 @@ import IconDisconnected from '~icons/fluent/plug-disconnected-16-regular'
 import type { SimEvent } from '../../state/events'
 import type { Component } from 'vue'
 import UiButton from '../../ui/UiButton.vue'
+import UiEmpty from '../../ui/UiEmpty.vue'
 
 // The events tab of the panel: what happened while the station ran, newest last, with the time
 // of day. Trouble is red, a connection made green, the rest quiet.
@@ -33,5 +34,5 @@ const clock = (t: number) => new Date(t).toLocaleTimeString([], { hour: '2-digit
     </ol>
     <UiButton class="self-start" @click="clearEvents">Clear</UiButton>
   </div>
-  <p v-else class="m-0 text-muted">Nothing has happened yet: collisions, workpieces that fall off and how the PLCs connect show here.</p>
+  <UiEmpty v-else>Nothing has happened yet: collisions, workpieces that fall off and how the PLCs connect show here.</UiEmpty>
 </template>

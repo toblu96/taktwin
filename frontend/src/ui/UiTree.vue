@@ -127,7 +127,7 @@ const indent = (depth = 0) => ({ paddingLeft: `${4 + depth * 16}px` })
           <component :is="item.icon" v-if="item.icon" class="size-4 shrink-0 text-muted" />
           <input
             :ref="field"
-            class="t-input h-6 min-w-0 flex-1 px-1.5 font-mono text-body"
+            class="t-input t-input-sm min-w-0 flex-1 font-mono text-body"
             :class="item.problem ? 'border-danger' : ''"
             :value="draft(item)"
             :data-key="item.key"
@@ -150,7 +150,7 @@ const indent = (depth = 0) => ({ paddingLeft: `${4 + depth * 16}px` })
       <div v-else-if="isRow(item)" class="group/row relative">
         <button
           :data-row="item.key"
-          class="flex h-7 w-full min-w-0 cursor-default items-center gap-1.5 rounded-[5px] border-0 pr-2 text-left focus-visible:-outline-offset-2"
+          class="flex h-7 w-full min-w-0 cursor-default items-center gap-1.5 rounded-sm border-0 pr-2 text-left focus-visible:-outline-offset-2"
           :class="[
             item.selected ? 't-selected' : 'bg-transparent group-hover/row:bg-hover',
             hasActions(item) && !item.selected ? 'group-has-focus-visible/row:bg-hover' : '',
@@ -185,7 +185,7 @@ const indent = (depth = 0) => ({ paddingLeft: `${4 + depth * 16}px` })
         </button>
         <span
           v-if="hasActions(item)"
-          class="absolute inset-y-0.5 right-1 flex items-center gap-0.5 rounded-r-[5px] pl-1 opacity-0 group-hover/row:opacity-100 group-has-focus-visible/row:opacity-100 has-data-open:opacity-100"
+          class="absolute inset-y-0.5 right-1 flex items-center gap-0.5 rounded-r-sm pl-1 opacity-0 group-hover/row:opacity-100 group-has-focus-visible/row:opacity-100 has-data-open:opacity-100"
           :style="{ background: item.selected ? 'var(--t-highlight)' : 'linear-gradient(var(--t-hover), var(--t-hover)), var(--t-tree-bg, var(--t-s0))' }"
         >
           <UiIconButton v-for="a in item.actions" :key="a.label" class="focus-visible:-outline-offset-2" size="sm" :label="a.label" :disabled="a.disabled" @click="a.run()">

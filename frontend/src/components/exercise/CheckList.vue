@@ -7,6 +7,7 @@ import CheckIcon from './CheckIcon.vue'
 import CheckProgress from './CheckProgress.vue'
 import CheckReasons from './CheckReasons.vue'
 import UiButton from '../../ui/UiButton.vue'
+import UiMessage from '../../ui/UiMessage.vue'
 import IconPause from '~icons/fluent/pause-16-regular'
 import IconWarning from '~icons/fluent/warning-16-regular'
 
@@ -85,7 +86,7 @@ async function check() {
     <p v-if="result?.paused && !result.running && snapshot?.paused" class="m-0 mt-2 flex items-start gap-1.5 text-xs text-muted" role="status">
       <IconPause class="mt-px size-4 shrink-0" />The station is paused where the line failed. Look at it as it was, then resume it in the top bar.
     </p>
-    <p v-if="result?.error || error" class="m-0 mt-2 text-danger" role="alert">{{ result?.error || error }}</p>
+    <UiMessage v-if="result?.error || error" class="mt-2">{{ result?.error || error }}</UiMessage>
     <ol
       ref="list"
       class="m-0 mt-2 flex list-none flex-col gap-1 p-0"

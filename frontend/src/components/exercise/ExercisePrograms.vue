@@ -23,6 +23,7 @@ import { unlocks } from '../../state/unlocks'
 import UiMenu, { type MenuEntry } from '../../ui/UiMenu.vue'
 import UiProgress from '../../ui/UiProgress.vue'
 import UiButton from '../../ui/UiButton.vue'
+import UiMessage from '../../ui/UiMessage.vue'
 import ExerciseHelp from './ExerciseHelp.vue'
 import SolutionLines from './SolutionLines.vue'
 import IconCode from '~icons/fluent/code-16-regular'
@@ -220,7 +221,7 @@ async function remove() {
       <p v-if="solution.same" class="m-0 text-xs text-accent-ink">The start is the solution: students would get it. Change the start before you hand the exercise out.</p>
     </div>
 
-    <p v-if="problem || solutionCheck?.error" class="m-0 mt-3 text-danger select-text" role="alert">{{ problem || solutionCheck?.error }}</p>
+    <UiMessage v-if="problem || solutionCheck?.error" class="mt-3">{{ problem || solutionCheck?.error }}</UiMessage>
     <SolutionLines class="mt-4" />
   </div>
 </template>

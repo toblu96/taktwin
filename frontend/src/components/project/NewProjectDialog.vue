@@ -8,6 +8,8 @@ import { newEmptyProject, newProject } from '../../state/sim'
 import UiDialog from '../../ui/UiDialog.vue'
 import UiSegmented from '../../ui/UiSegmented.vue'
 import UiButton from '../../ui/UiButton.vue'
+import UiMessage from '../../ui/UiMessage.vue'
+import UiEmpty from '../../ui/UiEmpty.vue'
 import IconCube from '~icons/fluent/cube-16-regular'
 import IconTask from '~icons/fluent/clipboard-task-20-regular'
 import IconWrench from '~icons/fluent/wrench-20-regular'
@@ -107,7 +109,7 @@ async function create() {
             </button>
           </div>
         </section>
-        <p v-if="!choices.length" class="m-0 text-muted">Your collections have no {{ from === 'exercise' ? 'exercises' : 'stations' }}.</p>
+        <UiEmpty v-if="!choices.length">Your collections have no {{ from === 'exercise' ? 'exercises' : 'stations' }}.</UiEmpty>
       </div>
 
       <label class="flex flex-col gap-1">
@@ -122,7 +124,7 @@ async function create() {
           @keydown.enter="create"
         />
       </label>
-      <p v-if="error" class="m-0 text-danger" role="alert">{{ error }}</p>
+      <UiMessage v-if="error">{{ error }}</UiMessage>
     </div>
     <template #footer>
       <UiButton @click="open = false">Cancel</UiButton>

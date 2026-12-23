@@ -6,6 +6,7 @@ import { busy, setPlaces, state } from '../../state/builder'
 import UiCheckbox from '../../ui/UiCheckbox.vue'
 import UiButton from '../../ui/UiButton.vue'
 import UiIconButton from '../../ui/UiIconButton.vue'
+import UiEmpty from '../../ui/UiEmpty.vue'
 import { picture } from '../../viewer/pictures'
 import IconUp from '~icons/fluent/arrow-up-20-regular'
 import IconDown from '~icons/fluent/arrow-down-20-regular'
@@ -84,7 +85,7 @@ function shift(p: BuilderPlaceable, by: number) {
     <p class="m-0 px-3 pt-3 text-xs text-muted">
       Pick the workpieces each place shows a button for at the bottom of the simulation. A place without any is not shown. An exercise can offer others.
     </p>
-    <p v-if="!placeable.length" class="m-0 px-3 py-3 text-xs text-muted">Nothing in the station takes workpieces put in by hand.</p>
+    <UiEmpty v-if="!placeable.length" class="px-3 py-3">Nothing in the station takes workpieces put in by hand.</UiEmpty>
     <section v-for="p in placeable" :key="p.action" class="t-section flex flex-col gap-2" :aria-label="p.name">
       <div class="flex items-center gap-1">
         <h3 class="m-0 min-w-0 flex-1 truncate text-body font-semibold" :class="shown(p) ? '' : 'text-muted'" v-tip="p.action">{{ p.name }}</h3>

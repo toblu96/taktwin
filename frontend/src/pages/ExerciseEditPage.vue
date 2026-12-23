@@ -33,6 +33,8 @@ import { programming, programmingMode, programmingOn, programmingVersion, projec
 import UiSash from '../ui/UiSash.vue'
 import UiButton from '../ui/UiButton.vue'
 import UiIconButton from '../ui/UiIconButton.vue'
+import UiMessage from '../ui/UiMessage.vue'
+import UiEmpty from '../ui/UiEmpty.vue'
 import MarkdownText from '../components/shell/MarkdownText.vue'
 import PagePanel from '../components/shell/PagePanel.vue'
 import CheckIcon from '../components/exercise/CheckIcon.vue'
@@ -174,7 +176,7 @@ async function reveal(p: Problem) {
           </UiButton>
         </div>
         <p class="m-0 mt-2 text-xs text-muted">The check resets the station, runs it with the PLC as it is connected, and marks each step it goes through.</p>
-        <p v-if="result?.error || checkProblem" class="m-0 mt-2 text-xs text-danger" role="alert">{{ result?.error || checkProblem }}</p>
+        <UiMessage v-if="result?.error || checkProblem" class="mt-2" shape="line">{{ result?.error || checkProblem }}</UiMessage>
         <ul v-if="loose.length" class="m-0 mt-2 list-none p-0 text-xs">
           <li v-for="(l, i) in loose" :key="i" class="flex items-start gap-1.5"><CheckIcon :state="l.ok ? 'passed' : 'failed'" small class="mt-px" />{{ l.line }}</li>
         </ul>
@@ -188,7 +190,7 @@ async function reveal(p: Problem) {
     <div class="relative flex min-w-0 flex-1 flex-col">
       <main class="min-h-0 flex-1 overflow-auto bg-s0">
         <div class="mx-auto max-w-5xl px-8 py-6">
-          <p v-if="loadProblem" class="m-0 text-danger" role="alert">{{ loadProblem }}</p>
+          <UiMessage v-if="loadProblem">{{ loadProblem }}</UiMessage>
           <template v-else-if="draft">
             <div class="mb-2 flex items-center gap-2">
               <h2 class="m-0 flex-1 text-page font-semibold">{{ sectionLabel }}</h2>
@@ -298,7 +300,7 @@ The diverters have no sensors for the parcels: use the encoder to know where eac
                   <div class="min-w-0">
                     <span class="t-label">As students see it</span>
                     <MarkdownText v-if="instructions.trim()" class="mt-1" :source="instructions" />
-                    <p v-else class="m-0 mt-1 text-muted">No instructions: students see the description.</p>
+                    <UiEmpty v-else class="mt-1">No instructions: students see the description.</UiEmpty>
                   </div>
                 </div>
               </div>
@@ -317,7 +319,7 @@ The diverters have no sensors for the parcels: use the encoder to know where eac
           <ul v-if="problems.length" class="m-0 flex list-none flex-col p-0">
             <li v-for="(p, i) in problems" :key="i">
               <button
-                class="flex w-full cursor-default items-start gap-2 rounded-[5px] border-0 bg-transparent px-2 py-1 text-left text-fg hover:bg-hover focus-visible:-outline-offset-2"
+                class="flex w-full cursor-default items-start gap-2 rounded-sm border-0 bg-transparent px-2 py-1 text-left text-fg hover:bg-hover focus-visible:-outline-offset-2"
                 @click="reveal(p)"
               >
                 <IconWarning class="mt-0.5 size-4 shrink-0 text-danger" />
@@ -325,7 +327,7 @@ The diverters have no sensors for the parcels: use the encoder to know where eac
               </button>
             </li>
           </ul>
-          <p v-else class="m-0 text-muted">Nothing found: the exercise fits the station.</p>
+          <UiEmpty v-else>Nothing found: the exercise fits the station.</UiEmpty>
         </template>
       </PagePanel>
       <ProgramSheet

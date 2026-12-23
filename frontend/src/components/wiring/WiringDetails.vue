@@ -11,6 +11,7 @@ import IconDrag from '~icons/fluent/re-order-dots-vertical-16-regular'
 import IconUnplug from '~icons/fluent/plug-disconnected-16-regular'
 import UiField from '../../ui/UiField.vue'
 import UiButton from '../../ui/UiButton.vue'
+import UiMessage from '../../ui/UiMessage.vue'
 import LockToggle from '../exercise/LockToggle.vue'
 import IconLock from '~icons/fluent/lock-closed-16-regular'
 import { cableLocked, isLocked, isOpen, LOCKED, setOpen, teacher, type OpenKind } from '../../state/unlocks'
@@ -117,7 +118,7 @@ function rename(pin: WiringPin, e: Event) {
         <h2 class="m-0 truncate text-title font-semibold">{{ box.name }}</h2>
         <p class="m-0 text-xs text-muted">{{ KINDS[box.kind] ?? box.kind }}<template v-if="box.of"> of {{ box.of }}</template></p>
       </header>
-      <p v-if="lockProblem" class="m-0 shrink-0 border-0 border-b border-solid border-line px-3 py-2 text-xs text-danger" role="alert">{{ lockProblem }}</p>
+      <UiMessage v-if="lockProblem" shape="strip">{{ lockProblem }}</UiMessage>
       <div class="min-h-0 flex-1 overflow-y-auto">
         <template v-if="box.kind === 'plc'">
           <section class="t-section">
@@ -139,7 +140,7 @@ function rename(pin: WiringPin, e: Event) {
               <li
                 v-for="pin in c.pins ?? []"
                 :key="pin.pin"
-                class="flex min-h-9 items-center gap-2 rounded-[5px] border-0 border-b border-solid border-line px-1 py-1 last:border-b-0"
+                class="flex min-h-9 items-center gap-2 rounded-sm border-0 border-b border-solid border-line px-1 py-1 last:border-b-0"
                 :class="over === `${terminalOf(c)}.${pin.pin}` || fits(c, pin, picked) ? 't-selected' : ''"
                 :draggable="editable && !busy && !pinLocked(c, pin)"
                 @dragstart="dragStart(c, pin, $event)"
@@ -183,7 +184,7 @@ function rename(pin: WiringPin, e: Event) {
                 <span class="w-28 shrink-0 text-right">
                   <UiField
                     v-if="editable && pin.address"
-                    class="t-input h-6 px-1.5 text-right font-mono text-xs select-text"
+                    class="t-input t-input-sm text-right font-mono select-text"
                     :value="pin.name"
                     placeholder="—"
                     :aria-label="`What the PLC calls ${pin.pin}`"

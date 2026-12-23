@@ -46,7 +46,7 @@ const pairs = [
 ]
 // What a control wears in each of its colours: its text on its tint, what lies on its fill, its edge.
 const controls = ['neutral', 'teal', 'amber', 'red']
-const wornPairs = grounds.flatMap((on) => [['c-ink', [on, 'c-soft'], TEXT], ['c-edge', [on], EDGE]]).concat([['c-on', ['c-fill'], EDGE], ['c-mark', ['c-on'], TEXT]])
+const wornPairs = grounds.flatMap((on) => [['fg', [on, 'c-soft'], TEXT], ['c-ink', [on, 'c-soft'], TEXT], ['c-edge', [on], EDGE]]).concat([['c-on', ['c-fill'], EDGE], ['c-mark', ['c-on'], TEXT]])
 for (const [name, theme] of Object.entries({ dark, light })) {
   const measure = (tokens, who, [top, under, need]) => {
     const of = (t) => colour(tokens, t.startsWith('c-') ? `--${t}` : `--t-${t}`)
@@ -78,6 +78,9 @@ const files = (folder) => readdirSync(folder, { withFileTypes: true }).flatMap((
 // and parts is searched, not the shared components, which are where it is done.
 const own = [
   [/<[a-z][\w-]*\s(?:[^>"]|"[^"]*")*?\s:?title="/g, 'a title attribute, whose tooltip is the system\'s: use v-tip'],
+  [/\brounded(?:-[trbl]{1,2})?(?:-(?:xs|md|lg|\dxl|xl|\[[^\]]*\])|(?=[ "'`]))/g, 'a corner of its own: use rounded-sm, rounded-control, rounded-card or rounded-dialog'],
+  [/<input\b(?:[^>"]|"[^"]*")*type="search"/g, 'a search field of its own: use UiSearch'],
+  [/<p\b(?:[^>"]|"[^"]*")*role="alert"/g, 'a message of its own: use UiMessage'],
   [/\bt-(?:icon-)?btn\b/g, 'a button of its own: use UiButton or UiIconButton'],
 ]
 const ownExceptions = { 'frontend/src/components/editor/ProgramDiff.vue': 'the merge view asks for its button as an element' }

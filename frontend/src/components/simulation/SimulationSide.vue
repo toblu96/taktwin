@@ -6,6 +6,7 @@ import { expert } from '../../state/expert'
 import { changedSince, connectAsPlanned, disconnectPlc, openProgram, plcStates, project, refreshPlcs, refreshProject, simulation } from '../../state/sim'
 import UiChoiceMenu from '../../ui/UiChoiceMenu.vue'
 import UiButton from '../../ui/UiButton.vue'
+import UiMessage from '../../ui/UiMessage.vue'
 import { versionOptions } from '../editor/versions'
 import StationDock from '../station/StationDock.vue'
 import IconCode from '~icons/fluent/code-16-regular'
@@ -158,7 +159,7 @@ const hasControls = computed(() => (scene.value?.docks ?? []).some((d) => d.widg
         <div v-if="updates.length" class="mt-3 rounded-card border border-line bg-s0 px-2.5 py-2">
           <p class="m-0 text-xs text-muted">A newer version is installed: {{ updateText }}. This project keeps the one it was made with until you update it.</p>
           <UiButton class="mt-2" size="sm" :disabled="updating" @click="update">Update…</UiButton>
-          <p v-if="updateProblem" class="m-0 mt-2 text-xs text-danger" role="alert">{{ updateProblem }}</p>
+          <UiMessage v-if="updateProblem" class="mt-2" shape="line">{{ updateProblem }}</UiMessage>
         </div>
       </section>
       <section v-if="plcs.length" class="t-section">
@@ -218,7 +219,7 @@ const hasControls = computed(() => (scene.value?.docks ?? []).some((d) => d.widg
                 <IconCode />Program
               </UiButton>
             </div>
-            <p v-if="cardProblem[p.id]" class="m-0 px-2.5 pb-2 text-xs text-danger" role="alert">{{ cardProblem[p.id] }}</p>
+            <UiMessage v-if="cardProblem[p.id]" shape="line">{{ cardProblem[p.id] }}</UiMessage>
           </div>
         </div>
       </section>

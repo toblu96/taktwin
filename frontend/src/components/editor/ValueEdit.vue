@@ -75,7 +75,7 @@ function drop() {
         v-else
         ref="field"
         v-model="prepared[v.path]"
-        class="t-input h-6 w-20 shrink-0 px-1.5 font-mono text-xs focus-visible:outline-offset-[-2px]"
+        class="t-input t-input-sm w-20 shrink-0 font-mono focus-visible:outline-offset-[-2px]"
         :placeholder="v.type"
         :aria-label="`Prepared value of ${name}`"
         spellcheck="false"

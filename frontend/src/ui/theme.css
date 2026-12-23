@@ -415,14 +415,14 @@
   .t-icon-btn-sm {
     @apply size-6;
   }
-  .t-icon-btn[aria-pressed='true'] {
+  .t-icon-btn-pressed {
     @apply bg-highlight text-fg shadow-[inset_0_0_0_1px_var(--t-focus)];
   }
   .t-popup {
     @apply z-50 min-w-44 rounded-card border border-line bg-s2 p-1 text-fg shadow-pop;
   }
   .t-item {
-    @apply flex h-7 cursor-default items-center gap-2 rounded-[5px] px-2 text-fg outline-none select-none data-highlighted:bg-highlight;
+    @apply flex h-7 cursor-default items-center gap-2 rounded-sm px-2 text-fg outline-none select-none data-highlighted:bg-highlight;
   }
   /*
     A disabled field cannot be focused or have its text picked, and is greyed while what it holds
@@ -430,6 +430,10 @@
   */
   .t-input {
     @apply h-7 w-full rounded-control border border-control bg-s0 px-2 text-body text-fg placeholder:text-faint focus-visible:border-focus disabled:border-line disabled:bg-s1 disabled:text-muted disabled:select-none;
+  }
+  /* In a table's cell or a row of small controls. */
+  .t-input-sm {
+    @apply h-6 px-1.5 text-xs;
   }
   /* A part of a side bar's details, such as a module's settings, with its title. */
   .t-section {

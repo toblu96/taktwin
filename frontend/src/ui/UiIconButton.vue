@@ -8,5 +8,14 @@ const props = withDefaults(defineProps<{ label: string; tip?: string; size?: 'md
 </script>
 
 <template>
-  <button v-tip="props.tip || label" type="button" class="t-icon-btn" :class="size === 'sm' ? 't-icon-btn-sm' : ''" :aria-label="label" :aria-pressed="pressed"><slot /></button>
+  <button
+    v-tip="props.tip || label"
+    type="button"
+    class="t-icon-btn"
+    :class="[size === 'sm' ? 't-icon-btn-sm' : '', pressed ? 't-icon-btn-pressed' : '']"
+    :aria-label="label"
+    :aria-pressed="pressed"
+  >
+    <slot />
+  </button>
 </template>

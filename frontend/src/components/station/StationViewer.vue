@@ -2,6 +2,7 @@
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import WidgetList from './WidgetList.vue'
 import UiIconButton from '../../ui/UiIconButton.vue'
+import UiMessage from '../../ui/UiMessage.vue'
 import IconClose from '~icons/fluent/dismiss-16-regular'
 import { thumbnails, useSim } from '../../state/sim'
 import type { SceneInstance, SceneWidget } from '../../../bindings/github.com/toblu96/taktwin/internal/model'
@@ -234,9 +235,7 @@ onBeforeUnmount(() => {
 <template>
   <!-- The 3D view keeps its own colours in a light and a dark look, as the station does. -->
   <div ref="host" class="relative min-h-0 bg-view">
-    <p v-if="failed" class="absolute top-1/2 left-1/2 m-0 -translate-1/2 rounded-card bg-s1 px-4 py-3 text-danger shadow-pop" role="alert">
-      3D view unavailable: this machine could not start WebGL.
-    </p>
+    <UiMessage v-if="failed" class="absolute top-1/2 left-1/2 -translate-1/2" floating>3D view unavailable: this machine could not start WebGL.</UiMessage>
     <p v-else-if="hint" :class="chip" class="left-2 max-w-[calc(100%-1rem)]">{{ hint }}</p>
     <div v-if="popupWidgets.length" ref="popup" class="t-popup absolute top-0 left-0 min-w-44 p-3" role="dialog" :aria-label="selected?.name">
       <header class="mb-2 flex items-center justify-between gap-3">
@@ -246,13 +245,8 @@ onBeforeUnmount(() => {
       <WidgetList :widgets="popupWidgets" />
     </div>
     <!-- Over the I/O test's frame, and above the bar in its corner while it runs. -->
-    <p
-      v-if="actionMessage"
-      class="absolute left-1/2 z-20 m-0 max-w-[calc(100%-2rem)] -translate-x-1/2 rounded-card border border-danger/40 bg-s2 px-3 py-1.5 text-danger shadow-pop first-letter:uppercase"
-      :class="snapshot?.ioTest ? 'bottom-11' : 'bottom-3'"
-      role="status"
-    >
-      {{ actionMessage }}
-    </p>
+    <UiMessage v-if="actionMessage" class="absolute left-1/2 z-20 max-w-[calc(100%-2rem)] -translate-x-1/2" :class="snapshot?.ioTest ? 'bottom-11' : 'bottom-3'" floating>
+      <span class="inline-block first-letter:uppercase">{{ actionMessage }}</span>
+    </UiMessage>
   </div>
 </template>

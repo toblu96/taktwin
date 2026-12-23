@@ -5,6 +5,8 @@ import { busy, plug, unplug } from '../../state/builder'
 import { KINDS, wiringIndex } from '../../state/wiring'
 import { cableLocked, LOCKED } from '../../state/unlocks'
 import UiButton from '../../ui/UiButton.vue'
+import IconWiring from '~icons/fluent/plug-connected-20-regular'
+import UiEmpty from '../../ui/UiEmpty.vue'
 
 // The wiring of the station as a diagram: for each stand, its PLC and console on the left, the
 // interfaces in the middle and the I/O terminals on the right, each a box with its connectors,
@@ -137,7 +139,7 @@ onBeforeUnmount(() => sizes?.disconnect())
       <svg class="pointer-events-none absolute top-0 left-0 z-10" :width="size.width" :height="size.height" aria-hidden="true">
         <path v-for="p in paths" :key="p.key" :d="p.d" fill="none" :stroke="p.color" :stroke-width="p.active ? 3.5 : 2" :stroke-opacity="p.active ? 1 : 0.8" />
       </svg>
-      <p v-if="!stations.length" class="m-0 p-6 text-muted">Nothing is wired yet.</p>
+      <UiEmpty v-if="!stations.length" title="Nothing is wired yet" :icon="IconWiring">Modules with pins show here once the station has some.</UiEmpty>
       <section v-for="s in stations" :key="s.id" class="relative px-6 pt-5 pb-6">
         <h3 class="t-section-title">{{ s.name }}</h3>
         <div class="flex items-start gap-20">
@@ -163,7 +165,7 @@ onBeforeUnmount(() => sizes?.disconnect())
                   <li
                     v-for="c in list.connectors"
                     :key="c.ref"
-                    class="flex items-center gap-2 rounded-[5px] px-1 py-0.5"
+                    class="flex items-center gap-2 rounded-sm px-1 py-0.5"
                     :class="side(box, c) === 'right' ? 'flex-row-reverse text-right' : ''"
                   >
                     <button

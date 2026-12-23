@@ -1,9 +1,9 @@
 <script setup lang="ts">
 import { Service } from '../../../bindings/github.com/toblu96/taktwin/internal/simapp'
 import { simulation } from '../../state/sim'
-import IconWarning from '~icons/fluent/warning-16-filled'
 import IconAllOff from '~icons/fluent/circle-off-16-regular'
 import UiButton from '../../ui/UiButton.vue'
+import UiMessage from '../../ui/UiMessage.vue'
 
 // What happened on the station that needs an answer, over the top of the 3D view: something ran
 // into something, or workpieces fell off. A fall stays until it is acknowledged. During the I/O
@@ -12,7 +12,7 @@ import UiButton from '../../ui/UiButton.vue'
 // the top bar.
 const { snapshot } = simulation
 const onAmber =
-  'inline-flex h-5.5 cursor-default items-center gap-1 rounded-[4px] border-0 bg-transparent px-1.5 text-xs font-medium text-on-accent hover:bg-on-accent/12 [--t-ring-color:var(--t-on-accent)]'
+  'inline-flex h-5.5 cursor-default items-center gap-1 rounded-sm border-0 bg-transparent px-1.5 text-xs font-medium text-on-accent hover:bg-on-accent/12 [--t-ring-color:var(--t-on-accent)]'
 </script>
 
 <template>
@@ -28,18 +28,10 @@ const onAmber =
     </div>
   </div>
   <div class="pointer-events-none absolute inset-x-0 top-3 z-10 flex flex-col items-center gap-2 px-4" role="status">
-    <div
-      v-for="text in snapshot?.collisions ?? []"
-      :key="text"
-      class="pointer-events-auto flex max-w-full items-center gap-2 rounded-card border border-danger/40 bg-s2 py-1.5 pr-3 pl-3 shadow-pop"
-    >
-      <IconWarning class="size-4 shrink-0 text-danger" />
-      <span class="truncate">{{ text }}</span>
-    </div>
-    <div v-if="snapshot?.fellOff" class="pointer-events-auto flex items-center gap-2 rounded-card border border-danger/40 bg-s2 py-1.5 pr-1.5 pl-3 shadow-pop" role="alert">
-      <IconWarning class="size-4 shrink-0 text-danger" />
-      <span>{{ snapshot.fellOff === 1 ? 'A workpiece' : `${snapshot.fellOff} workpieces` }} fell off the station.</span>
-      <UiButton size="sm" @click="Service.AcknowledgeFellOff()">Acknowledge</UiButton>
-    </div>
+    <UiMessage v-for="text in snapshot?.collisions ?? []" :key="text" class="pointer-events-auto max-w-full" floating>{{ text }}</UiMessage>
+    <UiMessage v-if="snapshot?.fellOff" class="pointer-events-auto" floating>
+      {{ snapshot.fellOff === 1 ? 'A workpiece' : `${snapshot.fellOff} workpieces` }} fell off the station.
+      <template #action><UiButton size="sm" @click="Service.AcknowledgeFellOff()">Acknowledge</UiButton></template>
+    </UiMessage>
   </div>
 </template>

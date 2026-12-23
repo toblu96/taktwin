@@ -9,6 +9,8 @@ import { reloadCollections, reloadFiles } from '../state/sim'
 import UiSwitch from '../ui/UiSwitch.vue'
 import UiButton from '../ui/UiButton.vue'
 import UiIconButton from '../ui/UiIconButton.vue'
+import UiMessage from '../ui/UiMessage.vue'
+import UiProgress from '../ui/UiProgress.vue'
 import { expert, setExpert } from '../state/expert'
 import IconGeneral from '~icons/fluent/options-20-regular'
 import IconCollections from '~icons/fluent/box-multiple-20-regular'
@@ -20,7 +22,6 @@ import IconReload from '~icons/fluent/arrow-clockwise-16-regular'
 import IconChange from '~icons/fluent/folder-swap-16-regular'
 import IconImport from '~icons/fluent/arrow-import-16-regular'
 import IconDownload from '~icons/fluent/arrow-download-16-regular'
-import IconWarning from '~icons/fluent/warning-16-regular'
 import { checkForUpdate, installUpdate, openRelease, progress, restartForUpdate, setAutoCheck, update, updateAvailable, updateFailed, updating } from '../state/update'
 import { onPageKey } from '../ui/modal'
 
@@ -210,10 +211,10 @@ async function reload() {
                 <span class="text-xs text-muted">{{ fixed ? 'Set by TAKTWIN_HOME.' : 'Stations already in the old folder stay there.' }}</span>
               </div>
               <p v-if="status" class="m-0 text-xs text-muted" role="status">{{ status }}</p>
-              <p v-if="failed" class="m-0 text-danger" role="alert">{{ failed }}</p>
+              <UiMessage v-if="failed">{{ failed }}</UiMessage>
               <ul v-if="problems.length" class="m-0 flex list-none flex-col gap-1 p-0">
-                <li v-for="p in problems" :key="p.name" class="flex items-start gap-2 text-danger">
-                  <IconWarning class="mt-0.5 size-4 shrink-0" /><span><strong>{{ p.name }}</strong> {{ p.error }}</span>
+                <li v-for="p in problems" :key="p.name">
+                  <UiMessage><strong>{{ p.name }}</strong> {{ p.error }}</UiMessage>
                 </li>
               </ul>
             </section>
@@ -233,7 +234,7 @@ async function reload() {
               kept in your folder, and importing a newer one replaces it.
             </p>
             <p v-if="collectionStatus" class="m-0 mb-3 text-xs text-muted" role="status">{{ collectionStatus }}</p>
-            <p v-if="collectionFailed" class="m-0 mb-3 text-danger" role="alert">{{ collectionFailed }}</p>
+            <UiMessage v-if="collectionFailed" class="mb-3">{{ collectionFailed }}</UiMessage>
             <ul class="m-0 flex list-none flex-col gap-2 p-0">
               <li v-for="c in collections" :key="c.source + c.id + c.path" class="flex items-start gap-4 rounded-card border border-line bg-s1 px-4 py-3">
                 <div class="min-w-0 flex-1" :class="c.hidden || c.shadowed ? 'opacity-60' : ''">
@@ -248,7 +249,7 @@ async function reload() {
                     {{ count(c.stations, 'station') }} · {{ count(c.modules, 'module or accessory', 'modules and accessories') }} · {{ count(c.parts, 'part') }}
                   </p>
                   <p v-if="c.shadowed" class="m-0 mt-1 text-xs text-muted">Another collection with the id {{ c.id }} comes first and is used instead.</p>
-                  <p v-if="c.error" class="m-0 mt-1 text-danger">{{ c.error }}</p>
+                  <UiMessage v-if="c.error" class="mt-1" shape="line">{{ c.error }}</UiMessage>
                 </div>
                 <div class="flex shrink-0 gap-2">
                   <UiButton v-if="c.id" :disabled="busy" @click="toggleHidden(c)">{{ c.hidden ? 'Show' : 'Hide' }}</UiButton>
@@ -282,21 +283,12 @@ async function reload() {
                   <UiButton :disabled="updating" @click="checkForUpdate">{{ updating ? 'Checking…' : 'Check for updates' }}</UiButton>
                 </template>
                 <div v-if="progress" class="flex w-full items-center gap-3">
-                  <div
-                    class="h-1.5 flex-1 overflow-hidden rounded-full bg-s3"
-                    role="progressbar"
-                    aria-label="Download"
-                    :aria-valuenow="percent ?? undefined"
-                    aria-valuemin="0"
-                    aria-valuemax="100"
-                  >
-                    <div class="h-full rounded-full bg-focus" :style="{ width: `${percent ?? 5}%` }" />
-                  </div>
+                  <UiProgress class="flex-1" color="teal" :value="percent ?? 5" :max="100" label="Download" />
                   <span class="text-xs text-muted">{{ percent === null ? 'Downloading…' : `Downloading… ${percent} %` }}</span>
                 </div>
               </div>
               <UiSwitch :model-value="update?.autoCheck ?? true" label="Check for updates when Taktwin starts" @update:model-value="setAutoCheck" />
-              <p v-if="updateFailed || update?.problem" class="m-0 text-danger" role="alert">{{ updateFailed || update?.problem }}</p>
+              <UiMessage v-if="updateFailed || update?.problem">{{ updateFailed || update?.problem }}</UiMessage>
             </section>
           </template>
 

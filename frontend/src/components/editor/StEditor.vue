@@ -551,7 +551,7 @@ defineExpose({ focus: () => view.value?.focus() })
       <input
         ref="prepInput"
         v-model="prep.text"
-        class="t-input h-6 w-36 px-1.5 font-mono text-xs"
+        class="t-input t-input-sm w-36 font-mono"
         aria-label="Prepared value"
         @keydown.enter.prevent="prepareDone(true)"
         @keydown.esc.prevent="prepareDone(false)"

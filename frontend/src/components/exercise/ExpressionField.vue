@@ -4,6 +4,7 @@ import { defaultKeymap, history, historyKeymap } from '@codemirror/commands'
 import { Compartment, EditorState } from '@codemirror/state'
 import { EditorView, keymap, placeholder as placeholderExt } from '@codemirror/view'
 import { computed, onBeforeUnmount, onMounted, ref, shallowRef, watch } from 'vue'
+import UiMessage from '../../ui/UiMessage.vue'
 
 // A field for an expression, such as in.B1 && !out.M1, on one line: the names it can use are
 // completed as they are typed (Ctrl+Space shows them all), what does not fit the station shows
@@ -138,6 +139,6 @@ const shown = computed(() => {
       <div ref="host" class="min-w-0 flex-1" :class="{ 'pointer-events-none': disabled }" />
       <span v-if="shown" class="shrink-0 pr-2 font-mono text-2xs" :class="shown.class" v-tip="shown.title" role="status">= {{ shown.text }}</span>
     </div>
-    <p v-if="problem" class="m-0 mt-1 text-xs text-danger">{{ problem }}</p>
+    <UiMessage v-if="problem" class="mt-1" shape="line">{{ problem }}</UiMessage>
   </div>
 </template>

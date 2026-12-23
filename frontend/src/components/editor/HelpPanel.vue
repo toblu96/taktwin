@@ -5,6 +5,8 @@ import { stored } from '../../ui/stored'
 import HelpDiagram from './HelpDiagram.vue'
 import UiButton from '../../ui/UiButton.vue'
 import UiIconButton from '../../ui/UiIconButton.vue'
+import UiEmpty from '../../ui/UiEmpty.vue'
+import UiSearch from '../../ui/UiSearch.vue'
 import { entryOf, library, loadLibrary, type Entry, type Topic } from './library'
 import { tokenize, type TokenKind } from './st'
 import IconBack from '~icons/fluent/chevron-left-16-regular'
@@ -12,7 +14,6 @@ import IconChevron from '~icons/fluent/chevron-right-12-regular'
 import IconClose from '~icons/fluent/dismiss-16-regular'
 import IconCopy from '~icons/fluent/copy-16-regular'
 import IconDone from '~icons/fluent/checkmark-16-regular'
-import IconSearch from '~icons/fluent/search-16-regular'
 
 // The help of the program editor, on its right as VS Code shows a side panel: the function
 // blocks and functions the soft PLC brings, to search, each with what it does, its inputs and
@@ -31,7 +32,7 @@ const about = ref('')
 const back = ref<string[]>([])
 const openGroups = stored<string[]>('program.helpGroups', [])
 
-const search = ref<HTMLInputElement | null>(null)
+const search = ref<InstanceType<typeof UiSearch> | null>(null)
 const body = ref<HTMLElement | null>(null)
 
 const entry = computed(() => (page.value ? (library.value.find((e) => e.name === page.value) ?? null) : null))
@@ -124,10 +125,6 @@ watch(query, (q) => {
 
 function searchKey(e: KeyboardEvent) {
   if (e.key === 'Enter' && found.value[0]) open(found.value[0].name)
-  else if (e.key === 'Escape' && query.value) {
-    e.stopPropagation()
-    query.value = ''
-  }
 }
 
 function toggleGroup(name: string) {
@@ -175,7 +172,7 @@ function key(e: KeyboardEvent) {
 defineExpose({ show, focusSearch })
 
 const heading = 't-section-title mt-4 mb-1.5'
-const rowBase = 'grid w-full cursor-default items-baseline gap-2.5 rounded-[5px] border-0 bg-transparent py-1 pr-2 text-left hover:bg-hover focus-visible:-outline-offset-2'
+const rowBase = 'grid w-full cursor-default items-baseline gap-2.5 rounded-sm border-0 bg-transparent py-1 pr-2 text-left hover:bg-hover focus-visible:-outline-offset-2'
 const row = `${rowBase} grid-cols-[84px_1fr] pl-2`
 // A row in an open group of functions, in by the width of the group's arrow.
 const nested = `${rowBase} grid-cols-[84px_1fr] pl-6.5`
@@ -187,19 +184,7 @@ const nested = `${rowBase} grid-cols-[84px_1fr] pl-6.5`
       <h3 class="t-section-title m-0 flex-1">Help</h3>
       <UiIconButton size="sm" label="Close the help (Esc)" @click="emit('close')"><IconClose /></UiIconButton>
     </div>
-    <div class="relative mx-2.5 mb-2 shrink-0">
-      <IconSearch class="pointer-events-none absolute top-1.5 left-2 size-4 text-faint" />
-      <input
-        ref="search"
-        v-model="query"
-        class="t-input pl-8"
-        type="search"
-        placeholder="Search, such as edge, delay or count"
-        aria-label="Search the help"
-        spellcheck="false"
-        @keydown="searchKey"
-      />
-    </div>
+    <UiSearch ref="search" v-model="query" class="mx-2.5 mb-2 shrink-0" label="Search the help" placeholder="Search, such as edge, delay or count" @keydown="searchKey" />
     <div ref="body" class="min-h-0 flex-1 overflow-auto px-1.5 pb-4 select-text">
       <!-- A page. -->
       <article v-if="entry" class="px-2.5">
@@ -211,8 +196,8 @@ const nested = `${rowBase} grid-cols-[84px_1fr] pl-6.5`
         </div>
         <div class="mt-1.5 flex flex-wrap items-baseline gap-2">
           <h2 class="m-0 font-mono text-page font-semibold text-fg">{{ entry.name }}</h2>
-          <span class="rounded border border-solid border-line px-1.5 text-2xs/4 text-muted">{{ entry.kind === 'fb' ? 'Function block' : 'Function' }}</span>
-          <span class="rounded border border-solid border-line px-1.5 text-2xs/4 text-muted">{{ entry.library }}</span>
+          <span class="rounded-sm border border-solid border-line px-1.5 text-2xs/4 text-muted">{{ entry.kind === 'fb' ? 'Function block' : 'Function' }}</span>
+          <span class="rounded-sm border border-solid border-line px-1.5 text-2xs/4 text-muted">{{ entry.library }}</span>
         </div>
         <p class="mt-2 mb-0 text-body/5 text-fg">{{ entry.text }}</p>
         <p v-if="entry.call" class="mt-2 mb-0 rounded-control bg-s1 px-3 py-1.5 font-mono text-xs text-fg">{{ entry.call }}</p>
@@ -228,7 +213,7 @@ const nested = `${rowBase} grid-cols-[84px_1fr] pl-6.5`
           <div
             v-for="p in entry.pins"
             :key="p.name"
-            class="col-span-3 grid grid-cols-subgrid items-baseline gap-x-2.5 rounded-[5px] px-2 py-[3px]"
+            class="col-span-3 grid grid-cols-subgrid items-baseline gap-x-2.5 rounded-sm px-2 py-[3px]"
             :class="pinOn(p) ? 'bg-highlight outline outline-1 -outline-offset-1 outline-focus' : ''"
             :data-pin-on="pinOn(p) ? '' : undefined"
           >
@@ -271,7 +256,7 @@ const nested = `${rowBase} grid-cols-[84px_1fr] pl-6.5`
         <p v-if="about" class="mx-2.5 mt-1 mb-2 text-body/[19px] text-fg">
           <b class="font-mono font-semibold">{{ topicWord }}</b>{{ about.slice(topicWord.length) }}: the help covers the function blocks and functions the PLC brings.
         </p>
-        <p v-if="!found.length && !about" class="mx-2.5 mt-1 mb-2 text-xs text-muted">Nothing found for “{{ query.trim() }}”.</p>
+        <UiEmpty v-if="!found.length && !about" class="mx-2.5 mt-1 mb-2">Nothing found for “{{ query.trim() }}”.</UiEmpty>
         <UiButton v-if="!found.length" class="mx-2.5" @click="query = ''">Show the whole list</UiButton>
         <template v-for="kind in ['fb', 'function']" :key="kind">
           <template v-if="found.some((e) => e.kind === kind)">
@@ -301,7 +286,7 @@ const nested = `${rowBase} grid-cols-[84px_1fr] pl-6.5`
         <h4 :class="[heading, 'mx-2.5 mt-5']">Functions</h4>
         <template v-for="g in functionGroups" :key="g.name">
           <button
-            class="flex h-7 w-full cursor-default items-center gap-1.5 rounded-[5px] border-0 bg-transparent px-2 text-left text-body text-fg hover:bg-hover focus-visible:-outline-offset-2"
+            class="flex h-7 w-full cursor-default items-center gap-1.5 rounded-sm border-0 bg-transparent px-2 text-left text-body text-fg hover:bg-hover focus-visible:-outline-offset-2"
             :aria-expanded="openGroups.includes(g.name)"
             @click="toggleGroup(g.name)"
           >

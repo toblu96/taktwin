@@ -17,7 +17,7 @@ import IconUp from '~icons/fluent/chevron-left-16-regular'
 import IconAdd from '~icons/fluent/add-16-regular'
 import IconOpen from '~icons/fluent/open-16-regular'
 import IconReset from '~icons/fluent/arrow-counterclockwise-16-regular'
-import IconWarning from '~icons/fluent/warning-16-regular'
+import UiMessage from '../../ui/UiMessage.vue'
 
 // What the library shows: the entry chosen, or a part of it clicked in the preview, with how it
 // behaves, what it holds as a tree, ways to try it, its settings and its signals.
@@ -128,8 +128,8 @@ const startProject = () => current.value && newProject({ station: current.value.
     </header>
 
     <div v-if="current" class="min-h-0 flex-1 overflow-y-auto">
-      <p v-if="entry?.error" class="t-section m-0 flex items-start gap-2 text-danger"><IconWarning class="mt-0.5 size-4 shrink-0" />{{ entry.error }}</p>
-      <p v-if="actionMessage" class="t-section m-0 text-danger first-letter:uppercase" role="status">{{ actionMessage }}</p>
+      <UiMessage v-if="entry?.error" shape="strip">{{ entry.error }}</UiMessage>
+      <UiMessage v-if="actionMessage" shape="strip"><span class="inline-block first-letter:uppercase">{{ actionMessage }}</span></UiMessage>
 
       <section v-if="shown?.behaviour?.length" class="t-section">
         <h3 class="t-section-title">How it behaves</h3>

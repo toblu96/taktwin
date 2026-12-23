@@ -17,7 +17,7 @@ const open = defineModel<boolean>({ required: true })
     :label="`Open to students: ${props.label}`"
     :tip="open ? `${props.label}: open to students. Click to lock it` : `${props.label}: locked. Click to open it to students`"
     :class="open ? 'text-accent-ink hover:text-accent-ink' : ''"
-    :pressed="open"
+    :aria-pressed="open"
     :disabled="disabled"
     @click="open = !open"
   >

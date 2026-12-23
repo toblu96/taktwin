@@ -4,6 +4,7 @@ import { ProgramService } from '../../../bindings/github.com/toblu96/taktwin/int
 import UiChoiceCards from '../../ui/UiChoiceCards.vue'
 import UiDialog from '../../ui/UiDialog.vue'
 import UiButton from '../../ui/UiButton.vue'
+import UiMessage from '../../ui/UiMessage.vue'
 import IconProgram from '~icons/fluent/code-16-regular'
 import IconBlock from '~icons/fluent/cube-16-regular'
 import IconFunction from '~icons/fluent/math-formula-16-regular'
@@ -80,7 +81,7 @@ async function add() {
           :aria-invalid="!!problem"
           aria-describedby="new-pou-problem"
         />
-        <span v-if="problem" id="new-pou-problem" role="alert" class="text-xs text-danger">{{ problem }}</span>
+        <UiMessage v-if="problem" id="new-pou-problem" shape="line">{{ problem }}</UiMessage>
       </label>
       <div class="flex flex-col gap-1">
         <span class="t-label">Kind</span>

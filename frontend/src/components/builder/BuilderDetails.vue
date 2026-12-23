@@ -29,6 +29,7 @@ import IconCursor from '~icons/fluent/cursor-click-20-regular'
 import IconChevron from '~icons/fluent/chevron-right-12-regular'
 import UiField from '../../ui/UiField.vue'
 import UiButton from '../../ui/UiButton.vue'
+import UiMessage from '../../ui/UiMessage.vue'
 import { isLocked, isOpen, setOpen, student, teacher } from '../../state/unlocks'
 
 // The builder's side bar on the right: the module being added, with where it would go and
@@ -94,7 +95,7 @@ const field = 't-input w-24 text-right font-mono text-xs select-text'
 
 <template>
   <aside class="flex h-full min-h-0 flex-col bg-s1" aria-label="Details">
-    <p v-if="problem || lockProblem" class="m-0 shrink-0 border-0 border-b border-solid border-line px-3 py-2 text-danger" role="alert">{{ problem || lockProblem }}</p>
+    <UiMessage v-if="problem || lockProblem" shape="strip">{{ problem || lockProblem }}</UiMessage>
 
     <template v-if="pending">
       <header class="shrink-0 border-0 border-b border-solid border-line px-3 py-2.5">
@@ -108,7 +109,7 @@ const field = 't-input w-24 text-right font-mono text-xs select-text'
           <p v-if="!check" class="m-0 text-muted">Checking…</p>
           <p v-else-if="check.ok" class="m-0 font-medium text-ok">Fits here.</p>
           <template v-else>
-            <p class="m-0 text-danger">{{ check.reason }}</p>
+            <UiMessage>{{ check.reason }}</UiMessage>
             <UiButton v-if="check.fix" class="self-start" :disabled="busy" @click="putDown(true)">{{ check.fix }} and put it here</UiButton>
           </template>
         </template>

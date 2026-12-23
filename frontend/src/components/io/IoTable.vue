@@ -60,7 +60,7 @@ const counters = computed(() => plcScene.value?.counters ?? [])
 const counts = (c: { a: string; b?: string }) => (c.b ? `Counts ${c.a} and ${c.b}, four counts a pulse` : `Counts ${c.a}`)
 
 const cell = 'border-0 border-b border-solid border-line py-1 pr-3 align-middle'
-const number = 't-input h-6 w-16 px-1.5 text-right font-mono text-xs'
+const number = 't-input t-input-sm w-16 text-right font-mono'
 </script>
 
 <template>

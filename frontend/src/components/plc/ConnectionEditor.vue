@@ -18,6 +18,8 @@ import IconUnbind from '~icons/fluent/link-dismiss-16-regular'
 import UiField from '../../ui/UiField.vue'
 import UiButton from '../../ui/UiButton.vue'
 import UiIconButton from '../../ui/UiIconButton.vue'
+import UiMessage from '../../ui/UiMessage.vue'
+import UiEmpty from '../../ui/UiEmpty.vue'
 
 // The editor of a connection, in a large dialog over the simulation: which item of the controller
 // each signal of the station is exchanged with, picked from what the controller offers, browsed
@@ -315,8 +317,8 @@ const counts = computed(() => {
       <span v-if="unsaved" class="text-xs text-accent-ink" role="status">Not saved yet</span>
       <UiButton color="amber" :disabled="busy || !doc" tip="Keeps the bindings in the project, for the PLC's next connection" @click="save()">Save</UiButton>
     </header>
-    <p v-if="message" class="m-0 shrink-0 border-0 border-b border-solid border-line px-3 py-2 text-danger" role="alert">{{ message }}</p>
-    <p v-else-if="preview?.error" class="m-0 shrink-0 border-0 border-b border-solid border-line px-3 py-2 text-danger">{{ preview.error }}</p>
+    <UiMessage v-if="message" shape="strip">{{ message }}</UiMessage>
+    <UiMessage v-else-if="preview?.error" shape="strip">{{ preview.error }}</UiMessage>
 
     <div v-if="tab === 'json'" class="flex min-h-0 flex-1 flex-col gap-2 p-3">
       <p class="m-0 text-xs text-muted">The whole connection, as its file has it: vars as a JSON Schema, the driver's settings, namespaces, bindings and templates.</p>
@@ -326,7 +328,7 @@ const counts = computed(() => {
         spellcheck="false"
         aria-label="The connection as JSON"
       />
-      <p v-if="jsonError" class="m-0 text-danger" role="alert">{{ jsonError }}</p>
+      <UiMessage v-if="jsonError">{{ jsonError }}</UiMessage>
     </div>
 
     <div v-else-if="doc" class="flex min-h-0 flex-1">
@@ -338,7 +340,7 @@ const counts = computed(() => {
           </UiIconButton>
         </div>
         <p v-if="browsing" class="m-0 px-3 pb-2 text-xs text-muted">Looking…</p>
-        <p v-else-if="!tree.length" class="m-0 px-3 pb-2 text-xs text-muted">Nothing found: is the controller running, and does the connection's form say where it is?</p>
+        <UiEmpty v-else-if="!tree.length" class="px-3 pb-2">Nothing found: is the controller running, and does the connection's form say where it is?</UiEmpty>
         <UiTree :items="tree" label="Nodes on the controller" class="min-h-0 flex-1 overflow-auto px-1.5 pb-2" @select="pickRow" @toggle="openRow" />
       </aside>
       <div class="min-w-0 flex-1 overflow-auto">
@@ -394,7 +396,7 @@ const counts = computed(() => {
                 </td>
                 <td class="py-1 pr-2">
                   <UiField
-                    class="t-input h-6 px-1.5 font-mono text-xs select-text"
+                    class="t-input t-input-sm font-mono select-text"
                     :class="missing(s) ? 'border-danger' : ''"
                     type="text"
                     :value="itemText(bindingOf(s)?.item)"

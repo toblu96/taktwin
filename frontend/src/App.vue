@@ -8,6 +8,7 @@ import AskDialog from './components/shell/AskDialog.vue'
 import HandOutDialog from './components/project/HandOutDialog.vue'
 import PickFile from './components/shell/PickFile.vue'
 import UiTooltip from './ui/UiTooltip.vue'
+import UiMessage from './ui/UiMessage.vue'
 import { connect, loadError } from './state/sim'
 import { connectUpdates } from './state/update'
 import { trackEvents } from './state/events'
@@ -24,7 +25,7 @@ onMounted(() => {
 </script>
 
 <template>
-  <p v-if="loadError" class="m-0 p-6 text-danger" role="alert">Could not load the station: {{ loadError }}</p>
+  <UiMessage v-if="loadError" class="m-6">Could not load the station: {{ loadError }}</UiMessage>
   <!-- The frame: the activity bar along the left, the open project's bar on top, the page, and the status bar along the bottom. -->
   <div v-else class="flex h-full flex-col">
     <div class="flex min-h-0 flex-1">

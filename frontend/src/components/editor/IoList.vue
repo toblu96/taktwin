@@ -9,6 +9,8 @@ import IconRelease from '~icons/fluent/lock-open-16-regular'
 import ValueEdit from './ValueEdit.vue'
 import UiButton from '../../ui/UiButton.vue'
 import UiIconButton from '../../ui/UiIconButton.vue'
+import UiMessage from '../../ui/UiMessage.vue'
+import UiEmpty from '../../ui/UiEmpty.vue'
 
 // The I/O list of a PLC's program, as CODESYS's I/O mapping shows it: every input and output of
 // the PLC by its address, under the connector it is wired to, with the name the program gives
@@ -204,12 +206,12 @@ function station(r: Channel) {
               </td>
             </tr>
             <tr v-if="problem[r.at]">
-              <td colspan="5" class="px-1.5 pb-1.5 text-xs text-danger" role="alert">{{ problem[r.at] }}</td>
+              <td colspan="5" class="px-1.5 pb-1.5"><UiMessage shape="line">{{ problem[r.at] }}</UiMessage></td>
             </tr>
           </template>
         </tbody>
       </table>
-      <p v-if="!rows.length" class="m-0 p-4 text-muted">The PLC has no inputs or outputs.</p>
+      <UiEmpty v-if="!rows.length" class="p-4">The PLC has no inputs or outputs.</UiEmpty>
     </div>
   </div>
 </template>

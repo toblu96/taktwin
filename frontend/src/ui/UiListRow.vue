@@ -3,12 +3,12 @@ import { computed } from 'vue'
 import type { ListOrder } from './list'
 import UiMenu, { type MenuEntry } from './UiMenu.vue'
 import UiIconButton from './UiIconButton.vue'
+import UiMessage from './UiMessage.vue'
 import IconDrag from '~icons/fluent/re-order-dots-vertical-16-regular'
 import IconUp from '~icons/fluent/arrow-up-20-regular'
 import IconDown from '~icons/fluent/arrow-down-20-regular'
 import IconCopy from '~icons/fluent/copy-20-regular'
 import IconBin from '~icons/fluent/delete-16-regular'
-import IconWarning from '~icons/fluent/warning-16-regular'
 import { vTip } from './tip'
 
 // A row of a list that a person writes, such as a rule, a condition or a step: every list of
@@ -128,7 +128,7 @@ const menu = computed<MenuEntry[]>(() => {
       <slot name="below" />
     </div>
     <ul v-if="problems.length" class="m-0 mt-1.5 list-none p-0" :style="{ paddingLeft: `${indent}px` }">
-      <li v-for="(p, j) in problems" :key="j" class="flex items-start gap-1.5 text-xs text-danger"><IconWarning class="mt-px size-3.5 shrink-0" />{{ p }}</li>
+      <li v-for="(p, j) in problems" :key="j"><UiMessage shape="line">{{ p }}</UiMessage></li>
     </ul>
     <div v-if="$slots.after" class="mt-1.5" :style="{ paddingLeft: `${indent}px` }">
       <slot name="after" />

@@ -7,6 +7,7 @@ import ExerciseHelp from './ExerciseHelp.vue'
 import { moveIn, useListOrder } from '../../ui/list'
 import UiListRow from '../../ui/UiListRow.vue'
 import UiButton from '../../ui/UiButton.vue'
+import UiEmpty from '../../ui/UiEmpty.vue'
 import IconAdd from '~icons/fluent/add-16-regular'
 
 // Named expressions, which steps and other conditions use by their name, such as base for the
@@ -88,7 +89,7 @@ const duplicate = (i: number) => conditions.value.splice(i + 1, 0, { id: ids--, 
         />
       </UiListRow>
     </ol>
-    <p v-if="!conditions.length" class="m-0 py-2 text-muted">No conditions yet.</p>
+    <UiEmpty v-if="!conditions.length" class="py-2">No conditions yet.</UiEmpty>
     <UiButton v-if="editable" class="mt-1.5" @click="add"><IconAdd />Add condition</UiButton>
   </div>
 </template>

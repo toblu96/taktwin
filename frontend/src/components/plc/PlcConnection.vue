@@ -10,6 +10,7 @@ import IconSearch from '~icons/fluent/search-16-regular'
 import IconBindings from '~icons/fluent/arrow-swap-16-regular'
 import UiField from '../../ui/UiField.vue'
 import UiButton from '../../ui/UiButton.vue'
+import UiMessage from '../../ui/UiMessage.vue'
 
 // How a PLC of the station connects, in the simulation's panel with the PLC selected: none, the
 // app's soft PLC, or a controller outside the app. Choosing takes effect at once and is kept in
@@ -303,7 +304,7 @@ function setValue(f: Field, v: unknown) {
       :model-value="!!planned?.autoConnect"
       @update:model-value="(on: boolean) => void setAutoConnect(on)"
     />
-    <p v-if="message" class="m-0 mt-2 text-danger" role="alert">{{ message }}</p>
+    <UiMessage v-if="message" class="mt-2">{{ message }}</UiMessage>
 
     <div v-if="mode === 'external'" class="mt-3 flex flex-col gap-3">
       <div class="flex flex-col gap-1">

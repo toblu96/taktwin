@@ -146,10 +146,19 @@ The drawing of Takt and Twin has lighter and darker shades of its own, in `COLOU
 
 - **Type:** the system's own font, and its monospaced one for code and signal names. The wordmark is set in Inter, as outlines. The banner uses Inter too.
 - **Sizes:** five, and no others. `text-2xs` (11 pixels) for tags and small headings, `text-xs` (12) for what stands beside, `text-body` (13) for text and controls, `text-title` (15) for titles, `text-page` (20) for the name of a page.
-- **Corners:** 6 pixels for controls, 8 for cards, 10 for dialogs (`rounded-control`, `rounded-card`, `rounded-dialog`).
+- **Corners:** 6 pixels for controls, 8 for cards, 10 for dialogs, and 4 for what sits inside one of them, such as a tag or a menu's row (`rounded-control`, `rounded-card`, `rounded-dialog`, `rounded-sm`).
+- **Sizes of controls:** 28 pixels, or 24 in the rows of a table and in panels (`md` and `sm`, `t-input-sm` for a field). An icon in a control is 16 pixels, and in the main menu 20.
+- **Icons:** outlined, and filled only for what is on or in front: the page you are on, a switch, the sign of a message.
 - **Depth:** surfaces step from `s0` to `s3` with hairlines between them. Only what floats has a shadow (`shadow-pop`).
 - **Motion:** colours change at once. Only what changes its place may move there, in 150 milliseconds at most: a switch's thumb, the choice in a row of options. A dialog may fade in. Beyond that, only the simulation and the mascot move.
 - **Decoration:** no gradients or glass in the app. The logo's plate has the only gradient.
+
+## Words
+
+- **Buttons** say what they do, with a verb: *Save a copy*, not *OK*. One that asks for more first ends in an ellipsis: *Delete…*
+- **A message** says what happened, then what it means or what to do about it, in a sentence each: *The project could not be opened. Its file was moved or deleted.* No codes, no *Oops*, no exclamation marks. Red is for what failed, amber for what to take note of, grey for a hint.
+- **An empty place** says what goes there, and offers the next step where there is one.
+- **A tooltip** adds something: a shortcut, what will happen, or why a control is off.
 
 ## Checking it
 
