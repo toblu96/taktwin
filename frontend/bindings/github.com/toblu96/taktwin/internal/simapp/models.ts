@@ -762,6 +762,11 @@ export interface ProjectInfo {
     "lastCheck"?: LastCheck | null;
 
     /**
+     * StoppedCheck is when a check was stopped, if none ran to its end since.
+     */
+    "stoppedCheck"?: string;
+
+    /**
      * InFolder says that the file is in the user folder's projects, where new ones are made;
      * the others are listed because they were opened.
      */

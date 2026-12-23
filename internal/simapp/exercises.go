@@ -218,9 +218,12 @@ func (s *Service) StartCheck(id string) error {
 		// Let go before anyone hears that the check is over and starts the next.
 		e.EndCheck()
 		s.check.mu.Unlock()
-		// A check that was stopped says nothing about the program.
-		if !stopped {
-			s.keepCheck(project, LastCheck{Exercise: id, Passed: passed, At: time.Now().UTC().Format(time.RFC3339)})
+		// A check that was stopped says nothing about the program: the last one that ran to its
+		// end stays kept beside it.
+		if now := time.Now().UTC().Format(time.RFC3339); stopped {
+			s.keepStopped(project, now)
+		} else {
+			s.keepCheck(project, LastCheck{Exercise: id, Passed: passed, At: now})
 		}
 		stop()
 		s.emitCheck()
@@ -295,7 +298,18 @@ func (s *Service) keepCheck(project string, c LastCheck) {
 	if project == "" || s.proj.key() != project {
 		return
 	}
-	s.proj.def.LastCheck = &c
+	s.proj.def.LastCheck, s.proj.def.StoppedCheck = &c, ""
+	_ = s.saveProject()
+}
+
+// keepStopped keeps when a check was stopped in the project it ran in, if that is still open.
+func (s *Service) keepStopped(project, at string) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if project == "" || s.proj.key() != project {
+		return
+	}
+	s.proj.def.StoppedCheck = at
 	_ = s.saveProject()
 }
 

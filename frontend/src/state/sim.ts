@@ -279,10 +279,16 @@ export async function newEmptyProject(collection: string, name = '') {
 // What takes a picture of the simulation's 3D view, while it shows.
 export const thumbnails: { take: (() => string | null) | null } = { take: null }
 
+// What a page has to ask before its project closes or another opens, such as the exercise being
+// written while it cannot be saved, and what it hears when the project stays open after all.
+export const leaving: { ask: (() => Promise<boolean>) | null; stay: (() => void) | null } = { ask: null, stay: null }
+const mayLeave = async () => !leaving.ask || (await leaving.ask())
+
 // Closes the project: it keeps a picture of its station to be shown by, its file is written,
 // its PLCs are disconnected, and the app shows its projects. Changes that cannot be written
 // into the file are saved as a copy or dropped, after asking; cancelling keeps it open.
 export async function closeProject() {
+  if (!(await mayLeave())) return
   const name = project.value?.name ?? ''
   // A file that cannot be written gets no new picture, which would be a change to ask about.
   const picture = saveState.value?.state === 'readOnly' ? null : thumbnails.take?.()
@@ -296,8 +302,10 @@ export async function closeProject() {
       text: `The reason: ${why.replace(/\.$/, '')}. Save the changes as a copy, or close without them?`,
       actions: [COPY, 'Close without saving'],
     })
-    if (!answer) return
-    if (answer === COPY && !(await Service.SaveProjectAs())) return
+    if (!answer || (answer === COPY && !(await Service.SaveProjectAs()))) {
+      leaving.stay?.()
+      return
+    }
     if (answer !== COPY) await Service.CloseProjectDiscarding()
   }
   programming.value = null
@@ -343,6 +351,7 @@ export async function openProjectFile(path: string) {
     if (!answer) return
     options.restore = answer === RESTORE
   }
+  if (!(await mayLeave())) return
   await show(Service.OpenProjectFile(path, options).then(() => Service.Scene()))
 }
 

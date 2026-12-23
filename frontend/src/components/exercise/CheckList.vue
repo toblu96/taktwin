@@ -85,7 +85,7 @@ async function run(job: () => Promise<unknown>) {
       <li v-for="(line, i) in lines" :key="i" class="flex items-start gap-2">
         <CheckIcon :state="line.state" class="mt-0.5" />
         <span class="min-w-0 flex-1">
-          <span :class="line.state === 'pending' || line.state === 'passed' ? 'text-muted' : 'text-fg'">{{ line.line }}</span>
+          <span :class="line.state === 'running' || line.state === 'failed' ? 'text-fg' : 'text-muted'">{{ line.line }}</span>
           <CheckProgress v-if="line.timing" :timing="line.timing" />
           <CheckReasons v-if="line.state === 'failed' && (line.why || line.reasons?.length)" :line="line" />
         </span>

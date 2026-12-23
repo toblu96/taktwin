@@ -7,6 +7,7 @@ import IconCube from '~icons/fluent/cube-16-regular'
 import IconTask from '~icons/fluent/clipboard-task-20-regular'
 import IconPassed from '~icons/fluent/checkmark-circle-16-filled'
 import IconFailed from '~icons/fluent/dismiss-circle-16-filled'
+import IconCancelled from '~icons/fluent/subtract-circle-16-filled'
 import IconRename from '~icons/fluent/rename-20-regular'
 import IconCopy from '~icons/fluent/copy-20-regular'
 import IconFolder from '~icons/fluent/folder-20-regular'
@@ -94,6 +95,17 @@ function ago(iso?: string) {
   return 'just now'
 }
 const exact = (iso?: string) => (iso ? new Date(iso).toLocaleString() : '')
+
+// How the last check went. One that was stopped since says nothing about the program, so the one
+// before it stays in the tooltip.
+const check = computed(() => {
+  const last = p.value.lastCheck
+  const before = last ? `The last full check ${last.passed ? 'passed' : 'failed'}, ${exact(last.at)}` : ''
+  if (p.value.stoppedCheck) return { icon: IconCancelled, text: 'Check cancelled', class: 'text-muted', tip: before || `Cancelled ${exact(p.value.stoppedCheck)}` }
+  if (!last) return null
+  const tip = `Checked ${exact(last.at)}`
+  return last.passed ? { icon: IconPassed, text: 'Check passed', class: 'text-ok', tip } : { icon: IconFailed, text: 'Check failed', class: 'text-danger', tip }
+})
 </script>
 
 <template>
@@ -111,44 +123,47 @@ const exact = (iso?: string) => (iso ? new Date(iso).toLocaleString() : '')
       <UiTag v-if="p.exercise" solid class="absolute top-2 left-2">Exercise</UiTag>
     </button>
     <!-- The text below the picture opens the project as well; its menu and the name being typed do not. -->
-    <div class="flex items-start gap-2 px-3 pt-2.5 pb-3" @click="openFromText">
-      <div class="min-w-0 flex-1">
-        <input
-          v-if="renaming"
-          ref="input"
-          v-model="newName"
-          class="t-input t-input-sm text-body font-semibold"
-          type="text"
-          maxlength="80"
-          aria-label="New name"
-          @keydown.enter="finishRename"
-          @keydown.esc="renaming = false"
-          @blur="finishRename"
-        />
-        <button
-          v-else
-          tabindex="-1"
-          class="block w-full cursor-default truncate border-0 bg-transparent p-0 text-left font-semibold text-fg"
-          v-tip="p.path"
-          :disabled="busy || !!p.problem"
-        >
-          {{ p.name }}
-        </button>
-        <p v-if="!p.missing" class="m-0 mt-0.5 flex items-center gap-1.5 text-xs text-muted">
-          <component :is="p.exercise ? IconTask : IconCube" class="size-3.5 shrink-0" />
-          <span class="truncate">{{ p.exerciseName ? `${p.exerciseName} · ${p.stationName}` : p.stationName }}</span>
-        </p>
-        <UiMessage v-if="p.problem" class="mt-2" shape="line">{{ p.problem }}</UiMessage>
-        <p v-else class="m-0 mt-2 flex items-center justify-between gap-2 text-xs text-faint">
-          <span class="truncate" v-tip="exact(p.modified)">{{ ago(p.modified) }}<span v-if="folder" v-tip="p.path"> · in {{ folder }}</span></span>
-          <span v-if="p.lastCheck" class="flex items-center gap-1 font-medium" :class="p.lastCheck.passed ? 'text-ok' : 'text-danger'" v-tip="`Checked ${exact(p.lastCheck.at)}`">
-            <component :is="p.lastCheck.passed ? IconPassed : IconFailed" class="size-3.5" />{{ p.lastCheck.passed ? 'Check passed' : 'Check failed' }}
-          </span>
-        </p>
+    <div class="px-3 pt-2.5 pb-3" @click="openFromText">
+      <div class="flex items-start gap-2">
+        <div class="min-w-0 flex-1">
+          <input
+            v-if="renaming"
+            ref="input"
+            v-model="newName"
+            class="t-input t-input-sm text-body font-semibold"
+            type="text"
+            maxlength="80"
+            aria-label="New name"
+            @keydown.enter="finishRename"
+            @keydown.esc="renaming = false"
+            @blur="finishRename"
+          />
+          <button
+            v-else
+            tabindex="-1"
+            class="block w-full cursor-default truncate border-0 bg-transparent p-0 text-left font-semibold text-fg"
+            v-tip="p.path"
+            :disabled="busy || !!p.problem"
+          >
+            {{ p.name }}
+          </button>
+          <p v-if="!p.missing" class="m-0 mt-0.5 flex items-center gap-1.5 text-xs text-muted">
+            <component :is="p.exercise ? IconTask : IconCube" class="size-3.5 shrink-0" />
+            <span class="truncate">{{ p.exerciseName ? `${p.exerciseName} · ${p.stationName}` : p.stationName }}</span>
+          </p>
+          <UiMessage v-if="p.problem" class="mt-2" shape="line">{{ p.problem }}</UiMessage>
+        </div>
+        <div class="-mr-1" @click.stop>
+          <UiMenu :items="menu" :label="`More for ${p.name}`" />
+        </div>
       </div>
-      <div class="-mr-1" @click.stop>
-        <UiMenu :items="menu" :label="`More for ${p.name}`" />
-      </div>
+      <!-- Below both, so that how the check went ends at the card's edge, under the menu. -->
+      <p v-if="!p.problem" class="m-0 mt-2 flex items-center justify-between gap-2 text-xs text-faint">
+        <span class="truncate" v-tip="exact(p.modified)">{{ ago(p.modified) }}<span v-if="folder" v-tip="p.path"> · in {{ folder }}</span></span>
+        <span v-if="check" class="flex shrink-0 items-center gap-1 font-medium" :class="check.class" v-tip="check.tip">
+          <component :is="check.icon" class="size-3.5" />{{ check.text }}
+        </span>
+      </p>
     </div>
   </article>
 </template>

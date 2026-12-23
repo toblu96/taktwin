@@ -5,11 +5,11 @@ import type { Check, Timing } from '../../bindings/github.com/toblu96/taktwin/in
 import { connectAsPlanned, plcStates, simulation } from './sim'
 
 // The check of an exercise, as a grading sheet: every line it goes through shows from the start,
-// and only how each one stands changes as the check runs: not reached yet, being checked, passed
-// or failed. The state comes from the app's check, kept in step by its event while any page
+// and only how each one stands changes as the check runs: not reached yet, being checked, passed,
+// failed, or cancelled, the one a check was stopped at. The state comes from the app's check, kept in step by its event while any page
 // shows it, and the lines from the exercise before a check has run.
 
-export type LineState = 'pending' | 'running' | 'passed' | 'failed'
+export type LineState = 'pending' | 'running' | 'passed' | 'failed' | 'cancelled'
 export interface SheetLine extends Check {
   state: LineState
   // How long the line being checked has, and since when, if it takes time.
@@ -93,7 +93,7 @@ export function useSheet(exercise: () => string | undefined, check: Ref<CheckSta
       const c = checked.get(i)
       if (c) out.push({ ...c, state: c.ok ? 'passed' : 'failed' })
       else if (r?.running && !failed && i === next) out.push({ ...p, state: 'running', timing: r.current?.index === i ? r.current : undefined })
-      else out.push({ ...p, state: 'pending' })
+      else out.push({ ...p, state: r?.stopped && !failed && i === next ? 'cancelled' : 'pending' })
     })
     extras(plan.length)
     return out

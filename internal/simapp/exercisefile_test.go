@@ -323,7 +323,8 @@ func TestACheckNeedsAConnectedPLC(t *testing.T) {
 }
 
 // A check that is stopped neither passed nor failed: it says that it was stopped, keeps no
-// line as failed, leaves the station running, and the project does not keep it as its last check.
+// line as failed, leaves the station running, and the project keeps when it was stopped beside the last check
+// that ran to its end.
 func TestAStoppedCheckIsNotAFailedOne(t *testing.T) {
 	s, _ := newService(t)
 	if _, err := s.NewProject("", Base{Exercise: "load-a-pallet"}); err != nil {
@@ -337,6 +338,7 @@ func TestAStoppedCheckIsNotAFailedOne(t *testing.T) {
 	if err := s.StartCheck("load-a-pallet"); err != nil {
 		t.Fatal(err)
 	}
+	s.keepCheck(s.Project().Path, LastCheck{Exercise: "load-a-pallet", Passed: true})
 	if s.Check().Stopped {
 		t.Error("a check that runs is not stopped")
 	}
@@ -352,8 +354,13 @@ func TestAStoppedCheckIsNotAFailedOne(t *testing.T) {
 			t.Errorf("the line it was on counts as failed: %+v", l)
 		}
 	}
-	if s.proj.def.LastCheck != nil {
-		t.Errorf("the project keeps it: %+v", s.proj.def.LastCheck)
+	waitFor(t, "the project to keep it", func() bool { return s.Project().StoppedCheck != "" })
+	if p := s.Project(); p.LastCheck == nil || !p.LastCheck.Passed {
+		t.Errorf("the check before it is gone: %+v", p.LastCheck)
+	}
+	s.keepCheck(s.Project().Path, LastCheck{Exercise: "load-a-pallet"})
+	if p := s.Project(); p.StoppedCheck != "" || p.LastCheck.Passed {
+		t.Errorf("a check that ran to its end since takes its place: %+v", p)
 	}
 }
 

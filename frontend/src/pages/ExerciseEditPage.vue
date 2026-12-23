@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, defineAsyncComponent, nextTick, onBeforeUnmount, onMounted, ref } from 'vue'
 import type { Problem } from '../../bindings/github.com/toblu96/taktwin/internal/exercise'
+import { onBeforeRouteLeave } from 'vue-router'
 import { ask } from '../state/ask'
 import {
   conditions,
@@ -11,17 +12,18 @@ import {
   load,
   loadProblem,
   makeOwn,
+  mayLeave,
   name,
   notSetUp,
   checkStatus,
   problems,
   result,
   rules,
-  save,
   saveProblem,
   saveState,
   section,
   startCheck,
+  stay,
   steps,
   stopCheck,
   unwatchCheck,
@@ -30,7 +32,7 @@ import {
   type StepRow,
 } from '../state/exercise-edit'
 import { exerciseHelpOpen, exerciseHelpWidth, treeWidth } from '../state/layout'
-import { programming, programmingMode, programmingOn, programmingVersion, project } from '../state/sim'
+import { leaving, programming, programmingMode, programmingOn, programmingVersion, project } from '../state/sim'
 import UiPanel from '../ui/UiPanel.vue'
 import UiPanelHeader from '../ui/UiPanelHeader.vue'
 import UiButton from '../ui/UiButton.vue'
@@ -72,11 +74,14 @@ const ProgramSheet = defineAsyncComponent(() => import('../components/editor/Pro
 onMounted(() => {
   void load()
   void watchCheck()
+  Object.assign(leaving, { ask: mayLeave, stay })
 })
 onBeforeUnmount(() => {
   unwatchCheck()
-  void save()
+  Object.assign(leaving, { ask: null, stay: null })
 })
+// Once the project has closed, which asked before, there is nothing left to keep.
+onBeforeRouteLeave(() => !project.value || mayLeave())
 
 const countSteps = (rows: StepRow[]): number => rows.reduce((n, r) => n + 1 + countSteps(r.rows), 0)
 const sections = computed<{ value: Section; label: string; icon: unknown; count?: number }[]>(() => [

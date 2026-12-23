@@ -36,7 +36,7 @@ const props = withDefaults(
     more?: MenuEntry[]
     problems?: string[]
     rail?: boolean
-    state?: 'pending' | 'running' | 'passed' | 'failed' | null
+    state?: 'pending' | 'running' | 'passed' | 'failed' | 'cancelled' | null
   }>(),
   { number: undefined, order: undefined, removeLabel: 'Remove', more: () => [], problems: () => [] },
 )
@@ -55,6 +55,8 @@ const circle = computed(() => {
       return 'border-ok bg-ok text-s0'
     case 'failed':
       return 'border-danger bg-danger text-on-danger'
+    case 'cancelled':
+      return 'border-muted bg-muted text-s0'
     case 'running':
       return 'border-focus bg-highlight text-fg'
     default:

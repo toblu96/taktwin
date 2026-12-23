@@ -50,7 +50,9 @@ export const viewProblem = ref('')
 // Whether the views are edited, which the switch in the top bar sets and the address shows. It
 // stays while going between views, so every view is edited until it is switched off.
 export const editing = ref(false)
-router.afterEach((to) => {
+router.afterEach((to, _from, failure) => {
+  // A page that asked first may have been stayed on.
+  if (failure) return
   if (to.meta.project) editing.value = !!to.meta.edit
   if (!to.meta.project && to.name !== 'settings') editing.value = false
 })
@@ -99,8 +101,8 @@ export const go = (to: RouteLocationRaw) => router.push(to)
 
 // The settings' tab that showed last, where they open again while the app runs.
 export const lastSettingsTab = ref<SettingsTab>('general')
-router.afterEach((to) => {
-  if (to.name === 'settings' && to.params.tab) lastSettingsTab.value = to.params.tab as SettingsTab
+router.afterEach((to, _from, failure) => {
+  if (!failure && to.name === 'settings' && to.params.tab) lastSettingsTab.value = to.params.tab as SettingsTab
 })
 
 // The settings open on a tab, or on the one they showed last; going between their tabs does

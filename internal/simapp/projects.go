@@ -73,6 +73,10 @@ type ProjectDef struct {
 	Parameters map[string]float64 `json:"parameters,omitempty"`
 	// LastCheck is how the last check of an exercise that ran to its end went.
 	LastCheck *LastCheck `json:"lastCheck,omitempty"`
+	// StoppedCheck is when a check was stopped before its end, as RFC 3339, if none ran to its
+	// end since. It is not part of LastCheck, which an app that does not know it would show as
+	// failed.
+	StoppedCheck string `json:"stoppedCheck,omitempty"`
 	// Solution is set for an exercise whose author keeps a solution in solution/, and says how
 	// its last check went. It is never handed out.
 	Solution *SolutionResult `json:"solution,omitempty"`
@@ -170,6 +174,8 @@ type ProjectInfo struct {
 	// Thumbnail is a picture of its station as it was last closed, as a data URL.
 	Thumbnail string     `json:"thumbnail,omitempty"`
 	LastCheck *LastCheck `json:"lastCheck,omitempty"`
+	// StoppedCheck is when a check was stopped, if none ran to its end since.
+	StoppedCheck string `json:"stoppedCheck,omitempty"`
 	// InFolder says that the file is in the user folder's projects, where new ones are made;
 	// the others are listed because they were opened.
 	InFolder bool `json:"inFolder,omitempty"`
@@ -222,7 +228,7 @@ func projectInfo(srcs []source, file string, read reader, def ProjectDef) Projec
 	if data, err := read(ThumbnailFile); err == nil && len(data) <= maxThumbnailBytes {
 		info.Thumbnail = "data:image/jpeg;base64," + base64.StdEncoding.EncodeToString(data)
 	}
-	info.LastCheck = def.LastCheck
+	info.LastCheck, info.StoppedCheck = def.LastCheck, def.StoppedCheck
 	return info
 }
 
