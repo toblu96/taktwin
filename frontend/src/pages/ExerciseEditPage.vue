@@ -90,17 +90,11 @@ const sections = computed<{ value: Section; label: string; icon: unknown; count?
 const sectionLabel = computed(() => sections.value.find((s) => s.value === section.value)?.label ?? '')
 const troubled = (s: Section) => problems.value.some((p) => p.section === s)
 
-const saved = computed(() => {
-  switch (saveState.value) {
-    case 'pending':
-      return { text: 'Saving…', class: 'text-muted' }
-    case 'incomplete':
-      return { text: 'Not saved until it is complete', class: 'text-accent-ink' }
-    case 'refused':
-      return { text: `Not saved: ${saveProblem.value}`, class: 'text-danger' }
-    default:
-      return { text: 'Saved in the project', class: 'text-muted' }
-  }
+// Why the exercise is not in the project's file. That it is saved, the bar at the window's foot says.
+const unsaved = computed<{ text: string; color: 'amber' | 'red' } | null>(() => {
+  if (saveState.value === 'incomplete') return { text: 'Not saved until it is complete', color: 'amber' }
+  if (saveState.value === 'refused') return { text: `Not saved: ${saveProblem.value}`, color: 'red' }
+  return null
 })
 
 const checkProblem = ref('')
@@ -181,7 +175,9 @@ async function reveal(p: Problem) {
       </section>
 
       <span class="flex-1" />
-      <p class="m-0 border-0 border-t border-solid border-line px-3 py-2 text-xs" :class="saved.class" role="status">{{ saved.text }}</p>
+      <div role="status">
+        <UiMessage v-if="unsaved" class="border-0 border-t border-solid border-line px-3 py-2" shape="line" :color="unsaved.color">{{ unsaved.text }}</UiMessage>
+      </div>
     </UiPanel>
 
     <div class="flex min-w-0 flex-1 flex-col gap-1.5">

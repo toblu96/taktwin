@@ -1,6 +1,7 @@
 <script setup lang="ts">
+import { computed } from 'vue'
 import { Service } from '../../../bindings/github.com/toblu96/taktwin/internal/simapp'
-import { simulation } from '../../state/sim'
+import { plcStates, simulation } from '../../state/sim'
 import IconAllOff from '~icons/fluent/circle-off-16-regular'
 import UiButton from '../../ui/UiButton.vue'
 import UiMessage from '../../ui/UiMessage.vue'
@@ -8,9 +9,13 @@ import UiMessage from '../../ui/UiMessage.vue'
 // What happened on the station that needs an answer, over the top of the 3D view: something ran
 // into something, or workpieces fell off. A fall stays until it is acknowledged. During the I/O
 // test an amber frame runs round the view, so that the outputs being off the programs is never
-// missed, with a bar in its corner that switches every output off. The test ends at its switch in
-// the top bar.
-const { snapshot } = simulation
+// missed, with a bar in its corner that switches every output off, and that says so when an
+// external PLC keeps running on its own: the app's own soft PLC is reached over a link too, but
+// nobody needs to know. The test ends at its switch in the top bar.
+const { scene, snapshot } = simulation
+const external = computed(() =>
+  (snapshot.value?.plcs ?? []).some((p, i) => p?.link?.state === 'connected' && plcStates.value[i > 0 ? (scene.value?.plcs?.[i]?.module ?? '') : '']?.planned?.mode === 'external'),
+)
 const onAmber =
   'inline-flex h-5.5 cursor-default items-center gap-1 rounded-sm border-0 bg-transparent px-1.5 text-xs font-medium text-on-accent hover:bg-on-accent/12 [--t-ring-color:var(--t-on-accent)]'
 </script>
@@ -18,11 +23,12 @@ const onAmber =
 <template>
   <div v-if="snapshot?.ioTest" class="pointer-events-none absolute inset-0 z-10 rounded-card-fill border-2 border-solid border-accent">
     <div
-      class="pointer-events-auto absolute bottom-0 left-0 flex items-center gap-1 rounded-tr-card bg-accent py-1 pr-1 pl-2 text-xs text-on-accent"
+      class="pointer-events-auto absolute bottom-0 left-0 flex items-center gap-1 rounded-tr-card bg-accent py-1 pr-1 pl-2 text-xs whitespace-nowrap text-on-accent"
       role="toolbar"
       aria-label="I/O test"
     >
       <span class="mr-1 font-semibold">I/O test: outputs by hand</span>
+      <span v-if="external" class="mr-1">The external PLC runs on</span>
       <span class="h-3.5 w-px bg-on-accent/30" />
       <button type="button" :class="onAmber" @click="Service.ClearTestOutputs()"><IconAllOff class="size-3.5" />All outputs off</button>
     </div>

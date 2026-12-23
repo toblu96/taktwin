@@ -7,8 +7,9 @@ import SignalSwitch from './SignalSwitch.vue'
 import UiField from '../../ui/UiField.vue'
 
 // The signals of the PLC that is shown, live: a lamp for each digital input and output, the
-// value of each analogue one, and the count of each fast counter. During an I/O test the outputs are switched here by hand, and a
-// sensor's threshold sits next to its input, to teach it with a workpiece in front of it. Wide,
+// value of each analogue one, and the count of each fast counter. During an I/O test the outputs
+// are switched here by hand, and a sensor's threshold takes the place of its variable, to teach it
+// with a workpiece in front of it. Nothing moves as the test starts and ends. Wide,
 // on a page of its own, inputs and outputs stand side by side with their addresses; narrow, as
 // in a side bar, each signal shows what it is for and its variable, its address in its tooltip.
 // It shows the PLC given by its index, or else the one the selection picks.
@@ -82,32 +83,31 @@ const number = 't-input t-input-sm w-16 text-right font-mono'
             </td>
             <td class="font-semibold whitespace-nowrap">{{ signal.name }}</td>
             <td class="w-full max-w-0 text-muted">
-              <span class="flex items-center gap-2">
-                <span class="min-w-0 flex-1 truncate" v-tip="signal.description">{{ signal.description }}</span>
-                <template v-if="testing && !group.outputs">
-                  <label
-                    v-if="settingOf(signal.address)"
-                    class="inline-flex items-center gap-1 text-xs text-muted"
-                    v-tip="`${settingOf(signal.address)?.label} of ${instanceOf(signal.address)?.name}`"
-                  >
-                    <UiField
-                      type="number"
-                      :class="number"
-                      :min="settingOf(signal.address)?.min"
-                      :max="settingOf(signal.address)?.max"
-                      :step="settingOf(signal.address)?.step || 1"
-                      :value="parameterValue(settingOf(signal.address)?.id ?? '', settingOf(signal.address)?.value ?? 0)"
-                      :aria-label="`${settingOf(signal.address)?.label} of ${signal.name}`"
-                      @change="changeSetting(signal.address, $event)"
-                    />{{ settingOf(signal.address)?.unit }}
-                  </label>
-                </template>
-              </span>
+              <span class="block truncate" v-tip="signal.description">{{ signal.description }}</span>
             </td>
-            <template v-if="!testing">
-              <td class="truncate font-mono text-xs" :class="wide ? 'max-w-48' : 'max-w-24'" v-tip="wide ? undefined : signal.shown || signal.address">{{ signal.variable }}</td>
-              <td v-if="wide" class="text-right font-mono text-xs whitespace-nowrap text-muted" v-tip="signal.address">{{ signal.shown || signal.address }}</td>
-            </template>
+            <td v-if="testing && !group.outputs && settingOf(signal.address)" class="min-w-26">
+              <label class="flex items-center justify-end gap-1 text-xs text-muted" v-tip="`${settingOf(signal.address)?.label} of ${instanceOf(signal.address)?.name}`">
+                <UiField
+                  type="number"
+                  :class="number"
+                  :min="settingOf(signal.address)?.min"
+                  :max="settingOf(signal.address)?.max"
+                  :step="settingOf(signal.address)?.step || 1"
+                  :value="parameterValue(settingOf(signal.address)?.id ?? '', settingOf(signal.address)?.value ?? 0)"
+                  :aria-label="`${settingOf(signal.address)?.label} of ${signal.name}`"
+                  @change="changeSetting(signal.address, $event)"
+                />{{ settingOf(signal.address)?.unit }}
+              </label>
+            </td>
+            <td
+              v-else
+              class="truncate font-mono text-xs"
+              :class="[wide ? 'max-w-48' : 'max-w-26', !group.outputs && settingOf(signal.address) ? 'min-w-26' : '']"
+              v-tip="wide ? undefined : signal.shown || signal.address"
+            >
+              {{ signal.variable }}
+            </td>
+            <td v-if="wide" class="text-right font-mono text-xs whitespace-nowrap text-muted" v-tip="signal.address">{{ signal.shown || signal.address }}</td>
           </tr>
         </tbody>
       </table>
