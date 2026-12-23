@@ -6,6 +6,14 @@
 
 The workflows push with the secret `RELEASE_TOKEN`, since what GitHub's built-in token pushes starts no other workflows: the pull request's checks would not run and the tag would build nothing. It is a fine-grained personal access token for this repository only, with read and write access to **Contents** and **Pull requests**. Renew it before it expires.
 
+# The update file
+
+The app looks for a newer version in `update.json`, a file of the newest release in [Wails' update manifest format](https://v3.wails.io/reference/update-manifest/): its version, its notes, and the app for macOS and Windows with their checksums. `scripts/update-file.sh` writes it with Wails' own `wails3 updater manifest` and checks it with `wails3 updater verify`, and the release workflow publishes nothing when that fails.
+
+It is a plain download, which GitHub does not limit as it does its API: 60 requests an hour for everyone behind one internet connection, too few for a class that updates together. When a release has no such file, or it cannot be read, the app asks the API as before (`internal/simapp/releases.go`). Versions up to 0.6.0 only know the API.
+
+The file keeps the notes as they were at the release. Notes edited on GitHub later do not change in the app.
+
 # Release notes
 
 `scripts/release-notes.sh` writes the notes of a release, and the release workflow publishes them. They are made of three parts:

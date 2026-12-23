@@ -155,11 +155,11 @@ The station is the client, and the controller the server, with no security and a
 Taktwin looks for a new version when it starts, which **Settings › About** can switch off. When there is one, the status bar says so on its left. A click there, or **Update…** in About, shows what is new and installs it:
 
 1. **Download**, with how much is done. **Cancel the update** throws away what there is so far.
-2. **Verify** that it is the file that was released, by the release's `SHA256SUMS`.
+2. **Verify** that it is the file that was released, by the checksum published with it.
 3. **Unpack** it beside the version you have.
 4. **Restart**, when you press **Restart now**. Only that puts the update in place: if you close Taktwin yourself, you keep the version you have.
 
-You can close the window with the steps and go on working: the status bar shows how far it is, and opens it again. Updates come from the GitHub releases. Only a release build replaces itself: one run from the sources only checks.
+You can close the window with the steps and go on working: the status bar shows how far it is, and opens it again. Updates come from the GitHub releases. If About says that GitHub has had too many requests from this network, try again at the time it names: that can happen when many computers share an internet connection. Only a release build replaces itself: one run from the sources only checks.
 
 ### Getting help
 

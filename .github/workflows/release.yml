@@ -1,7 +1,7 @@
 name: release
 
 # A tag v0.2.0 on a commit whose internal/version says 0.2.0 builds the app for Windows and
-# macOS and publishes a GitHub release with the installers, SHA256SUMS and the notes of
+# macOS and publishes a GitHub release with the installers, SHA256SUMS, update.json and the notes of
 # scripts/release-notes.sh: highlights written by hand, the changelog, and how to install. A tag with a pre-release, such as
 # v0.2.0-beta.1, makes a pre-release.
 on:
@@ -124,6 +124,12 @@ jobs:
       # The highlights of .github/releases/<tag>.md, the changelog of the conventional commits
       # since the tag before, and how to install.
       - run: scripts/release-notes.sh "$GITHUB_REF_NAME" > notes.md && cat notes.md
+      # The file the app looks for updates in, written and checked by the CLI of the app's Wails version.
+      - uses: actions/setup-go@v7
+        with:
+          go-version-file: go.mod
+      - run: go install "github.com/wailsapp/wails/v3/cmd/wails3@$(go list -m -f '{{.Version}}' github.com/wailsapp/wails/v3)"
+      - run: scripts/update-file.sh "$GITHUB_REF_NAME" dist notes.md && cat dist/update.json
       - run: |
           pre=""
           case "$GITHUB_REF_NAME" in *-*) pre="--prerelease" ;; esac
