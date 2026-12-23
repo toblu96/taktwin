@@ -14,6 +14,7 @@ Read these before larger changes:
 | [docs/user-guide.md](docs/user-guide.md) | What the app does, as its users see it |
 | [docs/adr/](docs/adr) | Design decisions, such as how signals reach an external PLC |
 | [docs/adr/0003-kinematic-rules.md](docs/adr/0003-kinematic-rules.md) | How workpieces, machines and sensors act on each other: the rules every station is built on, and their known limits. Read it before a module that moves, holds or senses workpieces |
+| [branding/README.md](branding/README.md) | The brand and look: the name's story, the logo, the mascot and its moods, and what each colour is for. Read it before anything that changes how the app, its icon or a picture looks |
 | [st/README.md](st/README.md) | The Structured Text compiler and runtime |
 
 ## Commands
@@ -54,7 +55,7 @@ The frontend's TypeScript bindings in `frontend/bindings/` are generated from th
 
 ## The UI
 
-The app is moving to a new look, page by page. New and reworked UI follows these rules:
+The app is moving to a new look, page by page. New and reworked UI follows these rules, and [branding/README.md](branding/README.md) says what the look means:
 
 - **Components:** `frontend/src/ui/` has the shared ones (`UiDialog`, `UiSheet`, `UiAlert`, `UiMenu`, `UiContextMenu`, `UiChoiceMenu`, `UiChoiceCards`, `UiSelect`, `UiSegmented`, `UiTabs`, `UiSwitch`, `UiCheckbox`, `UiTree`, `UiSash`, `UiProgress`, `UiLamp`, `UiIoList`) on [UI SDK](https://ui-sdk.dev)'s headless Vue parts. Pages use these, never UI SDK directly, so a part can change library in one place. Add a new shared control there.
 - **No UI SDK styles:** never import `@ui-sdk/core/web.css`. It is a full default theme whose rules (positions, focus rings, transitions) mix with ours; every style is our own.
@@ -63,6 +64,8 @@ The app is moving to a new look, page by page. New and reworked UI follows these
 - **Keyboard:** every control can be reached with Tab. WebKit, the Mac's webview, leaves buttons out of the tab order, so `frontend/src/ui/keyboard.ts` gives each one a tabindex. Each option of a choice is a stop of its own, as in `UiSegmented`, rather than one stop with arrow keys. Leave a second control that does the same as its neighbour out with `tabindex="-1"`, as a card's name does beside its picture.
 - **Shortcuts of a page** listen through `onPageKey` in `frontend/src/ui/modal.ts`, never on `window` directly, so that Delete or Esc in a dialog does nothing to the page behind it. A new kind of dialog counts itself with `countsAsModal`. A tool in a `UiSheet`, such as the program editor, listens with `onLayerKey` at the sheet's layer (`injectLayer`), so that its keys work over the page but not under a question.
 - **Styling:** Tailwind utilities with the tokens of `frontend/src/ui/theme.css`: `bg-s0`…`bg-s3` for surfaces, `bg-ground` under a tool's sections that stand on it with gaps, as the program editor's do, `text-fg`, `text-muted`, `border-line`, `border-control` for the edges of controls, `bg-accent` for the one main action, `text-focus` and `bg-highlight` for focus and selection, and the classes `t-btn`, `t-input`, `t-item`, and `t-tab` for a tab as VS Code draws them, which `UiTabs` and the program editor's tabs share. No raw colours: every token has a dark and a light value.
+- **Colours have a meaning:** amber is for the one main action and what is active, teal for focus and selection, neutral grey for all the rest. A page or dialog has one amber button at most, and teal never means that something is right: that is `text-ok`.
+- **The logo** is `/logo.svg`, and `/logo-small.svg` at 32 pixels and below. Never edit these files: they are drawn by `node branding/build.mjs`.
 - **Contrast:** every token pair people read or press meets WCAG 2.2 AA (text 4.5:1, control edges and focus 3:1). Check a changed page with axe-core in the browser.
 - **No Tailwind reset:** buttons, lists and headings keep the browser's defaults, so components set margins, padding and line height themselves. The theme's base layer only sizes the page, inherits fonts into controls and keeps text from being selected outside `select-text`.
 - **Icons:** [Fluent UI System Icons](https://github.com/microsoft/fluentui-system-icons) (MIT), imported as `~icons/fluent/<name>-20-regular` and compiled in, never fetched.
@@ -88,5 +91,6 @@ Then open `http://127.0.0.1:8765/`. Questions are the app's own there too, and w
 - `internal/plcprog`, `st/`: the soft PLC and its compiler.
 - `frontend/src`: the pages in `components/`, the 3D view in `viewer/` (plain three.js), the programming tool in `ide/` (its editor on CodeMirror 6).
 - `catalog/base` and `catalog/reference`: the built-in collections.
+- `branding`: the logo, the mascot and the style guide. `node branding/build.mjs --check` tells whether its files and colours are up to date.
 
 [docs/development.md](docs/development.md) has the full map.

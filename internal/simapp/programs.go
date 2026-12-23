@@ -631,7 +631,7 @@ func (p *ProgramService) OpenWindow(plc, version string) error {
 		Height:           820,
 		MinWidth:         900,
 		MinHeight:        560,
-		BackgroundColour: application.NewRGB(11, 31, 34),
+		BackgroundColour: application.NewRGB(18, 20, 22),
 		URL:              "/?" + q.Encode(),
 	})
 	return nil

@@ -164,7 +164,7 @@ onUnmounted(() => keysOff?.())
           :title="e.description || 'Start a project of your own on this station'"
           @click="act(() => newProject({ station: e.station, exercise: '' }))"
         >
-          <span class="flex h-12 w-19 shrink-0 items-center justify-center rounded-[5px] bg-s3"><img src="/logo.svg" alt="" class="size-7 opacity-70" /></span>
+          <span class="flex h-12 w-19 shrink-0 items-center justify-center rounded-[5px] bg-s3"><img src="/logo-small.svg" alt="" class="size-7 opacity-70" /></span>
           <span class="min-w-0">
             <span class="block truncate font-semibold">{{ e.stationName }}</span>
             <span class="block truncate text-xs text-muted">Example · {{ e.collection }}</span>

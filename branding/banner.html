@@ -1,0 +1,31 @@
+<!doctype html>
+<!--
+  The README's banner. Open it in a browser at 1660 by 640, take a screenshot, and save it as
+  .github/assets/banner.webp.
+-->
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Taktwin's banner</title>
+    <style>
+      body { margin: 0; width: 1660px; height: 640px; overflow: hidden; position: relative; background: #121416; color: #e2e5e7; font-family: Inter, system-ui, sans-serif; }
+      .text { position: absolute; left: 88px; top: 92px; width: 690px; }
+      .name { display: flex; align-items: center; gap: 32px; }
+      .name img:first-child { width: 136px; }
+      .name img:last-child { height: 84px; }
+      p { margin: 40px 0 0; font-size: 34px; line-height: 48px; }
+      b { font-weight: 600; color: #f5b83d; }
+      ul { margin: 40px 0 0; padding: 0; list-style: none; display: flex; flex-wrap: wrap; gap: 12px; }
+      li { padding: 9px 20px; border: 2px solid #3b4248; border-radius: 10px; font-size: 22px; line-height: 28px; color: #c5ccd1; }
+      .shot { position: absolute; left: 836px; top: 64px; width: 1046px; height: 512px; border-radius: 16px; border: 2px solid #3b4248; object-fit: cover; object-position: left center; }
+    </style>
+  </head>
+  <body>
+    <div class="text">
+      <div class="name"><img src="logos/taktwin.svg" alt="" /><img src="logos/wordmark.svg" alt="Taktwin" /></div>
+      <p>A lightweight <b>digital twin</b> for PLC training: simulate automated stations in 3D and run them with your PLC program.</p>
+      <ul><li>OPC UA</li><li>Structured Text</li><li>Station builder</li><li>Windows · macOS</li></ul>
+    </div>
+    <img class="shot" src="../.github/releases/images/v0.5.0-parcel-sorting.png" alt="" />
+  </body>
+</html>
