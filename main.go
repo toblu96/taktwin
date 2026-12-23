@@ -93,6 +93,7 @@ func main() {
 		service.Opened(e.Context().Filename())
 	})
 
+	simapp.FollowLook(app)
 	window := app.Window.NewWithOptions(simapp.Window(application.WebviewWindowOptions{
 		Title:              "Taktwin",
 		UseApplicationMenu: true,

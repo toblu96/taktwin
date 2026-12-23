@@ -2,16 +2,26 @@
 import { computed, onMounted, ref } from 'vue'
 import { LibraryService, SettingsService } from '../../../bindings/github.com/toblu96/taktwin/internal/simapp'
 import { expert, setExpert } from '../../state/expert'
+import { look, setLook, type Look } from '../../state/look'
 import { reloadFiles } from '../../state/sim'
 import UiButton from '../../ui/UiButton.vue'
 import UiMenu from '../../ui/UiMenu.vue'
 import UiMessage from '../../ui/UiMessage.vue'
+import UiPictureChoice from '../../ui/UiPictureChoice.vue'
 import UiSettings from '../../ui/UiSettings.vue'
 import UiSettingsRow from '../../ui/UiSettingsRow.vue'
 import UiSwitch from '../../ui/UiSwitch.vue'
+import LookPicture from './LookPicture.vue'
 import IconReset from '~icons/fluent/arrow-undo-20-regular'
 
-// General: the user's folder with their projects and own stations, and expert mode for teachers.
+// General: how the app looks, the user's folder with their projects and own stations, and expert
+// mode for teachers.
+const looks: { value: Look; label: string }[] = [
+  { value: 'system', label: 'System' },
+  { value: 'light', label: 'Light' },
+  { value: 'dark', label: 'Dark' },
+]
+
 const folder = ref('')
 const isDefault = ref(true)
 const fixed = ref(false)
@@ -68,6 +78,17 @@ const more = computed(() => [{ label: 'Use the default folder', icon: IconReset,
 </script>
 
 <template>
+  <UiSettings title="Appearance">
+    <UiPictureChoice v-slot="{ value }" class="p-3.5" :model-value="look" :options="looks" label="Appearance" @update:model-value="(to: Look) => void setLook(to)">
+      <!-- As the system does: half of each. -->
+      <span v-if="value === 'system'" class="relative block">
+        <LookPicture look="light" />
+        <LookPicture look="dark" class="absolute inset-0 [clip-path:inset(0_0_0_50%)]" />
+      </span>
+      <LookPicture v-else :look="value" />
+    </UiPictureChoice>
+  </UiSettings>
+
   <UiSettings title="Files">
     <UiSettingsRow title="Your folder">
       <template #hint><span class="font-mono select-text">{{ folder }}</span></template>

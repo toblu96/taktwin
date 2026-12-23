@@ -113,9 +113,11 @@ for (const [, token, d, l] of readFileSync(join(root, 'branding/README.md'), 'ut
   if (said(dark, token) !== d || said(light, token) !== l) wrong.push(`branding/README.md gives ${token} as ${d} and ${l}, but theme.css has ${said(dark, token)} and ${said(light, token)}.`)
 }
 if (!rows) wrong.push('branding/README.md has no table of roles to check.')
-const ground = colour(dark, '--t-ground').slice(0, 3).map((v) => Math.round(v * 255)).join(', ')
 const windows = 'internal/simapp/window.go'
-if (!readFileSync(join(root, windows), 'utf8').includes(`application.NewRGB(${ground})`)) wrong.push(`${windows} does not open the app's windows on the theme's ground, ${ground}.`)
+for (const [name, theme] of Object.entries({ groundDark: dark, groundLight: light })) {
+  const ground = colour(theme, '--t-ground').slice(0, 3).map((v) => Math.round(v * 255)).join(', ')
+  if (!new RegExp(`${name}\\s*= application\\.NewRGB\\(${ground}\\)`).test(readFileSync(join(root, windows), 'utf8'))) wrong.push(`${windows} has another ${name} than the theme's ground, ${ground}.`)
+}
 
 if (wrong.length) {
   console.error(wrong.join('\n'))

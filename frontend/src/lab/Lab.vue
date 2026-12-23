@@ -13,6 +13,7 @@ import UiSegmented from '../ui/UiSegmented.vue'
 import UiSelect from '../ui/UiSelect.vue'
 import UiSwitch from '../ui/UiSwitch.vue'
 import UiCheckbox from '../ui/UiCheckbox.vue'
+import UiPictureChoice from '../ui/UiPictureChoice.vue'
 import UiProgress from '../ui/UiProgress.vue'
 import UiSettings from '../ui/UiSettings.vue'
 import UiSettingsRow from '../ui/UiSettingsRow.vue'
@@ -60,13 +61,13 @@ const theme = ref(params.get('theme') ?? 'system')
 watch(
   theme,
   (t) => {
-    if (t === 'system') delete document.documentElement.dataset.theme
-    else document.documentElement.dataset.theme = t
+    document.documentElement.dataset.theme = t !== 'system' ? t : window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'
   },
   { immediate: true },
 )
 
 const seg = ref('simulate')
+const picture = ref('one')
 const tab = ref('check')
 const station = ref<string | null>(null)
 const open = ref(false)
@@ -337,6 +338,18 @@ const detailSize = ref(220)
           <ExpressionField v-model="expr" label="An expression" placeholder="Such as in.B1 && !out.M1" :names="exprNames" :evaluate="evaluateLab" />
           <ExpressionField :model-value="'in.nope'" label="An expression with a problem" problem="The PLC has no input nope" :names="exprNames" />
           <ExpressionField :model-value="'out.M1'" label="A disabled expression" disabled />
+        </section>
+        <section class="max-w-xl">
+          <UiPictureChoice
+            v-model="picture"
+            label="Pictures to choose from"
+            :options="[
+              { value: 'one', label: 'One' },
+              { value: 'two', label: 'Two' },
+              { value: 'three', label: 'Three' },
+            ]"
+            ><span class="block h-20 rounded-sm bg-s3" />
+          </UiPictureChoice>
         </section>
         <section class="max-w-2xl">
           <UiSettings title="A group of settings" note="A line about the whole group, whose place is kept">

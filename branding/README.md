@@ -92,6 +92,8 @@ Grey carries the app. Two colours, taken from the logo, say something, and stand
 1. **The palette** is a fixed set of steps, as Tailwind's is: `grey`, `amber`, `teal`, `red` and `green`, from pale (50) to dark (950). The brand's amber and teal are at 400. Grey has more dark steps, as the dark look needs five surfaces close together.
 2. **The roles** each name a step for dark and one for light. Pages and components use only these, as Tailwind utilities: `bg-s1`, `text-muted`, `bg-accent`.
 
+The app is dark, light or as the computer is, as chosen in **Settings › General** (`state/look.ts`). `data-theme` on the page says which, and on a part of a page it gives that part its own look, as in the pictures to choose from there (`LookPicture.vue`). They are drawn with the roles, so they change with the colours. The window's own ground, seen while the app starts, is in `internal/simapp/window.go`, and `npm run check:look` compares it.
+
 Need a colour? Take a role. If none fits, add a role that names a step. Add a step only when no other is close, and never a value beside the palette. Tailwind's own colours are switched off.
 
 | Role | Dark | Light | For |

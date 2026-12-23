@@ -46,6 +46,13 @@ export function Folder(): $CancellablePromise<$models.FolderInfo> {
 }
 
 /**
+ * Look is the chosen look: dark, light, or system for as the system does.
+ */
+export function Look(): $CancellablePromise<string> {
+    return $Call.ByID(3333759652);
+}
+
+/**
  * OpenUserFolder shows the user folder in the system's file manager, creating it first.
  */
 export function OpenUserFolder(): $CancellablePromise<void> {
@@ -57,6 +64,13 @@ export function OpenUserFolder(): $CancellablePromise<void> {
  */
 export function SetExpertMode(on: boolean): $CancellablePromise<void> {
     return $Call.ByID(2478036654, on);
+}
+
+/**
+ * SetLook changes the look in every window, kept between runs.
+ */
+export function SetLook(look: string): $CancellablePromise<void> {
+    return $Call.ByID(254367446, look);
 }
 
 /**
