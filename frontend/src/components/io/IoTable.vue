@@ -2,7 +2,7 @@
 import { computed } from 'vue'
 import { Service } from '../../../bindings/github.com/toblu96/taktwin/internal/simapp'
 import { bit, simulation, useSim } from '../../state/sim'
-import UiLamp from '../../ui/UiLamp.vue'
+import SignalLamp from './SignalLamp.vue'
 import UiField from '../../ui/UiField.vue'
 
 // The signals of the PLC that is shown, live: a lamp for each digital input and output, the
@@ -87,9 +87,9 @@ const number = 't-input h-6 w-16 px-1.5 text-right font-mono text-xs'
                 :aria-label="`Switch ${signal.name} ${bit(group.image, signal.byte, signal.bit) ? 'off' : 'on'}`"
                 @click="switchOutput(signal.address, !bit(group.image, signal.byte, signal.bit))"
               >
-                <UiLamp :on="bit(group.image, signal.byte, signal.bit)" :out="group.outputs" />
+                <SignalLamp :on="bit(group.image, signal.byte, signal.bit)" :out="group.outputs" />
               </button>
-              <UiLamp v-else :on="bit(group.image, signal.byte, signal.bit)" :out="group.outputs" />
+              <SignalLamp v-else :on="bit(group.image, signal.byte, signal.bit)" :out="group.outputs" />
             </td>
             <td :class="cell" class="truncate font-semibold">{{ signal.name }}</td>
             <td :class="cell" class="text-muted">

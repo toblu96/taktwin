@@ -10,7 +10,7 @@ import IconConnect from '~icons/fluent/plug-connected-16-regular'
 import IconDrag from '~icons/fluent/re-order-dots-vertical-16-regular'
 import IconUnplug from '~icons/fluent/plug-disconnected-16-regular'
 import UiField from '../../ui/UiField.vue'
-import UiLockToggle from '../../ui/UiLockToggle.vue'
+import LockToggle from '../exercise/LockToggle.vue'
 import IconLock from '~icons/fluent/lock-closed-16-regular'
 import { cableLocked, isLocked, isOpen, LOCKED, setOpen, teacher, type OpenKind } from '../../state/unlocks'
 
@@ -162,7 +162,7 @@ function rename(pin: WiringPin, e: Event) {
                   {{ pin.pin }}
                 </button>
                 <span v-else class="w-9 shrink-0 font-mono text-xs font-semibold">{{ pin.pin }}</span>
-                <UiLockToggle
+                <LockToggle
                   v-if="editable && teacher"
                   :model-value="isOpen('pin', pinRef(c, pin))"
                   :label="`Pin ${pin.pin}`"
@@ -173,7 +173,7 @@ function rename(pin: WiringPin, e: Event) {
                   <span v-else class="block text-faint">Spare</span>
                   <span v-if="pin.source" class="block truncate text-xs text-muted">{{ pin.source }}</span>
                 </span>
-                <UiLockToggle
+                <LockToggle
                   v-if="editable && teacher && pin.nameRef"
                   :model-value="isOpen('name', pin.nameRef)"
                   :label="`Name of the signal at ${pin.pin}`"
@@ -221,7 +221,7 @@ function rename(pin: WiringPin, e: Event) {
               >
                 <IconUnplug class="size-3.5" />Unplug
               </button>
-              <UiLockToggle
+              <LockToggle
                 v-if="editable && teacher"
                 :model-value="isOpen('cable', c.ref)"
                 :label="`Cable at ${c.id}`"

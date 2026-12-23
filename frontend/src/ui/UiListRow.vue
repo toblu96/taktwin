@@ -1,6 +1,5 @@
 <script setup lang="ts">
 import { computed } from 'vue'
-import type { LineState } from '../state/check'
 import type { ListOrder } from './list'
 import UiMenu, { type MenuEntry } from './UiMenu.vue'
 import IconDrag from '~icons/fluent/re-order-dots-vertical-16-regular'
@@ -35,7 +34,7 @@ const props = withDefaults(
     more?: MenuEntry[]
     problems?: string[]
     rail?: boolean
-    state?: LineState | null
+    state?: 'pending' | 'running' | 'passed' | 'failed' | null
   }>(),
   { number: undefined, order: undefined, removeLabel: 'Remove', more: () => [], problems: () => [] },
 )

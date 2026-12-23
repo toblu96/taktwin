@@ -4,7 +4,7 @@ import type { ExerciseDef, RuleDef, StepDef } from '../../bindings/github.com/to
 import type { Problem } from '../../bindings/github.com/toblu96/taktwin/internal/exercise'
 import { startCheck as runCheck, useSheet, type LineState, type SheetLine } from './check'
 import { refreshProject } from './sim'
-import type { ExpressionName, ExpressionValue } from '../ui/UiExpression.vue'
+import type { ExpressionName, ExpressionValue } from '../components/exercise/ExpressionField.vue'
 
 // The exercise of the open project as Exercise › Edit writes it: its task, instructions, rules,
 // conditions and steps, kept here as rows that the page changes in place. Every change is saved

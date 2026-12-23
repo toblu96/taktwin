@@ -1,6 +1,5 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue'
-import { signals } from './data'
 import LabColours from './LabColours.vue'
 import UiAlert from '../ui/UiAlert.vue'
 import UiDialog from '../ui/UiDialog.vue'
@@ -9,18 +8,17 @@ import UiChoiceMenu from '../ui/UiChoiceMenu.vue'
 import { versionOptions } from '../components/editor/versions'
 import UiChoiceCards from '../ui/UiChoiceCards.vue'
 import UiContextMenu from '../ui/UiContextMenu.vue'
-import UiIoList from '../ui/UiIoList.vue'
 import UiMenu from '../ui/UiMenu.vue'
 import UiSegmented from '../ui/UiSegmented.vue'
 import UiSelect from '../ui/UiSelect.vue'
 import UiSwitch from '../ui/UiSwitch.vue'
 import UiCheckbox from '../ui/UiCheckbox.vue'
 import UiProgress from '../ui/UiProgress.vue'
-import UiLockToggle from '../ui/UiLockToggle.vue'
+import LockToggle from '../components/exercise/LockToggle.vue'
 import UiListRow from '../ui/UiListRow.vue'
 import { moveIn, useListOrder } from '../ui/list'
 import UiField from '../ui/UiField.vue'
-import UiExpression, { type ExpressionName } from '../ui/UiExpression.vue'
+import ExpressionField, { type ExpressionName } from '../components/exercise/ExpressionField.vue'
 import IconHand from '~icons/fluent/hand-point-16-filled'
 import IconEdit from '~icons/fluent/edit-16-regular'
 import IconEditFilled from '~icons/fluent/edit-16-filled'
@@ -114,7 +112,6 @@ const tree = computed<(TreeRow | TreeHeading)[]>(() => [
   })),
   { key: 'broken', label: 'A module that does not load', icon: IconCube, danger: true, selected: picked.value === 'broken' },
 ])
-const order = ref(signals.map((s) => s.key))
 const menu = [{ label: 'Rename', icon: IconRename, shortcut: 'F2' }, {}, { label: 'Delete…', icon: IconDelete, danger: true }]
 // An expression field, with names to complete and a value that flips each second while it has focus.
 const expr = ref('in.B1 && !out.M1')
@@ -172,8 +169,8 @@ const evaluateLab = async (e: string) => (e.includes('nope') ? { value: 0, error
           <UiCheckbox v-model="ticked" label="A checkbox" />
           <UiProgress class="w-40" :value="tick % 100" :max="100" label="Progress" />
           <UiSwitch v-model="editMode" label="Edit" :icon="IconEditFilled" />
-          <UiLockToggle v-model="unlocked" label="Pin I5" />
-          <UiLockToggle :model-value="false" label="A locked toggle that cannot change" disabled />
+          <LockToggle v-model="unlocked" label="Pin I5" />
+          <LockToggle :model-value="false" label="A locked toggle that cannot change" disabled />
         </section>
         <section class="w-72">
           <UiSelect
@@ -230,13 +227,9 @@ const evaluateLab = async (e: string) => (e.includes('nope') ? { value: 0, error
           </UiTabs>
         </section>
         <section class="flex max-w-2xl flex-col gap-3">
-          <UiExpression v-model="expr" label="An expression" placeholder="Such as in.B1 && !out.M1" :names="exprNames" :evaluate="evaluateLab" />
-          <UiExpression :model-value="'in.nope'" label="An expression with a problem" problem="The PLC has no input nope" :names="exprNames" />
-          <UiExpression :model-value="'out.M1'" label="A disabled expression" disabled />
-        </section>
-        <section class="max-w-2xl">
-          <h3 class="t-label mb-2">I/O list: drag a row, or focus it and press Space, the arrows, Space</h3>
-          <UiIoList v-model="order" :signals="signals" />
+          <ExpressionField v-model="expr" label="An expression" placeholder="Such as in.B1 && !out.M1" :names="exprNames" :evaluate="evaluateLab" />
+          <ExpressionField :model-value="'in.nope'" label="An expression with a problem" problem="The PLC has no input nope" :names="exprNames" />
+          <ExpressionField :model-value="'out.M1'" label="A disabled expression" disabled />
         </section>
         <section class="max-w-2xl">
           <h3 class="t-label mb-2">List rows: drag one by its grip, or use the bin and the ⋯ menu</h3>

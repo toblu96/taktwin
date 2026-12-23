@@ -1,0 +1,23 @@
+{
+  "$schema": "./node_modules/oxlint/configuration_schema.json",
+  "overrides": [
+    {
+      "files": [
+        "src/ui/**"
+      ],
+      "rules": {
+        "no-restricted-imports": [
+          "error",
+          {
+            "patterns": [
+              {
+                "regex": "^\\.\\./",
+                "message": "src/ui has only general controls, which know nothing of Taktwin: hand it in as a prop, or move the control to src/components."
+              }
+            ]
+          }
+        ]
+      }
+    }
+  ]
+}

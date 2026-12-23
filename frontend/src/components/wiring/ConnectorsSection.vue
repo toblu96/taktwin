@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { Service } from '../../../bindings/github.com/toblu96/taktwin/internal/simapp'
 import { simulation, useSim } from '../../state/sim'
-import UiLamp from '../../ui/UiLamp.vue'
+import SignalLamp from '../io/SignalLamp.vue'
 import type { SceneConnector, ScenePin } from '../../../bindings/github.com/toblu96/taktwin/internal/model'
 
 // The pins of a module, connector by connector, with their live state, what each is for and
@@ -44,9 +44,9 @@ const row = 'flex min-h-8 items-center gap-2.5 border-0 border-b border-solid bo
             :aria-label="`Switch ${pin.function || pin.pin} ${stateOn(pin.state) ? 'off' : 'on'}`"
             @click="switchPin(pin)"
           >
-            <UiLamp :on="stateOn(pin.state)" :out="pin.output" />
+            <SignalLamp :on="stateOn(pin.state)" :out="pin.output" />
           </button>
-          <UiLamp v-else :on="stateOn(pin.state)" :out="pin.output" />
+          <SignalLamp v-else :on="stateOn(pin.state)" :out="pin.output" />
         </span>
         <span v-if="connector.type !== 'wires'" class="w-6 shrink-0 font-mono text-xs font-semibold" :class="pin.wired ? '' : 'text-faint'">{{ pin.pin }}</span>
         <span class="min-w-0 flex-1">

@@ -23,7 +23,7 @@ import CheckReasons from './CheckReasons.vue'
 import ExerciseExpressionHelp from './ExerciseExpressionHelp.vue'
 import ExerciseHelp from './ExerciseHelp.vue'
 import UiCheckbox from '../../ui/UiCheckbox.vue'
-import UiExpression from '../../ui/UiExpression.vue'
+import ExpressionField from './ExpressionField.vue'
 import { moveIn, useListOrder } from '../../ui/list'
 import UiListRow from '../../ui/UiListRow.vue'
 import UiMenu, { type MenuEntry } from '../../ui/UiMenu.vue'
@@ -348,7 +348,7 @@ const numberOf = (v: unknown) => (typeof v === 'number' && !Number.isNaN(v) ? v 
               :aria-label="`Line of step ${path(i)}`"
             />
             <div v-if="row.kind !== 'place'" class="flex items-start gap-2">
-              <UiExpression
+              <ExpressionField
                 v-if="row.kind === 'until'"
                 v-model="row.step.until!"
                 class="flex-1"
@@ -358,7 +358,7 @@ const numberOf = (v: unknown) => (typeof v === 'number' && !Number.isNaN(v) ? v 
                 :evaluate="evaluate"
                 :disabled="!editable"
               />
-              <UiExpression
+              <ExpressionField
                 v-else
                 v-model="row.step.holds!"
                 class="flex-1"

@@ -5,7 +5,7 @@ import UiSelect from '../../ui/UiSelect.vue'
 import UiSwitch from '../../ui/UiSwitch.vue'
 import IconReset from '~icons/fluent/arrow-counterclockwise-16-regular'
 import UiField from '../../ui/UiField.vue'
-import UiLockToggle from '../../ui/UiLockToggle.vue'
+import LockToggle from '../exercise/LockToggle.vue'
 import IconLock from '~icons/fluent/lock-closed-16-regular'
 import { LOCKED } from '../../state/unlocks'
 
@@ -33,7 +33,7 @@ const id = useId()
 <template>
   <div>
     <div class="flex items-center gap-2">
-      <UiLockToggle v-if="open !== undefined" :model-value="open" :label="param.label" @update:model-value="(v: boolean) => emit('open', v)" />
+      <LockToggle v-if="open !== undefined" :model-value="open" :label="param.label" @update:model-value="(v: boolean) => emit('open', v)" />
       <UiSwitch
         v-if="param.flag"
         class="flex-1"

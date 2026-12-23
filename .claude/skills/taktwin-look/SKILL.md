@@ -9,7 +9,7 @@ The rules are in `branding/README.md` (what colours, type, logo and mascot mean)
 
 ## 1. Pick, don't invent
 
-- Use a component from `frontend/src/ui/`. A new shared control goes there, and into the lab.
+- Use a component from `frontend/src/ui/`. A new general control goes there, and into the lab. One that knows Taktwin, such as a signal's lamp, goes into the folder of its area in `frontend/src/components/`.
 - Ask what a colour would say. Nothing: grey. Where you are: teal. The one main action, or take note: amber. Right or running: green. Failed or lost: red.
 - A control's colour is its `color`, never classes of your own. Leave it out unless it means something.
 - A selected row, page or section has `t-selected`.

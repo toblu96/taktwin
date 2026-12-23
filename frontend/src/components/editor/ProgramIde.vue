@@ -14,7 +14,7 @@ import UiContextMenu from '../../ui/UiContextMenu.vue'
 import NewPou from './NewPou.vue'
 import UiTabs from '../../ui/UiTabs.vue'
 import UiTree, { type TreeRow } from '../../ui/UiTree.vue'
-import UiExpression, { type ExpressionName } from '../../ui/UiExpression.vue'
+import ExpressionField, { type ExpressionName } from '../exercise/ExpressionField.vue'
 import { complete, parseUnit } from './complete'
 import StEditor from './StEditor.vue'
 import ProgramDiff from './ProgramDiff.vue'
@@ -1561,7 +1561,7 @@ defineExpose({ closeEditor, title, solution })
               <p class="m-0 text-muted">The task calls its programs in order, once every interval. The step it shows is the variable the simulation shows as the station's step.</p>
               <div class="flex flex-col gap-1">
                 <span class="t-label">Programs the task calls, in order</span>
-                <UiExpression
+                <ExpressionField
                   v-model="progs[tab.plc].task.programs"
                   label="Programs the task calls, in order"
                   placeholder="PLC_PRG"
@@ -1575,7 +1575,7 @@ defineExpose({ closeEditor, title, solution })
               </label>
               <div class="flex flex-col gap-1">
                 <span class="t-label">Step shown in the simulation</span>
-                <UiExpression
+                <ExpressionField
                   v-model="progs[tab.plc].task.step"
                   label="Step shown in the simulation"
                   placeholder="PLC_PRG.currentStep"

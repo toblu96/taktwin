@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import { conditions, editable, evaluate, expressionNames, problemsAt } from '../../state/exercise-edit'
-import UiExpression from '../../ui/UiExpression.vue'
+import ExpressionField from './ExpressionField.vue'
 import ExerciseExpressionHelp from './ExerciseExpressionHelp.vue'
 import ExerciseHelp from './ExerciseHelp.vue'
 import { moveIn, useListOrder } from '../../ui/list'
@@ -76,7 +76,7 @@ const duplicate = (i: number) => conditions.value.splice(i + 1, 0, { id: ids--, 
       >
         <input v-model="c.name" class="t-input w-40 shrink-0 font-mono text-xs" :aria-label="`Name of condition ${i + 1}`" spellcheck="false" />
         <span class="text-muted">=</span>
-        <UiExpression
+        <ExpressionField
           v-model="c.expr"
           class="min-w-60 flex-1"
           :label="`Expression of the condition ${c.name}`"
