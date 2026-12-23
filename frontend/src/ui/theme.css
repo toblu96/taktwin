@@ -84,11 +84,12 @@
 }
 
 /*
-  The roles, each a step for dark and one for light. The colours of code, live values and the 3D
+  The roles, each a step for dark and one for light. data-theme on the page says which it has, and
+  on a part of it, such as a picture of a look, gives that part its own. The colours of code, live values and the 3D
   view are sets of their own. `npm run check:look` measures the pairs that people read or press.
 */
 :root,
-:root[data-theme='dark'] {
+[data-theme='dark'] {
   color-scheme: dark;
   --t-s0: var(--grey-950);
   --t-s1: var(--grey-900);
@@ -148,7 +149,7 @@
   --t-on-view: #000000a6;
 }
 
-:root[data-theme='light'] {
+[data-theme='light'] {
   color-scheme: light;
   --t-s0: var(--grey-0);
   --t-s1: var(--grey-50);

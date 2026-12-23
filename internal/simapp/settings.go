@@ -37,6 +37,41 @@ func (SettingsService) SetExpertMode(on bool) error {
 	return writeSettings(set)
 }
 
+// The looks of the app. As the system does is how it starts, until another is chosen.
+const (
+	LookSystem = "system"
+	LookDark   = "dark"
+	LookLight  = "light"
+)
+
+// LookEvent tells every window the look that was chosen in one of them.
+const LookEvent = "look:changed"
+
+// Look is the chosen look: dark, light, or system for as the system does.
+func (SettingsService) Look() string {
+	if look := readSettings().Look; look == LookDark || look == LookLight {
+		return look
+	}
+	return LookSystem
+}
+
+// SetLook changes the look in every window, kept between runs.
+func (s SettingsService) SetLook(look string) error {
+	if look != LookSystem && look != LookDark && look != LookLight {
+		return fmt.Errorf("there is no look called %q", look)
+	}
+	set := readSettings()
+	set.Look = look
+	if err := writeSettings(set); err != nil {
+		return err
+	}
+	if app := application.Get(); app != nil {
+		app.Event.Emit(LookEvent, look)
+		paintWindows(app)
+	}
+	return nil
+}
+
 // Details are what someone who helps wants to know, as text to copy: the app's version, the
 // system, and the collections with their versions. It names no folder, whose path may hold a name.
 func (SettingsService) Details() string {

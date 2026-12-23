@@ -19,8 +19,8 @@ function block(selector) {
 const steps = block(':root {')
 /** Every step of the palette by its name, such as grey-950. */
 export const palette = Object.fromEntries(Object.entries(steps).map(([name, value]) => [name.slice(2), value]))
-export const dark = { ...steps, ...block(":root[data-theme='dark'] {") }
-export const light = { ...dark, ...block(":root[data-theme='light'] {") }
+export const dark = { ...steps, ...block("[data-theme='dark'] {") }
+export const light = { ...dark, ...block("[data-theme='light'] {") }
 
 /** What a control of a colour wears in a theme (t-color-teal and the others), beside its roles. */
 export const worn = (theme, color) => ({ ...theme, ...block(`.t-color-${color} {`) })

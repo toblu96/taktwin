@@ -40,6 +40,8 @@ type settings struct {
 	// Expert says whether the app offers what a teacher needs: building stations and writing
 	// exercises. It only shows more; it secures nothing.
 	Expert bool `json:"expertMode,omitempty"`
+	// Look is how the app looks: LookDark or LookLight, or empty for as the system does.
+	Look string `json:"look,omitempty"`
 	// Recent are the project files opened, the latest first, for the projects page to list
 	// those outside the user folder's projects too.
 	Recent []recentProject `json:"recentProjects,omitempty"`

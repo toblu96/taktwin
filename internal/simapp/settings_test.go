@@ -45,6 +45,27 @@ func TestChangingTheUserFolder(t *testing.T) {
 	}
 }
 
+// The app looks as the system does until a look is chosen, which the settings keep. A look there is
+// not, as in settings changed by hand, counts as none.
+func TestTheLookIsKeptBetweenRuns(t *testing.T) {
+	t.Setenv("TAKTWIN_CONFIG", t.TempDir())
+	var s SettingsService
+	if got := s.Look(); got != LookSystem {
+		t.Fatalf("it starts as %q", got)
+	}
+	for _, look := range []string{LookLight, LookDark, LookSystem} {
+		if err := s.SetLook(look); err != nil || s.Look() != look {
+			t.Errorf("%s: %v, and it is %q", look, err, s.Look())
+		}
+	}
+	if err := s.SetLook("blue"); err == nil || s.Look() != LookSystem {
+		t.Errorf("a look there is not was taken: %q", s.Look())
+	}
+	if err := writeSettings(settings{Look: "blue"}); err != nil || s.Look() != LookSystem {
+		t.Errorf("an unknown look in the file gives %q", s.Look())
+	}
+}
+
 // Expert mode is off until it is switched on, and the settings keep it between runs.
 func TestExpertModeIsKeptBetweenRuns(t *testing.T) {
 	t.Setenv("TAKTWIN_CONFIG", t.TempDir())

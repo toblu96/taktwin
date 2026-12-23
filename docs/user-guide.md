@@ -14,6 +14,8 @@ The app also reads stations from a `Taktwin` folder in your documents folder, wh
 
 ## The builder
 
+**Settings › General** also has the app's appearance: **Light**, **Dark**, or **System**, which goes with the computer and changes when it does. The 3D view looks the same in both.
+
 **Expert mode**, for teachers, is switched on in **Settings › General**. It adds an **Edit** switch to the top bar of an open project, beside the **I/O test**, which goes from running its views to editing them: edited, **Simulation** builds the station, **Wiring** rewires it and **Exercise** writes the exercise (see [Writing an exercise](#writing-an-exercise)). It shows more, but locks nothing away from students. Building puts a station together without editing files. A project made from an empty station opens there. Every project builds on its own copy of its station, an exercise's too, which only expert mode changes. Then:
 
 - The left side has the station's name and what it is about, then **Modules**, its modules as a tree, each stand with what stands on it, **Add**, what can be put in, from one collection at a time, with a search, and **Workpieces**.
