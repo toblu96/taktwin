@@ -103,7 +103,7 @@ const exact = (iso?: string) => (iso ? new Date(iso).toLocaleString() : '')
       :class="p.problem ? 'opacity-60' : ''"
       :disabled="busy || !!p.problem"
       :aria-label="`Open ${p.name}${p.exercise ? ', Exercise' : ''}`"
-      v-tip="p.problem || `Open ${p.name}`"
+      v-tip="p.problem"
       @click="emit('open')"
     >
       <img v-if="p.thumbnail" :src="p.thumbnail" alt="" class="block size-full object-cover" :class="p.problem ? 'grayscale' : ''" />

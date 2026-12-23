@@ -11,7 +11,7 @@ defineProps<{ title?: string; icon?: Component }>()
   <div v-if="title" class="flex flex-col items-center gap-1 px-4 py-10 text-center" role="status">
     <component :is="icon" v-if="icon" class="mb-1.5 size-10 text-faint" />
     <p class="m-0 text-title font-semibold text-fg">{{ title }}</p>
-    <p class="m-0 max-w-[44ch] text-muted"><slot /></p>
+    <p class="m-0 max-w-[44ch] text-balance text-muted"><slot /></p>
     <div v-if="$slots.action" class="mt-3 flex gap-2"><slot name="action" /></div>
   </div>
   <div v-else class="flex flex-wrap items-center gap-x-2 gap-y-1 text-muted">

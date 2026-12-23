@@ -71,7 +71,6 @@ function rows(parent: string, depth: number): TreeRow[] {
         children,
         open: open.value.has(i.id),
         parent: depth > 0 ? parent : undefined,
-        title: i.module,
       }
       return [row, ...(children && row.open ? rows(i.id, depth + 1) : [])]
     })

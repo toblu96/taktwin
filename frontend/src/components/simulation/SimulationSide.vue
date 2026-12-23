@@ -166,11 +166,17 @@ const hasControls = computed(() => (scene.value?.docks ?? []).some((d) => d.widg
       <section v-if="plcs.length" class="t-section">
         <h3 class="t-section-title">{{ plcs.length > 1 ? 'PLCs' : 'PLC' }}</h3>
         <div class="flex flex-col gap-2">
-          <div v-for="p in plcs" :key="p.id" class="rounded-card border bg-s0" :class="p.module && selection === p.module ? 'border-focus' : 'border-line'">
+          <!-- The whole card shows the PLC: its button reaches over all of it (after), and the card's other controls lie above that. -->
+          <div
+            v-for="p in plcs"
+            :key="p.id"
+            class="relative rounded-card border"
+            :class="[p.module && selection === p.module ? 'border-focus' : 'border-line', p.module ? 'hover:bg-hover' : '']"
+          >
             <!-- Always three lines, so that connecting, running or a step changes no height. -->
-            <div class="relative">
+            <div>
               <button
-                class="flex w-full min-w-0 cursor-default items-start gap-2.5 rounded-t-card border-0 bg-transparent px-2.5 pt-2 pb-1.5 text-left text-fg focus-visible:-outline-offset-2 enabled:hover:bg-hover"
+                class="flex w-full min-w-0 cursor-default items-start gap-2.5 rounded-t-card border-0 bg-transparent px-2.5 pt-2 pb-1.5 text-left text-fg after:absolute after:inset-0 after:content-[''] focus-visible:-outline-offset-2"
                 :disabled="!p.module"
                 v-tip="p.module ? `Show how ${p.name} is connected, and its program` : undefined"
                 @click="selection = p.module"
@@ -185,7 +191,7 @@ const hasControls = computed(() => (scene.value?.docks ?? []).some((d) => d.widg
                   <span v-else class="block truncate text-xs leading-[18px] text-muted">No step</span>
                 </span>
               </button>
-              <span v-if="versions && p.planned === 'soft'" class="absolute top-2 right-2.5">
+              <span v-if="versions && p.planned === 'soft'" class="absolute top-2 right-2.5 z-10">
                 <!-- Beside the name alone, so that the lines below keep the card's width. -->
                 <UiChoiceMenu
                   :model-value="p.version || 'start'"
@@ -201,7 +207,7 @@ const hasControls = computed(() => (scene.value?.docks ?? []).some((d) => d.widg
                  wide as its longest label, Disconnect, so that it keeps one width whatever it says. -->
             <div class="flex flex-wrap gap-1.5 border-0 border-t border-solid border-line px-2.5 py-2">
               <UiButton
-                class="min-w-25 flex-[1_1_0] justify-center"
+                class="relative z-10 min-w-25 flex-[1_1_0] justify-center"
                 size="sm"
                 :color="ACTIONS[p.action].primary ? 'amber' : 'neutral'"
                 :disabled="busy === p.id || (p.action === 'setup' && !p.module)"
@@ -212,7 +218,7 @@ const hasControls = computed(() => (scene.value?.docks ?? []).some((d) => d.widg
               </UiButton>
               <UiButton
                 v-if="p.planned === 'soft'"
-                class="flex-[1_1_0] justify-center"
+                class="relative z-10 flex-[1_1_0] justify-center"
                 size="sm"
                 :tip="`Write the program of ${p.name}`"
                 @click="openProgram(p.id, p.version || '')"
