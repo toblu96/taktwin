@@ -4,7 +4,7 @@ import { useRoute } from 'vue-router'
 import { enter, leave, loadWiring, problem, state, wiring } from '../state/builder'
 import { treeWidth, wiringDetailsWidth } from '../state/layout'
 import { simulation } from '../state/sim'
-import UiSash from '../ui/UiSash.vue'
+import UiPanel from '../ui/UiPanel.vue'
 import UiMessage from '../ui/UiMessage.vue'
 import { loadStationWiring, stationWiring, stationWiringProblem, wiringIndex, wiringSelection as selected } from '../state/wiring'
 import PagePanel from '../components/shell/PagePanel.vue'
@@ -61,23 +61,21 @@ watch(
 </script>
 
 <template>
-  <div class="flex h-full min-h-0">
-    <div class="relative shrink-0 border-0 border-r border-solid border-line" :style="{ width: `${treeWidth}px` }">
+  <div class="flex h-full min-h-0 gap-1.5">
+    <UiPanel v-model:size="treeWidth" joined="left" edge="left" :min="180" :max="480" size-label="Width of the wiring's side bar">
       <WiringSide :wiring="shown" :selected="selected" @select="(id) => (selected = id)" />
-      <UiSash v-model="treeWidth" side="left" :min="180" :max="480" label="Width of the wiring's side bar" />
-    </div>
+    </UiPanel>
 
-    <div class="relative flex min-w-0 flex-1 flex-col">
+    <div class="flex min-w-0 flex-1 flex-col gap-1.5">
       <UiMessage v-if="trouble" shape="strip">{{ trouble }}</UiMessage>
-      <WiringDiagram class="min-h-0 flex-1" :wiring="shown" :editable="editable" :selected="selected" @select="(id) => (selected = id)" />
+      <UiPanel><WiringDiagram class="min-h-0 flex-1" :wiring="shown" :editable="editable" :selected="selected" @select="(id) => (selected = id)" /></UiPanel>
       <PagePanel v-if="editable" :tabs="[{ value: 'problems', label: 'Problems', count: checks.length }]">
         <template #problems><ProblemsPanel :checks="checks" /></template>
       </PagePanel>
     </div>
 
-    <div class="relative shrink-0 border-0 border-l border-solid border-line" :style="{ width: `${wiringDetailsWidth}px` }">
-      <UiSash v-model="wiringDetailsWidth" side="right" :min="320" :max="720" label="Width of the details" />
+    <UiPanel v-model:size="wiringDetailsWidth" edge="right" :min="320" :max="720" size-label="Width of the details">
       <WiringDetails :box="box" :wiring="shown" :editable="editable" />
-    </div>
+    </UiPanel>
   </div>
 </template>

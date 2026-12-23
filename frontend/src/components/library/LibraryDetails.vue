@@ -9,6 +9,8 @@ import PlcSection from '../plc/PlcSection.vue'
 import SettingsSection from '../station/SettingsSection.vue'
 import WidgetList from '../station/WidgetList.vue'
 import UiTree, { type TreeRow } from '../../ui/UiTree.vue'
+import UiPanelHeader from '../../ui/UiPanelHeader.vue'
+import UiIconButton from '../../ui/UiIconButton.vue'
 import UiButton from '../../ui/UiButton.vue'
 import IconModule from '~icons/fluent/cube-16-regular'
 import IconAccessory from '~icons/fluent/toolbox-16-regular'
@@ -107,25 +109,26 @@ const startProject = () => current.value && newProject({ station: current.value.
 </script>
 
 <template>
-  <aside class="flex h-full min-h-0 flex-col bg-s1" aria-label="Details">
-    <header v-if="current" class="shrink-0 border-b border-line px-3 pt-2.5 pb-3">
-      <button
-        v-if="selected"
-        class="mb-1 -ml-1 flex cursor-default items-center gap-0.5 rounded-sm border-0 bg-transparent px-1 py-0 text-xs text-muted hover:text-fg"
-        @click="selection = parent && parent.id !== rootInstance?.id ? parent.id : null"
-      >
-        <IconUp class="size-3.5" />{{ parent?.name ?? entry?.name }}
-      </button>
-      <p class="m-0 text-xs text-muted">{{ LEVELS[level] ?? level }}<template v-if="group"> · {{ group }}</template><template v-if="collection"> · {{ collection }}</template></p>
-      <h2 class="m-0 mt-0.5 text-title leading-snug font-semibold">{{ name }}</h2>
-      <p class="m-0 mt-0.5 font-mono text-2xs text-muted">{{ shown?.module ?? current.id }}<template v-if="shown?.version"> · v{{ shown.version }}</template></p>
-      <p v-if="description" class="m-0 mt-1.5 text-muted">{{ description }}</p>
-      <div class="mt-3 flex flex-wrap gap-2">
-        <UiButton v-if="current.level === 'station' && !selected" color="amber" @click="startProject"><IconAdd />New project</UiButton>
-        <UiButton v-if="shownEntry" @click="$emit('open', shownEntry)"><IconOpen />Open on its own</UiButton>
-        <UiButton v-if="!selected" tip="Put it back as it started" @click="reset()"><IconReset />Reset</UiButton>
+  <aside class="flex h-full min-h-0 flex-col" aria-label="Details">
+    <div v-if="current" class="shrink-0 border-0 border-b border-solid border-line pb-3">
+      <UiPanelHeader thing :title="name">
+        <template v-if="selected" #before>
+          <UiIconButton :label="`Back to ${parent?.name ?? entry?.name}`" @click="selection = parent && parent.id !== rootInstance?.id ? parent.id : null"><IconUp /></UiIconButton>
+        </template>
+        <template #note
+          >{{ LEVELS[level] ?? level }}<template v-if="group"> · {{ group }}</template><template v-if="collection"> · {{ collection }}</template> ·
+          <span class="font-mono">{{ shown?.module ?? current.id }}</span><template v-if="shown?.version"> · v{{ shown.version }}</template></template
+        >
+      </UiPanelHeader>
+      <div class="px-3">
+        <p v-if="description" class="m-0 text-muted">{{ description }}</p>
+        <div class="mt-3 flex flex-wrap gap-2">
+          <UiButton v-if="current.level === 'station' && !selected" color="amber" @click="startProject"><IconAdd />New project</UiButton>
+          <UiButton v-if="shownEntry" @click="$emit('open', shownEntry)"><IconOpen />Open on its own</UiButton>
+          <UiButton v-if="!selected" tip="Put it back as it started" @click="reset()"><IconReset />Reset</UiButton>
+        </div>
       </div>
-    </header>
+    </div>
 
     <div v-if="current" class="min-h-0 flex-1 overflow-y-auto">
       <UiMessage v-if="entry?.error" shape="strip">{{ entry.error }}</UiMessage>

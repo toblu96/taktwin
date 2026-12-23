@@ -16,8 +16,8 @@ const emit = defineEmits<{ toggle: [string]; write: [string]; force: [string]; r
 
 <template>
   <template v-for="v in vars" :key="v.path">
-    <tr class="border-0 border-b border-solid border-line">
-      <td class="truncate px-1.5 py-0.5" :style="{ paddingLeft: `${6 + depth * 14}px` }">
+    <tr>
+      <td class="truncate" :style="{ paddingLeft: `${6 + depth * 14}px` }">
         <span class="flex min-w-0 items-center gap-1">
           <UiIconButton
             v-if="v.children?.length"
@@ -32,8 +32,8 @@ const emit = defineEmits<{ toggle: [string]; write: [string]; force: [string]; r
           <span class="truncate font-mono" v-tip="v.path">{{ v.name }}</span>
         </span>
       </td>
-      <td class="truncate px-1.5 py-0.5 font-mono text-muted" v-tip="v.type">{{ v.type }}</td>
-      <td class="overflow-hidden px-1.5 py-0.5">
+      <td class="truncate font-mono text-muted" v-tip="v.type">{{ v.type }}</td>
+      <td class="overflow-hidden">
         <template v-if="!v.children?.length">
           <ValueEdit
             v-if="v.writable"

@@ -6,7 +6,8 @@ import { grouped } from '../state/collections'
 import { detailsWidth, treeWidth } from '../state/layout'
 import { current, enter, entries, lastEntry, leave, open, openError, preview, rootInstance } from '../state/library'
 import { simKey } from '../state/sim'
-import UiSash from '../ui/UiSash.vue'
+import UiPanel from '../ui/UiPanel.vue'
+import UiPanelHeader from '../ui/UiPanelHeader.vue'
 import UiTree, { type TreeHeading, type TreeRow, type TreeSection } from '../ui/UiTree.vue'
 import UiMessage from '../ui/UiMessage.vue'
 import UiEmpty from '../ui/UiEmpty.vue'
@@ -148,28 +149,27 @@ const hint = computed(() =>
 </script>
 
 <template>
-  <main class="flex h-full min-h-0">
-    <div class="relative shrink-0 border-r border-line" :style="{ width: `${treeWidth}px` }">
-      <aside class="flex h-full min-w-0 flex-col bg-s1" aria-label="Catalog">
-        <h2 class="m-0 flex h-9 shrink-0 items-center px-3 text-xs font-semibold tracking-wide text-muted uppercase">Library</h2>
+  <main class="flex h-full min-h-0 gap-1.5">
+    <UiPanel v-model:size="treeWidth" joined="left" edge="left" :min="180" :max="480" size-label="Width of the library's tree">
+      <aside class="flex h-full min-w-0 flex-col" aria-label="Catalog">
+        <UiPanelHeader title="Library" />
         <UiSearch v-model="search" label="Search the library" class="mx-2 mb-2 shrink-0" />
         <UiTree :items="items" label="Library" class="min-h-0 flex-1 overflow-auto px-1.5 pb-2" @select="select" @toggle="toggle" />
         <UiEmpty v-if="!visible.length" class="px-3 py-2">Nothing matches “{{ search }}”.</UiEmpty>
       </aside>
-      <UiSash v-model="treeWidth" side="left" :min="180" :max="480" label="Width of the library's tree" />
-    </div>
+    </UiPanel>
 
-    <div class="relative flex min-w-0 flex-1 flex-col">
+    <div class="flex min-w-0 flex-1 flex-col gap-1.5">
       <UiMessage v-if="openError" class="m-auto max-w-md">Could not open this entry: {{ openError }}</UiMessage>
-      <div v-else-if="scene" class="relative grid min-h-0 flex-1">
-        <StationViewer preview :root="rootInstance?.id ?? null" :hint="hint" />
-      </div>
+      <UiPanel v-else-if="scene"
+        ><div class="relative grid min-h-0 flex-1">
+          <StationViewer preview :root="rootInstance?.id ?? null" :hint="hint" /></div
+      ></UiPanel>
       <StationDock v-if="scene && !openError" place="bottom" />
     </div>
 
-    <div class="relative shrink-0 border-l border-line" :style="{ width: `${detailsWidth}px` }">
-      <UiSash v-model="detailsWidth" side="right" :min="260" :max="560" label="Width of the details" />
+    <UiPanel v-model:size="detailsWidth" edge="right" :min="260" :max="560" size-label="Width of the details">
       <LibraryDetails @open="show" />
-    </div>
+    </UiPanel>
   </main>
 </template>

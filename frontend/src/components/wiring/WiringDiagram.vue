@@ -129,8 +129,8 @@ onBeforeUnmount(() => sizes?.disconnect())
 </script>
 
 <template>
-  <div class="flex min-h-0 flex-col bg-s0">
-    <div v-if="editable" class="flex min-h-9 shrink-0 items-center gap-2 border-0 border-b border-solid border-line bg-s1 px-3 py-1.5 text-xs text-muted">
+  <div class="flex min-h-0 flex-col">
+    <div v-if="editable" class="flex min-h-9 shrink-0 items-center gap-2 border-0 border-b border-solid border-line px-3 py-1.5 text-xs text-muted">
       <span class="flex-1">{{ hint }}</span>
       <UiButton v-if="picked && partner(picked.ref)" color="red" variant="outline" size="sm" :disabled="busy" @click="unplugPicked">Unplug</UiButton>
       <UiButton v-if="picked" size="sm" @click="picked = null">Cancel</UiButton>

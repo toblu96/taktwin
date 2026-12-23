@@ -21,20 +21,22 @@ declare module 'vue-router' {
     project?: boolean
     view?: ProjectView
     edit?: boolean
+    // The page has no side bar for the main menu to share a section with.
+    noSideBar?: boolean
   }
 }
 
 export const router = createRouter({
   history: createWebHashHistory(),
   routes: [
-    { path: '/', name: 'projects', component: () => import('./pages/ProjectsPage.vue') },
+    { path: '/', name: 'projects', component: () => import('./pages/ProjectsPage.vue'), meta: { noSideBar: true } },
     { path: '/project', redirect: { name: 'simulate' } },
     { path: '/project/build', redirect: { name: 'build' } },
     { path: '/project/simulation', name: 'simulate', component: () => import('./pages/ProjectWindow.vue'), meta: { project: true, view: 'simulation' } },
     { path: '/project/simulation/edit', name: 'build', component: () => import('./pages/BuilderPage.vue'), meta: { project: true, view: 'simulation', edit: true } },
     { path: '/project/wiring', name: 'wiring', component: () => import('./pages/WiringPage.vue'), meta: { project: true, view: 'wiring' } },
     { path: '/project/wiring/edit', name: 'rewire', component: () => import('./pages/WiringPage.vue'), meta: { project: true, view: 'wiring', edit: true } },
-    { path: '/project/exercise', name: 'exercise', component: () => import('./pages/ExercisePage.vue'), meta: { project: true, view: 'exercise' } },
+    { path: '/project/exercise', name: 'exercise', component: () => import('./pages/ExercisePage.vue'), meta: { project: true, view: 'exercise', noSideBar: true } },
     { path: '/project/exercise/edit', name: 'write', component: () => import('./pages/ExerciseEditPage.vue'), meta: { project: true, view: 'exercise', edit: true } },
     { path: '/library/:level(station|module|accessory|part)?/:id?', name: 'library', component: () => import('./pages/LibraryPage.vue') },
     { path: '/settings/:tab(general|collections|updates|about)?', name: 'settings', component: () => import('./pages/SettingsPage.vue') },

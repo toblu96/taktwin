@@ -4,6 +4,7 @@ import { ProgramService, Service } from '../../../bindings/github.com/toblu96/ta
 import { ask } from '../../state/ask'
 import { expert } from '../../state/expert'
 import { changedSince, connectAsPlanned, disconnectPlc, openProgram, plcStates, project, refreshPlcs, refreshProject, simulation } from '../../state/sim'
+import UiPanelHeader from '../../ui/UiPanelHeader.vue'
 import UiChoiceMenu from '../../ui/UiChoiceMenu.vue'
 import UiButton from '../../ui/UiButton.vue'
 import UiMessage from '../../ui/UiMessage.vue'
@@ -150,11 +151,11 @@ const hasControls = computed(() => (scene.value?.docks ?? []).some((d) => d.widg
 </script>
 
 <template>
-  <aside class="flex h-full min-w-0 flex-col bg-s1" aria-label="Station">
+  <aside class="flex h-full min-w-0 flex-col" aria-label="Station">
+    <UiPanelHeader as="p" :title="project?.exercise ? 'Exercise' : 'Station'" />
     <div class="min-h-0 flex-1 overflow-auto">
-      <section class="t-section">
-        <p class="m-0 text-2xs font-semibold tracking-wide text-muted uppercase">{{ project?.exercise ? 'Exercise' : 'Station' }}</p>
-        <h2 class="m-0 mt-1 text-title leading-snug font-semibold">{{ title }}</h2>
+      <section class="t-section pt-0">
+        <h2 class="m-0 text-title leading-snug font-semibold">{{ title }}</h2>
         <p v-if="about" class="m-0 mt-1.5 line-clamp-4 text-muted" v-tip="about">{{ about }}</p>
         <div v-if="updates.length" class="mt-3 rounded-card border border-line bg-s0 px-2.5 py-2">
           <p class="m-0 text-xs text-muted">A newer version is installed: {{ updateText }}. This project keeps the one it was made with until you update it.</p>

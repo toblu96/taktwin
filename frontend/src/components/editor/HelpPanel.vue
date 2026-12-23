@@ -3,6 +3,7 @@ import { Clipboard } from '@wailsio/runtime'
 import { computed, nextTick, ref, watch } from 'vue'
 import { stored } from '../../ui/stored'
 import HelpDiagram from './HelpDiagram.vue'
+import UiPanelHeader from '../../ui/UiPanelHeader.vue'
 import UiButton from '../../ui/UiButton.vue'
 import UiIconButton from '../../ui/UiIconButton.vue'
 import UiEmpty from '../../ui/UiEmpty.vue'
@@ -179,11 +180,12 @@ const nested = `${rowBase} grid-cols-[84px_1fr] pl-6.5`
 </script>
 
 <template>
-  <section class="flex h-full min-h-0 flex-col overflow-hidden rounded-card border border-solid border-line bg-s0" aria-label="Help" @keydown="key">
-    <div class="flex h-9 shrink-0 items-center pr-1.5 pl-3">
-      <h3 class="t-section-title m-0 flex-1">Help</h3>
-      <UiIconButton size="sm" label="Close the help (Esc)" @click="emit('close')"><IconClose /></UiIconButton>
-    </div>
+  <section class="flex h-full min-h-0 flex-col" aria-label="Help" @keydown="key">
+    <UiPanelHeader as="h3" title="Help">
+      <template #actions
+        ><UiIconButton size="sm" label="Close the help (Esc)" @click="emit('close')"><IconClose /></UiIconButton
+      ></template>
+    </UiPanelHeader>
     <UiSearch ref="search" v-model="query" class="mx-2.5 mb-2 shrink-0" label="Search the help" placeholder="Search, such as edge, delay or count" @keydown="searchKey" />
     <div ref="body" class="min-h-0 flex-1 overflow-auto px-1.5 pb-4 select-text">
       <!-- A page. -->

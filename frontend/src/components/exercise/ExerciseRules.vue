@@ -70,7 +70,7 @@ const duplicate = (i: number) => rules.value.splice(i + 1, 0, { id: ids--, rule:
           <li>The name of the place fills <code>{place}</code> in a line inside a Repeat, such as “The {kind} waits at {place}”.</li>
         </ul>
         <h4>Example, on a station that loads pallets</h4>
-        <table>
+        <table class="t-table">
           <thead>
             <tr>
               <th>Which</th>

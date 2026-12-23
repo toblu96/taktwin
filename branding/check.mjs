@@ -19,13 +19,11 @@ const wrong = []
 // ---- 1. Contrast. A pair is what lies on top, what is under it (from the bottom up) and the least.
 const TEXT = 4.5
 const EDGE = 3
-const grounds = ['s0', 's1', 's2']
+const grounds = ['ground', 's0', 's1', 's2']
 const pairs = [
   ...['fg', 'muted', 'faint', 'accent-ink', 'focus', 'danger', 'ok'].flatMap((ink) => grounds.map((on) => [ink, [on], TEXT])),
   // On a selected or pointed-at row, and on a control under the pointer.
   ...['fg', 'muted'].flatMap((ink) => [[ink, ['highlight'], TEXT], [ink, ['s3'], TEXT], [ink, ['s1', 'hover'], TEXT], [ink, ['s1', 'press'], TEXT]]),
-  ['fg', ['ground'], TEXT],
-  ['muted', ['ground'], TEXT],
   // On fills and tints.
   ['on-accent', ['accent'], TEXT],
   ['on-danger', ['danger'], TEXT],
@@ -81,6 +79,9 @@ const own = [
   [/\brounded(?:-[trbl]{1,2})?(?:-(?:xs|md|lg|\dxl|xl|\[[^\]]*\])|(?=[ "'`]))/g, 'a corner of its own: use rounded-sm, rounded-control, rounded-card or rounded-dialog'],
   [/<input\b(?:[^>"]|"[^"]*")*type="search"/g, 'a search field of its own: use UiSearch'],
   [/<p\b(?:[^>"]|"[^"]*")*role="alert"/g, 'a message of its own: use UiMessage'],
+  [/<UiSash\b/g, 'an edge to drag of its own: give the section a size and an edge, as a UiPanel'],
+  [/<table\b(?![^>]*\bt-table\b)/g, 'a table of its own: give it t-table'],
+  [/<(?:aside|nav|main)\b[^>]*\bbg-s\d/g, 'a surface of its own: a section of a page is a UiPanel, which has it'],
   [/\bt-(?:icon-)?btn\b/g, 'a button of its own: use UiButton or UiIconButton'],
 ]
 const ownExceptions = { 'frontend/src/components/editor/ProgramDiff.vue': 'the merge view asks for its button as an element' }
@@ -108,7 +109,7 @@ for (const [, token, d, l] of readFileSync(join(root, 'branding/README.md'), 'ut
   if (said(dark, token) !== d || said(light, token) !== l) wrong.push(`branding/README.md gives ${token} as ${d} and ${l}, but theme.css has ${said(dark, token)} and ${said(light, token)}.`)
 }
 if (!rows) wrong.push('branding/README.md has no table of roles to check.')
-const ground = colour(dark, '--t-s0').slice(0, 3).map((v) => Math.round(v * 255)).join(', ')
+const ground = colour(dark, '--t-ground').slice(0, 3).map((v) => Math.round(v * 255)).join(', ')
 for (const file of ['main.go', 'internal/simapp/programs.go']) {
   if (!readFileSync(join(root, file), 'utf8').includes(`application.NewRGB(${ground})`)) wrong.push(`${file} does not open its window on the theme's ground, ${ground}.`)
 }

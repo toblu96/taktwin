@@ -9,7 +9,8 @@ import { project as openProject } from '../../state/sim'
 import UiChoiceMenu from '../../ui/UiChoiceMenu.vue'
 import { versionIcons, versionOptions } from './versions'
 import UiMenu, { type MenuEntry } from '../../ui/UiMenu.vue'
-import UiSash from '../../ui/UiSash.vue'
+import UiPanel from '../../ui/UiPanel.vue'
+import UiPanelHeader from '../../ui/UiPanelHeader.vue'
 import UiContextMenu from '../../ui/UiContextMenu.vue'
 import NewPou from './NewPou.vue'
 import UiTabs from '../../ui/UiTabs.vue'
@@ -1450,36 +1451,35 @@ defineExpose({ closeEditor, title, solution })
       The program stopped at {{ status.error.pos.file }}:{{ status.error.pos.line }}: {{ status.error.msg }}. Run loads it again, or Reset puts it back.
     </UiMessage>
     <div class="flex min-h-0 flex-1 gap-1.5 px-1.5">
-      <aside class="relative flex shrink-0 flex-col rounded-card border border-solid border-line bg-s0" :style="{ width: `${treeWidth}px` }" aria-label="Programs">
-        <UiSash v-model="treeWidth" side="left" gap :min="180" :max="480" label="Width of the programs" />
-        <div class="group relative flex h-9 shrink-0 items-center pr-1.5 pl-3">
-          <h3 class="t-section-title m-0 min-w-0 flex-1 truncate" v-tip="title">{{ title }}</h3>
-          <!-- As VS Code's, the explorer's buttons show while the pointer or the focus is there, over
+      <UiPanel v-model:size="treeWidth" as="aside" edge="left" :max="480" size-label="Width of the programs" aria-label="Programs">
+        <UiPanelHeader as="h3" class="group relative" :title="title" :tip="title"
+          ><template #actions>
+            <!-- As VS Code's, the explorer's buttons show while the pointer or the focus is there, over
                the end of the title rather than taking its room: here what is done with every PLC,
                and at each PLC's row what is done with it alone. -->
-          <span
-            class="absolute inset-y-0 right-1.5 flex items-center gap-0.5 bg-s0 pl-1 opacity-0 group-hover:opacity-100 group-has-focus-visible:opacity-100 has-data-open:opacity-100"
-          >
-            <UiIconButton label="Run all" tip="Run all: every PLC in the soft PLC" :disabled="stationMenu[0].disabled" @click="runAll">
-              <IconRunAll />
-            </UiIconButton>
-            <UiIconButton label="Stop all" :disabled="stationMenu[1].disabled" @click="stopAll">
-              <IconStop />
-            </UiIconButton>
-            <UiIconButton :label="stationMenu[4].label ?? ''" @click="foldAll">
-              <component :is="anyOpen ? IconCollapse : IconExpand" />
-            </UiIconButton>
-            <UiMenu :items="stationMenu" :label="`More for ${title}`" />
-          </span>
-        </div>
+            <span
+              class="absolute inset-y-0 right-1.5 flex items-center gap-0.5 bg-s0 pl-1 opacity-0 group-hover:opacity-100 group-has-focus-visible:opacity-100 has-data-open:opacity-100"
+            >
+              <UiIconButton label="Run all" tip="Run all: every PLC in the soft PLC" :disabled="stationMenu[0].disabled" @click="runAll">
+                <IconRunAll />
+              </UiIconButton>
+              <UiIconButton label="Stop all" :disabled="stationMenu[1].disabled" @click="stopAll">
+                <IconStop />
+              </UiIconButton>
+              <UiIconButton :label="stationMenu[4].label ?? ''" @click="foldAll">
+                <component :is="anyOpen ? IconCollapse : IconExpand" />
+              </UiIconButton>
+              <UiMenu :items="stationMenu" :label="`More for ${title}`" />
+            </span> </template
+        ></UiPanelHeader>
         <UiContextMenu :items="fileMenu">
           <div class="min-h-0 flex-1 overflow-auto px-1 pb-2" @keydown="treeKey">
             <UiTree :items="tree" label="Programs of the station" @select="selectRow" @toggle="toggleRow" @dblclick="rowDblclick" @rename="renameFile" @cancel="renaming = null" />
           </div>
         </UiContextMenu>
-      </aside>
+      </UiPanel>
       <div class="flex min-w-0 flex-1 flex-col gap-1.5">
-        <section class="flex min-h-0 flex-1 flex-col overflow-hidden rounded-card border border-solid border-line bg-s0" aria-label="Open files">
+        <UiPanel as="section" aria-label="Open files">
           <div class="t-tabs">
             <UiContextMenu :items="tabMenu">
               <nav class="flex min-w-0 flex-1 scrollbar-none items-stretch overflow-x-auto overflow-y-hidden hover:scrollbar-thin" aria-label="Tabs" @wheel="scrollTabs">
@@ -1618,92 +1618,98 @@ defineExpose({ closeEditor, title, solution })
             />
             <p v-else class="m-0 p-6 text-muted">Open the I/O list, the task or a POU on the left.</p>
           </div>
-        </section>
-        <div v-if="panelOpen" class="relative max-h-[70%] shrink-0" :style="{ height: `${panelHeight}px` }">
-          <UiSash v-model="panelHeight" side="bottom" gap :min="100" :max="640" label="Height of the panel" />
-          <section class="h-full overflow-hidden rounded-card border border-solid border-line bg-s0" aria-label="Panel">
-            <UiTabs v-model="bottom" :tabs="bottomTabs" label="Problems and watch" class="h-full">
-              <template #actions>
-                <UiIconButton size="sm" label="Close the panel (⌘J or Ctrl+J)" @click="panelOpen = false">
-                  <IconClose />
-                </UiIconButton>
-              </template>
-              <template #problems>
-                <p v-if="anyBuilt && allOk && !problems.length" class="m-0 text-ok">No problems in the {{ many ? 'programs' : 'program' }}.</p>
-                <p v-else-if="!anyBuilt" class="m-0 text-muted">The program is checked as you type.</p>
-                <ul class="m-0 flex list-none flex-col p-0">
-                  <li v-for="(x, i) in problems" :key="i">
-                    <button
-                      class="flex w-full cursor-default items-baseline gap-2 rounded-sm border-0 bg-transparent px-1.5 py-1 text-left text-fg hover:bg-hover focus-visible:-outline-offset-2"
-                      @click="jump(x.plc, x.d)"
+        </UiPanel>
+        <UiPanel
+          v-if="panelOpen"
+          v-model:size="panelHeight"
+          as="section"
+          class="max-h-[70%]"
+          edge="bottom"
+          :min="100"
+          :max="640"
+          size-label="Height of the panel"
+          aria-label="Panel"
+        >
+          <UiTabs v-model="bottom" :tabs="bottomTabs" label="Problems and watch" class="h-full">
+            <template #actions>
+              <UiIconButton size="sm" label="Close the panel (⌘J or Ctrl+J)" @click="panelOpen = false">
+                <IconClose />
+              </UiIconButton>
+            </template>
+            <template #problems>
+              <p v-if="anyBuilt && allOk && !problems.length" class="m-0 text-ok">No problems in the {{ many ? 'programs' : 'program' }}.</p>
+              <p v-else-if="!anyBuilt" class="m-0 text-muted">The program is checked as you type.</p>
+              <ul class="m-0 flex list-none flex-col p-0">
+                <li v-for="(x, i) in problems" :key="i">
+                  <button
+                    class="flex w-full cursor-default items-baseline gap-2 rounded-sm border-0 bg-transparent px-1.5 py-1 text-left text-fg hover:bg-hover focus-visible:-outline-offset-2"
+                    @click="jump(x.plc, x.d)"
+                  >
+                    <span class="w-14 shrink-0 text-xs font-semibold" :class="x.d.severity === 'error' ? 'text-danger' : 'text-accent-ink'">{{ x.d.severity }}</span>
+                    <span class="shrink-0 font-mono text-xs text-muted"
+                      ><template v-if="many">{{ nameOf(x.plc) }} › </template>{{ x.d.pos.file }}{{ x.d.pos.line ? `:${x.d.pos.line}:${x.d.pos.col}` : '' }}</span
                     >
-                      <span class="w-14 shrink-0 text-xs font-semibold" :class="x.d.severity === 'error' ? 'text-danger' : 'text-accent-ink'">{{ x.d.severity }}</span>
-                      <span class="shrink-0 font-mono text-xs text-muted"
-                        ><template v-if="many">{{ nameOf(x.plc) }} › </template>{{ x.d.pos.file }}{{ x.d.pos.line ? `:${x.d.pos.line}:${x.d.pos.col}` : '' }}</span
-                      >
-                      <span>{{ x.d.msg }}</span>
-                    </button>
-                  </li>
-                </ul>
-              </template>
-              <template #watch>
-                <p v-if="!online" class="m-0 p-3 text-muted">Run the program to watch its variables.</p>
-                <template v-else>
-                  <div class="flex shrink-0 flex-wrap items-center gap-2 px-3 py-2">
-                    <span class="flex-1 text-xs text-muted"
-                      >Click a value to prepare a new one, here or in the code, then write it once (Ctrl+F7) or force it (F7). Alt+F7 releases all.</span
-                    >
-                    <UiButton :disabled="busy || !Object.keys(prepared).length" @click="writeAll">Write all</UiButton>
-                    <UiButton :disabled="busy || !Object.keys(prepared).length" @click="forceAll">Force all</UiButton>
-                    <UiButton :disabled="busy || !status?.forced?.length" @click="release('')">Release all ({{ status?.forced?.length ?? 0 }})</UiButton>
-                  </div>
-                  <!-- The heading of the columns stands above the list, as the I/O list's does, with
+                    <span>{{ x.d.msg }}</span>
+                  </button>
+                </li>
+              </ul>
+            </template>
+            <template #watch>
+              <p v-if="!online" class="m-0 p-3 text-muted">Run the program to watch its variables.</p>
+              <template v-else>
+                <div class="flex shrink-0 flex-wrap items-center gap-2 px-3 py-2">
+                  <span class="flex-1 text-xs text-muted"
+                    >Click a value to prepare a new one, here or in the code, then write it once (Ctrl+F7) or force it (F7). Alt+F7 releases all.</span
+                  >
+                  <UiButton :disabled="busy || !Object.keys(prepared).length" @click="writeAll">Write all</UiButton>
+                  <UiButton :disabled="busy || !Object.keys(prepared).length" @click="forceAll">Force all</UiButton>
+                  <UiButton :disabled="busy || !status?.forced?.length" @click="release('')">Release all ({{ status?.forced?.length ?? 0 }})</UiButton>
+                </div>
+                <!-- The heading of the columns stands above the list, as the I/O list's does, with
                        the same room for a scrollbar; the list has it too, for screen readers. -->
-                  <div class="shrink-0 [scrollbar-gutter:stable] overflow-y-hidden bg-s1 px-3 shadow-[inset_0_-1px_0_var(--t-line),inset_0_1px_0_var(--t-line)]">
-                    <table class="w-full table-fixed border-collapse text-body" aria-hidden="true">
-                      <colgroup>
-                        <col />
-                        <col class="w-36" />
-                        <col class="w-72" />
-                      </colgroup>
-                      <thead>
-                        <tr class="text-left text-xs text-muted">
-                          <th class="px-1.5 py-1.5 font-medium">Expression</th>
-                          <th class="px-1.5 py-1.5 font-medium">Type</th>
-                          <th class="px-1.5 py-1.5 font-medium">Value</th>
-                        </tr>
-                      </thead>
-                    </table>
-                  </div>
-                  <div class="min-h-0 flex-1 [scrollbar-gutter:stable] overflow-auto px-3 pb-2">
-                    <table class="w-full table-fixed border-collapse text-body" aria-label="Watched variables">
-                      <colgroup>
-                        <col />
-                        <col class="w-36" />
-                        <col class="w-72" />
-                      </colgroup>
-                      <thead class="sr-only">
-                        <tr>
-                          <th>Expression</th>
-                          <th>Type</th>
-                          <th>Value</th>
-                        </tr>
-                      </thead>
-                      <tbody>
-                        <WatchTree :vars="vars" :depth="0" :open="open" :prepared="prepared" @toggle="toggle" @write="write" @force="force" @release="release" />
-                      </tbody>
-                    </table>
-                  </div>
-                </template>
+                <div class="shrink-0 [scrollbar-gutter:stable] overflow-y-hidden px-1.5 shadow-[inset_0_-1px_0_var(--t-line)]">
+                  <table class="t-table table-fixed" aria-hidden="true">
+                    <colgroup>
+                      <col />
+                      <col class="w-36" />
+                      <col class="w-72" />
+                    </colgroup>
+                    <thead>
+                      <tr>
+                        <th>Expression</th>
+                        <th>Type</th>
+                        <th>Value</th>
+                      </tr>
+                    </thead>
+                  </table>
+                </div>
+                <div class="min-h-0 flex-1 [scrollbar-gutter:stable] overflow-auto px-1.5 pb-2">
+                  <table class="t-table table-fixed" aria-label="Watched variables">
+                    <colgroup>
+                      <col />
+                      <col class="w-36" />
+                      <col class="w-72" />
+                    </colgroup>
+                    <thead class="sr-only">
+                      <tr>
+                        <th>Expression</th>
+                        <th>Type</th>
+                        <th>Value</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      <WatchTree :vars="vars" :depth="0" :open="open" :prepared="prepared" @toggle="toggle" @write="write" @force="force" @release="release" />
+                    </tbody>
+                  </table>
+                </div>
               </template>
-            </UiTabs>
-          </section>
-        </div>
+            </template>
+          </UiTabs>
+        </UiPanel>
       </div>
-      <div v-if="helpOpen" class="relative shrink-0" :style="{ width: `${helpWidth}px` }">
-        <UiSash v-model="helpWidth" side="right" gap :min="300" :max="720" label="Width of the help" />
+      <UiPanel v-if="helpOpen" v-model:size="helpWidth" edge="right" :min="300" :max="720" size-label="Width of the help">
         <HelpPanel ref="help" @close="closeHelp" />
-      </div>
+      </UiPanel>
     </div>
     <NewPou v-model:open="adding" :plc="addingPlc" :version="version" :kind="addingKind" :where="many ? nameOf(addingPlc) : ''" @added="added" />
     <footer class="flex h-7 shrink-0 items-center gap-1 px-1.5 text-xs text-muted">

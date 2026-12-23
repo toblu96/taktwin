@@ -53,7 +53,7 @@ const button = `${item} hover:bg-hover hover:text-fg focus-visible:-outline-offs
 </script>
 
 <template>
-  <footer class="flex h-6 min-w-0 shrink-0 items-center gap-0.5 overflow-hidden border-t border-line bg-s1 px-1.5 whitespace-nowrap">
+  <footer class="flex h-7 min-w-0 shrink-0 items-center gap-0.5 overflow-hidden px-1.5 whitespace-nowrap">
     <button :class="button" v-tip="updateAvailable ? 'An update is available' : 'Updates'" @click="openSettings('updates')">
       <img src="/logo-tiny.svg" alt="" class="size-3.5" />
       Taktwin {{ update?.version ?? '' }}

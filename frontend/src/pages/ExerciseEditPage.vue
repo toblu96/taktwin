@@ -30,7 +30,8 @@ import {
 } from '../state/exercise-edit'
 import { exerciseHelpOpen, exerciseHelpWidth, treeWidth } from '../state/layout'
 import { programming, programmingMode, programmingOn, programmingVersion, project } from '../state/sim'
-import UiSash from '../ui/UiSash.vue'
+import UiPanel from '../ui/UiPanel.vue'
+import UiPanelHeader from '../ui/UiPanelHeader.vue'
 import UiButton from '../ui/UiButton.vue'
 import UiIconButton from '../ui/UiIconButton.vue'
 import UiMessage from '../ui/UiMessage.vue'
@@ -144,12 +145,9 @@ async function reveal(p: Problem) {
 </script>
 
 <template>
-  <div class="flex h-full min-h-0">
-    <div class="relative flex shrink-0 flex-col border-0 border-r border-solid border-line bg-s1" :style="{ width: `${treeWidth}px` }">
-      <div class="px-3 pt-3 pb-2">
-        <h2 class="m-0 truncate text-body font-semibold" v-tip="name">{{ name || 'Exercise' }}</h2>
-        <p class="m-0 mt-0.5 truncate text-xs text-muted">On {{ project?.stationName }}</p>
-      </div>
+  <div class="flex h-full min-h-0 gap-1.5">
+    <UiPanel v-model:size="treeWidth" joined="left" edge="left" :min="200" :max="480" size-label="Width of the exercise's side bar">
+      <UiPanelHeader thing :title="name || 'Exercise'" :tip="name"><template #note>On {{ project?.stationName }}</template></UiPanelHeader>
       <nav class="flex flex-col gap-px px-1.5" aria-label="Parts of the exercise">
         <button
           v-for="s in sections"
@@ -184,96 +182,96 @@ async function reveal(p: Problem) {
 
       <span class="flex-1" />
       <p class="m-0 border-0 border-t border-solid border-line px-3 py-2 text-xs" :class="saved.class" role="status">{{ saved.text }}</p>
-      <UiSash v-model="treeWidth" side="left" :min="200" :max="480" label="Width of the exercise's side bar" />
-    </div>
+    </UiPanel>
 
-    <div class="relative flex min-w-0 flex-1 flex-col">
-      <main class="min-h-0 flex-1 overflow-auto bg-s0">
-        <div class="mx-auto max-w-5xl px-8 py-6">
-          <UiMessage v-if="loadProblem">{{ loadProblem }}</UiMessage>
-          <template v-else-if="draft">
-            <div class="mb-2 flex items-center gap-2">
-              <h2 class="m-0 flex-1 text-page font-semibold">{{ sectionLabel }}</h2>
-              <UiButton
-                :aria-pressed="exerciseHelpOpen"
-                :tip="exerciseHelpOpen ? 'Close the help at the right' : 'How this part works, with an example, at the right'"
-                @click="exerciseHelpOpen = !exerciseHelpOpen"
-              >
-                <IconHelp />How it works
-              </UiButton>
-            </div>
-            <div v-if="!draft.own && section !== 'programs'" class="mb-4 flex items-start gap-3 rounded-control border border-solid border-line bg-s1 px-3 py-2.5">
-              <IconWarning class="mt-0.5 size-4 shrink-0 text-accent-ink" />
-              <p class="m-0 flex-1">
-                This exercise comes from {{ draft.collection }}. To change it, make it this project's own: it gets an id of its own, and the collection's stays as it is.
-              </p>
-              <UiButton class="shrink-0" @click="own">Make it my own…</UiButton>
-            </div>
-
-            <ExercisePrograms v-if="section === 'programs'" />
-            <fieldset v-else :disabled="!editable" class="m-0 min-w-0 border-0 p-0">
-              <legend class="sr-only">{{ sections.find((s) => s.value === section)?.label }}</legend>
-
-              <div v-if="section === 'task'" class="flex flex-col gap-3">
-                <ExerciseHelp>
-                  <p>
-                    An exercise is the marking sheet for a student's program. It does not say how to program the station; it says what the station must do. Check goes through it as
-                    a teacher at the station would: it puts workpieces in and presses buttons, and ticks off each line, stopping at the first that fails.
-                  </p>
-                  <template #more>
-                    <h4>Its parts</h4>
-                    <ul>
-                      <li><strong>Task</strong>: its name, and what it asks for in a sentence or two, as students see it in the list of exercises.</li>
-                      <li><strong>Instructions</strong>: the task in full, as students read it while they work.</li>
-                      <li><strong>Steps</strong>: the marking sheet itself, in order. This is where the exercise is written.</li>
-                      <li><strong>Conditions</strong>: short names for long expressions, so the lines stay readable. Optional.</li>
-                      <li><strong>Rules</strong>: where workpieces should end up, for those that stay on the station. Optional.</li>
-                    </ul>
-                    <h4>Example, on a sorting station</h4>
-                    <p>
-                      “Sort parcels: on Start, both belts run, and each parcel goes where the code on its label says: A onto the branch belt, B and C down their chutes, and one
-                      without a code to the reject chute.” Its steps press Start, put in one parcel of each code, and check after each that the right chute took it, with a line
-                      such as “Parcel B goes down the chute at the front”: <code>chuteB.taken.count == 1</code> within 30 s.
-                    </p>
-                    <h4>How to write one</h4>
-                    <p>
-                      Run the station with a program that does the task, watch what it does, and write down what a teacher would tick off, line by line, under Steps. Then press
-                      Check, at the left: each step shows whether it passed, and a failed line why. Students check the same way, with their own program.
-                    </p>
-                  </template>
-                </ExerciseHelp>
-                <label class="flex flex-col gap-1">
-                  <span class="t-label">Name</span>
-                  <input v-model="name" class="t-input" />
-                </label>
-                <label class="flex flex-col gap-1">
-                  <span class="t-label">What it asks for, in a sentence or two</span>
-                  <textarea v-model="description" rows="4" class="t-input h-auto py-1.5 leading-normal" />
-                </label>
-                <p class="m-0 text-xs text-muted">
-                  On the station {{ project?.stationName }}. To change the station for this exercise, switch to Simulation or Wiring while editing.
+    <div class="flex min-w-0 flex-1 flex-col gap-1.5">
+      <UiPanel as="main"
+        ><div class="min-h-0 flex-1 overflow-auto">
+          <div class="mx-auto max-w-5xl px-8 py-6">
+            <UiMessage v-if="loadProblem">{{ loadProblem }}</UiMessage>
+            <template v-else-if="draft">
+              <div class="mb-2 flex items-center gap-2">
+                <h2 class="m-0 flex-1 text-page font-semibold">{{ sectionLabel }}</h2>
+                <UiButton
+                  :aria-pressed="exerciseHelpOpen"
+                  :tip="exerciseHelpOpen ? 'Close the help at the right' : 'How this part works, with an example, at the right'"
+                  @click="exerciseHelpOpen = !exerciseHelpOpen"
+                >
+                  <IconHelp />How it works
+                </UiButton>
+              </div>
+              <div v-if="!draft.own && section !== 'programs'" class="mb-4 flex items-start gap-3 rounded-control border border-solid border-line bg-s1 px-3 py-2.5">
+                <IconWarning class="mt-0.5 size-4 shrink-0 text-accent-ink" />
+                <p class="m-0 flex-1">
+                  This exercise comes from {{ draft.collection }}. To change it, make it this project's own: it gets an id of its own, and the collection's stays as it is.
                 </p>
-                <div v-if="draft.changes?.length" class="text-xs text-muted">
-                  <span class="font-medium">Set up for this exercise, by its file</span>
-                  <ul class="m-0 mt-1 pl-4">
-                    <li v-for="c in draft.changes" :key="c">{{ c }}</li>
-                  </ul>
-                </div>
+                <UiButton class="shrink-0" @click="own">Make it my own…</UiButton>
               </div>
 
-              <div v-else-if="section === 'instructions'">
-                <ExerciseHelp>
-                  <p>
-                    What students read while they work: the task in full, with what to program and any hints, beside the station. Without instructions, they see the description of
-                    the task.
-                  </p>
-                  <template #more>
+              <ExercisePrograms v-if="section === 'programs'" />
+              <fieldset v-else :disabled="!editable" class="m-0 min-w-0 border-0 p-0">
+                <legend class="sr-only">{{ sections.find((s) => s.value === section)?.label }}</legend>
+
+                <div v-if="section === 'task'" class="flex flex-col gap-3">
+                  <ExerciseHelp>
                     <p>
-                      Write them in Markdown: <code># Heading</code>, <code>**bold**</code>, <code>*italic*</code>, <code>`code`</code>, and lists that start with <code>-</code> or
-                      <code>1.</code>. The preview shows them as students see them.
+                      An exercise is the marking sheet for a student's program. It does not say how to program the station; it says what the station must do. Check goes through it
+                      as a teacher at the station would: it puts workpieces in and presses buttons, and ticks off each line, stopping at the first that fails.
                     </p>
-                    <h4>Example</h4>
-                    <pre class="m-0 mt-1 font-mono text-xs leading-normal whitespace-pre-wrap text-fg">
+                    <template #more>
+                      <h4>Its parts</h4>
+                      <ul>
+                        <li><strong>Task</strong>: its name, and what it asks for in a sentence or two, as students see it in the list of exercises.</li>
+                        <li><strong>Instructions</strong>: the task in full, as students read it while they work.</li>
+                        <li><strong>Steps</strong>: the marking sheet itself, in order. This is where the exercise is written.</li>
+                        <li><strong>Conditions</strong>: short names for long expressions, so the lines stay readable. Optional.</li>
+                        <li><strong>Rules</strong>: where workpieces should end up, for those that stay on the station. Optional.</li>
+                      </ul>
+                      <h4>Example, on a sorting station</h4>
+                      <p>
+                        “Sort parcels: on Start, both belts run, and each parcel goes where the code on its label says: A onto the branch belt, B and C down their chutes, and one
+                        without a code to the reject chute.” Its steps press Start, put in one parcel of each code, and check after each that the right chute took it, with a line
+                        such as “Parcel B goes down the chute at the front”: <code>chuteB.taken.count == 1</code> within 30 s.
+                      </p>
+                      <h4>How to write one</h4>
+                      <p>
+                        Run the station with a program that does the task, watch what it does, and write down what a teacher would tick off, line by line, under Steps. Then press
+                        Check, at the left: each step shows whether it passed, and a failed line why. Students check the same way, with their own program.
+                      </p>
+                    </template>
+                  </ExerciseHelp>
+                  <label class="flex flex-col gap-1">
+                    <span class="t-label">Name</span>
+                    <input v-model="name" class="t-input" />
+                  </label>
+                  <label class="flex flex-col gap-1">
+                    <span class="t-label">What it asks for, in a sentence or two</span>
+                    <textarea v-model="description" rows="4" class="t-input h-auto py-1.5 leading-normal" />
+                  </label>
+                  <p class="m-0 text-xs text-muted">
+                    On the station {{ project?.stationName }}. To change the station for this exercise, switch to Simulation or Wiring while editing.
+                  </p>
+                  <div v-if="draft.changes?.length" class="text-xs text-muted">
+                    <span class="font-medium">Set up for this exercise, by its file</span>
+                    <ul class="m-0 mt-1 pl-4">
+                      <li v-for="c in draft.changes" :key="c">{{ c }}</li>
+                    </ul>
+                  </div>
+                </div>
+
+                <div v-else-if="section === 'instructions'">
+                  <ExerciseHelp>
+                    <p>
+                      What students read while they work: the task in full, with what to program and any hints, beside the station. Without instructions, they see the description
+                      of the task.
+                    </p>
+                    <template #more>
+                      <p>
+                        Write them in Markdown: <code># Heading</code>, <code>**bold**</code>, <code>*italic*</code>, <code>`code`</code>, and lists that start with
+                        <code>-</code> or <code>1.</code>. The preview shows them as students see them.
+                      </p>
+                      <h4>Example</h4>
+                      <pre class="m-0 mt-1 font-mono text-xs leading-normal whitespace-pre-wrap text-fg">
 # Sort parcels
 
 On **Start** (S10), both belts run. Each parcel goes where the code on its label says:
@@ -284,35 +282,35 @@ On **Start** (S10), both belts run. Each parcel goes where the code on its label
 - a parcel without a code to the reject chute
 
 The diverters have no sensors for the parcels: use the encoder to know where each one is.</pre>
-                  </template>
-                </ExerciseHelp>
-                <div class="grid gap-4 lg:grid-cols-2">
-                  <label class="flex min-w-0 flex-col gap-1">
-                    <span class="t-label">The task in full, in Markdown</span>
-                    <textarea
-                      v-model="instructions"
-                      rows="24"
-                      spellcheck="true"
-                      class="t-input h-auto min-h-80 py-1.5 font-mono text-xs leading-normal"
-                      placeholder="# The task&#10;&#10;What to program, step by step. **Bold**, *italic*, `code` and lists work."
-                    />
-                  </label>
-                  <div class="min-w-0">
-                    <span class="t-label">As students see it</span>
-                    <MarkdownText v-if="instructions.trim()" class="mt-1" :source="instructions" />
-                    <UiEmpty v-else class="mt-1">No instructions: students see the description.</UiEmpty>
+                    </template>
+                  </ExerciseHelp>
+                  <div class="grid gap-4 lg:grid-cols-2">
+                    <label class="flex min-w-0 flex-col gap-1">
+                      <span class="t-label">The task in full, in Markdown</span>
+                      <textarea
+                        v-model="instructions"
+                        rows="24"
+                        spellcheck="true"
+                        class="t-input h-auto min-h-80 py-1.5 font-mono text-xs leading-normal"
+                        placeholder="# The task&#10;&#10;What to program, step by step. **Bold**, *italic*, `code` and lists work."
+                      />
+                    </label>
+                    <div class="min-w-0">
+                      <span class="t-label">As students see it</span>
+                      <MarkdownText v-if="instructions.trim()" class="mt-1" :source="instructions" />
+                      <UiEmpty v-else class="mt-1">No instructions: students see the description.</UiEmpty>
+                    </div>
                   </div>
                 </div>
-              </div>
 
-              <ExerciseRules v-else-if="section === 'rules'" />
-              <ExerciseConditions v-else-if="section === 'conditions'" />
-              <ExerciseUnlocks v-else-if="section === 'unlocks'" />
-              <ExerciseSteps v-else v-model="steps" />
-            </fieldset>
-          </template>
-        </div>
-      </main>
+                <ExerciseRules v-else-if="section === 'rules'" />
+                <ExerciseConditions v-else-if="section === 'conditions'" />
+                <ExerciseUnlocks v-else-if="section === 'unlocks'" />
+                <ExerciseSteps v-else v-model="steps" />
+              </fieldset>
+            </template>
+          </div></div
+      ></UiPanel>
 
       <PagePanel :tabs="[{ value: 'problems', label: 'Problems', count: problems.length }]">
         <template #problems>
@@ -339,22 +337,25 @@ The diverters have no sensors for the parcels: use the encoder to know where eac
       />
     </div>
 
-    <aside
+    <UiPanel
       v-if="exerciseHelpOpen"
-      class="relative flex shrink-0 flex-col border-0 border-l border-solid border-line bg-s1"
-      :style="{ width: `${exerciseHelpWidth}px` }"
+      v-model:size="exerciseHelpWidth"
+      as="aside"
+      edge="right"
+      :min="260"
+      size-label="Width of the help"
       :aria-label="`How it works: ${sectionLabel}`"
     >
-      <div class="flex items-center gap-2 px-4 pt-3 pb-1">
-        <h2 class="m-0 flex-1 truncate text-body font-semibold">How it works</h2>
-        <UiIconButton label="Close the help" @click="exerciseHelpOpen = false"><IconClose /></UiIconButton>
-      </div>
+      <UiPanelHeader title="How it works">
+        <template #actions
+          ><UiIconButton size="sm" label="Close the help" @click="exerciseHelpOpen = false"><IconClose /></UiIconButton
+        ></template>
+      </UiPanelHeader>
       <div
         id="exercise-help"
         tabindex="0"
-        class="min-h-0 flex-1 overflow-auto px-4 pt-1 pb-4 leading-normal select-text focus-visible:-outline-offset-2 [&_code]:rounded-sm [&_code]:bg-s3 [&_code]:px-1 [&_code]:font-mono [&_code]:text-xs [&_code]:[overflow-wrap:anywhere] [&_code]:text-fg [&_h4]:m-0 [&_h4]:mt-4 [&_h4]:mb-1 [&_h4]:text-body [&_h4]:font-semibold [&_h4]:text-fg [&_h4:first-child]:mt-0 [&_li]:my-1 [&_p]:m-0 [&_p+p]:mt-2 [&_table]:w-full [&_table]:border-collapse [&_table]:text-xs [&_table+p]:mt-2 [&_td]:py-1 [&_td]:pr-3 [&_td]:align-top [&_th]:py-1 [&_th]:pr-3 [&_th]:text-left [&_th]:text-xs [&_th]:font-medium [&_th]:text-muted [&_tr+tr]:border-0 [&_tr+tr]:border-t [&_tr+tr]:border-solid [&_tr+tr]:border-line [&_ul]:m-0 [&_ul]:pl-5"
+        class="min-h-0 flex-1 overflow-auto px-3 pt-1 pb-4 leading-normal select-text focus-visible:-outline-offset-2 [&_code]:rounded-sm [&_code]:bg-s3 [&_code]:px-1 [&_code]:font-mono [&_code]:text-xs [&_code]:[overflow-wrap:anywhere] [&_code]:text-fg [&_h4]:m-0 [&_h4]:mt-4 [&_h4]:mb-1 [&_h4]:text-body [&_h4]:font-semibold [&_h4]:text-fg [&_h4:first-child]:mt-0 [&_li]:my-1 [&_p]:m-0 [&_p+p]:mt-2 [&_table]:text-xs [&_table+p]:mt-2 [&_td]:py-1 [&_td]:align-top [&_ul]:m-0 [&_ul]:pl-5"
       />
-      <UiSash v-model="exerciseHelpWidth" side="right" :min="260" :max="560" label="Width of the help" />
-    </aside>
+    </UiPanel>
   </div>
 </template>

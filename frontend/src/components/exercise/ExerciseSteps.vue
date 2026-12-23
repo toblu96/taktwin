@@ -154,7 +154,7 @@ const numberOf = (v: unknown) => (typeof v === 'number' && !Number.isNaN(v) ? v 
           </li>
         </ul>
         <h4>Example, on a sorting station</h4>
-        <table>
+        <table class="t-table">
           <thead>
             <tr>
               <th></th>
@@ -406,7 +406,7 @@ const numberOf = (v: unknown) => (typeof v === 'number' && !Number.isNaN(v) ? v 
       {{ within ? 'No steps inside yet.' : 'No steps yet. Put workpieces in, press buttons, and write the lines the check goes through.' }}
     </p>
     <div v-if="editable" class="mt-1.5">
-      <UiMenu :items="addMenu" :label="within ? `Add a step inside step ${within}` : 'Add a step'" button>
+      <UiMenu :items="addMenu" :label="within ? `Add a step inside step ${within}` : 'Add step'" button>
         <IconAdd class="size-4" />{{ within ? 'Add a step inside' : 'Add step' }}
       </UiMenu>
     </div>
