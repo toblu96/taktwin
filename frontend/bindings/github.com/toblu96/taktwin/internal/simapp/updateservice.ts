@@ -18,6 +18,13 @@ import { Call as $Call, CancellablePromise as $CancellablePromise } from "@wails
 import * as $models from "./models.js";
 
 /**
+ * CancelInstall stops the download of an update. What was downloaded is thrown away.
+ */
+export function CancelInstall(): $CancellablePromise<void> {
+    return $Call.ByID(2997372648);
+}
+
+/**
  * Check looks for a newer release.
  */
 export function Check(): $CancellablePromise<$models.UpdateStatus> {
@@ -26,21 +33,16 @@ export function Check(): $CancellablePromise<$models.UpdateStatus> {
 
 /**
  * Install downloads the newer release that Check found and verifies it, ready to take
- * effect on Restart. Its progress comes as Wails' updater events.
+ * effect on Restart. How far it is comes as Wails' updater events. Cancelled, it is no error: the
+ * update is there to install as before. One that is ready is not downloaded again.
  */
 export function Install(): $CancellablePromise<$models.UpdateStatus> {
     return $Call.ByID(3304004090);
 }
 
 /**
- * OpenRelease opens the page of a release in the browser.
- */
-export function OpenRelease(url: string): $CancellablePromise<void> {
-    return $Call.ByID(2422811804, url);
-}
-
-/**
- * Restart quits the app, swaps the update in and starts it again.
+ * Restart quits the app, swaps the update in and starts it again. Only this puts an update in
+ * place: an app that is closed otherwise starts as the version it was.
  */
 export function Restart(): $CancellablePromise<void> {
     return $Call.ByID(1079719570);

@@ -3,7 +3,10 @@ package simapp
 import (
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
+
+	"github.com/toblu96/taktwin/internal/version"
 )
 
 // The user folder can be moved to another folder, which then holds a stations folder, and
@@ -57,5 +60,22 @@ func TestExpertModeIsKeptBetweenRuns(t *testing.T) {
 	}
 	if err := s.SetExpertMode(false); err != nil || s.ExpertMode() {
 		t.Errorf("it switches off again: %v", err)
+	}
+}
+
+// The details to copy name the app, the system and the collections, and never a folder, as its
+// path may hold a person's name.
+func TestTheDetailsNameNoFolder(t *testing.T) {
+	t.Setenv("TAKTWIN_CONFIG", t.TempDir())
+	home := t.TempDir()
+	t.Setenv("TAKTWIN_HOME", home)
+	got := SettingsService{}.Details()
+	for _, want := range []string{"Taktwin " + version.Version, "System: ", "Collections:\n- "} {
+		if !strings.Contains(got, want) {
+			t.Errorf("%q is missing in:\n%s", want, got)
+		}
+	}
+	if strings.Contains(got, home) || strings.Contains(got, "/") {
+		t.Errorf("the details name a folder:\n%s", got)
 	}
 }

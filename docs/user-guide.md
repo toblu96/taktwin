@@ -8,13 +8,13 @@ The top bar is the window's title bar too: drag it to move the window, and doubl
 
 ## Collections and your own stations
 
-Stations, modules, workpieces and exercises are JSON files, described by the JSON Schemas in [`schema/`](../schema) and by [the collection format](../catalog/README.md). A collection is a folder of them, or a `.taktwin` zip of that folder, which **Settings › Collections** imports. It is imported only when everything in it loads, so that a collection made for a newer version of Taktwin does not replace one that works.
+Stations, modules, workpieces and exercises are JSON files, described by the JSON Schemas in [`schema/`](../schema) and by [the collection format](../catalog/README.md). A collection is a folder of them, or a `.taktwin` zip of that folder, which **Settings › Collections** imports into your folder. Importing a newer version replaces the one there. A collection that is switched off in that list does not show in the Library and in **New project**, and one you imported is removed with its **⋯** menu. It is imported only when everything in it loads, so that a collection made for a newer version of Taktwin does not replace one that works.
 
-The app also reads stations from a `Taktwin` folder in your documents folder, wherever the system keeps that, or from the folder in `TAKTWIN_HOME`. **Settings** shows the exact path, opens it in the file manager and has **Reload**, which reads your files again. Put each station in `stations/<id>/station.json` there. They show next to the built-in ones when you make a project, and in the Library. A station that does not load is listed in red with the reason; one that loads but does not fit together shows its problems under **Problems**, in the panel below the middle, while it is edited.
+The app also reads stations from a `Taktwin` folder in your documents folder, wherever the system keeps that, or from the folder in `TAKTWIN_HOME`. **Settings › General** shows the exact path, opens it in the file manager, changes to another folder, which leaves the files in the old one where they are, and has **Reload**, which reads your files again. Put each station in `stations/<id>/station.json` there. They show next to the built-in ones when you make a project, and in the Library. A station that does not load is listed in red with the reason; one that loads but does not fit together shows its problems under **Problems**, in the panel below the middle, while it is edited.
 
 ## The builder
 
-**Expert mode**, for teachers, is switched on in **Settings › General › Experimental**. It adds an **Edit** switch to the top bar of an open project, beside the **I/O test**, which goes from running its views to editing them: edited, **Simulation** builds the station, **Wiring** rewires it and **Exercise** writes the exercise (see [Writing an exercise](#writing-an-exercise)). It shows more, but locks nothing away from students. Building puts a station together without editing files. A project made from an empty station opens there. Every project builds on its own copy of its station, an exercise's too, which only expert mode changes. Then:
+**Expert mode**, for teachers, is switched on in **Settings › General**. It adds an **Edit** switch to the top bar of an open project, beside the **I/O test**, which goes from running its views to editing them: edited, **Simulation** builds the station, **Wiring** rewires it and **Exercise** writes the exercise (see [Writing an exercise](#writing-an-exercise)). It shows more, but locks nothing away from students. Building puts a station together without editing files. A project made from an empty station opens there. Every project builds on its own copy of its station, an exercise's too, which only expert mode changes. Then:
 
 - The left side has the station's name and what it is about, then **Modules**, its modules as a tree, each stand with what stands on it, **Add**, what can be put in, from one collection at a time, with a search, and **Workpieces**.
 - **Workpieces** lists every place where workpieces can be put in while the station runs. Click a workpiece's picture, the right way up or upside down, to offer it there or not; a place that offers none is not shown. A place has the name it shows under, arrows to show it earlier or later, and, where it can be emptied, a box for an **Empty** button. A module put in offers every workpiece it takes, the right way up. An exercise can offer others.
@@ -150,7 +150,18 @@ The station is the client, and the controller the server, with no security and a
 
 ### Updating
 
-Taktwin looks for a new version when it starts; **Settings → Updates** shows it, installs it and restarts. Updates come from the GitHub releases and are checked against their `SHA256SUMS`. Only a release build replaces itself: one run from the sources only checks.
+Taktwin looks for a new version when it starts, which **Settings › About** can switch off. When there is one, the status bar says so on its left. A click there, or **Update…** in About, shows what is new and installs it:
+
+1. **Download**, with how much is done. **Cancel the update** throws away what there is so far.
+2. **Verify** that it is the file that was released, by the release's `SHA256SUMS`.
+3. **Unpack** it beside the version you have.
+4. **Restart**, when you press **Restart now**. Only that puts the update in place: if you close Taktwin yourself, you keep the version you have.
+
+You can close the window with the steps and go on working: the status bar shows how far it is, and opens it again. Updates come from the GitHub releases. Only a release build replaces itself: one run from the sources only checks.
+
+### Getting help
+
+**Settings › About** has **Copy details**, which copies the version, the system and your collections as text, for whoever helps you. It holds no names of folders or projects. **Licences** there lists the software Taktwin is built with. **Learn about the name…** says where the name comes from.
 
 ### Programming the soft PLC
 

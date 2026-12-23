@@ -4,6 +4,7 @@ import vue from '@vitejs/plugin-vue'
 import tailwindcss from '@tailwindcss/vite'
 import icons from 'unplugin-icons/vite'
 import wails from '@wailsio/runtime/plugins/vite'
+import licences from './licences.ts'
 
 const codemirror = [
   '@codemirror/autocomplete',
@@ -23,9 +24,11 @@ export default defineConfig({
     host: '127.0.0.1',
     port: Number(process.env.WAILS_VITE_PORT) || 9245,
     strictPort: true,
+    // The mascot is drawn by the brand's own script, outside this folder.
+    fs: { allow: ['.', '../branding/mascot'] },
   },
   // Icons are compiled into the bundle, so the app never fetches one.
-  plugins: [vue(), tailwindcss(), icons({ compiler: 'vue3' }), wails('./bindings')],
+  plugins: [vue(), tailwindcss(), icons({ compiler: 'vue3' }), wails('./bindings'), licences()],
   // The code editor's packages share state through @lezer/common and @lezer/highlight, so each
   // must exist once. The dev server bundles them together when it starts, rather than when the
   // programming tool first loads, which would make second copies that cannot highlight.

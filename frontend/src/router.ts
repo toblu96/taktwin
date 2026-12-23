@@ -13,7 +13,7 @@ import { Service } from '../bindings/github.com/toblu96/taktwin/internal/simapp'
 // which a project on none does not have. Each runs, as a
 // student uses it, or, in expert mode, is edited: the simulation's edit is the builder, the
 // wiring's is rewiring, the exercise's is writing it.
-export type SettingsTab = 'general' | 'collections' | 'updates' | 'about'
+export type SettingsTab = 'general' | 'collections' | 'about'
 export type ProjectView = 'simulation' | 'wiring' | 'exercise'
 
 declare module 'vue-router' {
@@ -39,7 +39,7 @@ export const router = createRouter({
     { path: '/project/exercise', name: 'exercise', component: () => import('./pages/ExercisePage.vue'), meta: { project: true, view: 'exercise', noSideBar: true } },
     { path: '/project/exercise/edit', name: 'write', component: () => import('./pages/ExerciseEditPage.vue'), meta: { project: true, view: 'exercise', edit: true } },
     { path: '/library/:level(station|module|accessory|part)?/:id?', name: 'library', component: () => import('./pages/LibraryPage.vue') },
-    { path: '/settings/:tab(general|collections|updates|about)?', name: 'settings', component: () => import('./pages/SettingsPage.vue') },
+    { path: '/settings/:tab(general|collections|about)?', name: 'settings', component: () => import('./pages/SettingsPage.vue') },
     { path: '/:rest(.*)*', redirect: '/' },
   ],
 })

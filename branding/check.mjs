@@ -38,6 +38,8 @@ const pairs = [
   ['focus', ['highlight'], EDGE],
   ['lamp-in', ['s1'], EDGE],
   ['lamp-out', ['s1'], EDGE],
+  // Text on the 3D view's ground, as on About's stage.
+  ['on-view', ['view'], TEXT],
   // Code, and values in it while online.
   ...['keyword', 'type', 'function', 'comment', 'string', 'number', 'address'].map((part) => [`code-${part}`, ['s0'], TEXT]),
   ['value-fg', ['value-bg'], TEXT],

@@ -30,17 +30,19 @@ Each thing has one home, and this guide points to it:
 | [logos/taktwin.svg](logos/taktwin.svg) | The logo on its dark plate, from 33 pixels up |
 | [logos/taktwin-small.svg](logos/taktwin-small.svg) | The same from 21 to 32 pixels: bolder lines, closer together |
 | [logos/taktwin-tiny.svg](logos/taktwin-tiny.svg) | The same at 20 pixels and below, as in the status bar: without eyes, which only blur there |
-| [logos/taktwin-mark.svg](logos/taktwin-mark.svg) | The two without the plate, on a dark ground |
+| [logos/taktwin-mark.svg](logos/taktwin-mark.svg) | The two without the plate, on a dark ground or on the stage |
 | [logos/wordmark.svg](logos/wordmark.svg) | The name on a dark ground |
 | [logos/wordmark-on-light.svg](logos/wordmark-on-light.svg) | The name on a light ground |
 
-In the app they are `/logo.svg`, `/logo-small.svg` and `/logo-tiny.svg`.
+In the app they are `/logo.svg`, `/logo-small.svg`, `/logo-tiny.svg` and `/wordmark-on-light.svg`.
 
 - Takt stands in front on the left, Twin behind it on the right. Never swap or mirror them.
 - Takt is always solid and amber. Twin is always a ghost, never filled in as a solid block.
 - Keep a quarter of the logo's width free around it.
 - Takt's faces meet exactly at the edges they share, and only its outer corners are round. Never give its faces outlines of their own, which would overlap.
 - Don't stretch, tilt, fade or recolour it, and add no shadow or glow.
+- **The stage** is where the two stand large and without their plate, as in **Settings › About** (`AboutStage.vue`): the floor of a station, `/stage.svg`, on the 3D view's ground, `--t-view`. It is the same in dark and light.
+- **The name's sum**, Takt plus Twin, opens from About (`NameDialog.vue`), from `/name-takt.svg`, `/name-twin.svg` and `/name-taktwin.svg`. It is still, as the two already move on the stage behind it: one moving thing on a page is enough.
 - In running text the name is Taktwin, with one capital and in the text's own colour.
 
 ## The mascot
@@ -62,7 +64,7 @@ Takt and Twin have moods. Each stands for a state of the app, so the same mood a
 - **Never laugh at the user.** `angry` is about the machine's fault, not about the person.
 - **Respect reduced motion.** `mount` does, and shows a still picture.
 
-`mascot.js` has no dependencies:
+In the app, `TaktwinMascot` in `components/shell/` shows it. `mascot.js` itself has no dependencies:
 
 ```js
 import { mount } from './mascot.js'
