@@ -59,30 +59,20 @@ const analogGroups = computed(() =>
 const counters = computed(() => plcScene.value?.counters ?? [])
 const counts = (c: { a: string; b?: string }) => (c.b ? `Counts ${c.a} and ${c.b}, four counts a pulse` : `Counts ${c.a}`)
 
-const cell = 'border-0 border-b border-solid border-line py-1 pr-3 align-middle'
 const number = 't-input t-input-sm w-16 text-right font-mono'
 </script>
 
 <template>
   <div class="grid gap-x-6 gap-y-4" :class="wide ? 'grid-cols-[repeat(auto-fit,minmax(460px,1fr))]' : ''">
-    <section v-for="group in groups" :key="group.title" class="min-w-0">
-      <h3 class="m-0 mb-1 text-xs font-semibold text-muted">{{ group.title }}</h3>
-      <table class="w-full table-fixed border-collapse">
-        <colgroup>
-          <col class="w-6" />
-          <col class="w-20" />
-          <col />
-          <template v-if="!testing">
-            <col :class="wide ? 'w-28' : 'w-24'" />
-            <col v-if="wide" class="w-20" />
-          </template>
-        </colgroup>
+    <section v-for="group in groups" :key="group.title" class="-mx-1.5 min-w-0">
+      <h3 class="m-0 mb-1 px-1.5 text-xs font-semibold text-muted">{{ group.title }}</h3>
+      <table class="t-table">
         <tbody>
           <tr v-for="signal in group.list" :key="signal.address" v-tip="signal.description">
-            <td :class="cell">
+            <td>
               <button
                 v-if="testing && group.outputs"
-                class="-m-1 grid size-5 cursor-default place-items-center rounded-full border-0 bg-transparent p-0 hover:bg-hover"
+                class="-mx-1.25 -my-1 grid size-5 cursor-default place-items-center rounded-full border-0 bg-transparent p-0 hover:bg-hover"
                 :aria-pressed="bit(group.image, signal.byte, signal.bit)"
                 :aria-label="`Switch ${signal.name} ${bit(group.image, signal.byte, signal.bit) ? 'off' : 'on'}`"
                 @click="switchOutput(signal.address, !bit(group.image, signal.byte, signal.bit))"
@@ -91,8 +81,8 @@ const number = 't-input t-input-sm w-16 text-right font-mono'
               </button>
               <SignalLamp v-else :on="bit(group.image, signal.byte, signal.bit)" :out="group.outputs" />
             </td>
-            <td :class="cell" class="truncate font-semibold">{{ signal.name }}</td>
-            <td :class="cell" class="text-muted">
+            <td class="font-semibold whitespace-nowrap">{{ signal.name }}</td>
+            <td class="w-full max-w-0 text-muted">
               <span class="flex items-center gap-2">
                 <span class="min-w-0 flex-1 truncate">{{ signal.description }}</span>
                 <template v-if="testing && !group.outputs">
@@ -116,19 +106,19 @@ const number = 't-input t-input-sm w-16 text-right font-mono'
               </span>
             </td>
             <template v-if="!testing">
-              <td :class="[cell, wide ? '' : 'pr-0']" class="truncate font-mono text-xs" v-tip="wide ? undefined : signal.shown || signal.address">{{ signal.variable }}</td>
-              <td v-if="wide" :class="cell" class="pr-0 text-right font-mono text-xs whitespace-nowrap text-muted" v-tip="signal.address">{{ signal.shown || signal.address }}</td>
+              <td class="truncate font-mono text-xs" :class="wide ? 'max-w-48' : 'max-w-24'" v-tip="wide ? undefined : signal.shown || signal.address">{{ signal.variable }}</td>
+              <td v-if="wide" class="text-right font-mono text-xs whitespace-nowrap text-muted" v-tip="signal.address">{{ signal.shown || signal.address }}</td>
             </template>
           </tr>
         </tbody>
       </table>
     </section>
-    <section v-for="group in analogGroups" :key="group.title" class="min-w-0">
-      <h3 class="m-0 mb-1 text-xs font-semibold text-muted">{{ group.title }}</h3>
-      <table class="w-full border-collapse">
+    <section v-for="group in analogGroups" :key="group.title" class="-mx-1.5 min-w-0">
+      <h3 class="m-0 mb-1 px-1.5 text-xs font-semibold text-muted">{{ group.title }}</h3>
+      <table class="t-table">
         <tbody>
           <tr v-for="signal in group.list" :key="signal.address" v-tip="signal.description">
-            <td :class="cell" class="w-24 font-mono text-xs whitespace-nowrap text-ok">
+            <td class="w-24 font-mono text-xs whitespace-nowrap text-ok">
               <UiField
                 v-if="group.outputs && testing"
                 type="number"
@@ -143,28 +133,28 @@ const number = 't-input t-input-sm w-16 text-right font-mono'
               <template v-else>{{ (plcView?.analog?.[signal.address] ?? 0).toFixed(2) }}</template>
               {{ signal.unit }}
             </td>
-            <td :class="cell" class="w-16 font-semibold whitespace-nowrap">{{ signal.name }}</td>
-            <td v-if="wide" :class="cell" class="text-muted">
+            <td class="w-16 font-semibold whitespace-nowrap">{{ signal.name }}</td>
+            <td v-if="wide" class="w-full max-w-0 text-muted">
               <span class="block truncate">{{ signal.description }}</span>
             </td>
-            <td :class="cell" class="pr-0 text-right font-mono text-xs whitespace-nowrap text-muted" v-tip="`${signal.address}, ${signal.type}`">
+            <td class="text-right font-mono text-xs whitespace-nowrap text-muted" v-tip="`${signal.address}, ${signal.type}`">
               {{ signal.shown || signal.address }}
             </td>
           </tr>
         </tbody>
       </table>
     </section>
-    <section v-if="counters.length" class="min-w-0">
-      <h3 class="m-0 mb-1 text-xs font-semibold text-muted">Counters</h3>
-      <table class="w-full border-collapse">
+    <section v-if="counters.length" class="-mx-1.5 min-w-0">
+      <h3 class="m-0 mb-1 px-1.5 text-xs font-semibold text-muted">Counters</h3>
+      <table class="t-table">
         <tbody>
           <tr v-for="counter in counters" :key="counter.address" v-tip="[counter.description, counts(counter)].filter(Boolean).join('. ')">
-            <td :class="cell" class="w-24 font-mono text-xs whitespace-nowrap text-ok">{{ plcView?.analog?.[counter.address] ?? 0 }}</td>
-            <td :class="cell" class="w-16 font-semibold whitespace-nowrap">{{ counter.name }}</td>
-            <td v-if="wide" :class="cell" class="text-muted">
+            <td class="w-24 font-mono text-xs whitespace-nowrap text-ok">{{ plcView?.analog?.[counter.address] ?? 0 }}</td>
+            <td class="w-16 font-semibold whitespace-nowrap">{{ counter.name }}</td>
+            <td v-if="wide" class="w-full max-w-0 text-muted">
               <span class="block truncate">{{ counter.description || counts(counter) }}</span>
             </td>
-            <td :class="cell" class="pr-0 text-right font-mono text-xs whitespace-nowrap text-muted" v-tip="`${counter.address}, DINT`">
+            <td class="text-right font-mono text-xs whitespace-nowrap text-muted" v-tip="`${counter.address}, DINT`">
               {{ counter.shown || counter.address }}
             </td>
           </tr>

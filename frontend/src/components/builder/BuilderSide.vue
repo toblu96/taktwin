@@ -135,7 +135,7 @@ function add(ref: string) {
 </script>
 
 <template>
-  <aside class="flex h-full min-w-0 flex-col bg-s1" aria-label="Station">
+  <aside class="flex h-full min-w-0 flex-col" aria-label="Station">
     <section class="t-section flex shrink-0 flex-col gap-2">
       <label class="flex flex-col gap-1">
         <span class="t-label">Station</span>
@@ -154,9 +154,9 @@ function add(ref: string) {
       class="min-h-0 flex-1"
       :tabs="
         student
-          ? [{ value: 'station', label: 'Modules', count: state?.modules?.length ?? 0 }]
+          ? [{ value: 'station', label: 'Modules' }]
           : [
-              { value: 'station', label: 'Modules', count: state?.modules?.length ?? 0 },
+              { value: 'station', label: 'Modules' },
               { value: 'add', label: 'Add' },
               { value: 'workpieces', label: 'Workpieces' },
             ]

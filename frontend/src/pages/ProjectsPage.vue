@@ -8,6 +8,7 @@ import { filesRead, importProject, newProject, openProjectFile, projectError } f
 import { handOut } from '../state/original'
 import NewProjectDialog from '../components/project/NewProjectDialog.vue'
 import ProjectCard from '../components/project/ProjectCard.vue'
+import UiPanel from '../ui/UiPanel.vue'
 import UiSegmented from '../ui/UiSegmented.vue'
 import UiButton from '../ui/UiButton.vue'
 import UiMessage from '../ui/UiMessage.vue'
@@ -113,77 +114,79 @@ onUnmounted(() => keysOff?.())
 </script>
 
 <template>
-  <main class="group relative min-h-0 overflow-auto" data-file-drop-target>
-    <div class="mx-auto max-w-295 px-8 pt-7 pb-10">
-      <header class="mb-5 flex items-end gap-3">
-        <div>
-          <h1 class="m-0 text-page font-semibold tracking-tight">Projects</h1>
-          <p class="m-0 mt-0.5 text-muted">Your work on stations and exercises, saved into its file as you go.</p>
+  <UiPanel as="main" class="group" data-file-drop-target>
+    <div class="min-h-0 flex-1 overflow-auto">
+      <div class="mx-auto max-w-295 px-8 pt-7 pb-10">
+        <header class="mb-5 flex items-end gap-3">
+          <div>
+            <h1 class="m-0 text-page font-semibold tracking-tight">Projects</h1>
+            <p class="m-0 mt-0.5 text-muted">Your work on stations and exercises, saved into its file as you go.</p>
+          </div>
+          <span class="flex-1" />
+          <UiButton variant="ghost" :disabled="busy" tip="Open a .taktwin-project file, or drop one onto this page" @click="act(importProject)"> <IconOpen />Open file… </UiButton>
+          <UiButton color="amber" :disabled="busy" @click="create('station')"><IconAdd />New project</UiButton>
+        </header>
+
+        <div class="mb-4 flex flex-wrap items-center gap-3">
+          <UiSearch ref="search" v-model="query" label="Search projects" class="w-64" />
+          <UiSegmented v-if="counts.station && counts.exercise" v-model="kind" label="Show" :options="kinds" />
         </div>
-        <span class="flex-1" />
-        <UiButton variant="ghost" :disabled="busy" tip="Open a .taktwin-project file, or drop one onto this page" @click="act(importProject)"> <IconOpen />Open file… </UiButton>
-        <UiButton color="amber" :disabled="busy" @click="create('station')"><IconAdd />New project</UiButton>
-      </header>
 
-      <div class="mb-4 flex flex-wrap items-center gap-3">
-        <UiSearch ref="search" v-model="query" label="Search projects" class="w-64" />
-        <UiSegmented v-if="counts.station && counts.exercise" v-model="kind" label="Show" :options="kinds" />
-      </div>
+        <UiMessage v-if="projectError" class="mb-4" dismissable @dismiss="projectError = ''">{{ projectError }}</UiMessage>
 
-      <UiMessage v-if="projectError" class="mb-4" dismissable @dismiss="projectError = ''">{{ projectError }}</UiMessage>
-
-      <div v-if="shown.length" class="grid grid-cols-[repeat(auto-fill,minmax(240px,1fr))] gap-4">
-        <ProjectCard
-          v-for="p in shown"
-          :key="p.path"
-          :project="p"
-          :busy="busy"
-          @open="act(() => openProjectFile(p.path))"
-          @rename="(to) => act(() => Service.RenameProject(p.path, to))"
-          @copy="act(() => Service.SaveProjectCopy(p.path))"
-          @reveal="act(() => Service.RevealProject(p.path))"
-          @handout="handout(p)"
-          @remove="remove(p)"
-          @forget="act(() => Service.ForgetProject(p.path))"
-          @locate="act(() => locate(p))"
-        />
-      </div>
-      <UiEmpty v-else-if="query" title="No project found" :icon="IconSearch">
-        Nothing matches “{{ query }}”.
-        <template #action><UiButton @click="query = ''">Show all projects</UiButton></template>
-      </UiEmpty>
-      <UiEmpty v-else-if="read && !projects.length" title="No projects yet" :icon="IconBox"
-        >A project holds a station, its PLC programs and your work on it. Start from a station below, or make a new one.</UiEmpty
-      >
-
-      <h2 v-if="kind !== 'exercise'" class="m-0 mt-9 mb-3 text-body font-semibold text-muted">Start from</h2>
-      <div v-if="kind !== 'exercise'" class="grid grid-cols-[repeat(auto-fill,minmax(240px,1fr))] gap-4">
-        <button
-          v-for="e in shownExamples"
-          :key="'example:' + e.station"
-          class="flex cursor-default items-center gap-3 rounded-card border border-dashed border-control bg-transparent p-3 text-left text-fg hover:bg-hover"
-          :disabled="busy"
-          v-tip="e.description || 'Start a project of your own on this station'"
-          @click="act(() => newProject({ station: e.station, exercise: '' }))"
+        <div v-if="shown.length" class="grid grid-cols-[repeat(auto-fill,minmax(240px,1fr))] gap-4">
+          <ProjectCard
+            v-for="p in shown"
+            :key="p.path"
+            :project="p"
+            :busy="busy"
+            @open="act(() => openProjectFile(p.path))"
+            @rename="(to) => act(() => Service.RenameProject(p.path, to))"
+            @copy="act(() => Service.SaveProjectCopy(p.path))"
+            @reveal="act(() => Service.RevealProject(p.path))"
+            @handout="handout(p)"
+            @remove="remove(p)"
+            @forget="act(() => Service.ForgetProject(p.path))"
+            @locate="act(() => locate(p))"
+          />
+        </div>
+        <UiEmpty v-else-if="query" title="No project found" :icon="IconSearch">
+          Nothing matches “{{ query }}”.
+          <template #action><UiButton @click="query = ''">Show all projects</UiButton></template>
+        </UiEmpty>
+        <UiEmpty v-else-if="read && !projects.length" title="No projects yet" :icon="IconBox"
+          >A project holds a station, its PLC programs and your work on it. Start from a station below, or make a new one.</UiEmpty
         >
-          <span class="flex h-12 w-19 shrink-0 items-center justify-center rounded-sm bg-s3"><img src="/logo-small.svg" alt="" class="size-7" /></span>
-          <span class="min-w-0">
-            <span class="block truncate font-semibold">{{ e.stationName }}</span>
-            <span class="block truncate text-xs text-muted">Example · {{ e.collection }}</span>
-          </span>
-        </button>
-        <button
-          v-if="expert"
-          class="flex cursor-default items-center gap-3 rounded-card border border-dashed border-control bg-transparent p-3 text-left text-fg hover:bg-hover"
-          :disabled="busy"
-          @click="create('empty')"
-        >
-          <span class="flex h-12 w-19 shrink-0 items-center justify-center rounded-sm bg-s3 text-muted"><IconWrench class="size-5" /></span>
-          <span class="min-w-0">
-            <span class="block font-semibold">Build your own</span>
-            <span class="block text-xs text-muted">An empty station to put together</span>
-          </span>
-        </button>
+
+        <h2 v-if="kind !== 'exercise'" class="m-0 mt-9 mb-3 text-body font-semibold text-muted">Start from</h2>
+        <div v-if="kind !== 'exercise'" class="grid grid-cols-[repeat(auto-fill,minmax(240px,1fr))] gap-4">
+          <button
+            v-for="e in shownExamples"
+            :key="'example:' + e.station"
+            class="flex cursor-default items-center gap-3 rounded-card border border-dashed border-control bg-transparent p-3 text-left text-fg hover:bg-hover"
+            :disabled="busy"
+            v-tip="e.description || 'Start a project of your own on this station'"
+            @click="act(() => newProject({ station: e.station, exercise: '' }))"
+          >
+            <span class="flex h-12 w-19 shrink-0 items-center justify-center rounded-sm bg-s3"><img src="/logo-small.svg" alt="" class="size-7" /></span>
+            <span class="min-w-0">
+              <span class="block truncate font-semibold">{{ e.stationName }}</span>
+              <span class="block truncate text-xs text-muted">Example · {{ e.collection }}</span>
+            </span>
+          </button>
+          <button
+            v-if="expert"
+            class="flex cursor-default items-center gap-3 rounded-card border border-dashed border-control bg-transparent p-3 text-left text-fg hover:bg-hover"
+            :disabled="busy"
+            @click="create('empty')"
+          >
+            <span class="flex h-12 w-19 shrink-0 items-center justify-center rounded-sm bg-s3 text-muted"><IconWrench class="size-5" /></span>
+            <span class="min-w-0">
+              <span class="block font-semibold">Build your own</span>
+              <span class="block text-xs text-muted">An empty station to put together</span>
+            </span>
+          </button>
+        </div>
       </div>
     </div>
     <!-- Wails marks the page while a file is dragged over the window. -->
@@ -194,5 +197,5 @@ onUnmounted(() => keysOff?.())
       Drop a project file to open it
     </div>
     <NewProjectDialog v-model:open="creating" :start="start" />
-  </main>
+  </UiPanel>
 </template>

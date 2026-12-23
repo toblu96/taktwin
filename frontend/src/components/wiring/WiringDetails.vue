@@ -9,6 +9,7 @@ import { useRouter } from 'vue-router'
 import IconConnect from '~icons/fluent/plug-connected-16-regular'
 import IconDrag from '~icons/fluent/re-order-dots-vertical-16-regular'
 import IconUnplug from '~icons/fluent/plug-disconnected-16-regular'
+import UiPanelHeader from '../../ui/UiPanelHeader.vue'
 import UiField from '../../ui/UiField.vue'
 import UiButton from '../../ui/UiButton.vue'
 import UiMessage from '../../ui/UiMessage.vue'
@@ -112,12 +113,11 @@ function rename(pin: WiringPin, e: Event) {
 </script>
 
 <template>
-  <aside class="flex h-full min-h-0 flex-col bg-s1" aria-label="Details">
+  <aside class="flex h-full min-h-0 flex-col" aria-label="Details">
     <template v-if="box">
-      <header class="shrink-0 border-0 border-b border-solid border-line px-3 py-2.5">
-        <h2 class="m-0 truncate text-title font-semibold">{{ box.name }}</h2>
-        <p class="m-0 text-xs text-muted">{{ KINDS[box.kind] ?? box.kind }}<template v-if="box.of"> of {{ box.of }}</template></p>
-      </header>
+      <UiPanelHeader thing :title="box.name"
+        ><template #note>{{ KINDS[box.kind] ?? box.kind }}<template v-if="box.of"> of {{ box.of }}</template></template></UiPanelHeader
+      >
       <UiMessage v-if="lockProblem" shape="strip">{{ lockProblem }}</UiMessage>
       <div class="min-h-0 flex-1 overflow-y-auto">
         <template v-if="box.kind === 'plc'">
@@ -140,7 +140,7 @@ function rename(pin: WiringPin, e: Event) {
               <li
                 v-for="pin in c.pins ?? []"
                 :key="pin.pin"
-                class="flex min-h-9 items-center gap-2 rounded-sm border-0 border-b border-solid border-line px-1 py-1 last:border-b-0"
+                class="flex min-h-8 items-center gap-2 rounded-sm px-1 py-0.5"
                 :class="over === `${terminalOf(c)}.${pin.pin}` || fits(c, pin, picked) ? 't-selected' : ''"
                 :draggable="editable && !busy && !pinLocked(c, pin)"
                 @dragstart="dragStart(c, pin, $event)"
@@ -203,7 +203,7 @@ function rename(pin: WiringPin, e: Event) {
         <section v-if="cabled.length" class="t-section">
           <h3 class="t-section-title">Connectors</h3>
           <ul class="m-0 flex list-none flex-col p-0">
-            <li v-for="c in cabled" :key="c.ref" class="flex min-h-9 items-center gap-2.5 border-0 border-b border-solid border-line py-1 last:border-b-0">
+            <li v-for="c in cabled" :key="c.ref" class="flex min-h-8 items-center gap-2.5 py-0.5">
               <span
                 class="size-3.5 shrink-0 rounded-full border-[3px] border-solid"
                 :style="{ borderColor: color(c.type), background: partner(c.ref) ? color(c.type) : 'transparent' }"

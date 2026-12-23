@@ -18,7 +18,7 @@ const uses: [string, string][] = [
     An expression is true or false, or a number. Join tests with <code>&amp;&amp;</code> (and), <code>||</code> (or) and <code>!</code> (not), and compare with <code>==</code>,
     <code>!=</code>, <code>&lt;</code> and <code>&gt;</code>. Type in a field to see the names it can use; while it has focus, its value on the running station shows beside it.
   </p>
-  <table class="mt-1">
+  <table class="t-table mt-1">
     <tbody>
       <tr v-for="[name, what] in uses" :key="name">
         <td><code>{{ name }}</code></td>

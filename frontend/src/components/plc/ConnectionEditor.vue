@@ -303,7 +303,7 @@ const counts = computed(() => {
 
 <template>
   <section class="flex min-h-0 flex-col bg-s0" aria-label="Bindings of the connection">
-    <header class="flex shrink-0 flex-wrap items-center gap-x-3 gap-y-2 border-0 border-b border-solid border-line bg-s1 px-3 py-2">
+    <header class="flex shrink-0 flex-wrap items-center gap-x-3 gap-y-2 border-0 border-b border-solid border-line px-3 py-2">
       <span v-if="doc" class="truncate text-xs text-muted">{{ doc.name }}</span>
       <span class="flex-1" />
       <UiSegmented
@@ -332,9 +332,9 @@ const counts = computed(() => {
     </div>
 
     <div v-else-if="doc" class="flex min-h-0 flex-1">
-      <aside class="flex w-72 shrink-0 flex-col border-0 border-r border-solid border-line bg-s1" aria-label="On the controller">
+      <aside class="flex w-72 shrink-0 flex-col border-0 border-r border-solid border-line" aria-label="On the controller">
         <div class="flex h-9 shrink-0 items-center gap-2 px-3">
-          <h3 class="m-0 flex-1 text-xs font-semibold tracking-wide text-muted uppercase">On the controller</h3>
+          <h3 class="t-section-title m-0 flex-1">On the controller</h3>
           <UiIconButton size="sm" label="Look again on the controller" tip="Look again" :disabled="!!browsing" @click="browse('')">
             <IconRefresh />
           </UiIconButton>
@@ -350,7 +350,7 @@ const counts = computed(() => {
             the address.
             <span class="font-medium text-fg">{{ counts }}.</span>
           </p>
-          <table class="w-full table-fixed border-collapse">
+          <table class="t-table -mx-1.5 w-[calc(100%+12px)] table-fixed">
             <colgroup>
               <col class="w-7" />
               <col class="w-[36%]" />
@@ -360,26 +360,26 @@ const counts = computed(() => {
               <col class="w-9" />
             </colgroup>
             <thead>
-              <tr class="text-left text-2xs font-semibold tracking-wide text-muted uppercase">
-                <th class="pb-1.5 font-semibold" />
-                <th class="pb-1.5 font-semibold">Signal</th>
-                <th class="pb-1.5 font-semibold">Node</th>
-                <th class="pb-1.5 font-semibold">Follows</th>
-                <th class="pb-1.5 font-semibold" v-tip="'Exchanged the other way round'">Not</th>
-                <th class="pb-1.5 font-semibold"><span class="sr-only">Clear</span></th>
+              <tr>
+                <th />
+                <th>Signal</th>
+                <th>Node</th>
+                <th>Follows</th>
+                <th v-tip="'Exchanged the other way round'">Not</th>
+                <th><span class="sr-only">Clear</span></th>
               </tr>
             </thead>
             <tbody>
               <tr
                 v-for="s in signals"
                 :key="s.address"
-                class="group border-0 border-t border-solid border-line"
+                class="group"
                 :class="s.address === selected ? 'bg-highlight' : ''"
                 :data-selected="s.address === selected || undefined"
                 v-tip="s.description"
                 @click="selected = s.address"
               >
-                <td class="py-1 pl-1 group-data-selected:shadow-[inset_2px_0_0_var(--t-focus)]">
+                <td class="group-data-selected:shadow-[inset_2px_0_0_var(--t-focus)]">
                   <component
                     :is="s.input ? IconIn : IconOut"
                     class="size-4"
@@ -387,14 +387,14 @@ const counts = computed(() => {
                     :aria-label="s.input ? 'Taktwin writes it' : 'Taktwin reads it'"
                   />
                 </td>
-                <td class="py-1 pr-3 leading-tight">
+                <td class="py-1 leading-tight">
                   <span class="flex items-baseline gap-2">
                     <span v-if="s.symbol" class="font-mono text-xs font-semibold">{{ s.symbol }}</span>
                     <span class="font-mono text-2xs text-muted group-data-selected:text-fg/80" v-tip="s.address">{{ s.shown }}<template v-if="s.analog"> ~</template></span>
                   </span>
                   <span class="block truncate text-xs text-muted group-data-selected:text-fg/80">{{ s.description || 'Not used' }}</span>
                 </td>
-                <td class="py-1 pr-2">
+                <td>
                   <UiField
                     class="t-input t-input-sm font-mono select-text"
                     :class="missing(s) ? 'border-danger' : ''"
@@ -407,7 +407,7 @@ const counts = computed(() => {
                     @change="typed(s, $event)"
                   />
                 </td>
-                <td class="py-1 pr-2">
+                <td>
                   <UiSelect
                     v-if="bindingOf(s) && s.symbol"
                     hide-label
@@ -420,7 +420,7 @@ const counts = computed(() => {
                     @update:model-value="(v: string | null) => v && setKey(s, v)"
                   />
                 </td>
-                <td class="py-1">
+                <td>
                   <UiCheckbox
                     v-if="bindingOf(s) && !s.analog"
                     hide-label
@@ -429,7 +429,7 @@ const counts = computed(() => {
                     @update:model-value="(on: boolean) => setInvert(s, on)"
                   />
                 </td>
-                <td class="py-1 text-right">
+                <td class="text-right">
                   <UiIconButton v-if="bindingOf(s)" size="sm" :label="`Clear the node of ${s.symbol || s.shown}`" @click.stop="setItem(s, null)">
                     <IconUnbind />
                   </UiIconButton>

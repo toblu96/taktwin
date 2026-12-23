@@ -26,7 +26,7 @@ import {
 } from '../state/builder'
 import { detailsWidth, treeWidth } from '../state/layout'
 import { simKey } from '../state/sim'
-import UiSash from '../ui/UiSash.vue'
+import UiPanel from '../ui/UiPanel.vue'
 import StationViewer from '../components/station/StationViewer.vue'
 import BuilderDetails from '../components/builder/BuilderDetails.vue'
 import BuilderSide from '../components/builder/BuilderSide.vue'
@@ -115,37 +115,36 @@ const hint = computed(() =>
 </script>
 
 <template>
-  <div class="flex h-full min-h-0">
-    <div class="relative shrink-0 border-0 border-r border-solid border-line" :style="{ width: `${treeWidth}px` }">
+  <div class="flex h-full min-h-0 gap-1.5">
+    <UiPanel v-model:size="treeWidth" joined="left" edge="left" :min="200" :max="480" size-label="Width of the builder's side bar">
       <BuilderSide :entries="entries" />
-      <UiSash v-model="treeWidth" side="left" :min="200" :max="480" label="Width of the builder's side bar" />
-    </div>
+    </UiPanel>
 
-    <div class="relative flex min-w-0 flex-1 flex-col">
-      <div class="relative grid min-h-0 flex-1">
-        <StationViewer
-          building
-          :hint="hint"
-          :overlay="overlay"
-          :placing="placing"
-          :ghost="ghost?.instances ?? null"
-          :ghost-pose="ghostPose"
-          :handle="student ? null : handle"
-          @hover="hover"
-          @place="placeAt"
-          @handle="handled"
-          @nudge="(axis, sign) => step(axis, sign)"
-          @add-beside="(side: number) => !student && addStand(side)"
-        />
-      </div>
+    <div class="flex min-w-0 flex-1 flex-col gap-1.5">
+      <UiPanel
+        ><div class="relative grid min-h-0 flex-1">
+          <StationViewer
+            building
+            :hint="hint"
+            :overlay="overlay"
+            :placing="placing"
+            :ghost="ghost?.instances ?? null"
+            :ghost-pose="ghostPose"
+            :handle="student ? null : handle"
+            @hover="hover"
+            @place="placeAt"
+            @handle="handled"
+            @nudge="(axis, sign) => step(axis, sign)"
+            @add-beside="(side: number) => !student && addStand(side)"
+          /></div
+      ></UiPanel>
       <PagePanel :tabs="[{ value: 'problems', label: 'Problems', count: checks.length }]">
         <template #problems><ProblemsPanel :checks="checks" /></template>
       </PagePanel>
     </div>
 
-    <div class="relative shrink-0 border-0 border-l border-solid border-line" :style="{ width: `${detailsWidth}px` }">
-      <UiSash v-model="detailsWidth" side="right" :min="260" :max="560" label="Width of the details" />
+    <UiPanel v-model:size="detailsWidth" edge="right" :min="260" :max="560" size-label="Width of the details">
       <BuilderDetails :dragged-at="draggedAt" />
-    </div>
+    </UiPanel>
   </div>
 </template>

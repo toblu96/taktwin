@@ -94,7 +94,7 @@
   --t-s1: var(--grey-900);
   --t-s2: var(--grey-850);
   --t-s3: var(--grey-800);
-  /* Under a tool's sections, such as the program editor's, which stand on it with gaps. */
+  /* Under the sections of every page and tool, which stand on it with gaps. */
   --t-ground: var(--grey-1000);
   --t-hover: #ffffff0f;
   --t-press: #ffffff1a;
@@ -154,7 +154,7 @@
   --t-s1: var(--grey-50);
   --t-s2: var(--grey-0);
   --t-s3: var(--grey-100);
-  --t-ground: var(--grey-100);
+  --t-ground: var(--grey-50);
   --t-hover: #0000000b;
   --t-press: #00000014;
   --t-line: var(--grey-200);
@@ -447,6 +447,23 @@
   .t-piece {
     filter: drop-shadow(0 0 1px var(--t-piece-edge)) drop-shadow(0 0 0.5px var(--t-piece-edge)) drop-shadow(0 0 3px color-mix(in oklab, var(--t-piece-edge) 50%, transparent));
   }
+  /*
+    A table: rows without lines between them, lighter under the pointer, and a heading in small
+    grey words. The ends of a row are rounded, so give a table in a section -mx-1.5 to line its
+    text up with the rest. A column is as wide as what is in it, unless it is told otherwise.
+  */
+  .t-table {
+    @apply w-full border-collapse text-body;
+  }
+  .t-table td {
+    @apply h-6.5 px-1.5 py-0 align-middle first:rounded-l-sm last:rounded-r-sm;
+  }
+  .t-table th {
+    @apply px-1.5 py-1.5 text-left text-xs font-medium text-muted;
+  }
+  .t-table tbody tr:hover td {
+    @apply bg-hover;
+  }
   .t-label {
     @apply text-xs font-medium text-muted;
   }
@@ -454,7 +471,7 @@
     A tab as VS Code draws them, in a row (t-tabs) flush with the top of its section and with a
     line along its foot: quiet ones apart by a hairline, lighter under the pointer, and the one in
     front with an edge on its sides that rounds into the section's top, open below onto what it
-    shows, whose colour it has (--t-tab-bg where that is not s0), with a teal line at its foot.
+    shows, whose colour it has, with a teal line at its foot.
     The first starts at the edge of its section, which is its own edge there. UiTabs marks it with
     data-selected; a tab of the program editor, with buttons inside, with t-tab-on.
   */
@@ -466,8 +483,7 @@
   }
   .t-tab[data-selected],
   .t-tab.t-tab-on {
-    @apply z-10 border-line text-fg after:absolute after:inset-x-2 after:bottom-0 after:h-0.5 after:rounded-full after:bg-focus after:content-[''] hover:text-fg;
-    background: var(--t-tab-bg, var(--t-s0));
+    @apply z-10 border-line bg-s0 text-fg after:absolute after:inset-x-2 after:bottom-0 after:h-0.5 after:rounded-full after:bg-focus after:content-[''] hover:text-fg;
   }
   .t-tab:first-child {
     @apply rounded-tl-none border-l-transparent;

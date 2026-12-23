@@ -166,7 +166,7 @@ const speeds = computed(() =>
 </script>
 
 <template>
-  <header v-if="project" class="flex h-10 shrink-0 items-center gap-2 border-b border-line bg-s1 px-3">
+  <header v-if="project" class="flex h-11 shrink-0 items-center gap-2 pr-3.5 pl-2">
     <UiButton variant="ghost" tip="Close the project and go back to your projects" @click="closeProject">Projects</UiButton>
     <IconChevron class="size-3.5 shrink-0 text-faint" />
     <span class="min-w-0 truncate font-semibold" v-tip="project.path">{{ project.name }}</span>
@@ -182,32 +182,34 @@ const speeds = computed(() =>
     <span v-if="viewProblem || menuProblem" class="flex min-w-0 items-center gap-1.5 truncate text-danger" v-tip="viewProblem || menuProblem">
       <IconWarning class="size-4 shrink-0" />{{ viewProblem || menuProblem }}
     </span>
-    <span class="flex-1" />
+    <!-- How the station runs, beside its name as the program editor has it, and on the right what switches the page to something else. -->
     <template v-if="running">
-      <span class="font-mono text-xs text-muted" v-tip="'Simulated time'">{{ time }}</span>
-      <UiSegmented v-model="speed" label="Simulation speed" :options="speeds" />
+      <span class="mx-1 h-4.5 w-px shrink-0 bg-line" />
       <UiIconButton :label="paused ? 'Resume' : 'Pause'" @click="service.SetPaused(!paused)">
         <component :is="paused ? IconPlay : IconPause" />
       </UiIconButton>
       <UiIconButton label="Restart" tip="Restart the station and its PLC" @click="service.Reset()">
         <IconRestart />
       </UiIconButton>
-      <span class="mx-1 h-4 w-px bg-line" />
-      <UiSwitch
-        v-model="testing"
-        label="I/O test"
-        :icon="IconTest"
-        color="amber"
-        class="shrink-0"
-        :tip="testing ? 'I/O test: on. Switch off to give the outputs back to the programs' : 'I/O test: switch the outputs of every PLC by hand, without their programs'"
-      />
+      <UiSegmented v-model="speed" label="Simulation speed" :options="speeds" />
+      <span class="ml-1 font-mono text-xs text-muted" v-tip="'Simulated time'">{{ time }}</span>
     </template>
+    <span class="flex-1" />
+    <UiSwitch
+      v-if="running"
+      v-model="testing"
+      label="I/O test"
+      :icon="IconTest"
+      color="amber"
+      class="shrink-0"
+      :tip="testing ? 'I/O test: on. Switch off to give the outputs back to the programs' : 'I/O test: switch the outputs of every PLC by hand, without their programs'"
+    />
     <template v-if="expert">
-      <span class="mx-1 h-4 w-px bg-line" />
+      <span v-if="running" class="mx-1 h-4.5 w-px shrink-0 bg-line" />
       <UiSwitch v-model="edit" label="Edit" :icon="IconEdit" class="shrink-0" :tip="editTitle" />
     </template>
     <template v-else-if="studentEdits">
-      <span class="mx-1 h-4 w-px bg-line" />
+      <span v-if="running" class="mx-1 h-4.5 w-px shrink-0 bg-line" />
       <UiSwitch
         v-model="edit"
         label="Edit"

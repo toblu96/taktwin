@@ -3,7 +3,7 @@ import { computed, defineAsyncComponent, onMounted, onUnmounted, ref } from 'vue
 import { useRoute } from 'vue-router'
 import { editingConnection, programming, programmingMode, programmingOn, programmingVersion, simulation } from '../state/sim'
 import { detailsWidth as details, treeWidth as tree } from '../state/layout'
-import UiSash from '../ui/UiSash.vue'
+import UiPanel from '../ui/UiPanel.vue'
 import StationViewer from '../components/station/StationViewer.vue'
 import PagePanel from '../components/shell/PagePanel.vue'
 import EventsPanel from '../components/simulation/EventsPanel.vue'
@@ -49,17 +49,17 @@ onUnmounted(() => keysOff?.())
 </script>
 
 <template>
-  <div class="flex h-full min-h-0">
-    <div class="relative shrink-0 border-r border-line" :style="{ width: `${tree}px` }">
+  <div class="flex h-full min-h-0 gap-1.5">
+    <UiPanel v-model:size="tree" joined="left" edge="left" :min="180" :max="480" size-label="Width of the station's side bar">
       <SimulationSide />
-      <UiSash v-model="tree" side="left" :min="180" :max="480" label="Width of the station's side bar" />
-    </div>
+    </UiPanel>
 
-    <div class="relative flex min-w-0 flex-1 flex-col">
-      <div class="relative grid min-h-0 flex-1">
-        <StationViewer :active="active()" />
-        <StageAlerts />
-      </div>
+    <div class="flex min-w-0 flex-1 flex-col gap-1.5">
+      <UiPanel
+        ><div class="relative grid min-h-0 flex-1">
+          <StationViewer :active="active()" />
+          <StageAlerts /></div
+      ></UiPanel>
       <PagePanel :tabs="panelTabs">
         <template #events><EventsPanel /></template>
       </PagePanel>
@@ -72,10 +72,9 @@ onUnmounted(() => keysOff?.())
       />
     </div>
 
-    <div class="relative shrink-0 border-l border-line" :style="{ width: `${details}px` }">
-      <UiSash v-model="details" side="right" :min="260" :max="560" label="Width of the details" />
+    <UiPanel v-model:size="details" edge="right" :min="260" :max="560" size-label="Width of the details">
       <ContextPanel />
-    </div>
+    </UiPanel>
 
     <UiDialog
       v-if="editingConnection"

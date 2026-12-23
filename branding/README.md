@@ -98,7 +98,7 @@ Need a colour? Take a role. If none fits, add a role that names a step. Add a st
 | `--t-s1` | grey 900 | grey 50 | The bars around it |
 | `--t-s2` | grey 850 | grey 0 | Raised: menus, dialogs, cards |
 | `--t-s3` | grey 800 | grey 100 | A raised control under the pointer |
-| `--t-ground` | grey 1000 | grey 100 | Under a tool's sections that stand apart |
+| `--t-ground` | grey 1000 | grey 50 | Under the sections of a page or tool |
 | `--t-highlight` | grey 800 | grey 100 | The selected row, a menu's item under the pointer |
 | `--t-line` | grey 800 | grey 200 | Hairlines between surfaces |
 | `--t-control` | grey 600 | grey 500 | Edges of controls |
@@ -148,8 +148,11 @@ The drawing of Takt and Twin has lighter and darker shades of its own, in `COLOU
 - **Sizes:** five, and no others. `text-2xs` (11 pixels) for tags and small headings, `text-xs` (12) for what stands beside, `text-body` (13) for text and controls, `text-title` (15) for titles, `text-page` (20) for the name of a page.
 - **Corners:** 6 pixels for controls, 8 for cards, 10 for dialogs, and 4 for what sits inside one of them, such as a tag or a menu's row (`rounded-control`, `rounded-card`, `rounded-dialog`, `rounded-sm`).
 - **Sizes of controls:** 28 pixels, or 24 in the rows of a table and in panels (`md` and `sm`, `t-input-sm` for a field). An icon in a control is 16 pixels, and in the main menu 20.
+- **Sections:** a page is made of sections, rounded and on `s0`, that stand on the `ground` with 6 pixels between them; the gap drags. The main menu and the side bar beside it are one section, with a hairline between them. Nothing else lies on the ground but the top bar and the status bar.
+- **Headings of sections:** 36 pixels high in every one, as a row of tabs is, so that neighbours line up. It names the section in small capitals, or the thing selected in it by its own name.
+- **Tables:** no lines between the rows, a lighter row under the pointer, columns as wide as what is in them.
 - **Icons:** outlined, and filled only for what is on or in front: the page you are on, a switch, the sign of a message.
-- **Depth:** surfaces step from `s0` to `s3` with hairlines between them. Only what floats has a shadow (`shadow-pop`).
+- **Depth:** surfaces step from the `ground` over `s0` to `s3`, with hairlines round them. Only what floats has a shadow (`shadow-pop`).
 - **Motion:** colours change at once. Only what changes its place may move there, in 150 milliseconds at most: a switch's thumb, the choice in a row of options. A dialog may fade in. Beyond that, only the simulation and the mascot move.
 - **Decoration:** no gradients or glass in the app. The logo's plate has the only gradient.
 

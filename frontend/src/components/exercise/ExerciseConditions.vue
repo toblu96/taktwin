@@ -37,7 +37,7 @@ const duplicate = (i: number) => conditions.value.splice(i + 1, 0, { id: ids--, 
       </p>
       <template #more>
         <h4>Example, on a sorting station</h4>
-        <table>
+        <table class="t-table">
           <thead>
             <tr>
               <th>Name</th>

@@ -107,11 +107,8 @@ function station(r: Channel) {
          the list rather than sticking in it, so that nothing of the list can show above it, as a
          sticky one can while WebKit scrolls. Both keep room for a scrollbar, so that the columns
          line up; the list has the same heading for screen readers. -->
-    <div class="shrink-0 [scrollbar-gutter:stable] overflow-y-hidden bg-s1 shadow-[inset_0_-1px_0_var(--t-line)]">
-      <table
-        class="w-full shrink-0 table-fixed border-collapse bg-s1 text-body shadow-[inset_0_-1px_0_var(--t-line)] [&_td:first-child]:pl-4.5 [&_td:last-child]:pr-4.5 [&_th:first-child]:pl-4.5 [&_th:last-child]:pr-4.5"
-        aria-hidden="true"
-      >
+    <div class="shrink-0 [scrollbar-gutter:stable] overflow-y-hidden shadow-[inset_0_-1px_0_var(--t-line)]">
+      <table class="t-table shrink-0 table-fixed [&_td:first-child]:pl-4.5 [&_td:last-child]:pr-4.5 [&_th:first-child]:pl-4.5 [&_th:last-child]:pr-4.5" aria-hidden="true">
         <colgroup>
           <col class="w-48" />
           <col class="w-24" />
@@ -120,21 +117,18 @@ function station(r: Channel) {
           <col />
         </colgroup>
         <thead>
-          <tr class="text-left text-xs text-muted">
-            <th class="px-1.5 py-2 font-medium">Variable</th>
-            <th class="px-1.5 py-2 font-medium">Address</th>
-            <th class="px-1.5 py-2 font-medium">Type</th>
-            <th class="px-1.5 py-2 font-medium">Value</th>
-            <th class="px-1.5 py-2 font-medium">On the station</th>
+          <tr>
+            <th>Variable</th>
+            <th>Address</th>
+            <th>Type</th>
+            <th>Value</th>
+            <th>On the station</th>
           </tr>
         </thead>
       </table>
     </div>
     <div class="min-h-0 flex-1 [scrollbar-gutter:stable] overflow-auto pb-4">
-      <table
-        class="w-full table-fixed border-collapse text-body [&_td:first-child]:pl-4.5 [&_td:last-child]:pr-4.5 [&_th:first-child]:pl-4.5 [&_th:last-child]:pr-4.5"
-        aria-label="I/O list"
-      >
+      <table class="t-table table-fixed [&_td:first-child]:pl-4.5 [&_td:last-child]:pr-4.5 [&_th:first-child]:pl-4.5 [&_th:last-child]:pr-4.5" aria-label="I/O list">
         <colgroup>
           <col class="w-48" />
           <col class="w-24" />
@@ -143,21 +137,21 @@ function station(r: Channel) {
           <col />
         </colgroup>
         <thead class="sr-only">
-          <tr class="text-left text-xs text-muted">
-            <th class="px-1.5 py-2 font-medium">Variable</th>
-            <th class="px-1.5 py-2 font-medium">Address</th>
-            <th class="px-1.5 py-2 font-medium">Type</th>
-            <th class="px-1.5 py-2 font-medium">Value</th>
-            <th class="px-1.5 py-2 font-medium">On the station</th>
+          <tr>
+            <th>Variable</th>
+            <th>Address</th>
+            <th>Type</th>
+            <th>Value</th>
+            <th>On the station</th>
           </tr>
         </thead>
         <tbody v-for="g in groups" :key="g.name">
           <tr>
-            <th colspan="5" scope="colgroup" class="border-0 border-b border-solid border-line px-1.5 pt-3 pb-1 text-left text-xs font-semibold text-muted">{{ g.name }}</th>
+            <th colspan="5" scope="colgroup" class="pt-3 pb-1 font-semibold">{{ g.name }}</th>
           </tr>
           <template v-for="r in g.rows" :key="r.at">
-            <tr class="border-0 border-b border-solid border-line">
-              <td class="px-1.5 py-1">
+            <tr>
+              <td class="py-0.5">
                 <span class="flex items-center gap-1">
                   <input
                     class="t-input h-7 min-w-0 flex-1 px-1.5 font-mono focus-visible:outline-offset-[-2px]"
@@ -186,9 +180,9 @@ function station(r: Channel) {
                   </UiIconButton>
                 </span>
               </td>
-              <td class="truncate px-1.5 py-1 font-mono">{{ r.at }}</td>
-              <td class="truncate px-1.5 py-1 font-mono text-muted">{{ r.type }}</td>
-              <td class="px-1.5 py-1 whitespace-nowrap">
+              <td class="truncate font-mono">{{ r.at }}</td>
+              <td class="truncate font-mono text-muted">{{ r.type }}</td>
+              <td class="whitespace-nowrap">
                 <ValueEdit
                   v-if="valueOf(r)"
                   :v="valueOf(r)!"
@@ -200,7 +194,7 @@ function station(r: Channel) {
                 />
                 <span v-else-if="online" class="px-1 text-muted" v-tip="'Give it a name to watch it here'">—</span>
               </td>
-              <td class="truncate px-1.5 py-1 text-muted" v-tip="r.signal ? `${r.signal}${r.description ? ` · ${r.description}` : ''}` : undefined">
+              <td class="truncate text-muted" v-tip="r.signal ? `${r.signal}${r.description ? ` · ${r.description}` : ''}` : undefined">
                 <template v-if="r.signal && !r.gone"><span class="text-fg">{{ r.signal }}</span><template v-if="r.description"> · {{ r.description }}</template></template>
                 <template v-else>{{ station(r) }}</template>
               </td>

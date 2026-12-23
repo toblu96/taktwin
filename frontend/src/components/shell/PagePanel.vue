@@ -2,7 +2,7 @@
 import { onActivated, onBeforeUnmount, onDeactivated, onMounted, ref, watch } from 'vue'
 import { panelHeight } from '../../state/layout'
 import { panelArrived, panelLeft, panelOpen } from '../../state/panel'
-import UiSash from '../../ui/UiSash.vue'
+import UiPanel from '../../ui/UiPanel.vue'
 import UiTabs from '../../ui/UiTabs.vue'
 import UiIconButton from '../../ui/UiIconButton.vue'
 import IconClose from '~icons/fluent/dismiss-16-regular'
@@ -37,13 +37,12 @@ onBeforeUnmount(leave)
 </script>
 
 <template>
-  <div v-if="panelOpen" class="relative max-h-[70vh] shrink-0 border-0 border-t border-solid border-line" :style="{ height: `${panelHeight}px` }">
-    <UiSash v-model="panelHeight" side="bottom" :min="120" :max="720" label="Height of the panel" />
+  <UiPanel v-if="panelOpen" v-model:size="panelHeight" class="max-h-[70vh]" edge="bottom" :min="120" :max="720" size-label="Height of the panel">
     <UiTabs v-model="tab" label="Panel" :tabs="tabs" class="h-full">
       <template #actions>
         <UiIconButton size="sm" label="Close the panel" @click="panelOpen = false"><IconClose /></UiIconButton>
       </template>
       <template v-for="t in tabs" :key="t.value" #[t.value]><slot :name="t.value" /></template>
     </UiTabs>
-  </div>
+  </UiPanel>
 </template>

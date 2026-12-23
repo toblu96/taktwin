@@ -23,6 +23,8 @@ import IconHand from '~icons/fluent/hand-point-16-filled'
 import IconEdit from '~icons/fluent/edit-16-regular'
 import IconEditFilled from '~icons/fluent/edit-16-filled'
 import UiTabs from '../ui/UiTabs.vue'
+import UiPanel from '../ui/UiPanel.vue'
+import UiPanelHeader from '../ui/UiPanelHeader.vue'
 import UiButton from '../ui/UiButton.vue'
 import UiIconButton from '../ui/UiIconButton.vue'
 import UiTooltip from '../ui/UiTooltip.vue'
@@ -132,6 +134,8 @@ const exprNames: ExpressionName[] = [
   { label: 'conveyor.surface', type: 'transport', detail: 'transport' },
 ]
 const evaluateLab = async (e: string) => (e.includes('nope') ? { value: 0, error: 'the PLC has no input nope' } : { value: Math.floor(Date.now() / 1000) % 2 })
+const panelSize = ref(80)
+const detailSize = ref(220)
 </script>
 
 <template>
@@ -276,6 +280,55 @@ const evaluateLab = async (e: string) => (e.includes('nope') ? { value: 0, error
             <template #io><p class="text-muted">The inputs.</p></template>
             <template #output><p class="text-muted">The output.</p></template>
           </UiTabs>
+        </section>
+        <section aria-label="Sections of a page">
+          <h3 class="t-label mb-2">Sections: the menu and the side bar are one, the gaps drag</h3>
+          <div class="flex h-64 max-w-4xl gap-1.5 bg-ground p-1.5">
+            <div class="flex w-48 shrink-0">
+              <div class="w-10 shrink-0 rounded-l-card border border-solid border-line bg-s0" />
+              <UiPanel joined="left"><UiPanelHeader as="h4" title="Side bar" /></UiPanel>
+            </div>
+            <div class="flex min-w-0 flex-1 flex-col gap-1.5">
+              <UiPanel>
+                <UiPanelHeader as="h4" title="A table" />
+                <div class="px-1.5">
+                  <table class="t-table">
+                    <thead>
+                      <tr>
+                        <th>Name</th>
+                        <th>What it is for</th>
+                        <th>Value</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      <tr
+                        v-for="r in [
+                          ['B1', 'Pallet at the start', '1'],
+                          ['B2', 'Pallet at the stop', '0'],
+                        ]"
+                        :key="r[0]"
+                      >
+                        <td class="font-semibold">{{ r[0] }}</td>
+                        <td class="w-full text-muted">{{ r[1] }}</td>
+                        <td class="font-mono text-xs">{{ r[2] }}</td>
+                      </tr>
+                    </tbody>
+                  </table>
+                </div>
+              </UiPanel>
+              <UiPanel v-model:size="panelSize" edge="bottom" :min="60" :max="140" size-label="Height of the lower section"
+                ><p class="m-0 p-3 text-muted">A section with a size.</p></UiPanel
+              >
+            </div>
+            <UiPanel v-model:size="detailSize" edge="right" :max="300" size-label="Width of the details">
+              <UiPanelHeader as="h4" thing title="Control cabinet">
+                <template #before
+                  ><UiIconButton label="Back"><IconClose /></UiIconButton
+                ></template>
+                <template #note>PLC, the thing selected</template>
+              </UiPanelHeader>
+            </UiPanel>
+          </div>
         </section>
         <section class="flex max-w-2xl flex-col gap-3">
           <ExpressionField v-model="expr" label="An expression" placeholder="Such as in.B1 && !out.M1" :names="exprNames" :evaluate="evaluateLab" />

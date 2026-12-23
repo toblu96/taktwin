@@ -6,6 +6,8 @@ import { LibraryService, SettingsService } from '../../bindings/github.com/toblu
 import type { CollectionInfo } from '../../bindings/github.com/toblu96/taktwin/internal/simapp/models'
 import { closeSettings, lastSettingsTab, type SettingsTab } from '../router'
 import { reloadCollections, reloadFiles } from '../state/sim'
+import UiPanel from '../ui/UiPanel.vue'
+import UiPanelHeader from '../ui/UiPanelHeader.vue'
 import UiSwitch from '../ui/UiSwitch.vue'
 import UiButton from '../ui/UiButton.vue'
 import UiIconButton from '../ui/UiIconButton.vue'
@@ -166,32 +168,33 @@ async function reload() {
 </script>
 
 <template>
-  <main class="flex min-h-0 bg-s0">
-    <nav class="flex w-52 shrink-0 flex-col gap-0.5 border-r border-line bg-s1 p-2" aria-label="Settings">
-      <h1 class="m-0 px-2 pt-1.5 pb-3 text-title font-semibold">Settings</h1>
-      <button
-        v-for="t in tabs"
-        :key="t.id"
-        class="flex h-8 cursor-default items-center gap-2.5 rounded-control border-0 px-2 text-left focus-visible:-outline-offset-2"
-        :class="tab === t.id ? 't-selected' : 'bg-transparent text-muted hover:bg-hover hover:text-fg'"
-        :aria-current="tab === t.id ? 'page' : undefined"
-        @click="showTab(t.id)"
-      >
-        <component :is="t.icon" class="size-4.5 shrink-0" />
-        <span class="flex-1">{{ t.name }}</span>
-        <span v-if="t.id === 'updates' && updateAvailable" class="size-2 rounded-full bg-accent" v-tip="'An update is available'" />
-      </button>
-    </nav>
+  <main class="flex min-h-0 gap-1.5">
+    <UiPanel as="nav" joined="left" class="max-w-52" aria-label="Settings">
+      <UiPanelHeader as="h1" title="Settings" />
+      <div class="flex flex-col gap-0.5 px-1.5">
+        <button
+          v-for="t in tabs"
+          :key="t.id"
+          class="flex h-8 cursor-default items-center gap-2.5 rounded-control border-0 px-2 text-left focus-visible:-outline-offset-2"
+          :class="tab === t.id ? 't-selected' : 'bg-transparent text-muted hover:bg-hover hover:text-fg'"
+          :aria-current="tab === t.id ? 'page' : undefined"
+          @click="showTab(t.id)"
+        >
+          <component :is="t.icon" class="size-4.5 shrink-0" />
+          <span class="flex-1">{{ t.name }}</span>
+          <span v-if="t.id === 'updates' && updateAvailable" class="size-2 rounded-full bg-accent" v-tip="'An update is available'" />
+        </button>
+      </div>
+    </UiPanel>
 
-    <div class="flex min-w-0 flex-1 flex-col">
-      <header class="flex h-12 shrink-0 items-center gap-3 border-b border-line px-8">
-        <h2 class="m-0 flex-1 text-title font-semibold">{{ title }}</h2>
-        <UiButton v-if="tab === 'collections'" color="amber" :disabled="busy" @click="importCollection"><IconImport />Import collection…</UiButton>
-        <UiIconButton label="Close the settings" tip="Close (Esc)" @click="closeSettings"><IconClose /></UiIconButton>
-      </header>
-
+    <UiPanel>
+      <UiIconButton class="absolute top-1 right-1.5" label="Close the settings" tip="Close (Esc)" @click="closeSettings"><IconClose /></UiIconButton>
       <div class="min-h-0 flex-1 overflow-auto">
-        <div class="max-w-3xl px-8 py-5">
+        <div class="max-w-3xl px-8 py-6">
+          <div class="mb-4 flex h-7 items-center gap-2">
+            <h2 class="m-0 flex-1 text-page font-semibold">{{ title }}</h2>
+            <UiButton v-if="tab === 'collections'" color="amber" :disabled="busy" @click="importCollection"><IconImport />Import collection…</UiButton>
+          </div>
           <template v-if="tab === 'general'">
             <section class="flex flex-col gap-3">
               <div>
@@ -304,6 +307,6 @@ async function reload() {
           </template>
         </div>
       </div>
-    </div>
+    </UiPanel>
   </main>
 </template>

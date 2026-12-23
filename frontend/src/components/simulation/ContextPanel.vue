@@ -2,6 +2,7 @@
 import { computed } from 'vue'
 import { project, simulation, useSim } from '../../state/sim'
 import { exerciseSide } from '../../state/layout'
+import UiPanelHeader from '../../ui/UiPanelHeader.vue'
 import UiTabs from '../../ui/UiTabs.vue'
 import UiButton from '../../ui/UiButton.vue'
 import UiIconButton from '../../ui/UiIconButton.vue'
@@ -33,12 +34,12 @@ const exercise = computed(() => (sim === simulation ? (project.value?.exercise ?
 </script>
 
 <template>
-  <aside class="flex h-full min-h-0 flex-col bg-s1" aria-label="Selected">
+  <aside class="flex h-full min-h-0 flex-col" aria-label="Selected">
     <template v-if="pickedWorkpiece">
-      <header class="flex h-11 shrink-0 items-center gap-1.5 border-b border-line px-2">
-        <UiIconButton class="shrink-0" label="Back to the inputs and outputs" @click="back"><IconBack /></UiIconButton>
-        <h2 class="m-0 truncate text-title font-semibold">{{ kindName(pickedWorkpiece.kind) }}</h2>
-      </header>
+      <UiPanelHeader thing :title="kindName(pickedWorkpiece.kind)"
+        ><template #before
+          ><UiIconButton label="Back to the inputs and outputs" @click="back"><IconBack /></UiIconButton></template
+      ></UiPanelHeader>
       <section class="t-section flex flex-col gap-2">
         <p v-if="pickedWorkpiece.loads?.length" class="m-0 text-muted">
           With {{ pickedWorkpiece.loads.length === 1 ? kindName(pickedWorkpiece.loads[0].kind).toLowerCase() : `${pickedWorkpiece.loads.length} workpieces` }} on it, which go with
@@ -49,10 +50,10 @@ const exercise = computed(() => (sim === simulation ? (project.value?.exercise ?
       </section>
     </template>
     <template v-else-if="selected">
-      <header class="flex h-11 shrink-0 items-center gap-1.5 border-b border-line px-2">
-        <UiIconButton class="shrink-0" label="Back to the inputs and outputs" @click="back"><IconBack /></UiIconButton>
-        <h2 class="m-0 truncate text-title font-semibold" v-tip="selected.description">{{ selected.name }}</h2>
-      </header>
+      <UiPanelHeader thing :title="selected.name" :tip="selected.description"
+        ><template #before
+          ><UiIconButton label="Back to the inputs and outputs" @click="back"><IconBack /></UiIconButton></template
+      ></UiPanelHeader>
       <div class="min-h-0 flex-1 overflow-y-auto">
         <section v-if="panelWidgets.length" class="t-section">
           <h3 class="t-section-title">Controls</h3>
@@ -77,9 +78,7 @@ const exercise = computed(() => (sim === simulation ? (project.value?.exercise ?
       <template #io><IoPanel class="h-full overflow-y-auto" /></template>
     </UiTabs>
     <template v-else>
-      <header class="flex h-11 shrink-0 items-center border-b border-line px-3">
-        <h2 class="m-0 truncate text-title font-semibold">Inputs and outputs</h2>
-      </header>
+      <UiPanelHeader title="Inputs and outputs" />
       <IoPanel class="min-h-0 flex-1 overflow-y-auto" />
     </template>
   </aside>

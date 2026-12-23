@@ -100,7 +100,7 @@ func main() {
 		Height:             860,
 		MinWidth:           1080,
 		MinHeight:          700,
-		BackgroundColour:   application.NewRGB(18, 20, 22),
+		BackgroundColour:   application.NewRGB(11, 12, 13),
 		URL:                "/",
 		// Project files dropped onto the projects page open there.
 		EnableFileDrop: true,

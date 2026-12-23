@@ -24,7 +24,7 @@ function switchPin(pin: ScenePin) {
   else void service.SetPin?.(pin.state, on)
 }
 
-const row = 'flex min-h-8 items-center gap-2.5 border-0 border-b border-solid border-line py-1 last:border-b-0'
+const row = 'flex min-h-7 items-center gap-2.5 py-0.5'
 </script>
 
 <template>

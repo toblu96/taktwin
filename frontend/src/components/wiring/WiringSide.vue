@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import UiPanelHeader from '../../ui/UiPanelHeader.vue'
 import { computed } from 'vue'
 import type { WiringState } from '../../../bindings/github.com/toblu96/taktwin/internal/simapp'
 import UiTree, { type TreeHeading, type TreeRow } from '../../ui/UiTree.vue'
@@ -33,8 +34,8 @@ const items = computed<(TreeRow | TreeHeading)[]>(() => {
 </script>
 
 <template>
-  <aside class="flex h-full min-w-0 flex-col bg-s1" aria-label="Wiring">
-    <h2 class="m-0 flex h-9 shrink-0 items-center px-3 text-xs font-semibold tracking-wide text-muted uppercase">Wiring</h2>
+  <aside class="flex h-full min-w-0 flex-col" aria-label="Wiring">
+    <UiPanelHeader title="Wiring" />
     <UiTree :items="items" label="PLCs and I/O" class="min-h-0 flex-1 overflow-auto px-1.5 pb-2" @select="(id) => emit('select', id)" />
   </aside>
 </template>

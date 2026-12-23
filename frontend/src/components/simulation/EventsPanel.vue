@@ -26,7 +26,7 @@ const clock = (t: number) => new Date(t).toLocaleTimeString([], { hour: '2-digit
 <template>
   <div v-if="events.length" class="flex flex-col gap-2">
     <ol class="m-0 flex list-none flex-col p-0">
-      <li v-for="(e, i) in events" :key="i" class="flex items-start gap-2.5 border-0 border-b border-solid border-line py-1 last:border-b-0">
+      <li v-for="(e, i) in events" :key="i" class="flex items-start gap-2.5 py-1">
         <span class="w-14 shrink-0 font-mono text-xs leading-5 text-muted">{{ clock(e.time) }}</span>
         <component :is="LOOKS[e.kind].icon" class="mt-0.5 size-4 shrink-0" :class="LOOKS[e.kind].tone" />
         <span class="min-w-0 break-words" :class="LOOKS[e.kind].text">{{ e.text }}<span v-if="e.detail" class="block text-xs text-muted">{{ e.detail }}</span></span>
