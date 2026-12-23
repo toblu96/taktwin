@@ -24,6 +24,10 @@ const pairs = [
   ...['fg', 'muted', 'faint', 'accent-ink', 'focus', 'danger', 'ok'].flatMap((ink) => grounds.map((on) => [ink, [on], TEXT])),
   // On a selected or pointed-at row, and on a control under the pointer.
   ...['fg', 'muted'].flatMap((ink) => [[ink, ['highlight'], TEXT], [ink, ['s3'], TEXT], [ink, ['s1', 'hover'], TEXT], [ink, ['s1', 'press'], TEXT]]),
+  // In a row of options: on its track, and on the one chosen.
+  ...grounds.map((on) => ['muted', [on, 'track'], TEXT]),
+  ...grounds.map((on) => ['fg', [on, 'track', 'hover'], TEXT]),
+  ['fg', ['raised'], TEXT],
   // On fills and tints.
   ['on-accent', ['accent'], TEXT],
   ['on-danger', ['danger'], TEXT],

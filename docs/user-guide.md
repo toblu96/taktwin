@@ -130,7 +130,7 @@ For students, the station of an exercise is locked: it cannot be built on, rewir
 
 ### Testing I/O by hand
 
-The I/O test cuts the programs of all the station's PLCs off from the I/O. Start and end it with the **I/O test** switch in the top bar; while it runs, an amber frame runs round the 3D view, and **All outputs off** in its corner switches every output off. Outputs are switched by their lamps, in the inputs and outputs on the right or on a module's pins, and analogue outputs set to a value, while inputs show live. An external PLC keeps running on its own, with its inputs frozen. Ending the test switches all outputs off and restarts the programs; connecting a PLC ends it too.
+The I/O test cuts the programs of all the station's PLCs off from the I/O. Start and end it with the **I/O test** switch in the top bar; while it runs, an amber frame runs round the 3D view, and **All outputs off** in its corner switches every output off. The lamp of each output turns into a push button that switches it, in the inputs and outputs on the right and on a module's pins, and analogue outputs set to a value, while inputs show live. An external PLC keeps running on its own, with its inputs frozen. Ending the test switches all outputs off and restarts the programs; connecting a PLC ends it too.
 
 ### Connecting a PLC
 

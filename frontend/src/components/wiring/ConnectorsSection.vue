@@ -2,6 +2,7 @@
 import { Service } from '../../../bindings/github.com/toblu96/taktwin/internal/simapp'
 import { simulation, useSim } from '../../state/sim'
 import SignalLamp from '../io/SignalLamp.vue'
+import SignalSwitch from '../io/SignalSwitch.vue'
 import type { SceneConnector, ScenePin } from '../../../bindings/github.com/toblu96/taktwin/internal/model'
 
 // The pins of a module, connector by connector, with their live state, what each is for and
@@ -37,15 +38,7 @@ const row = 'flex min-h-7 items-center gap-2.5 py-0.5'
       <li v-for="pin in connector.pins" :key="pin.pin" :class="row">
         <span class="grid w-4 shrink-0 place-items-center" :class="pin.wired ? '' : 'opacity-50'">
           <span v-if="pin.analog" class="text-title leading-none text-muted" v-tip="'Analogue signal'">~</span>
-          <button
-            v-else-if="canSwitch(pin)"
-            class="-m-1 grid size-5 cursor-default place-items-center rounded-full border-0 bg-transparent p-0 hover:bg-hover"
-            :aria-pressed="stateOn(pin.state)"
-            :aria-label="`Switch ${pin.function || pin.pin} ${stateOn(pin.state) ? 'off' : 'on'}`"
-            @click="switchPin(pin)"
-          >
-            <SignalLamp :on="stateOn(pin.state)" :out="pin.output" />
-          </button>
+          <SignalSwitch v-else-if="canSwitch(pin)" :on="stateOn(pin.state)" :out="pin.output" :name="pin.function || pin.pin" @click="switchPin(pin)" />
           <SignalLamp v-else :on="stateOn(pin.state)" :out="pin.output" />
         </span>
         <span v-if="connector.type !== 'wires'" class="w-6 shrink-0 font-mono text-xs font-semibold" :class="pin.wired ? '' : 'text-faint'">{{ pin.pin }}</span>

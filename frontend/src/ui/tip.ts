@@ -10,11 +10,12 @@ export type Tip = { name: string; keys: string[]; detail: string }
 const tips = new WeakMap<Element, string>()
 
 // tipOf reads the tooltip of an element with v-tip. None shows for a text that is there in full
-// already, such as a name that is only cut off where there is little room.
+// already, such as a name that is only cut off where there is little room, at its end or after
+// some lines.
 export function tipOf(el: Element): Tip | null {
   const text = tips.get(el)
   if (!text) return null
-  if (el.textContent?.trim() === text && el.scrollWidth <= el.clientWidth) return null
+  if (el.textContent?.trim() === text && el.scrollWidth <= el.clientWidth && el.scrollHeight <= el.clientHeight + 2) return null
   return readTip(text)
 }
 

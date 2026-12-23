@@ -174,7 +174,7 @@ const indent = (depth = 0) => ({ paddingLeft: `${4 + depth * 16}px` })
           </span>
           <span v-if="item.lamp" class="mx-1 size-2 shrink-0 rounded-full" :class="item.lamp" aria-hidden="true" />
           <component :is="item.icon" v-if="item.icon" class="size-4 shrink-0" :class="item.danger ? '' : 'text-muted'" />
-          <span class="min-w-0 flex-1 truncate" :class="item.strong ? 'font-medium' : ''">{{ item.label }}</span>
+          <span class="min-w-0 flex-1 truncate" :class="item.strong ? 'font-medium' : ''" v-tip="item.title ? undefined : item.label">{{ item.label }}</span>
           <span
             v-if="item.hint"
             class="shrink-0 font-mono text-2xs"

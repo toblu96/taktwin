@@ -208,7 +208,7 @@ async function reload() {
               <code class="block truncate rounded-control border border-line bg-s1 px-2.5 py-1.5 font-mono text-xs" v-tip="folder">{{ folder }}</code>
               <div class="flex flex-wrap items-center gap-2">
                 <UiButton @click="openFolder"><IconOpen />Open folder</UiButton>
-                <UiButton :disabled="busy" tip="Read the stations in the folder again" @click="reload"><IconReload />Reload</UiButton>
+                <UiButton :disabled="busy" @click="reload"><IconReload />Reload</UiButton>
                 <UiButton :disabled="busy || fixed" @click="change(true)"><IconChange />Change…</UiButton>
                 <UiButton v-if="!isDefault" :disabled="busy || fixed" @click="change(false)">Use the default folder</UiButton>
                 <span class="text-xs text-muted">{{ fixed ? 'Set by TAKTWIN_HOME.' : 'Stations already in the old folder stay there.' }}</span>

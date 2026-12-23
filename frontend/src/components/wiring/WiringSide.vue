@@ -27,7 +27,6 @@ const items = computed<(TreeRow | TreeHeading)[]>(() => {
         label: b.of ? `${b.of} · ${b.name}` : b.name,
         icon: ICONS[b.kind as keyof typeof ICONS],
         selected: props.selected === b.id,
-        title: b.of ? `${b.name} of ${b.of}` : b.name,
       })),
   ])
 })

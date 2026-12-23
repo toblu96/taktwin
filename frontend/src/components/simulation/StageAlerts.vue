@@ -24,7 +24,7 @@ const onAmber =
     >
       <span class="mr-1 font-semibold">I/O test: outputs by hand</span>
       <span class="h-3.5 w-px bg-on-accent/30" />
-      <button type="button" :class="onAmber" v-tip="'Switch every output off'" @click="Service.ClearTestOutputs()"><IconAllOff class="size-3.5" />All outputs off</button>
+      <button type="button" :class="onAmber" @click="Service.ClearTestOutputs()"><IconAllOff class="size-3.5" />All outputs off</button>
     </div>
   </div>
   <div class="pointer-events-none absolute inset-x-0 top-3 z-10 flex flex-col items-center gap-2 px-4" role="status">

@@ -38,9 +38,7 @@ const hasSignals = computed(() => {
     <p class="m-0 mb-2.5 text-xs text-muted">Structured Text, run by the soft PLC. Watch and force its variables while it runs.</p>
     <div class="flex flex-wrap gap-2">
       <UiButton @click="openProgram(plcId, plcStates[plcId]?.version)"><IconCode />Edit program</UiButton>
-      <UiButton tip="Beside the simulation, in a window of its own" @click="ProgramService.OpenWindow(plcId, plcStates[plcId]?.version ?? '')">
-        <IconWindow />Open in window
-      </UiButton>
+      <UiButton @click="ProgramService.OpenWindow(plcId, plcStates[plcId]?.version ?? '')"> <IconWindow />Open in window </UiButton>
     </div>
   </section>
   <section v-if="signals && hasSignals" class="t-section">

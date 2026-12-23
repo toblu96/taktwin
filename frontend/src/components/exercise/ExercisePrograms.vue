@@ -175,7 +175,7 @@ async function remove() {
                 {{ v === 'solution' && !solution.has ? 'No solution yet: it begins as a copy of the start' : names(v === 'start' ? p.files?.start : p.files?.solution) }}
               </span>
             </span>
-            <UiButton class="shrink-0" :tip="`Edit the ${v} of ${p.name}`" @click="open(p.id, v)"><IconCode />Open</UiButton>
+            <UiButton class="shrink-0" @click="open(p.id, v)"><IconCode />Open</UiButton>
           </li>
         </ul>
 
@@ -214,9 +214,7 @@ async function remove() {
             {{ p.files.differ.length > 1 ? 'differ' : 'differs' }}.</template
           >
         </span>
-        <UiButton class="shrink-0" :disabled="!solution.has" :tip="`The start and the solution of ${p.name} side by side`" @click="open(p.id, 'solution', 'diff')">
-          <IconCompare />Compare in the editor
-        </UiButton>
+        <UiButton class="shrink-0" :disabled="!solution.has" @click="open(p.id, 'solution', 'diff')"> <IconCompare />Compare in the editor </UiButton>
       </div>
       <p v-if="solution.same" class="m-0 text-xs text-accent-ink">The start is the solution: students would get it. Change the start before you hand the exercise out.</p>
     </div>

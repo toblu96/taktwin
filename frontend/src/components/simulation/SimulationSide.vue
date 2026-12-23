@@ -80,7 +80,7 @@ const ACTIONS = {
   connect: { label: 'Connect', icon: IconConnect, primary: true, title: 'Connect as chosen in its panel, and restart the station' },
   reconnect: { label: 'Reconnect', icon: IconReconnect, primary: true, title: 'Its connection changed: connect again with it, and restart the station' },
   disconnect: { label: 'Disconnect', icon: IconDisconnect, primary: false, title: 'Let go of the PLC, keeping how it connects' },
-  setup: { label: 'Set up…', icon: IconSetUp, primary: false, title: 'Choose how the PLC connects' },
+  setup: { label: 'Set up…', icon: IconSetUp, primary: false, title: undefined },
 }
 
 // What the card's button does, with what went wrong under it.
@@ -178,7 +178,6 @@ const hasControls = computed(() => (scene.value?.docks ?? []).some((d) => d.widg
               <button
                 class="flex w-full min-w-0 cursor-default items-start gap-2.5 rounded-t-card border-0 bg-transparent px-2.5 pt-2 pb-1.5 text-left text-fg after:absolute after:inset-0 after:content-[''] focus-visible:-outline-offset-2"
                 :disabled="!p.module"
-                v-tip="p.module ? `Show how ${p.name} is connected, and its program` : undefined"
                 @click="selection = p.module"
               >
                 <span class="mt-2 size-2 shrink-0 rounded-full" :class="p.lamp" />
@@ -216,13 +215,7 @@ const hasControls = computed(() => (scene.value?.docks ?? []).some((d) => d.widg
               >
                 <component :is="ACTIONS[p.action].icon" />{{ ACTIONS[p.action].label }}
               </UiButton>
-              <UiButton
-                v-if="p.planned === 'soft'"
-                class="relative z-10 flex-[1_1_0] justify-center"
-                size="sm"
-                :tip="`Write the program of ${p.name}`"
-                @click="openProgram(p.id, p.version || '')"
-              >
+              <UiButton v-if="p.planned === 'soft'" class="relative z-10 flex-[1_1_0] justify-center" size="sm" @click="openProgram(p.id, p.version || '')">
                 <IconCode />Program
               </UiButton>
             </div>
