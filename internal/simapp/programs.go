@@ -625,14 +625,13 @@ func (p *ProgramService) OpenWindow(plc, version string) error {
 		return err
 	}
 	q := url.Values{"ide": {proj.PLC}, "station": {proj.Station}, "version": {proj.Version}}
-	app.Window.NewWithOptions(application.WebviewWindowOptions{
-		Title:            "PLC " + proj.Title,
-		Width:            1280,
-		Height:           820,
-		MinWidth:         900,
-		MinHeight:        560,
-		BackgroundColour: application.NewRGB(11, 12, 13),
-		URL:              "/?" + q.Encode(),
-	})
+	app.Window.NewWithOptions(Window(application.WebviewWindowOptions{
+		Title:     "PLC " + proj.Title,
+		Width:     1280,
+		Height:    820,
+		MinWidth:  900,
+		MinHeight: 560,
+		URL:       "/?" + q.Encode(),
+	}))
 	return nil
 }
