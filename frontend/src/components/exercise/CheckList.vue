@@ -1,8 +1,7 @@
 <script setup lang="ts">
-import { computed, nextTick, onMounted, onUnmounted, ref, watch } from 'vue'
-import { Service } from '../../../bindings/github.com/toblu96/taktwin/internal/simapp'
-import { loadLines, startCheck, stopCheck, unwatchCheck, useSheet, watchCheck } from '../../state/check'
-import { connectAsPlanned, plcStates, simulation } from '../../state/sim'
+import { nextTick, onMounted, onUnmounted, ref, watch } from 'vue'
+import { loadLines, notSetUp, startCheck, stopCheck, unconnected, unwatchCheck, useSheet, watchCheck } from '../../state/check'
+import { simulation } from '../../state/sim'
 import CheckIcon from './CheckIcon.vue'
 import CheckProgress from './CheckProgress.vue'
 import CheckReasons from './CheckReasons.vue'
@@ -42,17 +41,6 @@ async function run(job: () => Promise<unknown>) {
     error.value = (e as Error).message ?? String(e)
   }
 }
-// The check runs the station with its PLCs, so those not connected are connected first, as the
-// project means them to be. One the project has no way to connect yet is set up on its card.
-const unconnected = computed(() => Object.entries(plcStates.value).filter(([, st]) => st.running.mode === 'none'))
-const notSetUp = computed(() => unconnected.value.some(([, st]) => st.planned.mode === 'none'))
-
-// A teacher's check may load the station as their collections have it: the view follows.
-async function check() {
-  for (const [id] of unconnected.value) await connectAsPlanned(id)
-  await startCheck(props.exercise)
-  if ((await Service.Check()).note) scene.value = await Service.Scene()
-}
 </script>
 
 <template>
@@ -68,7 +56,7 @@ async function check() {
         :tip="
           notSetUp ? 'Set up the PLC first' : unconnected.length ? 'Connect the PLC, reset the station and check it line by line' : 'Reset the station and check it line by line'
         "
-        @click="run(check)"
+        @click="run(() => startCheck(props.exercise))"
       >
         {{ unconnected.length ? 'Connect and check' : result ? 'Check again' : 'Check' }}
       </UiButton>
@@ -97,7 +85,7 @@ async function check() {
       <li v-for="(line, i) in lines" :key="i" class="flex items-start gap-2">
         <CheckIcon :state="line.state" class="mt-0.5" />
         <span class="min-w-0 flex-1">
-          <span :class="line.state === 'pending' || line.state === 'passed' ? 'text-muted' : 'text-fg'">{{ line.line }}</span>
+          <span :class="line.state === 'running' || line.state === 'failed' ? 'text-fg' : 'text-muted'">{{ line.line }}</span>
           <CheckProgress v-if="line.timing" :timing="line.timing" />
           <CheckReasons v-if="line.state === 'failed' && (line.why || line.reasons?.length)" :line="line" />
         </span>

@@ -25,7 +25,12 @@ const size = defineModel<number>('size')
     ]"
     :style="size === undefined ? undefined : { [edge === 'bottom' ? 'height' : 'width']: `${size}px` }"
   >
-    <div class="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden rounded-[inherit]"><slot /></div>
+    <div
+      class="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden"
+      :class="joined === 'left' ? 'rounded-r-card-fill' : joined === 'right' ? 'rounded-l-card-fill' : 'rounded-card-fill'"
+    >
+      <slot />
+    </div>
     <UiSash v-if="edge && size !== undefined" v-model="size" :side="edge" :min="min" :max="max" :label="sizeLabel ?? 'Size'" />
   </component>
 </template>

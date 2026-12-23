@@ -189,7 +189,7 @@ async function reload() {
 
     <UiPanel>
       <UiIconButton class="absolute top-1 right-1.5" label="Close the settings" tip="Close (Esc)" @click="closeSettings"><IconClose /></UiIconButton>
-      <div class="min-h-0 flex-1 overflow-auto">
+      <div class="min-h-0 flex-1 [scrollbar-gutter:stable] overflow-auto">
         <div class="max-w-3xl px-8 py-6">
           <div class="mb-4 flex h-7 items-center gap-2">
             <h2 class="m-0 flex-1 text-page font-semibold">{{ title }}</h2>
@@ -208,7 +208,7 @@ async function reload() {
               <code class="block truncate rounded-control border border-line bg-s1 px-2.5 py-1.5 font-mono text-xs" v-tip="folder">{{ folder }}</code>
               <div class="flex flex-wrap items-center gap-2">
                 <UiButton @click="openFolder"><IconOpen />Open folder</UiButton>
-                <UiButton :disabled="busy" tip="Read the stations in the folder again" @click="reload"><IconReload />Reload</UiButton>
+                <UiButton :disabled="busy" @click="reload"><IconReload />Reload</UiButton>
                 <UiButton :disabled="busy || fixed" @click="change(true)"><IconChange />Change…</UiButton>
                 <UiButton v-if="!isDefault" :disabled="busy || fixed" @click="change(false)">Use the default folder</UiButton>
                 <span class="text-xs text-muted">{{ fixed ? 'Set by TAKTWIN_HOME.' : 'Stations already in the old folder stay there.' }}</span>

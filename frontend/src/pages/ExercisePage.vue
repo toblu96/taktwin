@@ -9,7 +9,7 @@ import UiPanel from '../ui/UiPanel.vue'
 
 <template>
   <UiPanel as="main">
-    <div class="min-h-0 flex-1 overflow-auto">
+    <div class="min-h-0 flex-1 [scrollbar-gutter:stable] overflow-auto">
       <div class="mx-auto max-w-5xl px-8 py-6">
         <CheckPanel />
       </div>

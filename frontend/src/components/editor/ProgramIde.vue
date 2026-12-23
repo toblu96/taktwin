@@ -6,6 +6,7 @@ import type { EditorState, ProgramProject, ProgramStation, ProgramStatus } from 
 import type { Diagnostic, WatchVar } from '../../../bindings/github.com/toblu96/taktwin/st/models'
 import { putBack } from '../../state/original'
 import { project as openProject } from '../../state/sim'
+import SaveStatus from '../shell/SaveStatus.vue'
 import TitleBar from '../shell/TitleBar.vue'
 import UiChoiceMenu from '../../ui/UiChoiceMenu.vue'
 import { versionIcons, versionOptions } from './versions'
@@ -482,6 +483,9 @@ async function save(t: Tab) {
   void checkStale(g)
 }
 
+// Whether anything open here is not in the project yet.
+const unsaved = computed(() => tabs.value.some(dirty) || (!!tab.value?.diff && !!diff.value?.unsaved()))
+
 async function saveAll() {
   for (const t of tabs.value) await save(t)
   if (tab.value?.diff) await diff.value?.save()
@@ -489,8 +493,7 @@ async function saveAll() {
 
 // closeEditor closes the tool, asking first whether to save what is not saved yet.
 async function closeEditor() {
-  const unsaved = tabs.value.some(dirty) || (!!tab.value?.diff && !!diff.value?.unsaved())
-  if (unsaved) {
+  if (unsaved.value) {
     const answer = await choose({ title: 'Save the changes before closing?', text: 'Files of the program have changes that are not saved yet.', actions: ['Save', "Don't save"] })
     if (answer === null) return
     if (answer === 'Save') await saveAll()
@@ -824,7 +827,6 @@ const tree = computed<TreeRow[]>(() => {
         selected: !!tab.value && tab.value.plc === p.id && tab.value.name === f.name,
         editing: renaming.value === key,
         problem: renaming.value === key ? renameProblem.value : '',
-        title: f.kind === 'IO' ? "The PLC's inputs and outputs by address, and the names the program gives them" : f.readOnly ? "Written from the station's I/O table" : f.name,
       }
     }
     // The I/O list first, then the task, then the POUs.
@@ -840,12 +842,8 @@ const tree = computed<TreeRow[]>(() => {
       open: g.taskOpen,
       hint: g.project?.meta.cycle.replace(/^T#/i, '') ?? '',
       selected: tab.value?.plc === p.id && tab.value.name === TASK,
-      title: 'What the PLC runs, and how often',
     })
-    if (g.taskOpen)
-      calls.forEach((c, i) =>
-        rows.push({ key: `${p.id}/:call:${c}`, label: `${i + 1} · ${c}`, depth: 2, parent: `${p.id}/${TASK}`, quiet: true, title: `The task calls ${c}, ${ordinal(i + 1)}` }),
-      )
+    if (g.taskOpen) calls.forEach((c, i) => rows.push({ key: `${p.id}/:call:${c}`, label: `${i + 1} · ${c}`, depth: 2, parent: `${p.id}/${TASK}`, quiet: true }))
     for (const f of files.filter((f) => !f.readOnly)) rows.push(fileRow(f))
   }
   return rows
@@ -1717,9 +1715,7 @@ defineExpose({ closeEditor, title, solution })
       <span class="flex items-center gap-1.5 px-1.5" v-tip="status?.endpoint ? `OPC UA ${status.endpoint}` : ''">
         <span class="size-1.5 rounded-full" :class="lamp" /><template v-if="many && prog">{{ prog.name }}: </template>{{ stateLabel }}
       </span>
-      <button v-if="online && !status?.connected" :class="statusBtn" :disabled="busy" v-tip="'Connect the simulation to this PLC over OPC UA'" @click="connect">
-        <IconLink class="size-3.5" />Connect the simulation
-      </button>
+      <button v-if="online && !status?.connected" :class="statusBtn" :disabled="busy" @click="connect"><IconLink class="size-3.5" />Connect the simulation</button>
       <span v-else-if="status?.connected" class="px-1.5">Simulation connected</span>
       <span v-if="solution" class="flex items-center gap-1 px-1.5 text-accent-ink"><component :is="versionIcons.solution" class="size-3.5" />Solution</span>
       <span class="flex-1" />
@@ -1738,7 +1734,7 @@ defineExpose({ closeEditor, title, solution })
         </template>
       </button>
       <span v-if="lineCol" class="px-1.5">{{ lineCol }}</span>
-      <span class="truncate px-1.5" v-tip="project?.folder">Saved in the project file</span>
+      <SaveStatus :unsaved="unsaved ? 'Not saved yet (Ctrl+S or ⌘S): the program has changes' : undefined" />
     </footer>
   </div>
 </template>

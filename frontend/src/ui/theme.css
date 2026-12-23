@@ -256,6 +256,8 @@
   --shadow-thumb: 0 0 0 1px var(--t-line), 0 1px 2px #0000002e;
   --radius-control: 6px;
   --radius-card: 8px;
+  /* What fills a card, inside its edge of 1px. */
+  --radius-card-fill: 7px;
   --radius-dialog: 10px;
   --font-sans: system-ui, -apple-system, 'Segoe UI Variable Text', 'Segoe UI', sans-serif;
   --font-mono: ui-monospace, 'SF Mono', 'Cascadia Mono', Consolas, monospace;

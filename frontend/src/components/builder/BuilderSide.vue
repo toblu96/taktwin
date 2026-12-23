@@ -73,7 +73,6 @@ const tree = computed<TreeRow[]>(() => {
         selected: selected.value?.id === m.id,
         parent: parent || undefined,
         strong: stand,
-        title: stand ? 'A stand' : m.place ? `On ${m.place.on.split('.').slice(-1)[0]}, ${m.place.at} mm along` : m.parent ? 'A part of it' : 'At a fixed place',
       })
       if (children && !closed.value.has(m.id)) visit(m.id, depth + 1)
     }
@@ -124,7 +123,6 @@ const palette = computed<(TreeRow | TreeHeading)[]>(() => {
         label: e.name,
         icon: e.level === 'module' ? IconModule : IconAccessory,
         selected: pending.value?.ref === e.ref,
-        title: `${e.description ?? e.name} · screws onto ${(e.mounts ?? []).join(', ')}`,
       })),
   ])
 })

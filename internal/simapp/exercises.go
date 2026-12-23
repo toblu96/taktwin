@@ -49,6 +49,9 @@ type CheckState struct {
 	// Current is the line being checked and how long it has, for a line that takes time.
 	Current *exercise.Timing `json:"current,omitempty"`
 	Error   string           `json:"error"`
+	// Stopped says that the check was stopped before its end, so it says nothing about the
+	// program: it neither passed nor failed.
+	Stopped bool `json:"stopped,omitempty"`
 	// Note says that the check ran with the teacher's own exercise and station, and why.
 	Note string `json:"note,omitempty"`
 	// Paused says that the check paused the station where its line failed, for it to be
@@ -186,7 +189,11 @@ func (s *Service) StartCheck(id string) error {
 	go func() {
 		_, err := exercise.Run(e, ex, exercise.Options{RealTime: true, Context: run, Progress: func(c exercise.Check) {
 			s.check.mu.Lock()
-			s.check.state.Lines, s.check.state.Current = append(s.check.state.Lines, c), nil
+			// A run that is stopped gives the line it was on as not passed.
+			if run.Err() == nil {
+				s.check.state.Lines = append(s.check.state.Lines, c)
+			}
+			s.check.state.Current = nil
 			s.check.mu.Unlock()
 			s.emitCheck()
 		}, Started: func(t exercise.Timing) {
@@ -196,23 +203,27 @@ func (s *Service) StartCheck(id string) error {
 			s.emitCheck()
 		}})
 		s.check.mu.Lock()
-		s.check.state.Running, s.check.state.Current = false, nil
+		stopped := run.Err() != nil
+		s.check.state.Running, s.check.state.Current, s.check.state.Stopped = false, nil, stopped
 		if err != nil {
 			s.check.state.Error = err.Error()
 		}
 		passed := passed(s.check.state)
 		// A line that failed leaves the station paused as it was then, to be looked at.
 		lines := s.check.state.Lines
-		if run.Err() == nil && err == nil && len(lines) > 0 && !lines[len(lines)-1].OK {
+		if !stopped && err == nil && len(lines) > 0 && !lines[len(lines)-1].OK {
 			e.SetPaused(true)
 			s.check.state.Paused = true
 		}
 		// Let go before anyone hears that the check is over and starts the next.
 		e.EndCheck()
 		s.check.mu.Unlock()
-		// A check that was stopped says nothing about the program.
-		if run.Err() == nil {
-			s.keepCheck(project, LastCheck{Exercise: id, Passed: passed, At: time.Now().UTC().Format(time.RFC3339)})
+		// A check that was stopped says nothing about the program: the last one that ran to its
+		// end stays kept beside it.
+		if now := time.Now().UTC().Format(time.RFC3339); stopped {
+			s.keepStopped(project, now)
+		} else {
+			s.keepCheck(project, LastCheck{Exercise: id, Passed: passed, At: now})
 		}
 		stop()
 		s.emitCheck()
@@ -287,7 +298,18 @@ func (s *Service) keepCheck(project string, c LastCheck) {
 	if project == "" || s.proj.key() != project {
 		return
 	}
-	s.proj.def.LastCheck = &c
+	s.proj.def.LastCheck, s.proj.def.StoppedCheck = &c, ""
+	_ = s.saveProject()
+}
+
+// keepStopped keeps when a check was stopped in the project it ran in, if that is still open.
+func (s *Service) keepStopped(project, at string) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if project == "" || s.proj.key() != project {
+		return
+	}
+	s.proj.def.StoppedCheck = at
 	_ = s.saveProject()
 }
 

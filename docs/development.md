@@ -73,7 +73,7 @@ Everything in the simulation belongs to a project: a `.taktwin-project` file, a 
 
 | File | What it is |
 |---|---|
-| `project.json` | Format 2: its id, what it is based on (a station, or an exercise and its station), the collections it carries with their versions, how its PLCs are connected with each one's external connection, its settings, its last check, when its original was set, and for an exercise `exerciseHash` |
+| `project.json` | Format 2: its id, what it is based on (a station, or an exercise and its station), the collections it carries with their versions, how its PLCs are connected with each one's external connection, its settings, its last check and when one was stopped since, when its original was set, and for an exercise `exerciseHash` |
 | `station.json` | The project's copy of its station, made with the project and built on in it |
 | `exercise.json`, `instructions.md` | For a project on an exercise, its copy of the exercise and its instructions |
 | `programs/<plc>/` | The soft PLCs' Structured Text |

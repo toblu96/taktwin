@@ -357,15 +357,15 @@ const detailSize = ref(220)
               <span class="text-muted">A row of a list that cannot be changed</span>
             </UiListRow>
           </ol>
-          <h3 class="t-label mt-4 mb-2">On a rail, for rows that run one after another: done, being checked, failed, not reached</h3>
+          <h3 class="t-label mt-4 mb-2">On a rail, for rows that run one after another: done, being checked, failed, cancelled, not reached</h3>
           <ol class="m-0 flex list-none flex-col gap-1.5 p-0" aria-label="Rows on a rail">
             <UiListRow
-              v-for="(state, i) in ['passed', 'running', 'failed', null] as const"
+              v-for="(state, i) in ['passed', 'running', 'failed', 'cancelled', null] as const"
               :key="i"
               :index="i"
-              :count="4"
+              :count="5"
               :name="`step ${i + 1}`"
-              :number="i === 3 ? '4.1' : undefined"
+              :number="i === 4 ? '5.1' : undefined"
               editable
               rail
               :state="state"

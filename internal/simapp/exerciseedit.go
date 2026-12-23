@@ -144,7 +144,7 @@ func (s *Service) NewExercise(name string) (model.Scene, error) {
 	}
 	id := freeExerciseID(name, Library(), s.library())
 	def.Base.Exercise = id
-	def.LastCheck, def.Original, def.ExerciseHash = nil, "", ""
+	def.LastCheck, def.StoppedCheck, def.Original, def.ExerciseHash = nil, "", "", ""
 	if files[ExerciseFile], err = exerciseJSON(model.ExerciseDef{ID: id, Name: name, Station: base.Station}); err != nil {
 		return model.Scene{}, err
 	}
@@ -345,7 +345,7 @@ func (s *Service) OwnExercise() (ExerciseDraft, error) {
 				return false, err
 			}
 		}
-		s.proj.def.Base.Exercise, s.proj.def.LastCheck = ex.ID, nil
+		s.proj.def.Base.Exercise, s.proj.def.LastCheck, s.proj.def.StoppedCheck = ex.ID, nil, ""
 		if err := s.saveProject(); err != nil {
 			return false, err
 		}

@@ -231,6 +231,12 @@ export interface CheckState {
     "error": string;
 
     /**
+     * Stopped says that the check was stopped before its end, so it says nothing about the
+     * program: it neither passed nor failed.
+     */
+    "stopped"?: boolean;
+
+    /**
      * Note says that the check ran with the teacher's own exercise and station, and why.
      */
     "note"?: string;
@@ -754,6 +760,11 @@ export interface ProjectInfo {
      */
     "thumbnail"?: string;
     "lastCheck"?: LastCheck | null;
+
+    /**
+     * StoppedCheck is when a check was stopped, if none ran to its end since.
+     */
+    "stoppedCheck"?: string;
 
     /**
      * InFolder says that the file is in the user folder's projects, where new ones are made;

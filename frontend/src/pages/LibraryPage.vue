@@ -123,7 +123,7 @@ const items = computed<(TreeRow | TreeHeading | TreeSection)[]>(() => {
               icon: entry.error ? IconWarning : icons[entry.level],
               selected: !!current.value && key(current.value) === key(entry),
               parent: `c:${c.id}`,
-              title: entry.error || entry.description,
+              title: entry.error,
               danger: !!entry.error,
             }
           }),

@@ -322,6 +322,48 @@ func TestACheckNeedsAConnectedPLC(t *testing.T) {
 	waitFor(t, "the check to stop", func() bool { return !s.Check().Running })
 }
 
+// A check that is stopped neither passed nor failed: it says that it was stopped, keeps no
+// line as failed, leaves the station running, and the project keeps when it was stopped beside the last check
+// that ran to its end.
+func TestAStoppedCheckIsNotAFailedOne(t *testing.T) {
+	s, _ := newService(t)
+	if _, err := s.NewProject("", Base{Exercise: "load-a-pallet"}); err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(softPLCs.Close)
+	if err := s.SetPLCFor("", PLCConfig{Mode: PLCSoft}); err != nil {
+		t.Fatal(err)
+	}
+	defer func() { _ = s.SetPLCFor("", PLCConfig{Mode: PLCNone}) }()
+	if err := s.StartCheck("load-a-pallet"); err != nil {
+		t.Fatal(err)
+	}
+	s.keepCheck(s.Project().Path, LastCheck{Exercise: "load-a-pallet", Passed: true})
+	if s.Check().Stopped {
+		t.Error("a check that runs is not stopped")
+	}
+	waitFor(t, "a line being checked", func() bool { return s.Check().Current != nil })
+	s.StopCheck()
+	waitFor(t, "the check to stop", func() bool { return !s.Check().Running })
+	st := s.Check()
+	if !st.Stopped || st.Paused || st.Error != "" {
+		t.Errorf("the stopped check: %+v", st)
+	}
+	for _, l := range st.Lines {
+		if !l.OK {
+			t.Errorf("the line it was on counts as failed: %+v", l)
+		}
+	}
+	waitFor(t, "the project to keep it", func() bool { return s.Project().StoppedCheck != "" })
+	if p := s.Project(); p.LastCheck == nil || !p.LastCheck.Passed {
+		t.Errorf("the check before it is gone: %+v", p.LastCheck)
+	}
+	s.keepCheck(s.Project().Path, LastCheck{Exercise: "load-a-pallet"})
+	if p := s.Project(); p.StoppedCheck != "" || p.LastCheck.Passed {
+		t.Errorf("a check that ran to its end since takes its place: %+v", p)
+	}
+}
+
 // A check with the soft PLC runs at the speed set, and goes the same at every one: each line
 // comes at the same moment of the station's time. The parcel sorting station shows it, as its
 // program misses parcels once the station gets ahead of it.

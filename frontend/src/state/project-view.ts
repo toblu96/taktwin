@@ -11,7 +11,7 @@ export async function setEditing(on: boolean) {
   const view = router.currentRoute.value.meta.view ?? 'simulation'
   if (!p) return
   if (!on) {
-    editing.value = false
+    // The switch follows once the view is left, as the exercise may ask first, and stay.
     await router.push(projectRoute(view, false))
     return
   }

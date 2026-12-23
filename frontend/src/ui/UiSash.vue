@@ -4,7 +4,8 @@ import { computed } from 'vue'
 // The gap between two sections, dragged to resize one of them, as VS Code's sashes are. A line
 // along the middle of the gap turns teal while it is hovered or dragged. The keyboard reaches it
 // too: arrows resize in steps, Home and End go to the limits. The model is the size in pixels of
-// the section on the side named, which the sash grows by moving away from it. UiPanel has one.
+// the section on the side named, which the sash grows by moving away from it. UiPanel has one, and
+// as it lies inside the section's border of 1px, it stands 7px off to be over the gap of 6.
 const props = defineProps<{ side: 'left' | 'right' | 'bottom'; min: number; max: number; label: string }>()
 const size = defineModel<number>({ required: true })
 
@@ -53,8 +54,8 @@ function key(e: KeyboardEvent) {
     class="absolute z-20 touch-none outline-none select-none after:absolute after:bg-transparent hover:after:bg-focus focus-visible:after:bg-focus active:after:bg-focus"
     :class="
       across
-        ? 'inset-x-0 -top-1.5 h-1.5 cursor-row-resize after:inset-x-1 after:top-0.5 after:h-0.5 after:rounded-full'
-        : [side === 'left' ? '-right-1.5' : '-left-1.5', 'inset-y-0 w-1.5 cursor-col-resize after:inset-y-1 after:left-0.5 after:w-0.5 after:rounded-full']
+        ? 'inset-x-0 -top-1.75 h-1.5 cursor-row-resize after:inset-x-1 after:top-0.5 after:h-0.5 after:rounded-full'
+        : [side === 'left' ? '-right-1.75' : '-left-1.75', 'inset-y-0 w-1.5 cursor-col-resize after:inset-y-1 after:left-0.5 after:w-0.5 after:rounded-full']
     "
     @pointerdown="start"
     @keydown="key"

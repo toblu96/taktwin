@@ -167,7 +167,7 @@ const speeds = computed(() =>
 
 <template>
   <div v-if="project" class="flex h-full min-w-0 flex-1 items-center gap-2">
-    <UiButton variant="ghost" tip="Close the project and go back to your projects" @click="closeProject">Projects</UiButton>
+    <UiButton variant="ghost" @click="closeProject">Projects</UiButton>
     <IconChevron class="size-3.5 shrink-0 text-faint" />
     <span class="min-w-0 truncate font-semibold" v-tip="project.path">{{ project.name }}</span>
     <template v-if="saveState?.state === 'readOnly'">

@@ -100,7 +100,7 @@ func keepOriginal(dir string, def ProjectDef) (ProjectDef, error) {
 // originalDef is a project.json as the original keeps it: without how the project was last
 // checked, and without its exercise's solution, which has no original.
 func originalDef(def ProjectDef) ProjectDef {
-	def.LastCheck, def.Solution, def.StartCheck = nil, nil, nil
+	def.LastCheck, def.StoppedCheck, def.Solution, def.StartCheck = nil, "", nil, nil
 	return def
 }
 
@@ -470,7 +470,7 @@ func handOut(files map[string][]byte, to string, programs bool) error {
 			out[name] = data
 		}
 	}
-	def.ID, def.LastCheck, def.Solution, def.StartCheck = newID(), nil, nil, nil
+	def.ID, def.LastCheck, def.StoppedCheck, def.Solution, def.StartCheck = newID(), nil, "", nil, nil
 	def.Original = time.Now().UTC().Format(time.RFC3339)
 	def.ExerciseHash = exerciseHash(mapReader(out), def)
 	if out[ProjectFile], err = projectJSON(def, programsUseIOList(out)); err != nil {

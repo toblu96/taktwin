@@ -355,7 +355,7 @@ function setValue(f: Field, v: unknown) {
         <UiButton v-if="external.kind === 'codesys'" :disabled="finding" tip="Look for the variable list on the server and fill in where it is" @click="find">
           <IconSearch />{{ finding ? 'Looking…' : 'Find on the server' }}
         </UiButton>
-        <UiButton tip="Which node each signal is exchanged with" @click="editBindings"><IconBindings />Edit bindings</UiButton>
+        <UiButton @click="editBindings"><IconBindings />Edit bindings</UiButton>
       </div>
       <p v-if="changed" class="m-0 text-xs text-accent-ink" role="status">
         {{ justSaved ? 'The bindings are saved.' : 'Changed since it connected.' }} Reconnect on the PLC's card on the left to use it.

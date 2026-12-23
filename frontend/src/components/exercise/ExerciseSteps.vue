@@ -138,7 +138,7 @@ const numberOf = (v: unknown) => (typeof v === 'number' && !Number.isNaN(v) ? v 
         <p>
           Each step starts when the one before has finished, as the right of each row says. Put in, Press, Switch and Take away are done at once. Wait waits its seconds. A Check
           waits until its line holds, at most its seconds; one that keeps holding watches its line for all of them. While a check runs, the circles on the left fill in: green for
-          done, teal for the step being checked, red for the line that failed.
+          done, teal for the step being checked, red for the line that failed, and grey for the one at which it was cancelled.
         </p>
         <h4>Kinds of step</h4>
         <ul>
@@ -392,7 +392,9 @@ const numberOf = (v: unknown) => (typeof v === 'number' && !Number.isNaN(v) ? v 
             <li v-for="(l, j) in linesOf(i)" :key="j" class="flex items-start gap-1.5">
               <CheckIcon :state="l.state" small class="mt-px" />
               <span class="min-w-0 flex-1">
-                <span :class="l.state === 'passed' ? 'text-muted' : 'text-fg'">{{ l.round ? `${l.round}: ` : '' }}{{ l.line }}</span>
+                <span :class="l.state === 'running' || l.state === 'failed' ? 'text-fg' : 'text-muted'"
+                  >{{ l.round ? `${l.round}: ` : '' }}{{ l.line }}{{ l.state === 'cancelled' ? ' · cancelled here' : '' }}</span
+                >
                 <CheckProgress v-if="l.timing" :timing="l.timing" />
                 <CheckReasons v-if="l.state === 'failed' && (l.why || l.reasons?.length)" :line="l" />
               </span>

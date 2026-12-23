@@ -147,7 +147,7 @@ const field = 't-input w-24 text-right font-mono text-xs select-text'
                 {{ d > 0 ? '+' : '' }}{{ d }}
               </UiButton>
             </div>
-            <div v-if="!onFloor" class="flex items-center gap-3">
+            <div v-if="!onFloor" class="flex flex-wrap items-center gap-x-3 gap-y-1">
               <span class="flex-1">Turned</span>
               <UiSegmented v-model="turn" label="Turned" :options="[0, 90, 180, 270].map((t) => ({ value: String(t), label: `${t}°` }))" />
             </div>

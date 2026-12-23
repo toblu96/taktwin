@@ -82,6 +82,7 @@ const all = computed(() => solutionCheck.value?.planned?.length ?? 0)
 function status(v: Version) {
   const s = v === 'start' ? solution.value?.start : solution.value
   if (checking(v)) return { text: 'Checking…', class: 'text-fg' }
+  if (solutionCheck.value?.stopped && (solutionCheck.value.version || 'solution') === v) return { text: 'Cancelled', class: 'text-muted' }
   if (s?.checked) return s.passed ? { text: 'Passes the exercise', class: 'text-ok' } : { text: 'Does not pass the exercise', class: 'text-danger' }
   return s?.stale ? { text: 'Changed since its last check', class: 'text-accent-ink' } : { text: 'Not checked yet', class: 'text-muted' }
 }
@@ -175,7 +176,7 @@ async function remove() {
                 {{ v === 'solution' && !solution.has ? 'No solution yet: it begins as a copy of the start' : names(v === 'start' ? p.files?.start : p.files?.solution) }}
               </span>
             </span>
-            <UiButton class="shrink-0" :tip="`Edit the ${v} of ${p.name}`" @click="open(p.id, v)"><IconCode />Open</UiButton>
+            <UiButton class="shrink-0" @click="open(p.id, v)"><IconCode />Open</UiButton>
           </li>
         </ul>
 
@@ -214,9 +215,7 @@ async function remove() {
             {{ p.files.differ.length > 1 ? 'differ' : 'differs' }}.</template
           >
         </span>
-        <UiButton class="shrink-0" :disabled="!solution.has" :tip="`The start and the solution of ${p.name} side by side`" @click="open(p.id, 'solution', 'diff')">
-          <IconCompare />Compare in the editor
-        </UiButton>
+        <UiButton class="shrink-0" :disabled="!solution.has" @click="open(p.id, 'solution', 'diff')"> <IconCompare />Compare in the editor </UiButton>
       </div>
       <p v-if="solution.same" class="m-0 text-xs text-accent-ink">The start is the solution: students would get it. Change the start before you hand the exercise out.</p>
     </div>

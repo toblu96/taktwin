@@ -3,6 +3,7 @@ import { Service, type ExerciseDraft, type ExerciseNames } from '../../bindings/
 import type { ExerciseDef, RuleDef, StepDef } from '../../bindings/github.com/toblu96/taktwin/internal/model'
 import type { Problem } from '../../bindings/github.com/toblu96/taktwin/internal/exercise'
 import { startCheck as runCheck, useSheet, type LineState, type SheetLine } from './check'
+import { ask } from './ask'
 import { refreshProject } from './sim'
 import type { ExpressionName, ExpressionValue } from '../components/exercise/ExpressionField.vue'
 
@@ -224,6 +225,7 @@ function show(d: ExerciseDraft) {
   steps.value = (d.exercise.steps ?? []).map(toRow)
   saveState.value = 'saved'
   saveProblem.value = ''
+  left = false
   fits.value = null
   // The watch below hears of these changes after this tick, and lets them be.
   queueMicrotask(() => (loading = false))
@@ -245,6 +247,7 @@ watch(
   [name, description, instructions, rules, conditions, steps],
   () => {
     if (loading || !draft.value) return
+    left = false
     lookAgain()
     clearTimeout(timer)
     saveState.value = incomplete.value.length ? 'incomplete' : 'pending'
@@ -277,6 +280,20 @@ export async function save(): Promise<boolean> {
   }
 }
 
+// Before the exercise is left, for another view or as its project closes: saves what waits to be
+// saved, and asks where it cannot be, as it is lost then. It is asked once, until something
+// changes or the exercise stays open after all (stay).
+let left = false
+export async function mayLeave(): Promise<boolean> {
+  if (left || saveState.value === 'saved' || (await save())) return true
+  const why = saveState.value === 'refused' ? `It could not be saved: ${saveProblem.value.replace(/\.$/, '')}.` : 'It is not complete yet: what is missing is under Problems.'
+  left = await ask({ title: 'Leave the exercise without saving?', text: `${why} What you changed since it was last saved is lost.`, action: 'Leave without saving', danger: true })
+  return left
+}
+export const stay = () => {
+  left = false
+}
+
 // Makes an exercise of a collection the project's own, to write it.
 export async function makeOwn() {
   show(await Service.OwnExercise())
@@ -285,7 +302,7 @@ export async function makeOwn() {
 
 // --- The check, run from here on the exercise as it is saved. ---
 
-export { stopCheck, unwatchCheck, watchCheck } from './check'
+export { notSetUp, stopCheck, unwatchCheck, watchCheck } from './check'
 const sheet = useSheet(() => draft.value?.exercise.id)
 export const result = sheet.result
 export const passed = sheet.passed
@@ -303,6 +320,7 @@ export function stateAt(path: string): LineState | null {
   if (!lines.length) return null
   if (lines.some((l) => l.state === 'failed')) return 'failed'
   if (lines.some((l) => l.state === 'running')) return 'running'
+  if (lines.some((l) => l.state === 'cancelled')) return 'cancelled'
   return lines.every((l) => l.state === 'passed') ? 'passed' : 'pending'
 }
 

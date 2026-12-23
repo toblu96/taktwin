@@ -88,7 +88,7 @@ function shift(p: BuilderPlaceable, by: number) {
     <UiEmpty v-if="!placeable.length" class="px-3 py-3">Nothing in the station takes workpieces put in by hand.</UiEmpty>
     <section v-for="p in placeable" :key="p.action" class="t-section flex flex-col gap-2" :aria-label="p.name">
       <div class="flex items-center gap-1">
-        <h3 class="m-0 min-w-0 flex-1 truncate text-body font-semibold" :class="shown(p) ? '' : 'text-muted'" v-tip="p.action">{{ p.name }}</h3>
+        <h3 class="m-0 min-w-0 flex-1 truncate text-body font-semibold" :class="shown(p) ? '' : 'text-muted'">{{ p.name }}</h3>
         <template v-if="indexOf(p) >= 0">
           <UiIconButton :label="`Show ${p.name} earlier`" tip="Earlier" :disabled="busy || indexOf(p) === 0" @click="shift(p, -1)">
             <IconUp />
