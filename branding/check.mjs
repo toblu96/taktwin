@@ -62,8 +62,8 @@ for (const [name, theme] of Object.entries({ dark, light })) {
 const exceptions = {
   'frontend/src/ui/theme.css': 'where the values are',
   'frontend/src/viewer/': 'the 3D view has a palette of its own, the same in both looks',
-  'frontend/src/components/WidgetList.vue': 'the buttons and lamps of a console, in the colours of the hardware',
-  'frontend/src/ide/HelpDiagram.vue': 'text drawn inside a picture that scales',
+  'frontend/src/components/station/WidgetList.vue': 'the buttons and lamps of a console, in the colours of the hardware',
+  'frontend/src/components/editor/HelpDiagram.vue': 'text drawn inside a picture that scales',
 }
 const rules = [
   [/(?<![\w&])#(?:[0-9a-f]{8}|[0-9a-f]{6}|[0-9a-f]{3,4})(?![\w-])/gi, 'a raw colour: use a role of theme.css, such as bg-s1 or text-muted'],

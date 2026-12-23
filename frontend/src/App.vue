@@ -1,16 +1,16 @@
 <script setup lang="ts">
 import { onMounted } from 'vue'
 import { useRoute } from 'vue-router'
-import TopBar from './components/TopBar.vue'
-import StatusBar from './components/StatusBar.vue'
-import ActivityBar from './components/ActivityBar.vue'
-import AskDialog from './components/AskDialog.vue'
-import HandOutDialog from './components/HandOutDialog.vue'
-import PickFile from './components/PickFile.vue'
-import { connect, loadError } from './sim'
-import { connectUpdates } from './update'
-import { trackEvents } from './events'
-import { panelKeys } from './panel'
+import TopBar from './components/shell/TopBar.vue'
+import StatusBar from './components/shell/StatusBar.vue'
+import ActivityBar from './components/shell/ActivityBar.vue'
+import AskDialog from './components/shell/AskDialog.vue'
+import HandOutDialog from './components/project/HandOutDialog.vue'
+import PickFile from './components/shell/PickFile.vue'
+import { connect, loadError } from './state/sim'
+import { connectUpdates } from './state/update'
+import { trackEvents } from './state/events'
+import { panelKeys } from './state/panel'
 
 const route = useRoute()
 

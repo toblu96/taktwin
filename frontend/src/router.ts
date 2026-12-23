@@ -1,8 +1,8 @@
 import { ref } from 'vue'
 import { createRouter, createWebHashHistory, type RouteLocationRaw } from 'vue-router'
-import { edits } from './builder'
-import { expert, expertRead } from './expert'
-import { project, ready, reloadStation } from './sim'
+import { edits } from './state/builder'
+import { expert, expertRead } from './state/expert'
+import { project, ready, reloadStation } from './state/sim'
 import { Service } from '../bindings/github.com/toblu96/taktwin/internal/simapp'
 
 // Where the app is: its projects, an open project, the library, or the settings. The address
@@ -27,17 +27,17 @@ declare module 'vue-router' {
 export const router = createRouter({
   history: createWebHashHistory(),
   routes: [
-    { path: '/', name: 'projects', component: () => import('./components/ProjectsPage.vue') },
+    { path: '/', name: 'projects', component: () => import('./pages/ProjectsPage.vue') },
     { path: '/project', redirect: { name: 'simulate' } },
     { path: '/project/build', redirect: { name: 'build' } },
-    { path: '/project/simulation', name: 'simulate', component: () => import('./components/ProjectWindow.vue'), meta: { project: true, view: 'simulation' } },
-    { path: '/project/simulation/edit', name: 'build', component: () => import('./components/BuilderPage.vue'), meta: { project: true, view: 'simulation', edit: true } },
-    { path: '/project/wiring', name: 'wiring', component: () => import('./components/WiringPage.vue'), meta: { project: true, view: 'wiring' } },
-    { path: '/project/wiring/edit', name: 'rewire', component: () => import('./components/WiringPage.vue'), meta: { project: true, view: 'wiring', edit: true } },
-    { path: '/project/exercise', name: 'exercise', component: () => import('./components/ExercisePage.vue'), meta: { project: true, view: 'exercise' } },
-    { path: '/project/exercise/edit', name: 'write', component: () => import('./components/ExerciseEditPage.vue'), meta: { project: true, view: 'exercise', edit: true } },
-    { path: '/library/:level(station|module|accessory|part)?/:id?', name: 'library', component: () => import('./components/LibraryPage.vue') },
-    { path: '/settings/:tab(general|collections|updates|about)?', name: 'settings', component: () => import('./components/SettingsPage.vue') },
+    { path: '/project/simulation', name: 'simulate', component: () => import('./pages/ProjectWindow.vue'), meta: { project: true, view: 'simulation' } },
+    { path: '/project/simulation/edit', name: 'build', component: () => import('./pages/BuilderPage.vue'), meta: { project: true, view: 'simulation', edit: true } },
+    { path: '/project/wiring', name: 'wiring', component: () => import('./pages/WiringPage.vue'), meta: { project: true, view: 'wiring' } },
+    { path: '/project/wiring/edit', name: 'rewire', component: () => import('./pages/WiringPage.vue'), meta: { project: true, view: 'wiring', edit: true } },
+    { path: '/project/exercise', name: 'exercise', component: () => import('./pages/ExercisePage.vue'), meta: { project: true, view: 'exercise' } },
+    { path: '/project/exercise/edit', name: 'write', component: () => import('./pages/ExerciseEditPage.vue'), meta: { project: true, view: 'exercise', edit: true } },
+    { path: '/library/:level(station|module|accessory|part)?/:id?', name: 'library', component: () => import('./pages/LibraryPage.vue') },
+    { path: '/settings/:tab(general|collections|updates|about)?', name: 'settings', component: () => import('./pages/SettingsPage.vue') },
     { path: '/:rest(.*)*', redirect: '/' },
   ],
 })

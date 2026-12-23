@@ -1,7 +1,7 @@
 import { createApp } from 'vue'
 import App from './App.vue'
 import { router } from './router'
-import IdeWindow from './ide/IdeWindow.vue'
+import IdeWindow from './components/editor/IdeWindow.vue'
 import './ui/theme.css'
 import { keyboardReach } from './ui/keyboard'
 
