@@ -82,6 +82,13 @@ function namePicture() {
   )
 }
 
+/** The floor of a station, for Takt and Twin to stand on where the app shows them large. */
+const stage = () =>
+  `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 290 180"><g transform="translate(145 84)">` +
+  `<path d="M0-79 137 0 0 79-137 0z" fill="#aeb8ba" stroke="${AMBER}" stroke-width="4" stroke-linejoin="round"/>` +
+  `<path d="M-137 3 0 82 137 3v9L0 91-137 12z" fill="#8a9598"/>` +
+  `<path d="M-91-26 46 53M-46-53 91 26M91-26-46 53M46-53-91 26" fill="none" stroke="#9aa5a8" stroke-width="1.5"/></g></svg>\n`
+
 const logo = svg(draw('rest'))
 const small = svg(draw('rest', 0, { small: true }))
 const tiny = svg(draw('rest', 0, { small: true, eyes: false }))
@@ -98,6 +105,8 @@ for (const mood of Object.keys(MOODS)) write(`branding/moods/${mood}.svg`, svg(d
 write('frontend/public/logo.svg', logo)
 write('frontend/public/logo-small.svg', small)
 write('frontend/public/logo-tiny.svg', tiny)
+write('frontend/public/wordmark-on-light.svg', wordmarkFile(palette['amber-600'], palette['teal-700']))
+write('frontend/public/stage.svg', stage())
 write('build/appicon.icon/Assets/taktwin_mark.svg', svg(draw('rest'), { plate: false }).replace('<svg ', '<svg width="1024" height="1024" '))
 
 if (wrong.length) {

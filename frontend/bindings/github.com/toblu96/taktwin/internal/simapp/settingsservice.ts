@@ -23,6 +23,14 @@ export function ChooseUserFolder(): $CancellablePromise<$models.FolderInfo> {
 }
 
 /**
+ * Details are what someone who helps wants to know, as text to copy: the app's version, the
+ * system, and the collections with their versions. It names no folder, whose path may hold a name.
+ */
+export function Details(): $CancellablePromise<string> {
+    return $Call.ByID(80941847);
+}
+
+/**
  * ExpertMode says whether the app offers building stations and writing exercises, which a
  * teacher switches on in the settings.
  */

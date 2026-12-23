@@ -14,6 +14,9 @@ import UiSelect from '../ui/UiSelect.vue'
 import UiSwitch from '../ui/UiSwitch.vue'
 import UiCheckbox from '../ui/UiCheckbox.vue'
 import UiProgress from '../ui/UiProgress.vue'
+import UiSettings from '../ui/UiSettings.vue'
+import UiSettingsRow from '../ui/UiSettingsRow.vue'
+import UiStateIcon from '../ui/UiStateIcon.vue'
 import LockToggle from '../components/exercise/LockToggle.vue'
 import UiListRow from '../ui/UiListRow.vue'
 import { moveIn, useListOrder } from '../ui/list'
@@ -334,6 +337,20 @@ const detailSize = ref(220)
           <ExpressionField v-model="expr" label="An expression" placeholder="Such as in.B1 && !out.M1" :names="exprNames" :evaluate="evaluateLab" />
           <ExpressionField :model-value="'in.nope'" label="An expression with a problem" problem="The PLC has no input nope" :names="exprNames" />
           <ExpressionField :model-value="'out.M1'" label="A disabled expression" disabled />
+        </section>
+        <section class="max-w-2xl">
+          <UiSettings title="A group of settings" note="A line about the whole group, whose place is kept">
+            <UiSettingsRow title="A setting" hint="A short hint that says what it does"><UiSwitch v-model="on" label="A setting" hide-label tip="" /></UiSettingsRow>
+            <UiSettingsRow title="Something to do"><UiButton>Do it…</UiButton></UiSettingsRow>
+            <UiSettingsRow title="A collection" hint="With a version, a tag and a problem">
+              <template #title><span class="font-mono text-xs font-normal text-muted">1.2.0</span><UiTag>Imported</UiTag></template>
+              <UiButton>Open</UiButton>
+              <template #below><UiMessage shape="line">It does not load</UiMessage></template>
+            </UiSettingsRow>
+          </UiSettings>
+          <p class="mt-4 mb-0 flex items-center gap-2">
+            <UiStateIcon v-for="s in ['pending', 'running', 'passed', 'failed', 'cancelled'] as const" :key="s" :state="s" :label="s" /> The steps of something that runs
+          </p>
         </section>
         <section class="max-w-2xl">
           <h3 class="t-label mb-2">List rows: drag one by its grip, or use the bin and the ⋯ menu</h3>

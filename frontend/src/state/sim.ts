@@ -282,7 +282,7 @@ export const thumbnails: { take: (() => string | null) | null } = { take: null }
 // What a page has to ask before its project closes or another opens, such as the exercise being
 // written while it cannot be saved, and what it hears when the project stays open after all.
 export const leaving: { ask: (() => Promise<boolean>) | null; stay: (() => void) | null } = { ask: null, stay: null }
-const mayLeave = async () => !leaving.ask || (await leaving.ask())
+export const mayLeave = async () => !leaving.ask || (await leaving.ask())
 
 // Closes the project: it keeps a picture of its station to be shown by, its file is written,
 // its PLCs are disconnected, and the app shows its projects. Changes that cannot be written

@@ -7,6 +7,7 @@ import TopBar from './components/shell/TopBar.vue'
 import StatusBar from './components/shell/StatusBar.vue'
 import ActivityBar from './components/shell/ActivityBar.vue'
 import AskDialog from './components/shell/AskDialog.vue'
+import UpdateDialog from './components/shell/UpdateDialog.vue'
 import HandOutDialog from './components/project/HandOutDialog.vue'
 import PickFile from './components/shell/PickFile.vue'
 import UiTooltip from './ui/UiTooltip.vue'
@@ -48,6 +49,7 @@ onMounted(() => {
   <WindowFrame />
   <HandOutDialog />
   <PickFile />
+  <UpdateDialog />
   <AskDialog />
   <UiTooltip />
 </template>

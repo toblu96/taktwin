@@ -950,17 +950,16 @@ export interface UnlocksInfo {
  */
 export interface UpdateRelease {
     "version": string;
-    "name": string;
 
     /**
-     * Notes are the release notes, in Markdown.
+     * Notes say what is new, in Markdown.
      */
     "notes": string;
 
     /**
-     * URL is the release's page.
+     * Size is how much there is to download, in bytes, or 0 if the release does not say.
      */
-    "url": string;
+    "size": number;
 }
 
 /**
@@ -992,6 +991,11 @@ export interface UpdateStatus {
      * Latest is the newer release, once a check found one.
      */
     "latest"?: UpdateRelease | null;
+
+    /**
+     * Checked is when a check last went through since the app started, as RFC 3339.
+     */
+    "checked"?: string;
 
     /**
      * Ready says that the update is downloaded and verified, and takes effect on a restart.

@@ -7,8 +7,12 @@ import (
 	"log"
 	"os"
 	"path/filepath"
+	"runtime"
+	"strings"
 
 	"github.com/wailsapp/wails/v3/pkg/application"
+
+	"github.com/toblu96/taktwin/internal/version"
 )
 
 // SettingsService holds the app-wide settings, such as where the user's own stations are.
@@ -31,6 +35,44 @@ func (SettingsService) SetExpertMode(on bool) error {
 	set := readSettings()
 	set.Expert = on
 	return writeSettings(set)
+}
+
+// Details are what someone who helps wants to know, as text to copy: the app's version, the
+// system, and the collections with their versions. It names no folder, whose path may hold a name.
+func (SettingsService) Details() string {
+	lines := []string{"Taktwin " + version.Version, "System: " + systemName()}
+	if readSettings().Expert {
+		lines = append(lines, "Expert mode: on")
+	}
+	lines = append(lines, "Collections:")
+	for _, c := range (&LibraryService{}).Collections() {
+		line := "- " + strings.TrimSpace(c.Name+" "+c.Version)
+		switch {
+		case c.Error != "":
+			line += " (does not load)"
+		case c.Shadowed:
+			line += " (another one is used instead)"
+		case c.Hidden:
+			line += " (switched off)"
+		}
+		lines = append(lines, line)
+	}
+	return strings.Join(lines, "\n") + "\n"
+}
+
+// systemName says which system the app runs on, such as macOS 27.3 (arm64).
+func systemName() string {
+	name := runtime.GOOS
+	if app := application.Get(); app != nil {
+		if info := app.Env.Info().OSInfo; info != nil {
+			// Windows says what people call it, such as Windows 11 Pro, only as its branding.
+			if name = cmpOr(info.Branding, info.Name); runtime.GOOS == "darwin" {
+				name = "macOS"
+			}
+			name = strings.TrimSpace(name + " " + info.Version)
+		}
+	}
+	return name + " (" + runtime.GOARCH + ")"
 }
 
 // UserFolder is where the app reads the user's own stations and packages from.
