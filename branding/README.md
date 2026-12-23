@@ -99,8 +99,7 @@ Need a colour? Take a role. If none fits, add a role that names a step. Add a st
 | `--t-s2` | grey 850 | grey 0 | Raised: menus, dialogs, cards |
 | `--t-s3` | grey 800 | grey 100 | A raised control under the pointer |
 | `--t-ground` | grey 1000 | grey 50 | Under the sections of a page or tool |
-| `--t-highlight` | grey 800 | grey 100 | The selected row, a menu's item under the pointer |
-| `--t-raised` | grey 700 | grey 0 | The chosen one in a row of options, on its track |
+| `--t-highlight` | grey 800 | grey 100 | The selected row, the chosen one in a row of options, a menu's item under the pointer |
 | `--t-line` | grey 800 | grey 200 | Hairlines between surfaces |
 | `--t-control` | grey 600 | grey 500 | Edges of controls |
 | `--t-fg` | grey 200 | grey 900 | Text |
@@ -151,7 +150,7 @@ The drawing of Takt and Twin has lighter and darker shades of its own, in `COLOU
 - **Sizes of controls:** 28 pixels, or 24 in the rows of a table and in panels (`md` and `sm`, `t-input-sm` for a field). An icon in a control is 16 pixels, and in the main menu 20.
 - **Sections:** a page is made of sections, rounded and on `s0`, that stand on the `ground` with 6 pixels between them; the gap drags. The main menu and the side bar beside it are one section, with a hairline between them. Nothing else lies on the ground but the window's bar and the status bar.
 - **The window:** it has no title bar of the system. Its own bar is 40 pixels high and shows what is open and what runs it. A dialog dims all of it with the page, and only the window's buttons stay lit. A tool in a sheet stands below the bar with the page visible round it, so that it never passes for a window.
-- **A row of options:** a soft track without a frame, with the chosen one raised on it (`UiSegmented`). A count is a plain number after its label.
+- **A row of options:** a field like a text field's, with the chosen one in the grey of a selected row (`UiSegmented`). A count is a plain number after its label.
 - **Lamps and push buttons:** a lamp only shows a signal. Where it can be switched by hand, it is a push button, raised and edged, that lights up while on (`SignalSwitch`).
 - **Headings of sections:** 36 pixels high in every one, as a row of tabs is, so that neighbours line up. It names the section in small capitals, or the thing selected in it by its own name.
 - **Tables:** no lines between the rows, a lighter row under the pointer, columns as wide as what is in them.

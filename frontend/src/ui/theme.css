@@ -98,9 +98,6 @@
   --t-ground: var(--grey-1000);
   --t-hover: #ffffff0f;
   --t-press: #ffffff1a;
-  /* A row of options, and the one chosen, raised on it. */
-  --t-track: #ffffff14;
-  --t-raised: var(--grey-700);
   --t-line: var(--grey-800);
   --t-control: var(--grey-600);
   --t-fg: var(--grey-200);
@@ -160,9 +157,6 @@
   --t-ground: var(--grey-50);
   --t-hover: #0000000b;
   --t-press: #00000014;
-  /* A row of options, and the one chosen, raised on it. */
-  --t-track: #0000000f;
-  --t-raised: var(--grey-0);
   --t-line: var(--grey-200);
   --t-control: var(--grey-500);
   --t-fg: var(--grey-900);
@@ -223,8 +217,6 @@
   --color-ground: var(--t-ground);
   --color-hover: var(--t-hover);
   --color-press: var(--t-press);
-  --color-track: var(--t-track);
-  --color-raised: var(--t-raised);
   --color-line: var(--t-line);
   --color-control: var(--t-control);
   --color-fg: var(--t-fg);
@@ -264,6 +256,8 @@
   --shadow-thumb: 0 0 0 1px var(--t-line), 0 1px 2px #0000002e;
   --radius-control: 6px;
   --radius-card: 8px;
+  /* What fills a card, inside its edge of 1px. */
+  --radius-card-fill: 7px;
   --radius-dialog: 10px;
   --font-sans: system-ui, -apple-system, 'Segoe UI Variable Text', 'Segoe UI', sans-serif;
   --font-mono: ui-monospace, 'SF Mono', 'Cascadia Mono', Consolas, monospace;

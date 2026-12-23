@@ -189,7 +189,7 @@ async function reload() {
 
     <UiPanel>
       <UiIconButton class="absolute top-1 right-1.5" label="Close the settings" tip="Close (Esc)" @click="closeSettings"><IconClose /></UiIconButton>
-      <div class="min-h-0 flex-1 overflow-auto">
+      <div class="min-h-0 flex-1 [scrollbar-gutter:stable] overflow-auto">
         <div class="max-w-3xl px-8 py-6">
           <div class="mb-4 flex h-7 items-center gap-2">
             <h2 class="m-0 flex-1 text-page font-semibold">{{ title }}</h2>

@@ -4,8 +4,9 @@ import { vTip } from './tip'
 
 // A row of options where exactly one is on, such as All, Stations and Exercises, with an indicator
 // that slides to it. Each option is a button of its own, pressed or not, so Tab reaches every one
-// of them, rather than the one stop with arrow keys of a radio group. They lie on a soft track
-// without a frame, and the one chosen lies raised on it.
+// of them, rather than the one stop with arrow keys of a radio group. They lie in a field
+// like a text field's, and the one chosen has the grey of a selected row. The edge is an inset
+// shadow rather than a border, so that the indicator lines up with the options to the pixel.
 const props = // An option may count what it shows, as a plain number after its label.
   defineProps<{ options: { value: string; label: string; icon?: Component; disabled?: boolean; title?: string; count?: number }[]; label: string }>()
 const model = defineModel<string>({ required: true })
@@ -32,12 +33,8 @@ watch([model, () => props.options], () => nextTick(measure), { deep: true })
 </script>
 
 <template>
-  <div ref="root" role="group" :aria-label="label" class="relative inline-flex h-7 items-stretch gap-0.5 rounded-control bg-track p-0.75">
-    <span
-      v-if="box"
-      class="absolute inset-y-0.75 rounded-sm bg-raised shadow-thumb transition-[left,width] duration-150"
-      :style="{ left: `${box.left}px`, width: `${box.width}px` }"
-    />
+  <div ref="root" role="group" :aria-label="label" class="relative inline-flex h-7 items-stretch gap-0.5 rounded-control bg-s0 p-0.75 shadow-[inset_0_0_0_1px_var(--t-control)]">
+    <span v-if="box" class="absolute inset-y-0.75 rounded-sm bg-highlight transition-[left,width] duration-150" :style="{ left: `${box.left}px`, width: `${box.width}px` }" />
     <button
       v-for="o in options"
       :key="o.value"

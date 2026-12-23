@@ -16,7 +16,7 @@ const onAmber =
 </script>
 
 <template>
-  <div v-if="snapshot?.ioTest" class="pointer-events-none absolute inset-0 z-10 border-2 border-solid border-accent">
+  <div v-if="snapshot?.ioTest" class="pointer-events-none absolute inset-0 z-10 rounded-card-fill border-2 border-solid border-accent">
     <div
       class="pointer-events-auto absolute bottom-0 left-0 flex items-center gap-1 rounded-tr-card bg-accent py-1 pr-1 pl-2 text-xs text-on-accent"
       role="toolbar"

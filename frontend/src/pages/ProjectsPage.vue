@@ -118,6 +118,8 @@ watch(counts, (c) => {
   if (!c.station || !c.exercise) kind.value = 'all'
 })
 
+const columns = 'grid grid-cols-[repeat(auto-fill,minmax(240px,1fr))] gap-4'
+
 // ⌘F or Ctrl+F goes to the filter, Esc clears it.
 function key(e: KeyboardEvent) {
   if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'f') {
@@ -132,7 +134,8 @@ onUnmounted(() => keysOff?.())
 
 <template>
   <UiPanel as="main" class="group" data-file-drop-target>
-    <div class="min-h-0 flex-1 overflow-auto">
+    <!-- The scrollbar keeps its room, so that filtering the cards moves nothing sideways. -->
+    <div class="min-h-0 flex-1 [scrollbar-gutter:stable] overflow-auto">
       <div class="mx-auto max-w-295 px-8 pt-7 pb-10">
         <header class="mb-5 flex items-end gap-3">
           <div>
@@ -148,14 +151,15 @@ onUnmounted(() => keysOff?.())
           </template>
         </header>
 
-        <div v-if="projects.length" class="mb-4 flex flex-wrap items-center gap-3">
-          <UiSearch ref="search" v-model="query" label="Search projects" class="w-64" />
-          <UiSegmented v-if="counts.station && counts.exercise" v-model="kind" label="Show" :options="kinds" />
+        <!-- In the columns of the cards below, so that the search is as wide as one. -->
+        <div v-if="projects.length" class="mb-4 items-center" :class="columns">
+          <UiSearch ref="search" v-model="query" label="Search projects" />
+          <UiSegmented v-if="counts.station && counts.exercise" v-model="kind" label="Show" :options="kinds" class="col-[2/-1] justify-self-start" />
         </div>
 
         <UiMessage v-if="projectError" class="mb-4" dismissable @dismiss="projectError = ''">{{ projectError }}</UiMessage>
 
-        <div v-if="shown.length" class="grid grid-cols-[repeat(auto-fill,minmax(240px,1fr))] gap-4">
+        <div v-if="shown.length" :class="columns">
           <ProjectCard
             v-for="p in shown"
             :key="p.path"
