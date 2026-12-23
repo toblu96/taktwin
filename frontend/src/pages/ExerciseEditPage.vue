@@ -12,6 +12,7 @@ import {
   loadProblem,
   makeOwn,
   name,
+  notSetUp,
   checkStatus,
   problems,
   result,
@@ -63,7 +64,7 @@ import IconClose from '~icons/fluent/dismiss-16-regular'
 // sheet over the page; how that part works in a column at the right, which can be closed; and
 // what is not complete or does not fit the station in the panel below. Every change is kept in
 // the project shortly after it is made, and the check runs the exercise as kept,
-// against whatever PLC runs the station, marking the steps it went through.
+// against the PLC of the station, connected first if it is not, marking the steps it went through.
 
 // The programming tool, with its code editor, loads when a program is first opened.
 const ProgramSheet = defineAsyncComponent(() => import('../components/editor/ProgramSheet.vue'))
@@ -90,7 +91,7 @@ const sections = computed<{ value: Section; label: string; icon: unknown; count?
 const sectionLabel = computed(() => sections.value.find((s) => s.value === section.value)?.label ?? '')
 const troubled = (s: Section) => problems.value.some((p) => p.section === s)
 
-// Why the exercise is not in the project's file. That it is saved, the bar at the window's foot says.
+// Why the exercise is not in the project's file. The bar at the window's foot says whether it is.
 const unsaved = computed<{ text: string; color: 'amber' | 'red' } | null>(() => {
   if (saveState.value === 'incomplete') return { text: 'Not saved until it is complete', color: 'amber' }
   if (saveState.value === 'refused') return { text: `Not saved: ${saveProblem.value}`, color: 'red' }
@@ -163,11 +164,20 @@ async function reveal(p: Problem) {
           <span class="font-semibold" :class="status.class" role="status">{{ status.text }}</span>
           <span class="flex-1" />
           <UiButton v-if="result?.running" @click="stopCheck()">Stop</UiButton>
-          <UiButton v-else color="amber" tip="Reset the station and check it line by line, with the exercise as it is saved" :disabled="!draft" @click="runCheck">
+          <UiButton
+            v-else
+            color="amber"
+            :tip="notSetUp ? 'Set up the PLC first' : 'Connect the PLC if it is not, reset the station and check it line by line, with the exercise as it is saved'"
+            :disabled="!draft || notSetUp"
+            @click="runCheck"
+          >
             {{ result ? 'Check again' : 'Check' }}
           </UiButton>
         </div>
-        <p class="m-0 mt-2 text-xs text-muted">The check resets the station, runs it with the PLC as it is connected, and marks each step it goes through.</p>
+        <p class="m-0 mt-2 text-xs text-muted">
+          <template v-if="notSetUp">The check runs the station with its PLC: choose how it connects with <b>Set up…</b> on its card in the simulation first.</template>
+          <template v-else>The check resets the station, runs it with its PLC, and marks each step it goes through.</template>
+        </p>
         <UiMessage v-if="result?.error || checkProblem" class="mt-2" shape="line">{{ result?.error || checkProblem }}</UiMessage>
         <ul v-if="loose.length" class="m-0 mt-2 list-none p-0 text-xs">
           <li v-for="(l, i) in loose" :key="i" class="flex items-start gap-1.5"><CheckIcon :state="l.ok ? 'passed' : 'failed'" small class="mt-px" />{{ l.line }}</li>

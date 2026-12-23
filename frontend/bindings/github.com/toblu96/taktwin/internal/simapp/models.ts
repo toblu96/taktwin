@@ -231,6 +231,12 @@ export interface CheckState {
     "error": string;
 
     /**
+     * Stopped says that the check was stopped before its end, so it says nothing about the
+     * program: it neither passed nor failed.
+     */
+    "stopped"?: boolean;
+
+    /**
      * Note says that the check ran with the teacher's own exercise and station, and why.
      */
     "note"?: string;

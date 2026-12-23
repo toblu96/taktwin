@@ -6,6 +6,7 @@ import type { EditorState, ProgramProject, ProgramStation, ProgramStatus } from 
 import type { Diagnostic, WatchVar } from '../../../bindings/github.com/toblu96/taktwin/st/models'
 import { putBack } from '../../state/original'
 import { project as openProject } from '../../state/sim'
+import SaveStatus from '../shell/SaveStatus.vue'
 import TitleBar from '../shell/TitleBar.vue'
 import UiChoiceMenu from '../../ui/UiChoiceMenu.vue'
 import { versionIcons, versionOptions } from './versions'
@@ -482,6 +483,9 @@ async function save(t: Tab) {
   void checkStale(g)
 }
 
+// Whether anything open here is not in the project yet.
+const unsaved = computed(() => tabs.value.some(dirty) || (!!tab.value?.diff && !!diff.value?.unsaved()))
+
 async function saveAll() {
   for (const t of tabs.value) await save(t)
   if (tab.value?.diff) await diff.value?.save()
@@ -489,8 +493,7 @@ async function saveAll() {
 
 // closeEditor closes the tool, asking first whether to save what is not saved yet.
 async function closeEditor() {
-  const unsaved = tabs.value.some(dirty) || (!!tab.value?.diff && !!diff.value?.unsaved())
-  if (unsaved) {
+  if (unsaved.value) {
     const answer = await choose({ title: 'Save the changes before closing?', text: 'Files of the program have changes that are not saved yet.', actions: ['Save', "Don't save"] })
     if (answer === null) return
     if (answer === 'Save') await saveAll()
@@ -1731,7 +1734,7 @@ defineExpose({ closeEditor, title, solution })
         </template>
       </button>
       <span v-if="lineCol" class="px-1.5">{{ lineCol }}</span>
-      <span class="truncate px-1.5">Saved in the project file</span>
+      <SaveStatus :unsaved="unsaved ? 'Not saved yet (Ctrl+S or ⌘S): the program has changes' : undefined" />
     </footer>
   </div>
 </template>

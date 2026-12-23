@@ -2,7 +2,7 @@ import { Events } from '@wailsio/runtime'
 import { computed, ref, type Ref } from 'vue'
 import { Service, type CheckState } from '../../bindings/github.com/toblu96/taktwin/internal/simapp'
 import type { Check, Timing } from '../../bindings/github.com/toblu96/taktwin/internal/exercise'
-import { simulation } from './sim'
+import { connectAsPlanned, plcStates, simulation } from './sim'
 
 // The check of an exercise, as a grading sheet: every line it goes through shows from the start,
 // and only how each one stands changes as the check runs: not reached yet, being checked, passed
@@ -59,11 +59,21 @@ export async function loadLines(exercise: string | undefined) {
   planned.value = { exercise, lines: lines ?? [] }
 }
 
-export const startCheck = (exercise: string) => Service.StartCheck(exercise)
+// The check runs the station with its PLCs, so those not connected are connected first, as the
+// project means them to be. One the project has no way to connect yet has to be set up before.
+export const unconnected = computed(() => Object.entries(plcStates.value).filter(([, st]) => st.running.mode === 'none'))
+export const notSetUp = computed(() => unconnected.value.some(([, st]) => st.planned.mode === 'none'))
+
+// A teacher's check may load the station as their collections have it: the view follows.
+export async function startCheck(exercise: string) {
+  for (const [id] of unconnected.value) await connectAsPlanned(id)
+  await Service.StartCheck(exercise)
+  if ((await Service.Check()).note) simulation.scene.value = await Service.Scene()
+}
 export const stopCheck = () => Service.StopCheck()
 
 // The sheet of an exercise, by its id: its check, if one ran or runs, each line with how it
-// stands, whether it passed, and what to say about it. The check is the station's, or another
+// stands, whether it passed, and what to say about it: one that was stopped neither passed nor failed. The check is the station's, or another
 // given, such as that of the exercise's solution.
 export function useSheet(exercise: () => string | undefined, check: Ref<CheckState | null> = checkState) {
   const result = computed(() => (check.value && check.value.exercise === exercise() ? check.value : null))
@@ -88,10 +98,13 @@ export function useSheet(exercise: () => string | undefined, check: Ref<CheckSta
     extras(plan.length)
     return out
   })
-  const passed = computed(() => !!result.value && !result.value.running && !result.value.error && lines.value.length > 0 && lines.value.every((l) => l.state === 'passed'))
+  const passed = computed(
+    () => !!result.value && !result.value.running && !result.value.stopped && !result.value.error && lines.value.length > 0 && lines.value.every((l) => l.state === 'passed'),
+  )
   const status = computed(() => {
     if (!result.value) return { text: 'Not checked yet', class: 'text-muted' }
     if (result.value.running) return { text: 'Checking…', class: 'text-fg' }
+    if (result.value.stopped) return { text: 'Cancelled', class: 'text-muted' }
     return passed.value ? { text: 'Passed', class: 'text-ok' } : { text: 'Failed', class: 'text-danger' }
   })
   return { result, lines, passed, status }

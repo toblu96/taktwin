@@ -535,14 +535,15 @@ func (s *Service) checkVersion(file, version string) (CheckState, error) {
 
 	err = s.runVersion(run, files, def, version)
 	c.mu.Lock()
-	c.state.Running, c.state.Current = false, nil
+	stopped := run.Err() != nil
+	c.state.Running, c.state.Current, c.state.Stopped = false, nil, stopped
 	if err != nil {
 		c.state.Error = sentence(err.Error())
 	}
 	st := c.read()
 	c.mu.Unlock()
 	// A check that was stopped says nothing about the solution.
-	if run.Err() == nil {
+	if !stopped {
 		r := SolutionResult{Passed: passed(st), At: time.Now().UTC().Format(time.RFC3339), Of: solutionHash(files, def)}
 		if version == VersionStart {
 			r.Of = startHash(files, def)

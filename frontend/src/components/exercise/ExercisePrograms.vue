@@ -82,6 +82,7 @@ const all = computed(() => solutionCheck.value?.planned?.length ?? 0)
 function status(v: Version) {
   const s = v === 'start' ? solution.value?.start : solution.value
   if (checking(v)) return { text: 'Checking…', class: 'text-fg' }
+  if (solutionCheck.value?.stopped && (solutionCheck.value.version || 'solution') === v) return { text: 'Cancelled', class: 'text-muted' }
   if (s?.checked) return s.passed ? { text: 'Passes the exercise', class: 'text-ok' } : { text: 'Does not pass the exercise', class: 'text-danger' }
   return s?.stale ? { text: 'Changed since its last check', class: 'text-accent-ink' } : { text: 'Not checked yet', class: 'text-muted' }
 }

@@ -285,7 +285,7 @@ export async function makeOwn() {
 
 // --- The check, run from here on the exercise as it is saved. ---
 
-export { stopCheck, unwatchCheck, watchCheck } from './check'
+export { notSetUp, stopCheck, unwatchCheck, watchCheck } from './check'
 const sheet = useSheet(() => draft.value?.exercise.id)
 export const result = sheet.result
 export const passed = sheet.passed
