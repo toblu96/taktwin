@@ -569,13 +569,17 @@ func TestOnlyProjectFilesOpen(t *testing.T) {
 func TestAProjectShowsItsPictureAndLastCheck(t *testing.T) {
 	s, _ := newService(t)
 	file := s.Project().Path
+	id := s.proj.def.ID
 	jpeg := "data:image/jpeg;base64,/9j/4AAQSkZJRgABAQ=="
 	for _, bad := range []string{"", "data:image/png;base64,AAAA", "data:image/jpeg;base64,***"} {
-		if err := s.SaveThumbnail(bad); err == nil {
+		if err := s.SaveThumbnail(id, "x", bad); err == nil {
 			t.Errorf("%q is kept", bad)
 		}
 	}
-	if err := s.SaveThumbnail(jpeg); err != nil {
+	if err := s.SaveThumbnail("another", "x", jpeg); err == nil {
+		t.Error("a picture of another project")
+	}
+	if err := s.SaveThumbnail(id, "x", jpeg); err != nil {
 		t.Fatal(err)
 	}
 	s.keepCheck("Other", LastCheck{Exercise: "load-a-pallet", Passed: true})
@@ -585,7 +589,7 @@ func TestAProjectShowsItsPictureAndLastCheck(t *testing.T) {
 		t.Errorf("project: %+v", p)
 	}
 	s.CloseProject()
-	if err := s.SaveThumbnail(jpeg); err == nil {
+	if err := s.SaveThumbnail(id, "x", jpeg); err == nil {
 		t.Error("a picture with no project open")
 	}
 	listed := s.Projects()
@@ -1087,7 +1091,7 @@ func TestClosingLeavesAWorkingCopyAnotherAppOpenedSince(t *testing.T) {
 		t.Fatalf("the working copy of the app that opened it since is gone: %v", err)
 	}
 	picture := "data:image/jpeg;base64," + base64.StdEncoding.EncodeToString([]byte("a picture"))
-	if err := again.SaveThumbnail(picture); err != nil {
+	if err := again.SaveThumbnail(again.proj.def.ID, "x", picture); err != nil {
 		t.Fatal(err)
 	}
 	if st := again.SaveProject(); st.State != SaveSaved {

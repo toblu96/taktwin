@@ -4,7 +4,7 @@ import WidgetList from './WidgetList.vue'
 import UiIconButton from '../../ui/UiIconButton.vue'
 import UiMessage from '../../ui/UiMessage.vue'
 import IconClose from '~icons/fluent/dismiss-16-regular'
-import { thumbnails, useSim } from '../../state/sim'
+import { useSim } from '../../state/sim'
 import type { SceneInstance, SceneWidget } from '../../../bindings/github.com/toblu96/taktwin/internal/model'
 import type { GhostPose, Handle, Overlay, SiteLine } from '../../viewer/build'
 import { StationScene, type CameraView } from '../../viewer/scene'
@@ -174,10 +174,6 @@ function placePopup() {
 
 onMounted(start)
 
-// The simulation's own view takes the picture a project keeps of its station.
-const takeThumbnail = () => scene?.thumbnail() ?? null
-if (!props.preview && !props.building) thumbnails.take = takeThumbnail
-
 // A new scene in a preview: a parameter can change the shape, and the camera stays
 // where it is unless it is another entry.
 async function rebuild() {
@@ -225,7 +221,6 @@ watch(selection, (id) => {
 })
 
 onBeforeUnmount(() => {
-  if (thumbnails.take === takeThumbnail) thumbnails.take = null
   observer?.disconnect()
   scene?.dispose()
   if (renderer) giveBack(renderer)

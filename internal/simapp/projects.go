@@ -45,7 +45,7 @@ const (
 	// StationFile is the project's own station, which it has once it is built or changed in
 	// the project. Without it, the project's station is that of a collection.
 	StationFile = "station.json"
-	// ThumbnailFile is a picture of the project's station as it was last closed.
+	// ThumbnailFile is a picture of the project's station at rest, as the app draws it.
 	ThumbnailFile = "thumbnail.jpg"
 	// maxThumbnailBytes is the largest thumbnail a project keeps.
 	maxThumbnailBytes = 1 << 20
@@ -92,6 +92,8 @@ type ProjectDef struct {
 	// ExerciseHash sums the exercise and its station as the original has them, for a project
 	// on an exercise, to tell when they were changed since.
 	ExerciseHash string `json:"exerciseHash,omitempty"`
+	// PictureOf sums the station that its picture shows, to tell when it needs a new one.
+	PictureOf string `json:"pictureOf,omitempty"`
 }
 
 // Requirement is a collection a project needs, with the version it was made with.
@@ -171,7 +173,7 @@ type ProjectInfo struct {
 	Modified string `json:"modified,omitempty"`
 	// Problem says why it does not open, such as its station's collection being hidden or gone.
 	Problem string `json:"problem,omitempty"`
-	// Thumbnail is a picture of its station as it was last closed, as a data URL.
+	// Thumbnail is a picture of its station at rest, as a data URL.
 	Thumbnail string     `json:"thumbnail,omitempty"`
 	LastCheck *LastCheck `json:"lastCheck,omitempty"`
 	// StoppedCheck is when a check was stopped, if none ran to its end since.
@@ -240,29 +242,6 @@ func inProjectsDir(file string) bool {
 	}
 	dir, err := os.Stat(projectsDir())
 	return err == nil && os.SameFile(fi, dir)
-}
-
-// SaveThumbnail keeps a picture of the open project's station, a JPEG as a data URL, to
-// show the project by.
-func (s *Service) SaveThumbnail(dataURL string) error {
-	data, ok := strings.CutPrefix(dataURL, "data:image/jpeg;base64,")
-	if !ok {
-		return errors.New("a thumbnail is a JPEG data URL")
-	}
-	img, err := base64.StdEncoding.DecodeString(data)
-	if err != nil {
-		return err
-	}
-	if len(img) > maxThumbnailBytes {
-		return errors.New("the thumbnail is too large")
-	}
-	s.mu.Lock()
-	dir := s.proj.dir()
-	s.mu.Unlock()
-	if dir == "" {
-		return errNoProject
-	}
-	return writeIfChanged(filepath.Join(dir, ThumbnailFile), img)
 }
 
 // writeIfChanged writes a file unless it has that content already, so that the project's

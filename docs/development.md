@@ -80,7 +80,7 @@ Everything in the simulation belongs to a project: a `.taktwin-project` file, a 
 | `programs/<plc>/` | The soft PLCs' Structured Text |
 | `collections/<id>.taktwin` | Every collection the station, the exercise and their example programs come from, the base and the app's own among them, in the version the project was made with or last updated to |
 | `original/` | The project's original: `project.json` without the last check, the station, the exercise, the instructions and the programs as they were when it was set, and in `original/collections/` the older versions of collections the project has since been updated from |
-| `thumbnail.jpg` | A picture of the station as it was last closed |
+| `thumbnail.jpg` | A picture of the station at rest, drawn again when the station changes |
 
 The app works in a working copy of the open project, in `projects/<id>/` of the settings folder, so the rest of the app reads and writes a project as a folder (`simapp.document`). Every second it looks for changes, and writes a change once it has stayed for a look: into a temporary file beside the project file, renamed over it. Before writing, it compares the file's size and time with when it last read or wrote it, and leaves a file changed from elsewhere alone (`SaveConflict`). A file it cannot write opens read only (`SaveReadOnly`). `projects/<id>.json` beside the working copy says which file it belongs to and what was last saved, so that changes a crash left behind are offered back when the file is opened again. Closing a project writes the file and removes its working copy. The state goes to the frontend as `project:save` events.
 
