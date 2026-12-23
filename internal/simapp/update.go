@@ -3,8 +3,6 @@ package simapp
 import (
 	"context"
 	"errors"
-	"net"
-	"net/http"
 	"os"
 	"path/filepath"
 	"regexp"
@@ -19,16 +17,13 @@ import (
 	"github.com/toblu96/taktwin/internal/version"
 )
 
-// releases is the repository whose GitHub releases the app updates itself from.
-const releases = "toblu96/taktwin"
-
 // UpdateEvent carries the UpdateStatus to the page whenever it changes: after a check, also the one
 // at the start, and once an update is installed, cancelled or has failed.
 const UpdateEvent = "update:status"
 
 // UpdateService keeps the app up to date from its GitHub releases, with Wails' updater: it
 // checks for a newer release, downloads the file for this platform, verifies it against the
-// release's SHA256SUMS, and swaps it in on a restart. Only a release build replaces itself;
+// checksum of the release, and swaps it in on a restart. Only a release build replaces itself;
 // one run from the sources only checks.
 type UpdateService struct {
 	mu      sync.Mutex
@@ -37,6 +32,10 @@ type UpdateService struct {
 	latest  *UpdateRelease
 	checked time.Time
 	problem string
+	// server is the connection to the releases, and retry is when they can be asked again, if the
+	// last check was refused for too many requests.
+	server *releaseServer
+	retry  time.Time
 	// cancel stops the installation that is under way, and done is closed once it has ended.
 	cancel context.CancelFunc
 	done   chan struct{}
@@ -63,6 +62,9 @@ type UpdateStatus struct {
 	Ready bool `json:"ready"`
 	// Problem is what went wrong last.
 	Problem string `json:"problem,omitempty"`
+	// RetryAt is when to check again, as RFC 3339, when GitHub refused the last check because of too
+	// many requests from this internet connection.
+	RetryAt string `json:"retryAt,omitempty"`
 }
 
 // UpdateRelease is a newer release than the running one.
@@ -85,12 +87,13 @@ func (s *UpdateService) ServiceStartup(ctx context.Context, _ application.Servic
 	if app == nil || app.Updater == nil {
 		return nil
 	}
-	provider, err := github.New(github.Config{Repository: releases, ChecksumAsset: "SHA256SUMS", AssetMatcher: matchAsset, HTTPClient: updateClient()})
+	s.server = newReleaseServer()
+	sources, err := updateSources(releaseFiles, releaseAPI, s.server)
 	if err != nil {
 		return err
 	}
 	// The app shows the update in its own Settings, not in a window of the updater's.
-	if err := app.Updater.Init(updater.Config{CurrentVersion: version.Version, Providers: []updater.Provider{provider}, Window: updater.WindowNone}); err != nil {
+	if err := app.Updater.Init(updater.Config{CurrentVersion: version.Version, Providers: sources, Window: updater.WindowNone}); err != nil {
 		return err
 	}
 	if autoCheck() {
@@ -117,6 +120,9 @@ func (s *UpdateService) Status() UpdateStatus {
 	if !s.checked.IsZero() {
 		st.Checked = s.checked.Format(time.RFC3339)
 	}
+	if !s.retry.IsZero() {
+		st.RetryAt = s.retry.Format(time.RFC3339)
+	}
 	return st
 }
 
@@ -128,9 +134,10 @@ func (s *UpdateService) Check() (UpdateStatus, error) {
 	}
 	rel, err := u.Check(s.context())
 	s.mu.Lock()
-	s.problem = ""
+	s.problem, s.retry = "", time.Time{}
 	if err != nil {
 		s.problem = "The check for updates failed: " + err.Error()
+		s.retry = s.server.refusedUntil()
 	}
 	if rel != nil {
 		s.latest = &UpdateRelease{Version: rel.Version, Notes: whatsNew(rel.Notes), Size: rel.Artifact.Size}
@@ -283,20 +290,6 @@ func (s *UpdateService) context() context.Context {
 func autoCheck() bool {
 	set := readSettings()
 	return set.CheckUpdates == nil || *set.CheckUpdates
-}
-
-// updateClient fetches releases. A server has to answer within half a minute, but the download may
-// take as long as it needs, which the updater's own client would cut off after 30 seconds: too
-// little for a slow network. A download that hangs can be cancelled.
-func updateClient() *http.Client {
-	const wait = 30 * time.Second
-	return &http.Client{Transport: &http.Transport{
-		Proxy:                 http.ProxyFromEnvironment,
-		DialContext:           (&net.Dialer{Timeout: wait, KeepAlive: wait}).DialContext,
-		ForceAttemptHTTP2:     true,
-		TLSHandshakeTimeout:   wait,
-		ResponseHeaderTimeout: wait,
-	}}
 }
 
 var (

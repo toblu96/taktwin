@@ -1,7 +1,6 @@
 package simapp
 
 import (
-	"net/http"
 	"os"
 	"path/filepath"
 	"testing"
@@ -49,18 +48,6 @@ func TestTheNotesSayWhatIsNew(t *testing.T) {
 	}
 	if got := whatsNew(""); got != "" {
 		t.Errorf("without notes: %q", got)
-	}
-}
-
-// A slow network may take longer than the updater's own client allows for a whole download, so
-// the app's has a limit only for the server's answer.
-func TestADownloadMayTakeItsTime(t *testing.T) {
-	c := updateClient()
-	if c.Timeout != 0 {
-		t.Errorf("a download is cut off after %v", c.Timeout)
-	}
-	if tr, ok := c.Transport.(*http.Transport); !ok || tr.ResponseHeaderTimeout == 0 {
-		t.Error("a server that never answers is waited for without a limit")
 	}
 }
 

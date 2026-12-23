@@ -4,7 +4,7 @@
 /**
  * UpdateService keeps the app up to date from its GitHub releases, with Wails' updater: it
  * checks for a newer release, downloads the file for this platform, verifies it against the
- * release's SHA256SUMS, and swaps it in on a restart. Only a release build replaces itself;
+ * checksum of the release, and swaps it in on a restart. Only a release build replaces itself;
  * one run from the sources only checks.
  * @module
  */

@@ -1006,6 +1006,12 @@ export interface UpdateStatus {
      * Problem is what went wrong last.
      */
     "problem"?: string;
+
+    /**
+     * RetryAt is when to check again, as RFC 3339, when GitHub refused the last check because of too
+     * many requests from this internet connection.
+     */
+    "retryAt"?: string;
 }
 
 /**

@@ -53,7 +53,11 @@ const name = ref(false)
   <UiSettings title="Version">
     <UiSettingsRow :title="`Taktwin ${update?.version ?? ''}`">
       <template #hint>
-        <UiMessage v-if="checkFailed" shape="line">Could not look for a newer version. Check the connection, then try again.</UiMessage>
+        <UiMessage v-if="checkFailed" shape="line">{{
+          update?.retryAt
+            ? `GitHub has had too many requests from this network. Try again after ${time(update.retryAt)}.`
+            : 'Could not look for a newer version. Check the connection, then try again.'
+        }}</UiMessage>
         <span v-else role="status">{{ hint }}</span>
       </template>
       <UiButton v-if="step === 'restart'" color="amber" :disabled="restarting" @click="restartForUpdate">Restart now</UiButton>
