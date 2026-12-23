@@ -258,12 +258,11 @@ onUnmounted(() => keysOff?.())
         </div>
       </div>
     </div>
-    <!-- Wails marks the page while a file is dragged over the window. -->
-    <div
-      class="pointer-events-none absolute inset-3 hidden items-center justify-center rounded-dialog border-2 border-dashed border-accent bg-s0/85 text-title font-semibold text-accent-ink group-[.file-drop-target-active]:flex"
-      aria-hidden="true"
-    >
-      Drop a project file to open it
+    <!-- Wails marks the page while a file is dragged over the window. The whole section goes grey, and the border stands a little inside it. -->
+    <div class="pointer-events-none absolute inset-0 hidden rounded-card-fill bg-s0/85 p-3 group-[.file-drop-target-active]:flex" aria-hidden="true">
+      <div class="flex flex-1 items-center justify-center rounded-dialog border-2 border-dashed border-accent text-title font-semibold text-accent-ink">
+        Drop a project file to open it
+      </div>
     </div>
     <NewProjectDialog v-model:open="creating" :start="start" />
   </UiPanel>

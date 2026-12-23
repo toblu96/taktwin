@@ -34,7 +34,12 @@ watch([model, () => props.options], () => nextTick(measure), { deep: true })
 </script>
 
 <template>
-  <div ref="root" role="group" :aria-label="label" class="relative inline-flex h-7 items-stretch gap-0.5 rounded-control bg-s0 p-0.75 shadow-[inset_0_0_0_1px_var(--t-control)]">
+  <div
+    ref="root"
+    role="group"
+    :aria-label="label"
+    class="relative isolate inline-flex h-7 items-stretch gap-0.5 rounded-control bg-s0 p-0.75 shadow-[inset_0_0_0_1px_var(--t-control)]"
+  >
     <span v-if="box" class="absolute inset-y-0.75 rounded-sm bg-highlight transition-[left,width] duration-150" :style="{ left: `${box.left}px`, width: `${box.width}px` }" />
     <button
       v-for="o in options"
