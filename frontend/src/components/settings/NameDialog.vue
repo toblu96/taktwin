@@ -1,7 +1,10 @@
 <script setup lang="ts">
-// Where the name comes from, as a sum: Takt and Twin make Taktwin, as in branding/name.svg. Each has
+import UiDialog from '../../ui/UiDialog.vue'
+
+// Where the name comes from, as a sum in a dialog of its own: Takt and Twin make Taktwin, as in branding/name.svg. Each has
 // its figure, what its word means and its signal, of which Twin's is Takt's one beat later. All of
-// it stands still: the two move on the stage at the top of the page.
+// it stands still: the two move on the stage of the page behind it.
+const open = defineModel<boolean>('open', { required: true })
 const [beat, high] = [24, 14]
 // Low, high, low, high, low, a beat each. Twin's starts a beat later.
 const signal = (late: number, y: number) => `M0 ${y}h${(1 + late) * beat}v${-high}h${beat}v${high}h${beat}v${-high}h${beat}v${high}H${6 * beat}`
@@ -15,13 +18,12 @@ const terms = [
 </script>
 
 <template>
-  <section aria-labelledby="about-name" class="mt-6">
-    <h3 id="about-name" class="m-0 mb-1.5 text-xs font-semibold text-muted">The name</h3>
-    <div class="flex rounded-card border border-solid border-line bg-s1 px-4 py-5">
+  <UiDialog v-model:open="open" wide title="The name">
+    <div class="flex px-1 pb-5">
       <template v-for="(t, i) in terms" :key="t.figure">
-        <span v-if="i" class="flex h-32 w-5 shrink-0 items-center justify-center text-page text-faint" aria-hidden="true">{{ i === 1 ? '+' : '=' }}</span>
+        <span v-if="i" class="flex h-46 w-5 shrink-0 items-center justify-center text-page text-faint" aria-hidden="true">{{ i === 1 ? '+' : '=' }}</span>
         <div class="flex min-w-0 flex-1 flex-col items-center text-center">
-          <img :src="t.figure" alt="" class="h-32" />
+          <img :src="t.figure" alt="" class="h-46" />
           <strong class="mt-2 text-page font-bold">
             <span v-if="i === 0" class="text-accent-ink">Takt</span>
             <span v-else-if="i === 1" class="text-focus">Twin</span>
@@ -31,12 +33,12 @@ const terms = [
               ><span class="text-focus">win</span></template
             >
           </strong>
-          <p class="m-0 mt-1 max-w-48 text-balance text-muted">{{ t.text }}</p>
-          <svg class="mt-3 w-36" :viewBox="`0 0 ${6 * beat} 40`" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linejoin="round" aria-hidden="true">
+          <p class="m-0 mt-1 max-w-59 text-title text-balance text-muted">{{ t.text }}</p>
+          <svg class="mt-4 w-48" :viewBox="`0 0 ${6 * beat} 40`" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linejoin="round" aria-hidden="true">
             <path v-for="(s, j) in t.signals" :key="s.line" :class="s.line" :d="signal(s.late, t.signals.length > 1 ? 16 + j * 21 : 27)" />
           </svg>
         </div>
       </template>
     </div>
-  </section>
+  </UiDialog>
 </template>

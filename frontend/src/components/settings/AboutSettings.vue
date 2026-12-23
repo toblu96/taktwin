@@ -8,14 +8,14 @@ import UiMessage from '../../ui/UiMessage.vue'
 import UiSettings from '../../ui/UiSettings.vue'
 import UiSettingsRow from '../../ui/UiSettingsRow.vue'
 import UiSwitch from '../../ui/UiSwitch.vue'
-import AboutName from './AboutName.vue'
 import AboutStage from './AboutStage.vue'
 import LicencesDialog from './LicencesDialog.vue'
+import NameDialog from './NameDialog.vue'
 import IconCopy from '~icons/fluent/copy-16-regular'
 import IconCopied from '~icons/fluent/checkmark-16-regular'
 
-// About: what Taktwin is, its version with its updates, where its name comes from, and what one
-// needs to get help.
+// About: what Taktwin is, its version with its updates, and what one needs to get help. Where its
+// name comes from is in a dialog, from the stage and from a row under Help.
 const time = (iso: string) => new Date(iso).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
 const hint = computed(() => {
   const u = update.value
@@ -44,10 +44,11 @@ async function copy() {
 onUnmounted(() => window.clearTimeout(timer))
 
 const licences = ref(false)
+const name = ref(false)
 </script>
 
 <template>
-  <AboutStage />
+  <AboutStage @name="name = true" />
 
   <UiSettings title="Version">
     <UiSettingsRow :title="`Taktwin ${update?.version ?? ''}`">
@@ -65,9 +66,10 @@ const licences = ref(false)
     </UiSettingsRow>
   </UiSettings>
 
-  <AboutName />
-
   <UiSettings title="Help">
+    <UiSettingsRow title="The name" hint="Takt is German for the beat of a machine or a production line">
+      <UiButton @click="name = true">Learn about the name…</UiButton>
+    </UiSettingsRow>
     <UiSettingsRow title="Details for support">
       <template #hint><span role="status">{{ copied ? 'Copied' : 'Version, system and collections, as text' }}</span></template>
       <UiButton @click="copy"><IconCopied v-if="copied" /><IconCopy v-else />Copy details</UiButton>
@@ -77,4 +79,5 @@ const licences = ref(false)
     </UiSettingsRow>
   </UiSettings>
   <LicencesDialog v-model:open="licences" />
+  <NameDialog v-model:open="name" />
 </template>

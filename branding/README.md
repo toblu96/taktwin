@@ -42,7 +42,7 @@ In the app they are `/logo.svg`, `/logo-small.svg`, `/logo-tiny.svg` and `/wordm
 - Takt's faces meet exactly at the edges they share, and only its outer corners are round. Never give its faces outlines of their own, which would overlap.
 - Don't stretch, tilt, fade or recolour it, and add no shadow or glow.
 - **The stage** is where the two stand large and without their plate, as in **Settings › About** (`AboutStage.vue`): the floor of a station, `/stage.svg`, on the 3D view's ground, `--t-view`. It is the same in dark and light.
-- **The name's sum**, Takt plus Twin, stands on a card in About (`AboutName.vue`), from `/name-takt.svg`, `/name-twin.svg` and `/name-taktwin.svg`. It is still, as the two already move on the stage above it: one moving thing on a page is enough.
+- **The name's sum**, Takt plus Twin, opens from About (`NameDialog.vue`), from `/name-takt.svg`, `/name-twin.svg` and `/name-taktwin.svg`. It is still, as the two already move on the stage behind it: one moving thing on a page is enough.
 - In running text the name is Taktwin, with one capital and in the text's own colour.
 
 ## The mascot

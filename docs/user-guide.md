@@ -161,7 +161,7 @@ You can close the window with the steps and go on working: the status bar shows 
 
 ### Getting help
 
-**Settings › About** has **Copy details**, which copies the version, the system and your collections as text, for whoever helps you. It holds no names of folders or projects. **Licences** there lists the software Taktwin is built with.
+**Settings › About** has **Copy details**, which copies the version, the system and your collections as text, for whoever helps you. It holds no names of folders or projects. **Licences** there lists the software Taktwin is built with. **Learn about the name…** says where the name comes from.
 
 ### Programming the soft PLC
 
