@@ -1,6 +1,19 @@
 {
   "fill" : {
-    "solid" : "srgb:0.13333,0.14902,0.16471,1.00000"
+    "linear-gradient" : [
+      "srgb:0.41569,0.43922,0.46667,1.00000",
+      "srgb:0.18039,0.20000,0.21961,1.00000"
+    ],
+    "orientation" : {
+      "start" : {
+        "x" : 0.5,
+        "y" : 0
+      },
+      "stop" : {
+        "x" : 0.5,
+        "y" : 1
+      }
+    }
   },
   "groups" : [
     {
@@ -9,7 +22,7 @@
           "image-name" : "taktwin_mark.svg",
           "name" : "taktwin_mark",
           "position" : {
-            "scale" : 1,
+            "scale" : 0.92,
             "translation-in-points" : [
               0.0,
               0.0

@@ -170,7 +170,7 @@ Wails makes the icons of both systems from two sources in `build/`:
 
 `wails3 task common:generate:icons` makes them, and a build runs it when the sources have changed. Only a Mac with macOS 26 and Xcode 26 or later can make `Assets.car`. Anywhere else Wails draws `icons.icns` from the PNG and **leaves the old `Assets.car` as it is**, so macOS would go on showing the old icon. After changing the icon, run the task on such a Mac and commit what it writes.
 
-macOS cuts the corners and adds the light itself, so `appicon.icon` holds the two without the plate, on a plain ground.
+macOS cuts the corners and adds the light itself, so `appicon.icon` holds the two without the plate, on a ground of its own: grey 600 to grey 800, lighter than the logo's plate, so that the icon keeps its edge on a dark Dock. Where someone has chosen dark icons, macOS draws its own black ground instead.
 
 ## Changing something here
 
