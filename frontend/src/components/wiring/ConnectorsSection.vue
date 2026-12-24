@@ -1,9 +1,7 @@
 <script setup lang="ts">
-import { Service } from '../../../bindings/github.com/toblu96/taktwin/internal/simapp'
-import { simulation, useSim } from '../../state/sim'
-import SignalLamp from '../io/SignalLamp.vue'
-import SignalSwitch from '../io/SignalSwitch.vue'
-import type { SceneConnector, ScenePin } from '../../../bindings/github.com/toblu96/taktwin/internal/model'
+import { useSim } from '../../state/sim'
+import PinLamp from './PinLamp.vue'
+import type { SceneConnector } from '../../../bindings/github.com/toblu96/taktwin/internal/model'
 
 // The pins of a module, connector by connector, with their live state, what each is for and
 // which PLC signal is wired to it. In the library any free signal can be switched by its lamp,
@@ -11,19 +9,7 @@ import type { SceneConnector, ScenePin } from '../../../bindings/github.com/tobl
 defineProps<{ connectors: SceneConnector[] }>()
 
 const sim = useSim()
-const { service, snapshot, stateOn } = sim
-
-// A pin that a PLC output drives, at its address in the PLC's image.
-const plcOutput = (pin: ScenePin) => pin.output && !!pin.address
-
-const testOutput = (pin: ScenePin) => sim === simulation && !!snapshot.value?.ioTest && plcOutput(pin)
-const canSwitch = (pin: ScenePin) => (pin.forcible && !!service.SetPin) || testOutput(pin)
-
-function switchPin(pin: ScenePin) {
-  const on = !stateOn(pin.state)
-  if (testOutput(pin)) void Service.SetTestOutputFor(pin.plc ?? '', pin.address ?? '', on)
-  else void service.SetPin?.(pin.state, on)
-}
+const { service, snapshot } = sim
 
 const row = 'flex min-h-7 items-center gap-2.5 py-0.5'
 </script>
@@ -36,11 +22,7 @@ const row = 'flex min-h-7 items-center gap-2.5 py-0.5'
     </h3>
     <ul class="m-0 list-none p-0">
       <li v-for="pin in connector.pins" :key="pin.pin" :class="row">
-        <span class="grid w-4 shrink-0 place-items-center" :class="pin.wired ? '' : 'opacity-50'">
-          <span v-if="pin.analog" class="text-title leading-none text-muted" v-tip="'Analogue signal'">~</span>
-          <SignalSwitch v-else-if="canSwitch(pin)" :on="stateOn(pin.state)" :out="pin.output" :name="pin.function || pin.pin" @click="switchPin(pin)" />
-          <SignalLamp v-else :on="stateOn(pin.state)" :out="pin.output" />
-        </span>
+        <PinLamp :pin="pin" />
         <span v-if="connector.type !== 'wires'" class="w-6 shrink-0 font-mono text-xs font-semibold" :class="pin.wired ? '' : 'text-faint'">{{ pin.pin }}</span>
         <span class="min-w-0 flex-1">
           <template v-if="pin.function">

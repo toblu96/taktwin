@@ -567,6 +567,7 @@
     {
       "type": "cylinder",
       "id": "push",
+      "label": "Blade",
       "valve": "monostable",
       "rest": "retracted",
       "stroke": "stroke",

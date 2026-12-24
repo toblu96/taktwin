@@ -253,6 +253,13 @@ func (e *Engine) Now() time.Duration {
 	return e.now
 }
 
+// States are the values of all states, as in a Snapshot, for looking at them step by step.
+func (e *Engine) States() []float64 {
+	e.mu.Lock()
+	defer e.mu.Unlock()
+	return e.plant.States()
+}
+
 // Snapshot returns the current state.
 func (e *Engine) Snapshot() Snapshot {
 	e.mu.Lock()

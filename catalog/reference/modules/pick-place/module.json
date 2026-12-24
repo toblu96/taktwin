@@ -1014,6 +1014,7 @@
     {
       "type": "cylinder",
       "id": "x",
+      "label": "Slide",
       "valve": "bistable",
       "rest": "retracted",
       "stroke": "stroke",
@@ -1023,6 +1024,7 @@
     {
       "type": "cylinder",
       "id": "z",
+      "label": "Lift",
       "valve": "monostable",
       "rest": "retracted",
       "stroke": "zStroke",
@@ -1033,6 +1035,7 @@
     {
       "type": "gripper",
       "id": "cup",
+      "label": "Vacuum",
       "tip": "tip",
       "reach": 3,
       "cup": 40,
@@ -1070,6 +1073,7 @@
     {
       "type": "cylinder",
       "id": "jaws",
+      "label": "Gripper",
       "valve": "monostable",
       "rest": "extended",
       "stroke": 14,
@@ -1079,6 +1083,7 @@
     {
       "type": "cylinder",
       "id": "turn",
+      "label": "Turning",
       "valve": "monostable",
       "rest": "retracted",
       "stroke": 180,

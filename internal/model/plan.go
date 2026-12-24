@@ -91,6 +91,7 @@ func (s *SegmentPlan) Follow(v []float64) {
 // CylinderPlan is a pneumatic cylinder.
 // DistancePlan is a sensor that measures straight down.
 type DistancePlan struct {
+	Name      string
 	Origin    Point
 	Dir       Point   // which way it looks, a unit vector
 	Cone      float64 // the angle of its cone in degrees, 0 for a single ray
@@ -208,6 +209,7 @@ type LogicPlan struct {
 	Name              string
 	Expr              Expr
 	Set, Reset        Expr
+	Reads             []int // the states it works from
 	OnDelay, OffDelay float64
 	On, Value         int
 	Drives            int // a device input it sets, or -1
@@ -516,11 +518,13 @@ type PLCBitPlan struct {
 
 // ActionPlan is a resolved function of the model.
 type ActionPlan struct {
-	Type      string
-	Label     string
-	Dock      bool
-	Segment   int // -1 with Over
-	At        float64
+	Type    string
+	Label   string
+	Dock    bool
+	Segment int // -1 with Over
+	At      float64
+	// Kinds says for each kind of workpiece where it goes instead of At, nil for all alike.
+	Kinds     map[string]float64
 	BlockedBy int // state index or -1
 	Family    string
 	Over      *Point // in station coordinates: the action works on what is under it
@@ -596,9 +600,20 @@ type Plan struct {
 	// InUse holds every pin, as instance.connector.pin, that leads to a device, so that a
 	// free terminal pin can be told from a taken one.
 	InUse map[string]bool
+	// Devices and Transports say what each is, by its full name, such as "press.ram".
+	Devices, Transports map[string]DeviceAbout
 
 	stateIndex map[string]int
 	alias      map[string]string
+	// instances are the placed modules, by their full id.
+	instances map[string]*instance
+}
+
+// DeviceAbout is what a device or a transport is, in words: Label as its module's file names
+// it, "" without one, and Text what it does with its settings.
+type DeviceAbout struct {
+	Label string
+	Text  string
 }
 
 // State returns the index of a named state or pin, or -1. Every name on an
@@ -782,6 +797,9 @@ type resolver struct {
 	removed map[string]bool
 
 	partMaterial string // material a part's "inherit" nodes take
+
+	// reads collects the states that the expressions of a logic device name.
+	reads []int
 }
 
 func (r *resolver) fail(format string, args ...any) {
@@ -1061,7 +1079,7 @@ func (b *Bundle) Resolve(values map[string]float64) (*Plan, error) {
 }
 
 func (b *Bundle) resolveWith(values map[string]float64, cuts map[string][]gap) (*Plan, *resolver, error) {
-	plan := &Plan{Controls: map[string]int{}, Actions: map[string]ActionPlan{}, stateIndex: map[string]int{}, Program: b.Station.PLC.Program, Placed: map[string]PlacedPlan{}}
+	plan := &Plan{Controls: map[string]int{}, Actions: map[string]ActionPlan{}, stateIndex: map[string]int{}, Program: b.Station.PLC.Program, Placed: map[string]PlacedPlan{}, Devices: map[string]DeviceAbout{}, Transports: map[string]DeviceAbout{}}
 	alias := map[string]string{}
 	plan.alias = alias
 	r := &resolver{
@@ -1069,6 +1087,7 @@ func (b *Bundle) resolveWith(values map[string]float64, cuts map[string][]gap) (
 		pins: map[string]*pin{}, netPLC: map[string]string{}, netPLCOf: map[string]int{}, netPLCOut: map[string]bool{}, instances: map[string]*instance{}, routes: map[*instance]*Route{},
 		cuts: cuts, removed: map[string]bool{},
 	}
+	plan.instances = r.instances
 	st := &b.Station
 	r.where = "station " + st.ID
 
@@ -2238,6 +2257,7 @@ func (r *resolver) devicesOf(in *instance) {
 				dir = in.direction(v)
 			}
 			dp := DistancePlan{
+				Name:   name,
 				Origin: in.world(r.vec(d.Origin)), Dir: dir, Cone: r.num(d.Cone), Min: r.num(d.Min), Max: r.num(d.Reach), Surface: r.num(d.Surface), Threshold: r.num(d.Threshold),
 				Detected: r.state(name + ".detected"), Value: r.state(name + ".value"), Distance: r.state(name + ".distance"),
 			}
@@ -2426,6 +2446,7 @@ func (r *resolver) logic(in *instance) {
 		}
 		name := in.def.ID + "." + d.ID
 		l := LogicPlan{Name: name, On: r.state(name + ".on"), Value: r.state(name + ".value"), OnDelay: r.num(d.OnDelay), OffDelay: r.num(d.OffDelay), Drives: -1}
+		r.reads = nil
 		switch {
 		case d.Expr != "" && d.Set == "" && d.Reset == "":
 			l.Expr = r.expr(d.Expr)
@@ -2435,6 +2456,7 @@ func (r *resolver) logic(in *instance) {
 			r.fail("logic %s needs either an expr, or a set and a reset", d.ID)
 			continue
 		}
+		l.Reads = r.reads
 		if d.Drives != "" {
 			l.Drives = r.local(d.Drives)
 		}
@@ -2549,6 +2571,7 @@ func (r *resolver) expr(src string) Expr {
 			return func([]float64) float64 { return v }, nil
 		}
 		i := r.local(name)
+		r.reads = append(r.reads, i)
 		return func(states []float64) float64 { return states[i] }, nil
 	})
 	if err != nil {

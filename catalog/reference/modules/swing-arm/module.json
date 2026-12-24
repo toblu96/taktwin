@@ -445,6 +445,7 @@
     {
       "type": "cylinder",
       "id": "swing",
+      "label": "Arm",
       "valve": "monostable",
       "rest": "retracted",
       "stroke": 100,

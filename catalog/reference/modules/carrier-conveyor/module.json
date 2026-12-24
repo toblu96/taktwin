@@ -1274,6 +1274,7 @@
     {
       "type": "cylinder",
       "id": "stop",
+      "label": "Stop",
       "valve": "monostable",
       "rest": "extended",
       "stroke": 26,
@@ -1314,6 +1315,7 @@
     {
       "type": "program",
       "id": "head",
+      "label": "RFID",
       "source": "rfid.st",
       "program": "RfidHead",
       "cycle": 0.01,

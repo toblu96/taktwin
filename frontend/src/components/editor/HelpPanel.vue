@@ -1,7 +1,7 @@
 <script setup lang="ts">
-import { Clipboard } from '@wailsio/runtime'
 import { computed, nextTick, ref, watch } from 'vue'
 import { stored } from '../../ui/stored'
+import HelpCode from '../help/HelpCode.vue'
 import HelpDiagram from './HelpDiagram.vue'
 import UiPanelHeader from '../../ui/UiPanelHeader.vue'
 import UiButton from '../../ui/UiButton.vue'
@@ -9,12 +9,9 @@ import UiIconButton from '../../ui/UiIconButton.vue'
 import UiEmpty from '../../ui/UiEmpty.vue'
 import UiSearch from '../../ui/UiSearch.vue'
 import { entryOf, library, loadLibrary, type Entry, type Topic } from './library'
-import { tokenize, type TokenKind } from './st'
 import IconBack from '~icons/fluent/chevron-left-16-regular'
 import IconChevron from '~icons/fluent/chevron-right-12-regular'
 import IconClose from '~icons/fluent/dismiss-16-regular'
-import IconCopy from '~icons/fluent/copy-16-regular'
-import IconDone from '~icons/fluent/checkmark-16-regular'
 
 // The help of the program editor, on its right as VS Code shows a side panel: the function
 // blocks and functions the soft PLC brings, to search, each with what it does, its inputs and
@@ -136,33 +133,6 @@ const pinOn = (p: { name: string; also?: string }) => !!pin.value && (p.name.toU
 const pinColour = (p: { dir: string; type: string }) => (p.dir === 'in' ? '' : p.dir === 'out' && p.type !== 'BOOL' ? 'text-[var(--t-code-keyword)]' : 'text-focus')
 const where = computed(() => (entry.value ? `${entry.value.kind === 'fb' ? 'Function blocks' : 'Functions'} › ${entry.value.group}` : ''))
 
-// The example, coloured as the editor colours code.
-const CODE: Partial<Record<TokenKind, string>> = {
-  keyword: 'font-semibold text-[var(--t-code-keyword)]',
-  type: 'text-[var(--t-code-type)]',
-  function: 'text-[var(--t-code-function)]',
-  comment: 'italic text-[var(--t-code-comment)]',
-  string: 'text-[var(--t-code-string)]',
-  number: 'text-[var(--t-code-number)]',
-  bool: 'text-[var(--t-code-number)]',
-  address: 'text-[var(--t-code-address)]',
-}
-const example = computed(() => (entry.value ? tokenize(entry.value.example).map((t) => ({ text: t.text, cls: CODE[t.kind] ?? '' })) : []))
-
-const copied = ref(false)
-let copiedTimer = 0
-async function copy() {
-  const text = entry.value?.example ?? ''
-  try {
-    await Clipboard.SetText(text)
-  } catch {
-    await navigator.clipboard?.writeText(text).catch(() => undefined)
-  }
-  copied.value = true
-  window.clearTimeout(copiedTimer)
-  copiedTimer = window.setTimeout(() => (copied.value = false), 1500)
-}
-
 function key(e: KeyboardEvent) {
   if (e.key !== 'Escape') return
   e.stopPropagation()
@@ -235,15 +205,7 @@ const nested = `${rowBase} grid-cols-[84px_1fr] pl-6.5`
           </ul>
         </template>
 
-        <div class="mt-4 mb-1.5 flex items-center">
-          <h4 class="t-section-title m-0 flex-1">Example</h4>
-          <UiButton size="sm" :aria-label="copied ? 'Copied' : 'Copy the example'" @click="copy">
-            <component :is="copied ? IconDone : IconCopy" />{{ copied ? 'Copied' : 'Copy' }}
-          </UiButton>
-        </div>
-        <pre
-          class="m-0 rounded-control bg-s1 px-3 py-2 font-mono text-xs/[19px] break-words whitespace-pre-wrap [tab-size:4]"
-        ><span v-for="(t, i) in example" :key="i" :class="t.cls">{{ t.text }}</span></pre>
+        <HelpCode title="Example" :code="entry.example" />
 
         <template v-if="entry.see?.length">
           <h4 :class="heading">See also</h4>

@@ -955,6 +955,7 @@
     {
       "type": "cylinder",
       "id": "ram",
+      "label": "Ram",
       "valve": "closedCentre",
       "rest": "retracted",
       "stroke": 60,

@@ -468,6 +468,7 @@
     {
       "type": "process",
       "id": "mark",
+      "label": "Laser",
       "origin": [0, 0, 200.5],
       "reach": 3,
       "becomes": "{kind}-marked",

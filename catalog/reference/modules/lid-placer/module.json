@@ -1283,6 +1283,7 @@
     {
       "type": "cylinder",
       "id": "swing",
+      "label": "Arm",
       "valve": "bistable",
       "rest": "retracted",
       "stroke": 180,
@@ -1292,6 +1293,7 @@
     {
       "type": "cylinder",
       "id": "z",
+      "label": "Lift",
       "valve": "monostable",
       "rest": "retracted",
       "stroke": 42,
@@ -1302,6 +1304,7 @@
     {
       "type": "gripper",
       "id": "cup",
+      "label": "Vacuum",
       "tip": "tip",
       "reach": 3,
       "cup": 30,
@@ -1328,6 +1331,7 @@
     {
       "type": "cylinder",
       "id": "push",
+      "label": "Slider",
       "valve": "monostable",
       "rest": "retracted",
       "stroke": 95,

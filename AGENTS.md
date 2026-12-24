@@ -99,9 +99,10 @@ Then open `http://127.0.0.1:8765/`. Questions are the app's own there too, and w
 - `internal/model`: reads and validates the files, and resolves a station into numbers.
 - `internal/sim` and `internal/engine`: the simulation.
 - `internal/simapp`: the Wails services the frontend calls. Projects are in `projects.go`, saving their files in place in `document.go`, their originals in `original.go`, project files and hand-outs in `exercisefile.go`, an exercise's solution and its check in `solution.go`, the builder in `builder.go`.
+- `internal/modhelp`: the help of a module, worked out by running it.
 - `internal/link`: connections to external PLCs.
 - `internal/plcprog`, `st/`: the soft PLC and its compiler.
-- `frontend/src`: `ui/` has the general controls and the theme, `components/` the app's own parts with a folder for each area (`shell`, `settings`, `project`, `station`, `simulation`, `builder`, `wiring`, `plc`, `io`, `exercise`, `library` and `editor`, the programming tool on CodeMirror 6), `pages/` a file for each page in the router, `state/` what they share, `utils/` helpers without state, `viewer/` the 3D engine (plain three.js, no Vue) and `lab/` the lab.
+- `frontend/src`: `ui/` has the general controls and the theme, `components/` the app's own parts with a folder for each area (`shell`, `settings`, `project`, `station`, `simulation`, `builder`, `wiring`, `plc`, `io`, `exercise`, `help`, `library` and `editor`, the programming tool on CodeMirror 6), `pages/` a file for each page in the router, `state/` what they share, `utils/` helpers without state, `viewer/` the 3D engine (plain three.js, no Vue) and `lab/` the lab.
 - `catalog/base` and `catalog/reference`: the built-in collections.
 - `licences`: the licences of the Go modules, generated. The frontend's build adds those of the packages in its bundle (`frontend/licences.ts`).
 - `branding`: the logo, the mascot and the style guide. Its scripts draw the files and check the look.

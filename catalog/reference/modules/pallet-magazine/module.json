@@ -427,6 +427,7 @@
     {
       "type": "cylinder",
       "id": "push",
+      "label": "Pusher",
       "valve": "monostable",
       "rest": "retracted",
       "stroke": "stroke",

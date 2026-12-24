@@ -36,6 +36,7 @@ type Service struct {
 	bundle *model.Bundle
 	ctx    context.Context
 	stop   context.CancelFunc
+	helps  helps
 
 	// mu guards the fields above being replaced by another station, and plc.
 	mu sync.Mutex

@@ -1,11 +1,13 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import { project, simulation, useSim } from '../../state/sim'
-import { exerciseSide } from '../../state/layout'
+import { exerciseSide, moduleSide } from '../../state/layout'
 import UiPanelHeader from '../../ui/UiPanelHeader.vue'
 import UiTabs from '../../ui/UiTabs.vue'
 import UiButton from '../../ui/UiButton.vue'
 import UiIconButton from '../../ui/UiIconButton.vue'
+import ModuleHelp from '../help/ModuleHelp.vue'
+import { says, useModuleHelp } from '../help/moduleHelp'
 import CheckList from '../exercise/CheckList.vue'
 import ConnectorsSection from '../wiring/ConnectorsSection.vue'
 import PlcSection from '../plc/PlcSection.vue'
@@ -16,8 +18,8 @@ import IconBack from '~icons/fluent/arrow-left-16-regular'
 
 // The side bar on the right of a running station: the station's inputs and outputs, or what was
 // clicked in the 3D view or in the side bar on the left: a workpiece, to take it off the station,
-// or a module, with what can be done with it while it runs: its controls, and its signals and I/O connectors
-// with their live pins, or for a PLC how it is connected and its program. The arrow in its header,
+// or a module, with what can be done with it while it runs: its controls, and in tabs its signals and
+// I/O connectors with their live pins and the help on what they do, or for a PLC how it is connected and its program. The arrow in its header,
 // or clicking beside it in the 3D view, goes back to the inputs and outputs; how the station is
 // built and wired is for the other views. A project on an exercise has its check there too, in a
 // tab beside the inputs and outputs, to watch the station while it is checked.
@@ -29,6 +31,10 @@ function back() {
 }
 const kindName = (kind: string) => scene.value?.workpieces.kinds?.find((k) => k.id === kind)?.label ?? kind
 const panelWidgets = computed(() => (selected.value?.controls ?? []).filter((w) => w.show === 'panel'))
+// A module's help stands beside its signals where it says more than they do.
+const { help, loaded } = useModuleHelp(sim, () => (selected.value && !selected.value.isPlc ? selected.value.id : null))
+const hasSignals = computed(() => (selected.value?.connectors ?? []).some((c) => c.pins?.some((p) => p.function || p.wired)))
+const helps = computed(() => !!help.value?.parts?.some(says))
 // Only the running simulation has an exercise to check, not a module's preview in the library.
 const exercise = computed(() => (sim === simulation ? (project.value?.exercise ?? '') : ''))
 </script>
@@ -54,14 +60,36 @@ const exercise = computed(() => (sim === simulation ? (project.value?.exercise ?
         ><template #before
           ><UiIconButton label="Back to the inputs and outputs" @click="back"><IconBack /></UiIconButton></template
       ></UiPanelHeader>
-      <div class="min-h-0 flex-1 overflow-y-auto">
-        <section v-if="panelWidgets.length" class="t-section">
-          <h3 class="t-section-title">Controls</h3>
-          <WidgetList :widgets="panelWidgets" />
-        </section>
-        <PlcSection v-if="selected.isPlc" :signals="false" />
-        <ConnectorsSection v-else :connectors="selected.connectors ?? []" />
-      </div>
+      <section v-if="panelWidgets.length" class="t-section shrink-0">
+        <h3 class="t-section-title">Controls</h3>
+        <WidgetList :widgets="panelWidgets" />
+      </section>
+      <div v-if="selected.isPlc" class="min-h-0 flex-1 overflow-y-auto"><PlcSection :signals="false" /></div>
+      <!-- Its help takes a moment to work out, so nothing shows that would then move. -->
+      <template v-else-if="loaded === selected.id">
+        <UiTabs
+          v-if="hasSignals && helps"
+          v-model="moduleSide"
+          label="About the module"
+          flush
+          class="min-h-0 flex-1"
+          :tabs="[
+            { value: 'signals', label: 'Signals' },
+            { value: 'help', label: 'Help' },
+          ]"
+        >
+          <template #signals><ConnectorsSection :connectors="selected.connectors ?? []" /></template>
+          <template #help><ModuleHelp :key="selected.id" :help="help!" :instance="selected.id" class="p-3" /></template>
+        </UiTabs>
+        <!-- It scrolls, so the keyboard can reach it, as it does a tab's panel. -->
+        <div v-else tabindex="0" class="min-h-0 flex-1 overflow-y-auto focus-visible:-outline-offset-2">
+          <ConnectorsSection v-if="hasSignals" :connectors="selected.connectors ?? []" />
+          <section v-else-if="!panelWidgets.length" class="t-section flex flex-col gap-3">
+            <p class="m-0 text-muted">It has no signals, so there is nothing to control.</p>
+            <ModuleHelp v-if="help?.also?.length" :help="help" :instance="selected.id" />
+          </section>
+        </div>
+      </template>
     </template>
     <UiTabs
       v-else-if="exercise"

@@ -3283,6 +3283,7 @@
     {
       "type": "axis",
       "id": "dial",
+      "label": "Dial",
       "stroke": 360,
       "speed": "speed",
       "wrap": true,

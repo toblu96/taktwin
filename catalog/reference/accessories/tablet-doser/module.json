@@ -747,6 +747,7 @@
     {
       "type": "cylinder",
       "id": "push",
+      "label": "Slider",
       "valve": "monostable",
       "rest": "retracted",
       "stroke": 32,
