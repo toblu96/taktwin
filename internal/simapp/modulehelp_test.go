@@ -14,7 +14,7 @@ func TestAModuleOfTheStationHasHelp(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if len(h.Parts) != 4 || h.Parts[0].Name != "Bridge" || h.Parts[0].Table.Rows[0].Text != "0 · 1500 mm" {
+	if len(h.Parts) != 5 || h.Parts[0].Name != "Together" || h.Parts[1].Name != "Bridge" || h.Parts[1].Table.Rows[0].Text != "0 · 1500 mm" {
 		t.Errorf("the gantry's help is %+v", h.Parts)
 	}
 	if again, _ := s.ModuleHelp("gantry"); again != h {
@@ -41,7 +41,7 @@ func TestAModuleInTheLibraryHasHelp(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if len(h.Parts) != 4 || h.Parts[0].Name != "Rollers" {
+	if len(h.Parts) != 5 || h.Parts[0].Name != "Together" || h.Parts[1].Name != "Rollers" {
 		t.Errorf("the conveyor's help is %+v", h.Parts)
 	}
 	s.Close()
