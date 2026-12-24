@@ -25,7 +25,7 @@ type LinkInfo struct {
 }
 
 // LinkReporter is implemented by controllers that reach a PLC over a connection. Such a
-// PLC runs on the wall clock, so the simulation has to run at real speed with it.
+// PLC runs on the wall clock, unless it is a Follower that follows the station.
 type LinkReporter interface {
 	Link() LinkInfo
 }

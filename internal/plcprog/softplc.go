@@ -16,9 +16,10 @@ import (
 )
 
 // Soft is a soft PLC inside the app: it runs a compiled Structured Text program on its
-// task's cycle, and serves its Bits list over OPC UA as CODESYS does, so that the
-// simulation connects to it like to any other PLC. A programming tool downloads, starts,
-// watches and forces it.
+// task's cycle, and serves its inputs and outputs over OPC UA, as a PLC outside the app does.
+// Connected to a station it is scanned in step with it, so that a slow computer slows both
+// down together, and on its own it runs on the wall clock. A programming tool downloads,
+// starts, watches and forces it.
 type Soft struct {
 	mu     sync.Mutex
 	name   string
