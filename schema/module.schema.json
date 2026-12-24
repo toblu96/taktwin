@@ -719,6 +719,124 @@
       },
       "type": "object"
     },
+    "HelpDef": {
+      "additionalProperties": false,
+      "description": "HelpDef is what a module's author adds to the help that the app works out by itself: what its signals mean together, and examples of how to use them. A mistake in it never keeps the module from working. What has one is left out, and Problems says why.",
+      "properties": {
+        "examples": {
+          "description": "Examples show how to use the module. The app runs each one, and makes a timing diagram and a program of it.",
+          "items": {
+            "$ref": "#/$defs/HelpExampleDef"
+          },
+          "type": "array"
+        },
+        "notes": {
+          "description": "Notes are sentences that are good to know. {homed} in one is the signal at that pin, which has another name in a program.",
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "tables": {
+          "description": "Tables say what signals mean together, such as the bits of a code.",
+          "items": {
+            "$ref": "#/$defs/HelpTableDef"
+          },
+          "type": "array"
+        }
+      },
+      "type": "object"
+    },
+    "HelpExampleDef": {
+      "additionalProperties": false,
+      "description": "HelpExampleDef is an example of how to use the module, done step by step.",
+      "properties": {
+        "name": {
+          "description": "Name says what the example does, such as Take a workpiece out of level 2.",
+          "type": "string"
+        },
+        "steps": {
+          "items": {
+            "$ref": "#/$defs/HelpStepDef"
+          },
+          "type": "array"
+        }
+      },
+      "type": "object"
+    },
+    "HelpPlaceDef": {
+      "additionalProperties": false,
+      "description": "HelpPlaceDef is a workpiece that an example puts on.",
+      "properties": {
+        "kind": {
+          "description": "Kind is the kind of workpiece, as the workpiece set names it.",
+          "type": "string"
+        },
+        "on": {
+          "description": "On is the id of a transport, a sensor or a placeWorkpiece action of the module, or of a module it contains, such as belt or stopper.belt.",
+          "type": "string"
+        }
+      },
+      "type": "object"
+    },
+    "HelpStepDef": {
+      "additionalProperties": false,
+      "description": "HelpStepDef is a step of an example. It puts a workpiece on, switches signals, and then waits.",
+      "properties": {
+        "for": {
+          "description": "For is how many seconds the step goes on after that.",
+          "type": "number"
+        },
+        "place": {
+          "$ref": "#/$defs/HelpPlaceDef",
+          "description": "Place puts a workpiece on the module, or in front of a sensor."
+        },
+        "say": {
+          "description": "Say tells what the step does. It shows while the example plays, and stands as a comment in the program.",
+          "type": "string"
+        },
+        "set": {
+          "additionalProperties": {
+            "type": "boolean"
+          },
+          "description": "Set switches outputs of the PLC on or off, by their pins.",
+          "type": "object"
+        },
+        "until": {
+          "additionalProperties": {
+            "type": "boolean"
+          },
+          "description": "Until are the inputs of the PLC that the step waits for, and how each has to be. The example fails where they do not come.",
+          "type": "object"
+        }
+      },
+      "type": "object"
+    },
+    "HelpTableDef": {
+      "additionalProperties": false,
+      "description": "HelpTableDef is a table of what signals mean together.",
+      "properties": {
+        "rows": {
+          "additionalProperties": {
+            "type": "string"
+          },
+          "description": "Rows say what each combination means, as \"001\": \"level 2\", with a digit for each signal: 0 for off, 1 for on and - where it makes no difference.",
+          "type": "object"
+        },
+        "signals": {
+          "description": "Signals are pins of the module, in the order of the digits in Rows, by the pin alone or with its connector, such as X1.Q0.",
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "title": {
+          "description": "Title says what the table is about, such as Level to take from.",
+          "type": "string"
+        }
+      },
+      "type": "object"
+    },
     "ImageDef": {
       "additionalProperties": false,
       "description": "ImageDef is the size of a PLC's image, in bytes.",
@@ -979,6 +1097,10 @@
         "group": {
           "description": "where the library lists an accessory, such as Sensors",
           "type": "string"
+        },
+        "help": {
+          "$ref": "#/$defs/HelpDef",
+          "description": "Help is what its author adds to the help that the app works out by itself, for which the module is in format 4."
         },
         "id": {
           "type": "string"

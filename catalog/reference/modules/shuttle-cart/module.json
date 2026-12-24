@@ -3,7 +3,7 @@
   "id": "shuttle-cart",
   "version": 2,
   "name": "Roller shuttle",
-  "description": "A cart that drives along floor tracks, with a roller deck that takes a pallet or a box from a conveyor beside it and hands it on to another. The PLC drives it over a radio link: on, the branch at the next junction, and the rollers either way, and it reads two sensors underneath that see markers on the floor at the left and right of the track, and two light barriers at the ends of the deck. Its own distance sensor stops it while something is near ahead, whatever the PLC says, and so do the emergency stop and an open safety circuit.",
+  "description": "Carries a pallet or a box along floor tracks. Its roller deck takes the load from a conveyor beside it and hands it on to another. The PLC drives it over a radio link: on, the branch at the next junction, and the rollers either way, and it reads two sensors underneath that see markers on the floor at the left and right of the track, and two light barriers at the ends of the deck. Its own distance sensor stops it while something is near ahead, whatever the PLC says, and so do the emergency stop and an open safety circuit.",
   "parameters": [
     {
       "id": "deck",

@@ -4,7 +4,7 @@
   "version": 1,
   "group": "Sensors",
   "name": "Level sensor",
-  "description": "A capacitive sensor, M18, in a clamp on a bracket in the slot of a cup belt's side profile, at the height a full cup is filled to at least. It sees the juice through the wall of the cup, but not the empty plastic, so it switches only while a cup that is filled high enough passes it. A diffuse sensor lower down sees that a cup passes at all.",
+  "description": "Sees whether a cup that passes is filled high enough. It is a capacitive sensor, M18, in a clamp on a bracket in the slot of a cup belt's side profile, at the height a full cup is filled to at least. It sees the juice through the wall of the cup, but not the empty plastic, so it switches only while a cup that is filled high enough passes it. A diffuse sensor lower down sees that a cup passes at all.",
   "workpieces": "filling-parts",
   "parameters": [
     {

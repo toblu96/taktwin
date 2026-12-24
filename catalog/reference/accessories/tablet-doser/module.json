@@ -4,7 +4,7 @@
   "version": 1,
   "group": "Mechanical",
   "name": "Tablet doser",
-  "description": "A tube magazine of tablets over a cup belt, on a stand of slotted profile from a bracket in the slot of the belt's side profile. A compact cylinder pushes the lowest tablet off the plate under the clear tube, and it drops through a small funnel into the cup that waits below. Under the funnel it falls through the window of a small light grid in a frame, which gives a short pulse for each tablet that passes, so the PLC can count what went in rather than what it pushed. A fork sensor across the bottom of the tube says when it is empty, and a slider that pushes from an empty tube doses nothing.",
+  "description": "Drops tablets into a cup on a belt, one at a time. It is a tube magazine of tablets over the cup belt, on a stand of slotted profile from a bracket in the slot of the belt's side profile. A compact cylinder pushes the lowest tablet off the plate under the clear tube, and it drops through a small funnel into the cup that waits below. Under the funnel it falls through the window of a small light grid in a frame, which gives a short pulse for each tablet that passes, so the PLC can count what went in rather than what it pushed. A fork sensor across the bottom of the tube says when it is empty, and a slider that pushes from an empty tube doses nothing.",
   "workpieces": "filling-parts",
   "parameters": [
     {

@@ -1,10 +1,24 @@
 {
-  "format": 3,
+  "format": 4,
   "id": "marking-laser",
-  "version": 2,
+  "version": 3,
   "name": "Marking laser",
-  "description": "A fibre laser marker over a nest of an index table: its scan head with an f-theta lens hangs from the arm of a column. Started, it writes a code round the rim of the housing under it, which takes a moment, and says when it is busy and when it is done; a code reader can read the code later. A shroud round the beam keeps the light in, with a nozzle for the fume extraction. A diffuse sensor on the column sees whether a housing stands in the nest.",
+  "description": "Writes a code onto the housing in a nest of an index table. It is a fibre laser marker, whose scan head with an f-theta lens hangs from the arm of a column. Started, it writes a code round the rim of the housing under it, which takes a moment, and says when it is busy and when it is done; a code reader can read the code later. A shroud round the beam keeps the light in, with a nozzle for the fume extraction. A diffuse sensor on the column sees whether a housing stands in the nest.",
   "workpieces": "assembly-parts",
+  "help": {
+    "notes": ["{done} stays on until {start} goes off. Take {start} off before the next housing, or nothing marks it."],
+    "examples": [
+      {
+        "name": "Mark a housing",
+        "steps": [
+          { "place": { "on": "mark", "kind": "housing" } },
+          { "say": "Wait for a housing", "until": { "present": true }, "for": 0.3 },
+          { "say": "Mark it", "set": { "start": true }, "until": { "done": true }, "for": 0.3 },
+          { "say": "Take the command off", "set": { "start": false }, "until": { "done": false } }
+        ]
+      }
+    ]
+  },
   "parameters": [
     {
       "id": "markTime",

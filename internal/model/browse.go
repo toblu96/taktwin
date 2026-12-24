@@ -358,8 +358,9 @@ type SceneTest struct {
 	Kinds []string `json:"kinds,omitempty"`
 }
 
-// addPreviewTests adds the ways to try out one module: a workpiece held in front of
-// each sensor, and one placed on each transport of its own.
+// addPreviewTests adds the ways to try out one module: a workpiece held in front of each
+// sensor, one placed on each transport of its own, and for a module without a transport, one
+// where each process works.
 func (r *resolver) addPreviewTests() {
 	r.tests = map[string][]SceneTest{}
 	if !r.bundle.Preview || len(r.bundle.Station.Docks) > 0 || len(r.bundle.Station.Placing) > 0 {
@@ -417,6 +418,49 @@ func (r *resolver) addPreviewTests() {
 		place.Kinds = kinds
 		r.plan.Actions[s.Name+".test"] = place
 	}
+	for i := range r.plan.Processes {
+		p := &r.plan.Processes[i]
+		instance, id, _ := cutLast(p.Name, ".")
+		in := r.instances[instance]
+		if in == nil || len(in.mod.Transport) > 0 {
+			continue
+		}
+		z, kinds := r.under(p)
+		if len(kinds) == 0 {
+			continue
+		}
+		r.plan.Segments = append(r.plan.Segments, SegmentPlan{
+			Name: p.Name + ".test", From: Point{p.Origin.X, p.Origin.Y, z}, To: Point{p.Origin.X + 1, p.Origin.Y, z},
+			Length: 1, Drive: -1, Reverse: -1, Factor: -1, FreeFrom: -1, Next: -1, Prev: -1, Travel: r.state(p.Name + ".test.travel"), Count: r.state(p.Name + ".test.count"), Before: r.state(p.Name + ".test.before"),
+		})
+		label := "Put where it works"
+		if about := r.plan.Devices[p.Name].Label; about != "" {
+			label = "Put under the " + strings.ToLower(strings.TrimPrefix(about, "the "))
+		}
+		add(instance, id, label, len(r.plan.Segments)-1, 0, true, kinds)
+	}
+}
+
+// under is the height at which the most kinds of workpiece stand with their top where a process
+// works, and those kinds.
+func (r *resolver) under(p *ProcessPlan) (z float64, kinds []string) {
+	height := func(k *WorkpieceKind) float64 {
+		return cmp.Or(k.Height, r.bundle.Workpieces.Height)
+	}
+	all := r.bundle.Workpieces.Kinds
+	for i := range all {
+		base := p.Origin.Z - p.Reach/2 - height(&all[i])
+		var fit []string
+		for k := range all {
+			if top := base + height(&all[k]); top <= p.Origin.Z && top >= p.Origin.Z-p.Reach {
+				fit = append(fit, all[k].ID)
+			}
+		}
+		if len(fit) > len(kinds) {
+			z, kinds = base, fit
+		}
+	}
+	return z, kinds
 }
 
 // halfAt is how far a kind of workpiece reaches from its middle at a height over its bottom.

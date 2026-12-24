@@ -3,7 +3,7 @@
   "id": "swing-arm",
   "version": 1,
   "name": "Swing arm",
-  "description": "A long arm on a post beside a belt, with a belt on edge along its face, round a pulley at each end. At rest it lies along the near edge of the belt, out of the way. Swung in by the rotary drive on its post, it stands across the belt at an angle, and the parcels that run against it slide along it and off the far side, onto what lies there. It has to be in before a parcel reaches it and stay there until the parcel has gone, and swinging into a parcel hits it. Two switches on the drive say whether it is in or out.",
+  "description": "Steers parcels off the side of a belt while it is swung in. It is a long arm on a post beside the belt, with a belt on edge along its face, round a pulley at each end. At rest it lies along the near edge of the belt, out of the way. Swung in by the rotary drive on its post, it stands across the belt at an angle, and the parcels that run against it slide along it and off the far side, onto what lies there. It has to be in before a parcel reaches it and stay there until the parcel has gone, and swinging into a parcel hits it. Two switches on the drive say whether it is in or out.",
   "parameters": [
     {
       "id": "width",

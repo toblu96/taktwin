@@ -3,7 +3,7 @@
   "id": "carton-feeder",
   "version": 3,
   "name": "Carton feeder",
-  "description": "A wall across the start of a belt, with a doorway hung with a strip curtain, through which loads come in from the hall behind, picked at random: cartons, parcels for a sorter, or pallets and boxes. While the key switch beside the doorway is on, it puts one each few seconds, as soon as there is room on the belt, and its lamp is lit.",
+  "description": "Brings loads onto the start of a belt, picked at random. They come from the hall behind through a doorway in a wall, hung with a strip curtain: cartons, parcels for a sorter, or pallets and boxes. While the key switch beside the doorway is on, it puts one each few seconds, as soon as there is room on the belt, and its lamp is lit.",
   "parameters": [
     {
       "id": "width",

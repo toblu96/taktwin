@@ -21,6 +21,14 @@ export function collectionName(id: string | undefined) {
   return collections.value.find((c) => c.id === id && !c.shadowed)?.name ?? id
 }
 
+// editable says whether a collection is a folder of files that people can change, and not one that
+// is built in or installed as a package.
+export function editable(id: string | undefined) {
+  if (!id) return true
+  const c = collections.value.find((x) => x.id === id && !x.shadowed)
+  return !!c && c.source !== 'built-in' && !!c.path && !c.path.endsWith('.taktwin')
+}
+
 // grouped sorts things by the collection they come from: the user's own first, then the
 // collections in the library's order.
 export function grouped<T extends { collection?: string }>(items: T[]): { id: string; name: string; items: T[] }[] {

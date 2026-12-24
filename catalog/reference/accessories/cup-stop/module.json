@@ -4,7 +4,7 @@
   "version": 1,
   "group": "Actuators",
   "name": "Cup stop",
-  "description": "A compact cylinder, flanged to a bracket in the slot of a cup belt's side profile, whose spring pushes a stop head 30 mm in across the belt, so that each cup stops against it while the belt slides on under it. Air pulls the head back and lets the cup go. A diffuse sensor on the bracket sees whether a cup stands at the stop, and a reed switch on the cylinder whether the head is back.",
+  "description": "Stops each cup, while the belt slides on under it. It is a compact cylinder, flanged to a bracket in the slot of a cup belt's side profile, whose spring pushes a stop head 30 mm in across the belt. Air pulls the head back and lets the cup go. A diffuse sensor on the bracket sees whether a cup stands at the stop, and a reed switch on the cylinder whether the head is back.",
   "workpieces": "filling-parts",
   "parameters": [
     {

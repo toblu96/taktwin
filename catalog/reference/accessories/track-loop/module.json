@@ -5,7 +5,7 @@
   "group": "Mechanical",
   "name": "Track loop",
   "role": "station",
-  "description": "A hall floor with a loop of tracks marked on it, which shuttle carts drive round: two straights joined by half circles, and a second back straight beside the first, further out, which a cart takes at the end of the far half circle while its branch is on. Both back straights lead into the near half circle again.",
+  "description": "Gives shuttle carts a loop of tracks to drive round. The tracks are marked on a hall floor: two straights joined by half circles, and a second back straight beside the first, further out, which a cart takes at the end of the far half circle while its branch is on. Both back straights lead into the near half circle again.",
   "parameters": [
     {
       "id": "length",

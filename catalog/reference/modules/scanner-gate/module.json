@@ -3,7 +3,7 @@
   "id": "scanner-gate",
   "version": 1,
   "name": "Scanner gate",
-  "description": "A portal over a belt with a code reader in its crossbar, which reads the label on top of each parcel that passes under it, and a light barrier between its posts that says a parcel is there. It gives the PLC the read and the code as two bits, the destination 1 to 3. A parcel under it whose label it cannot read lights the red lamp, one it reads the green.",
+  "description": "Reads the label on top of each parcel that passes under it. It is a portal over a belt with a code reader in its crossbar, and a light barrier between its posts that says a parcel is there. It gives the PLC the read and the code as two bits, the destination 1 to 3. A parcel under it whose label it cannot read lights the red lamp, one it reads the green.",
   "parameters": [
     {
       "id": "width",

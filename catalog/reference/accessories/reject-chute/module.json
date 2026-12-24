@@ -4,7 +4,7 @@
   "group": "Mechanical",
   "version": 1,
   "name": "Reject chute",
-  "description": "A stainless chute on a post beyond the rim of an index table that takes the parts a reject ejector pushes out of a nest, and lets them slide into a red tote. The tote counts what falls into it.",
+  "description": "Takes rejected parts from an index table into a red tote. It is a stainless chute on a post beyond the rim of the table, and the parts that a reject ejector pushes out of a nest slide down it. The tote counts what falls into it.",
   "workpieces": "assembly-parts",
   "mounts": [
     {

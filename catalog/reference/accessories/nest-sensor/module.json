@@ -4,7 +4,7 @@
   "version": 1,
   "group": "Sensors",
   "name": "Nest sensor",
-  "description": "A diffuse sensor on a post of slotted profile that looks down into a nest of an index table and sees whether a part is in it, as a check that a nest is empty before it is loaded.",
+  "description": "Sees whether a part is in a nest of an index table. It is a diffuse sensor on a post of slotted profile that looks down into the nest, as a check that it is empty before it is loaded.",
   "workpieces": "assembly-parts",
   "mounts": [
     {

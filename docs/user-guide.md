@@ -141,6 +141,8 @@ A module clicked in **Simulation** has a tab **Help** beside its **Signals**, an
 
 The app works all this out by running the module, with the settings it has in the station, and trying its signals and the station's workpieces. So it fits every module, also those of a collection you made or imported, and changes with their settings. A signal that belongs to nothing that moves, such as a button, is under **Signals** only.
 
+Some modules have help that their author wrote as well, such as what the bits of a code mean, or a whole job step by step. Its examples are run by the app like the rest: in the Library, **Show me** plays one and says above the diagram what each step does. A long wait is cut out of the diagram, with how long it was below the gap, and **Show me** runs faster through it. What is about several parts at once is on a page called **Together**, which opens first. [Writing help of your own](authoring.md#writing-help-of-your-own) shows how to add it to a module.
+
 ### Testing I/O by hand
 
 The I/O test cuts the programs of all the station's PLCs off from the I/O. Start and end it with the **I/O test** switch in the top bar; while it runs, an amber frame runs round the 3D view, and **All outputs off** in its corner switches every output off. The lamp of each output turns into a push button that switches it, in the inputs and outputs on the right and on a module's pins, and analogue outputs set to a value, while inputs show live. An external PLC keeps running on its own, with its inputs frozen. Ending the test switches all outputs off and restarts the programs; connecting a PLC ends it too.

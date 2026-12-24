@@ -4,7 +4,7 @@
   "version": 3,
   "group": "Mechanical",
   "name": "Machine table",
-  "description": "A frame of aluminium profiles with 8 mm T-slots on levelling feet: legs of 80 × 80, rails of 80 × 40 under the top and of 40 × 40 lower down, with a shelf. The top is of aluminium T-slot plates, 40 mm thick, with an 8 mm slot every 50 mm, the grid of 8 mm profile plates. Machines of a cell are screwed into its slots, and I/O blocks onto the rails along the front and the back.",
+  "description": "Carries the machines of a cell. Its frame is of aluminium profiles with 8 mm T-slots on levelling feet: legs of 80 × 80, rails of 80 × 40 under the top and of 40 × 40 lower down, with a shelf. The top is of aluminium T-slot plates, 40 mm thick, with an 8 mm slot every 50 mm, the grid of 8 mm profile plates. Machines of a cell are screwed into its slots, and I/O blocks onto the rails along the front and the back.",
   "parameters": [
     {
       "id": "width",

@@ -312,6 +312,10 @@ func TestEveryBuiltInModuleHasHelp(t *testing.T) {
 				}
 				names[p.Name] = true
 				for _, pin := range p.pins() {
+					// The page about several parts repeats the signals of those it is about.
+					if p.Name == all {
+						continue
+					}
 					if seen[pin] {
 						t.Errorf("%s is in two parts", pin)
 					}

@@ -3,7 +3,7 @@
   "id": "belt-conveyor",
   "version": 3,
   "name": "Belt conveyor",
-  "description": "A belt conveyor as wide as its belt, which carries a carton wherever it is across it. Its end is open, where a carton runs onto what lies beyond, or closed by a bumper. It runs whenever the station runs, or while the PLC switches its motor on, and an encoder on its tail drum can count how far the belt has run. It is screwed onto the floor rails, light barriers and an I/O block onto the sides of its frame, and a pop-up transfer can be set into it.",
+  "description": "Carries cartons along on a belt, wherever they lie across it. The conveyor is as wide as its belt. Its end is open, where a carton runs onto what lies beyond, or closed by a bumper. It runs whenever the station runs, or while the PLC switches its motor on, and an encoder on its tail drum can count how far the belt has run. It is screwed onto the floor rails, light barriers and an I/O block onto the sides of its frame, and a pop-up transfer can be set into it.",
   "parameters": [
     {
       "id": "length",

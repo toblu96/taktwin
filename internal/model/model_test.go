@@ -3,10 +3,11 @@ package model
 import (
 	"encoding/json"
 	"io/fs"
+	"regexp"
 	"strings"
-	"testing/fstest"
-
 	"testing"
+	"testing/fstest"
+	"unicode/utf8"
 
 	"github.com/toblu96/taktwin/catalog"
 )
@@ -201,6 +202,25 @@ func TestEveryEntryCanBePreviewedOnItsOwn(t *testing.T) {
 		}
 		if len(plan.Scene.Instances) == 0 {
 			t.Errorf("%s %s has nothing to show", e.Level, e.ID)
+		}
+	}
+}
+
+// TestDescriptionsStartWithAShortSentence shows that the first sentence of every module and
+// accessory fits into the two lines that the Library shows of a description, and is all that a
+// station's tooltip says.
+func TestDescriptionsStartWithAShortSentence(t *testing.T) {
+	const most = 80
+	end := regexp.MustCompile(`[.!?](\s|$)`)
+	for _, e := range NewLibrary(catalog.Reference, catalog.Base).Entries() {
+		if e.Level != LevelModule && e.Level != LevelAccessory {
+			continue
+		}
+		at := end.FindStringIndex(e.Description)
+		if at == nil {
+			t.Errorf("%s: the description %q has no sentence", e.ID, e.Description)
+		} else if n := utf8.RuneCountInString(e.Description[:at[0]+1]); n > most {
+			t.Errorf("%s: the first sentence has %d characters, over %d: %q", e.ID, n, most, e.Description[:at[0]+1])
 		}
 	}
 }

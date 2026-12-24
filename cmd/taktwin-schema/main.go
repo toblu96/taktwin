@@ -180,6 +180,7 @@ type generator struct {
 var (
 	numType = reflect.TypeFor[model.Num]()
 	rawType = reflect.TypeFor[json.RawMessage]()
+	rowType = reflect.TypeFor[model.HelpRows]()
 )
 
 // schema gives the schema of a type, adding named structs to the definitions.
@@ -195,6 +196,8 @@ func (g *generator) schema(t reflect.Type) map[string]any {
 		return map[string]any{"$ref": "#/$defs/Num"}
 	case rawType:
 		return map[string]any{}
+	case rowType:
+		return map[string]any{"type": "object", "additionalProperties": map[string]any{"type": "string"}}
 	}
 	switch t.Kind() {
 	case reflect.Pointer:

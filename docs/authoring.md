@@ -32,7 +32,7 @@ While you work on it, let the app read the folder as it is:
 TAKTWIN_COLLECTIONS=~/work/bottling wails3 dev
 ```
 
-The installed app reads a folder in `collections/` of your folder the same way. After changing a file, **Settings › General › Reload** reads everything again, and the Library shows what does not load, with the reason. Give every file its schema for completion in an editor, such as `"$schema": "https://raw.githubusercontent.com/toblu96/taktwin/main/schema/module.schema.json"`.
+The installed app reads a folder in `collections/` of your folder the same way. After changing a module's file, **Reload** on its page in the Library reads it again. **Settings › General › Reload** does so for everything, the open station too, and the Library shows what does not load, with the reason. Give every file its schema for completion in an editor, such as `"$schema": "https://raw.githubusercontent.com/toblu96/taktwin/main/schema/module.schema.json"`.
 
 Check the whole collection before you share it:
 
@@ -103,6 +103,47 @@ The module's help comes by itself: the app runs the module, tries its signals an
 
 Look at the help in the Library as you go: a table that says something else than you meant shows a mistake in the devices or the wiring.
 
+### Writing help of your own
+
+The app sees what a module does, but not what it is for. It cannot know that three bits are the level of a rack, or that an axis is homed before its first order. Write that in the module's `help`:
+
+```json
+"format": 4,
+"help": {
+  "tables": [
+    {
+      "title": "Level to take from",
+      "signals": ["code1", "code0"],
+      "rows": { "00": "level 1", "01": "level 2", "1-": "level 3" }
+    }
+  ],
+  "notes": ["Home it first, or it takes no order. {homed} says when it is."],
+  "examples": [
+    {
+      "name": "Take a box out of level 2",
+      "steps": [
+        { "place": { "on": "level2", "kind": "box" } },
+        { "say": "Home it first", "set": { "home": true }, "until": { "homed": true } },
+        { "say": "Choose level 2", "set": { "home": false, "code0": true }, "for": 0.5 },
+        { "say": "Start, and wait until it is done", "set": { "start": true }, "until": { "done": true } }
+      ]
+    }
+  ]
+}
+```
+
+- A **table** says what signals mean together: a digit for each, `0`, `1`, or `-` where it makes no difference.
+- A **note** is a sentence that is good to know. A signal in braces shows by the name it has in the student's program.
+- An **example** is what a student should be able to do with the module. You write the steps; the app runs them, and makes the timing diagram, **Show me** and the program from what happened. Each step may put a workpiece on, switches signals, and waits: `until` a signal is as it should be, and then `for` some seconds. What it `say`s shows while the example plays, and is the comment in the program.
+
+Each lands on the page of the part whose signals it names, in the place of the app's own table or diagram there. What is about several parts at once gets a page called **Together**, which is the first to open. All the fields are in [help](../catalog/README.md#help).
+
+Work with the module open in the Library: change the file, press **Reload**, press **Show me**. A mistake leaves out only the table or example it is in, and the module still works. The Library says what is wrong above the help, such as *Step 3 waits for processing, which never came on. error came on instead.* Students do not see these messages in a station. An example is therefore a test of the module too: when a later change breaks it, `-validate` fails.
+
+The module's `description` stands above its help. Start it with one short sentence that says what the module does, such as *Presses a bushing into the housing in a nest of an index table.* How it is built comes after it: the Library shows two lines, and the rest behind **More**.
+
+Write only what the app cannot find out. Two or three notes and one good example help more than a page of text.
+
 If the engine has no primitive for what the module does, a module can bring a controller of its own as a `program` device in Structured Text (see [Programs](../catalog/README.md#programs)). A mechanism that even that cannot describe needs a new primitive in the engine. That is a change to the app, made for every station, never code for one module.
 
 ## Stations
@@ -144,7 +185,8 @@ To hand it out:
 
 ## Before sharing
 
-- `taktwin-cli -validate` passes, and **Problems** is empty while the station is edited.
+- `taktwin-cli -validate` passes, and **Problems** is empty while the station is edited. It loads every station and module, and runs the examples in the modules' help.
+- A collection with `help` in a module has `app` in its `collection.json`, as Taktwin 0.6.0 and older do not read module format 4.
 - Every check passes with a good program.
 - `version` in `collection.json` is raised.
 - Files for this repository name no particular vendor's training system: `catalog/public_test.go` refuses them. Such stations belong in a collection of their own.

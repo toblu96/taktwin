@@ -169,12 +169,24 @@ func (s *LibraryService) RunAction(name string, args map[string]string) error {
 	return e.RunAction(name, args)
 }
 
-// Reset puts everything back to how it started.
+// Reset puts everything back to how it started, at its own speed.
 func (s *LibraryService) Reset() error {
 	e, err := s.running()
 	if err != nil {
 		return err
 	}
+	e.SetSpeed(1)
 	e.Reset()
+	return nil
+}
+
+// SetSpeed sets how many times as fast as it is the preview runs, such as to get an example
+// through a long wait.
+func (s *LibraryService) SetSpeed(speed float64) error {
+	e, err := s.running()
+	if err != nil {
+		return err
+	}
+	e.SetSpeed(speed)
 	return nil
 }

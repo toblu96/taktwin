@@ -3,7 +3,7 @@
   "id": "pallet-conveyor",
   "version": 2,
   "name": "Pallet conveyor",
-  "description": "A roller conveyor for pallets of 1200 x 800 mm, lengthwise, driven by a gear motor at its end. Its motor runs both ways. It comes with three light barriers, at its start, in front of its stop and at its end, a pallet stop between its rollers with a clamp that holds the pallet in front of it, and an I/O block on its front frame. A bumper at its end holds pallets back, unless its end is open, where it hands them on.",
+  "description": "Carries pallets of 1200 × 800 mm lengthwise, either way. It is a roller conveyor, driven by a gear motor at its end. It comes with three light barriers, at its start, in front of its stop and at its end, a pallet stop between its rollers with a clamp that holds the pallet in front of it, and an I/O block on its front frame. A bumper at its end holds pallets back, unless its end is open, where it hands them on.",
   "parameters": [
     {
       "id": "length",

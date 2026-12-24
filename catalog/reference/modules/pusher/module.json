@@ -3,7 +3,7 @@
   "id": "pusher",
   "version": 3,
   "name": "Pusher",
-  "description": "A pneumatic pusher on a stand beside a belt: a cylinder whose two guide rods keep the padded blade straight. When its light barrier, which looks through a slot in the blade, sees a carton in front of it, the blade shoves the carton across the belt and off its far side, and comes back. Switched by the PLC instead, it has no light barrier: the PLC pushes through its valve and reads where the blade is from two switches on the cylinder.",
+  "description": "Pushes cartons across a belt and off its far side. It is a pneumatic pusher on a stand beside the belt: a cylinder whose two guide rods keep the padded blade straight. When its light barrier, which looks through a slot in the blade, sees a carton in front of it, the blade shoves the carton across the belt and off its far side, and comes back. Switched by the PLC instead, it has no light barrier: the PLC pushes through its valve and reads where the blade is from two switches on the cylinder.",
   "parameters": [
     {
       "id": "height",

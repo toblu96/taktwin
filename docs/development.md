@@ -12,7 +12,7 @@ wails3 task build   # build a native binary into bin/
 ```sh
 go test ./internal/... ./cmd/... ./catalog/...   # engine, builder, the reference station and the file formats
 (cd st && go test ./...)                         # the Structured Text compiler, a module of its own
-go run ./cmd/taktwin-cli -validate my.taktwin    # or a folder with a stations folder
+go run ./cmd/taktwin-cli -validate my.taktwin    # or a folder: its stations, its modules and their help
 go run ./cmd/taktwin-schema                      # writes schema/ from the Go types
 go run ./cmd/taktwin-licences                    # writes licences/, after the Go modules changed
 ```
@@ -43,7 +43,7 @@ Tests do not show whether a page works. `go build -tags server` builds the app i
 | `schema/` | JSON Schemas of the files of a collection, generated from the Go types |
 | `internal/model` | Loads and validates model files, and resolves them into numbers |
 | `internal/sim` | Runs any resolved station by the kinematic rules of [ADR 0003](adr/0003-kinematic-rules.md), from a small set of device and transport primitives, and the controllers modules bring. `plant.go` has the plant, its step and what the app calls; `actuators.go` cylinders, motors, axes and logic; `transport.go` workpieces on transports, handing on and falling; `contact.go` what stops a move and collisions; `grippers.go` jaws, suction cups and magnets; `workpiece.go` where a workpiece is, its shape and joining; `sensors.go`, `process.go`, `program.go`; `shape.go` footprints and profiles; `marks.go` and `check.go` what the builder shows and checks |
-| `internal/modhelp` | The help of a module: runs it on its own, tries its signals together and records what it does. `parts.go` sorts the signals to what they move or watch, `moves.go` tells of cylinders, belts and turntables, `positions.go` of axes with fixed positions, `sensors.go` of what a sensor sees. Its texts name a signal by its pin, as `{W.down}`, and the page puts the name in |
+| `internal/modhelp` | The help of a module: runs it on its own, tries its signals together and records what it does. `parts.go` sorts the signals to what they move or watch, `moves.go` tells of cylinders, belts and turntables, `positions.go` of axes with fixed positions, `sensors.go` of what a sensor sees. `written.go` checks what a module's author wrote in its `help`, runs the examples and writes their programs. Its texts name a signal by its pin, as `{W.down}`, and the page puts the name in |
 | `internal/plcio` | The PLC image, its addresses, and the `Controller` interface |
 | `internal/softplc` | The PLC used while none is connected, which keeps every output off |
 | `internal/engine` | Fixed 2 ms simulation clock that couples station and PLC, with no UI dependency. The speed moves the station only, and the PLCs stay on the wall clock; during a check (`BeginCheck`) the check moves the station itself and the soft PLCs are scanned on its time |

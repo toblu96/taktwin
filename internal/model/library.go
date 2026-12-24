@@ -334,13 +334,15 @@ func Formats(layer fs.FS) map[string]int {
 }
 
 // newestFormat is the newest format this build reads of a file, by its name: a station's,
-// an exercise's, or that of modules, parts and workpieces.
+// an exercise's, a module's, or that of parts and workpieces.
 func newestFormat(name string) int {
 	switch path.Base(name) {
 	case "station.json":
 		return StationFormat
 	case "exercise.json":
 		return ExerciseFormat
+	case "module.json":
+		return ModuleFormat
 	}
 	return FormatVersion
 }
@@ -683,11 +685,14 @@ func (b *Bundle) loadModules(l *Library, instances []InstanceDef, using []string
 					}
 				}
 			}
-			if err := checkFormat("module "+key, m.Format, OldestFormat, FormatVersion); err != nil {
+			if err := checkFormat("module "+key, m.Format, OldestFormat, ModuleFormat); err != nil {
 				return err
 			}
 			if err := m.checkRole(); err != nil {
 				return fmt.Errorf("module %s: %w", key, err)
+			}
+			if m.Help != nil && m.Format < ModuleFormat {
+				m.Help.problems = append(m.Help.problems, HelpProblem{Title: "Older apps can't say what is wrong", Text: fmt.Sprintf("A module with help is of format %d, but this one says %d. An older app fails on it without a word on updating.", ModuleFormat, m.Format)})
 			}
 			b.Modules[key] = m
 			if err := b.loadParts(l.Prefer(from), m.Model, nil); err != nil {

@@ -21,6 +21,8 @@ export interface SimApi {
   TakeWorkpiece?(id: number): PromiseLike<unknown>
   // Back to how it started; only the library offers it to its components.
   Reset?(): PromiseLike<unknown>
+  // How many times as fast as it is it runs, to get through a long wait.
+  SetSpeed?(speed: number): PromiseLike<unknown>
   // What a module does by its signals, worked out by running it on its own.
   ModuleHelp?(instance: string): PromiseLike<Help | null>
 }

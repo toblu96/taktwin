@@ -8,6 +8,7 @@ import UiButton from '../../ui/UiButton.vue'
 import UiIconButton from '../../ui/UiIconButton.vue'
 import ModuleHelp from '../help/ModuleHelp.vue'
 import { says, useModuleHelp } from '../help/moduleHelp'
+import { firstSentence } from '../../utils/text'
 import CheckList from '../exercise/CheckList.vue'
 import ConnectorsSection from '../wiring/ConnectorsSection.vue'
 import PlcSection from '../plc/PlcSection.vue'
@@ -56,7 +57,7 @@ const exercise = computed(() => (sim === simulation ? (project.value?.exercise ?
       </section>
     </template>
     <template v-else-if="selected">
-      <UiPanelHeader thing :title="selected.name" :tip="selected.description"
+      <UiPanelHeader thing :title="selected.name" :tip="firstSentence(selected.description ?? '')"
         ><template #before
           ><UiIconButton label="Back to the inputs and outputs" @click="back"><IconBack /></UiIconButton></template
       ></UiPanelHeader>

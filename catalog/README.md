@@ -35,6 +35,8 @@ cd my-collection && zip -r ../my-collection.taktwin .
 go run ./cmd/taktwin-cli -validate ../my-collection.taktwin
 ```
 
+`-validate` loads every station and every module, prints what the station checks find, and runs the examples in the modules' [help](#help). It fails when something does not load or a module's help has a mistake.
+
 ## module.json
 
 A module is a physical unit you could unscrew from where it stands. Its coordinates are local (mm, z up), so a station can place it anywhere.
@@ -50,6 +52,7 @@ A module is a physical unit you could unscrew from where it stands. Its coordina
 | `terminal` | The connectors and pins, and what each pin does |
 | `actions` | Functions of the model that people can trigger, such as putting a workpiece on |
 | `controls` | What appears when the module is clicked |
+| `help` | What the app cannot find out about the module by itself: tables, notes and examples for its page **Help**. See [help](#help) |
 | `modules`, `wires`, `cables`, `links` | Modules it contains, and how they join up inside it. A link with `if` is left out when that is false, for optional parts |
 | `sites`, `mounts` | Where other modules can be screwed to it, and where it is screwed down itself. See [Mounting](#mounting) |
 | `role` | What the module is to the builder beyond something to screw on. See [Roles](#roles) |
@@ -59,7 +62,7 @@ A module is a physical unit you could unscrew from where it stands. Its coordina
 
 Each device and each transport of a module has an id of its own, and each moving node one joint. Items that `when` switches between, of which only one is there at a time, may share one. A device and a transport of one id do not load where they share a state, such as a sink and a transport that both count with `out.count`.
 
-A `description` on a module is what people read in the library, so say what it is and what it does. The library previews every entry on its own, without a PLC. It does so with the workpieces its collection names, or with the set the module names in `workpieces` where it handles kinds that set does not have, and offers on each transport only the kinds of the `family` that the module's own `placeWorkpiece` actions on that transport name, such as cartons on a carton conveyor; without one, every kind.
+A `description` on a module is what people read in the library, so say what it is and what it does. Start with one short sentence, of 80 characters at most, that says what it does: the library shows two lines until someone opens the rest with **More**, and a station shows only that sentence, as the tooltip of the module's name. How it is built comes after it. The library previews every entry on its own, without a PLC. It does so with the workpieces its collection names, or with the set the module names in `workpieces` where it handles kinds that set does not have, and offers on each transport only the kinds of the `family` that the module's own `placeWorkpiece` actions on that transport name, such as cartons on a carton conveyor; without one, every kind.
 
 Any number can be an expression over parameters, such as `"length - 47"` or `"radius * sin(45)"`. Angles are degrees. Expressions know `+ - * /`, comparisons, `&&`, `||` and `!` (true is 1, and anything from 0.5 counts as true), and `sin`, `cos`, `asin`, `sqrt`, `abs`, `min` and `max`. Anything with `"when"` only exists if the expression isn't zero. A station can pass text with `texts`, used as `{name}` in text fields.
 
@@ -216,6 +219,30 @@ A control is a widget. It opens in a popup on the module when clicked, or in the
 | `lamp` | Shows a `state` |
 | `value` | Shows a `state` as a whole number with its `label`, as how many cartons a sink took |
 | `group` | Titled set of `widgets` |
+
+### help
+
+The app works out most of a module's help by running it. `help` adds what it cannot find out, and needs `"format": 4`. [Writing help of your own](../docs/authoring.md#writing-help-of-your-own) shows how to go about it.
+
+| Field | Holds |
+|---|---|
+| `tables` | What signals mean together: a `title`, the `signals`, and `rows` such as `"001": "level 2"`, with a digit for each signal, `0`, `1`, or `-` for either. The rows keep their order |
+| `notes` | Sentences that are good to know. `{homed}` is the signal at that pin, by the name it has in the program |
+| `examples` | Uses of the module: a `name` and `steps` |
+
+A step does what it has of these, in this order:
+
+| Field | Does |
+|---|---|
+| `say` | Tells what the step does, while the example plays and as a comment in the program |
+| `place` | Puts a workpiece of a `kind` `on` something: the id of a transport, a sensor, a device that works on workpieces, or a `placeWorkpiece` action. In a contained module it is named with that module, such as `stopper.belt` |
+| `set` | Switches outputs of the PLC on (`true`) or off (`false`). They stay so until a later step switches them |
+| `until` | Waits until inputs of the PLC are as given, for up to a minute |
+| `for` | Then waits this many seconds, up to 60 |
+
+Signals are named by their pin, such as `homed`, or with the connector, such as `X1.I0`, where two have a pin of that name. Tables and examples take signals that are on or off, not analogue ones; a note can name any.
+
+The app runs each example on the module alone, with its workpieces and default settings, and records it. A wait of more than 2.5 seconds in which nothing changes is cut short in the diagram. A table, note or example with a mistake is left out, and the Library and `-validate` say why; the module loads all the same.
 
 ## PLCs
 
@@ -381,7 +408,7 @@ A round workpiece at least as long as its radius can lie on its side, its axis l
 
 ## station.json
 
-A station file says its `format`, which is 7. Modules, parts and workpiece sets are format 3. The app also reads the formats before, stations of format 5 and the others of format 2, which the newer ones only add to, and refuses a newer one, which it might misread. The builder saves a station in the newest.
+A station file says its `format`, which is 7. Modules are format 4 when they have [help](#help) and format 3 otherwise, so that older apps read them too. Parts and workpiece sets are format 3. The app also reads the formats before, stations of format 5 and the others of format 2, which the newer ones only add to, and refuses a newer one, which it might misread. The builder saves a station in the newest.
 
 | Section | Defines |
 |---|---|

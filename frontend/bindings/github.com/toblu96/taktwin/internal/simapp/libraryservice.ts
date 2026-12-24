@@ -75,7 +75,7 @@ export function RemoveCollection(id: string): $CancellablePromise<void> {
 }
 
 /**
- * Reset puts everything back to how it started.
+ * Reset puts everything back to how it started, at its own speed.
  */
 export function Reset(): $CancellablePromise<void> {
     return $Call.ByID(2893674086);
@@ -122,4 +122,12 @@ export function SetParameter(id: string, value: number): $CancellablePromise<mod
  */
 export function SetPin(state: number, on: boolean): $CancellablePromise<void> {
     return $Call.ByID(1497604636, state, on);
+}
+
+/**
+ * SetSpeed sets how many times as fast as it is the preview runs, such as to get an example
+ * through a long wait.
+ */
+export function SetSpeed(speed: number): $CancellablePromise<void> {
+    return $Call.ByID(1858214824, speed);
 }

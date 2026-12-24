@@ -1,10 +1,36 @@
 {
-  "format": 3,
+  "format": 4,
   "id": "cup-filler",
-  "version": 1,
+  "version": 2,
   "name": "Cup filler",
   "description": "Fills cups by weight. A short belt on a single-point load cell carries a cup to a stop under the filling head and weighs all that stands on it, 0 to 10 V up to 500 g. The head hangs on a plate in front of a column of slotted profile: a tank of juice, and under it a valve block with two pneumatic valves into one nozzle, a large one for a fast coarse flow and a small one for the last grams. Each pours for as long as it is open. A guided cylinder lowers the nozzle out of its sleeve into the cup, so that the juice does not splash. A diffuse sensor sees whether a cup stands at the stop.",
   "workpieces": "filling-parts",
+  "help": {
+    "tables": [
+      {
+        "title": "What the valves let through",
+        "signals": ["coarse", "fine"],
+        "rows": { "00": "nothing", "10": "a lot, to get near the weight", "01": "a little, for the last grams", "11": "both together" }
+      }
+    ],
+    "notes": [
+      "The cup weighs something too: remember {weight} before you fill, and count from there.",
+      "Change to the small valve some grams before the weight you want, as the large one is too fast to stop on it."
+    ],
+    "examples": [
+      {
+        "name": "Fill a cup",
+        "steps": [
+          { "place": { "on": "weigh", "kind": "cup" } },
+          { "say": "Bring the cup to the stop", "set": { "run": true }, "until": { "cup": true }, "for": 0.3 },
+          { "say": "Nozzle down into the cup", "set": { "run": false, "lower": true }, "until": { "down": true } },
+          { "say": "Fill fast, here for a time instead of by weight", "set": { "coarse": true }, "for": 1.5 },
+          { "say": "The last grams slowly", "set": { "coarse": false, "fine": true }, "for": 1 },
+          { "say": "Nozzle up", "set": { "fine": false, "lower": false }, "until": { "up": true } }
+        ]
+      }
+    ]
+  },
   "parameters": [
     {
       "id": "coarse",

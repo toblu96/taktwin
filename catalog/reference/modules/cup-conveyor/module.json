@@ -3,7 +3,7 @@
   "id": "cup-conveyor",
   "version": 1,
   "name": "Cup conveyor",
-  "description": "A narrow flat belt between two aluminium profiles, 25 × 50 with a T-slot along their outer faces, that carries cups standing upright, wherever they are across it, as long as its motor runs. Stops, sensors and the like are screwed into the slots of the profiles on either side, and two stands carry it on the table. A gear motor drives it at its start. Its end is open, where a cup runs onto the belt that follows, or someone takes the cups off there and counts them.",
+  "description": "Carries cups standing upright, for as long as its motor runs. Its narrow flat belt, which takes them wherever they are across it, runs between two aluminium profiles, 25 × 50 with a T-slot along their outer faces. Stops, sensors and the like are screwed into the slots of the profiles on either side, and two stands carry it on the table. A gear motor drives it at its start. Its end is open, where a cup runs onto the belt that follows, or someone takes the cups off there and counts them.",
   "workpieces": "filling-parts",
   "parameters": [
     {

@@ -1,5 +1,5 @@
 import { computed, shallowRef, watch } from 'vue'
-import type { Help, Part } from '../../../bindings/github.com/toblu96/taktwin/internal/modhelp'
+import type { Example, Help, Part, Table } from '../../../bindings/github.com/toblu96/taktwin/internal/modhelp'
 import type { ScenePin } from '../../../bindings/github.com/toblu96/taktwin/internal/model'
 import type { Sim } from '../../state/sim'
 
@@ -37,7 +37,16 @@ export function useModuleHelp(sim: Sim, instance: () => string | null) {
 export const notes = (p: Part) => !!p.signals?.some((s) => s.note)
 
 /** says reports whether a part has more to it than its signals. */
-export const says = (p: Part) => !!(p.text?.length || p.table || p.diagram || p.notes?.length || notes(p))
+export const says = (p: Part) => !!(p.text?.length || tables(p).length || examples(p).length || p.notes?.length || notes(p))
+
+/** tables are a part's tables: the one worked out for it, or those the module's author wrote. */
+export const tables = (p: Part): Table[] => [...(p.table ? [p.table] : []), ...(p.tables ?? [])]
+
+/** examples are what a part shows over time: what was recorded, or the examples its author wrote. */
+export const examples = (p: Part): Example[] => [...(p.diagram ? [{ name: '', diagram: p.diagram, code: '' }] : []), ...(p.examples ?? [])]
+
+/** pages remembers which page of a module's help was open, also as its files are read again. */
+export const pages = new Map<string, string>()
 
 /** useSignals names the signals of a module: as the wiring does, and as its program does. */
 export function useSignals(sim: Sim, instance: () => string | null) {
@@ -64,6 +73,10 @@ export function useSignals(sim: Sim, instance: () => string | null) {
   }
   /** split is a text in pieces, those with a key being signals. */
   const split = (text: string) => text.split(/\{([^{}]+)\}/).map((t, i) => (i % 2 ? { key: t, text: name(t) } : { key: '', text: t }))
+  const plain = (text: string) =>
+    split(text)
+      .map((t) => t.text)
+      .join('')
   const program = (code: string) => code.replaceAll(/\{([^{}]+)\}/g, (_, key: string) => variable(key))
-  return { pinOf, name, split, program }
+  return { pinOf, name, split, plain, program }
 }

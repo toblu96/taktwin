@@ -1,8 +1,8 @@
 <script setup lang="ts">
-import { computed, ref, watch } from 'vue'
+import { computed, onBeforeUnmount, ref, watch } from 'vue'
 import type { EntryRef, SceneTest } from '../../../bindings/github.com/toblu96/taktwin/internal/model'
-import { collectionName } from '../../state/collections'
-import { current, entries, preview, reset, rootInstance } from '../../state/library'
+import { collectionName, editable } from '../../state/collections'
+import { current, entries, preview, reload, reset, rootInstance } from '../../state/library'
 import { newProject } from '../../state/sim'
 import ModuleHelp from '../help/ModuleHelp.vue'
 import { useModuleHelp } from '../help/moduleHelp'
@@ -21,7 +21,10 @@ import IconUp from '~icons/fluent/chevron-left-16-regular'
 import IconAdd from '~icons/fluent/add-16-regular'
 import IconOpen from '~icons/fluent/open-16-regular'
 import IconReset from '~icons/fluent/arrow-counterclockwise-16-regular'
+import IconReload from '~icons/fluent/arrow-sync-16-regular'
+import IconDone from '~icons/fluent/checkmark-16-regular'
 import UiMessage from '../../ui/UiMessage.vue'
+import UiMore from '../../ui/UiMore.vue'
 
 // What the library shows: the entry chosen, or a part of it clicked in the preview, with the help
 // on its signals and how it behaves, what it holds as a tree, ways to try it and its settings.
@@ -46,6 +49,12 @@ const collection = computed(() => {
   const ref = selected.value?.ref ?? current.value?.ref
   const e = entries.value.find((x) => x.ref === ref && (selected.value ? x.level !== 'station' : x.level === current.value?.level))
   return e ? collectionName(e.collection) : ''
+})
+// Whether the files of what is shown are ones its author can change here.
+const own = computed(() => {
+  const { ref, level } = selected.value ?? current.value ?? {}
+  const entry = entries.value.find((e) => e.ref === ref && e.level === level)
+  return !!entry && editable(entry.collection)
 })
 const parent = computed(() => (scene.value?.instances ?? []).find((i) => i.id === selected.value?.parent) ?? null)
 
@@ -83,6 +92,22 @@ const inside = computed(() => rows(shown.value?.id ?? '', 0))
 const { help, loaded } = useModuleHelp(preview, () => (shown.value && !shown.value.isPlc ? shown.value.id : null))
 const helped = computed(() => !!shown.value && loaded.value === shown.value.id && !!(help.value?.parts?.length || help.value?.also?.length))
 
+// What the module's author got wrong in its help. Only the library says so: in a station it is
+// left out, as nobody there can do anything about it.
+const mistakes = computed(() => (shown.value && loaded.value === shown.value.id ? (help.value?.problems ?? []) : []))
+
+// Its author changes the files and looks at them here again. A tick says that they were read, as
+// nothing else shows it where nothing changed.
+const reloaded = ref(false)
+let ticked = 0
+async function readAgain() {
+  await reload()
+  reloaded.value = true
+  window.clearTimeout(ticked)
+  ticked = window.setTimeout(() => (reloaded.value = false), 1500)
+}
+onBeforeUnmount(() => window.clearTimeout(ticked))
+
 const parameters = computed(() => {
   const all = scene.value?.parameters ?? []
   return shown.value ? all.filter((p) => p.module === shown.value?.id) : all
@@ -109,13 +134,20 @@ async function tryWorkpiece(test: SceneTest, kind: string) {
   await runAction(test.place, { kind })
 }
 
+// Only the name of what is shown stays in place, and the rest scrolls. Something else starts at
+// its top again, while reading the files of the same thing again keeps the place.
+const page = ref<HTMLElement>()
+const subject = computed(() => `${current.value?.level} ${current.value?.ref} ${selected.value?.id ?? ''}`)
+watch(subject, () => page.value?.scrollTo(0, 0), { flush: 'post' })
+
 // Makes a project on the station, and opens it.
+const starts = computed(() => current.value?.level === 'station' && !selected.value)
 const startProject = () => current.value && newProject({ station: current.value.id, exercise: '' })
 </script>
 
 <template>
   <aside class="flex h-full min-h-0 flex-col" aria-label="Details">
-    <div v-if="current" class="shrink-0 border-0 border-b border-solid border-line pb-3">
+    <div v-if="current" class="shrink-0 border-0 border-b border-solid border-line">
       <UiPanelHeader thing :title="name">
         <template v-if="selected" #before>
           <UiIconButton :label="`Back to ${parent?.name ?? entry?.name}`" @click="selection = parent && parent.id !== rootInstance?.id ? parent.id : null"><IconUp /></UiIconButton>
@@ -124,20 +156,28 @@ const startProject = () => current.value && newProject({ station: current.value.
           >{{ LEVELS[level] ?? level }}<template v-if="group"> · {{ group }}</template><template v-if="collection"> · {{ collection }}</template> ·
           <span class="font-mono">{{ shown?.module ?? current.id }}</span><template v-if="shown?.version"> · v{{ shown.version }}</template></template
         >
+        <template #actions>
+          <UiIconButton v-if="own" label="Reload" tip="Reload: reads the files again, after you changed them" @click="readAgain"
+            ><component :is="reloaded ? IconDone : IconReload"
+          /></UiIconButton>
+          <UiIconButton v-if="!selected" label="Reset" tip="Reset: puts everything back to its start" @click="reset()"><IconReset /></UiIconButton>
+        </template>
       </UiPanelHeader>
-      <div class="px-3">
-        <p v-if="description" class="m-0 text-muted">{{ description }}</p>
-        <div class="mt-3 flex flex-wrap gap-2">
-          <UiButton v-if="current.level === 'station' && !selected" color="amber" @click="startProject"><IconAdd />New project</UiButton>
-          <UiButton v-if="shownEntry" @click="$emit('open', shownEntry)"><IconOpen />Open on its own</UiButton>
-          <UiButton v-if="!selected" @click="reset()"><IconReset />Reset</UiButton>
-        </div>
-      </div>
     </div>
 
-    <div v-if="current" class="min-h-0 flex-1 overflow-y-auto">
+    <div v-if="current" ref="page" class="min-h-0 flex-1 overflow-y-auto">
       <UiMessage v-if="entry?.error" shape="strip">{{ entry.error }}</UiMessage>
       <UiMessage v-if="actionMessage" shape="strip"><span class="inline-block first-letter:uppercase">{{ actionMessage }}</span></UiMessage>
+
+      <UiMessage v-for="(m, i) in mistakes" :key="i" shape="strip"><b class="block font-semibold">{{ m.title }}</b>{{ m.text }}</UiMessage>
+
+      <section v-if="description || starts || shownEntry" class="t-section flex flex-col gap-3">
+        <UiMore v-if="description" :key="subject" :text="description" />
+        <div v-if="starts || shownEntry" class="flex flex-wrap gap-2">
+          <UiButton v-if="starts" color="amber" @click="startProject"><IconAdd />New project</UiButton>
+          <UiButton v-if="shownEntry" @click="$emit('open', shownEntry)"><IconOpen />Open on its own</UiButton>
+        </div>
+      </section>
 
       <section v-if="helped" class="t-section"><ModuleHelp :key="shown!.id" :help="help!" :instance="shown!.id" own /></section>
 
