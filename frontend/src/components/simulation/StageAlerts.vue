@@ -34,7 +34,7 @@ const onAmber =
     </div>
   </div>
   <div class="pointer-events-none absolute inset-x-0 top-3 z-10 flex flex-col items-center gap-2 px-4" role="status">
-    <UiMessage v-if="snapshot?.reaches && external" class="pointer-events-auto max-w-full" color="amber" floating>
+    <UiMessage v-if="snapshot?.reaches && snapshot.reaches < 1 && external" class="pointer-events-auto max-w-full" color="amber" floating>
       This computer is too slow, and the PLC outside the app runs ahead: faults may not come from its program.
     </UiMessage>
     <UiMessage v-for="text in snapshot?.collisions ?? []" :key="text" class="pointer-events-auto max-w-full" floating>{{ text }}</UiMessage>

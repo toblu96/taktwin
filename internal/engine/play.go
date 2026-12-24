@@ -33,7 +33,7 @@ func (e *Engine) Play(cues []Cue) float64 {
 	e.Reset()
 	e.mu.Lock()
 	defer e.mu.Unlock()
-	e.advance(Settle, 1)
+	e.advance(Settle)
 	e.cues, e.cuesFrom = cues, e.now
 	return e.now.Seconds()
 }

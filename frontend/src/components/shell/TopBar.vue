@@ -136,9 +136,9 @@ const time = computed(() => {
 })
 
 // The speed, kept here so that a click shows at once: the simulation's snapshot only reports it
-// a frame later, and changes it here only when it really changes. It makes the station move
-// faster, not the PLC, which keeps its cycle and timers, also one over OPC UA. Only during a
-// check does the soft PLC run as fast as the station, so that the check goes the same.
+// a frame later, and changes it here only when it really changes. It makes the station and the
+// soft PLC run faster together, so that a program does the same at every speed. A PLC outside the
+// app keeps its own time.
 const speed = ref(String(snapshot.value?.speed ?? 1))
 watch(
   () => snapshot.value?.speed,
@@ -148,6 +148,7 @@ watch(speed, (v) => {
   if (Number(v) !== snapshot.value?.speed) void service.SetSpeed(Number(v))
 })
 // A check with a PLC outside the app holds the speed at 1×, as its timers run on the wall clock.
+const outside = computed(() => (snapshot.value?.plcs ?? []).some((p) => p?.ownTime && p.link?.state === 'connected'))
 const speeds = computed(() =>
   [1, 2, 5].map((s) => ({
     value: String(s),
@@ -158,19 +159,22 @@ const speeds = computed(() =>
         ? 'The station moves in real time'
         : snapshot.value?.speedHeld
           ? 'With a PLC outside the app, a check runs in real time, as the timers of that PLC run'
-          : snapshot.value?.plcsFollow
-            ? `The check runs ${s} times as fast, the station and its PLC together`
-            : `The station moves ${s} times as fast; the PLC keeps its cycle and timers`,
+          : outside.value
+            ? `The station runs ${s} times as fast: the PLC outside the app does not, so it can miss short signals`
+            : `The station and its PLC run ${s} times as fast`,
   })),
 )
 
 // How fast the station really runs while this computer cannot keep up, beside the time, where nothing moves for it.
-const outside = computed(() => (snapshot.value?.plcs ?? []).some((p) => p?.ownTime && p.link?.state === 'connected'))
 const slow = computed(() => (snapshot.value?.reaches ? `${snapshot.value.reaches.toFixed(1)}×` : ''))
 const slowTip = computed(
   () =>
     `This computer is too slow for ${speed.value}×: ` +
-    (outside.value ? 'the PLC outside the app runs on at full speed, so faults may not come from its program' : 'the program does the same as on a fast one, only slower'),
+    (!outside.value
+      ? 'the program does the same as on a fast one, only slower'
+      : (snapshot.value?.reaches ?? 0) < 1
+        ? 'the PLC outside the app runs on at full speed, so faults may not come from its program'
+        : 'the station runs as fast as it can'),
 )
 </script>
 

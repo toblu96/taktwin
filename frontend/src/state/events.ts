@@ -72,8 +72,8 @@ export function trackEvents() {
       if (events.value.length) add({ time: Date.now(), text: 'The station restarted', kind: 'restart' })
     }
     time = s.time
-    // Only with a PLC that keeps its own time, as the soft PLC slows down with the station.
-    const behind = !!s.reaches && (s.plcs ?? []).some((p) => p.ownTime && p.link?.state === 'connected')
+    // Only with a PLC that keeps its own time and runs ahead, as the soft PLC slows down with the station.
+    const behind = !!s.reaches && s.reaches < 1 && (s.plcs ?? []).some((p) => p.ownTime && p.link?.state === 'connected')
     if (behind !== slow) add({ time: Date.now(), text: behind ? 'This computer is too slow for the simulation' : 'This computer keeps up again', kind: 'slow' })
     slow = behind
     const all = s.hits ?? []
