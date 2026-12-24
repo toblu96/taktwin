@@ -391,6 +391,28 @@ func (r *resolver) netInfo() map[string]*pin {
 	return info
 }
 
+// words are how a module's pin says what its net is for, given the pin that gives the net its
+// function: in the module's own words where it has some, else in those of the outermost module
+// that contains the device, with that module's name. So the output that lowers the cylinder in
+// a handling module is "Lower the Z axis" there, and "Extend" only on the cylinder itself.
+func (r *resolver) words(in *instance, root string, owner *pin) (function, source string) {
+	from := owner.inst
+	function = owner.def.Function
+	for up := owner.inst; up != nil; up = up.parent {
+		i := slices.IndexFunc(up.pins, func(p *pin) bool { return p.def.Function != "" && r.find(p.key) == root })
+		if i >= 0 && up != owner.inst {
+			from, function = up, up.pins[i].def.Function
+		}
+		if up == in {
+			break
+		}
+	}
+	if from == in {
+		return function, ""
+	}
+	return function, cmp.Or(from.def.Name, from.mod.Name)
+}
+
 func (r *resolver) sceneConnectors(in *instance) []SceneConnector {
 	info := r.netInfo()
 	// The names of the signals, by PLC and address.
@@ -443,13 +465,11 @@ func (r *resolver) sceneConnectors(in *instance) []SceneConnector {
 				sp.Output = r.netPLCOut[root]
 			}
 			if owner := info[root]; owner != nil {
-				sp.Function = owner.def.Function
+				sp.Function, sp.Source = r.words(in, root, owner)
 				sp.Invert = owner.def.Invert
-				if owner.inst != in {
-					sp.Source = owner.inst.def.Name
-					if sp.Source == "" {
-						sp.Source = owner.inst.mod.Name
-					}
+				if sp.Address == "" && owner.def.Drives != "" {
+					// Without a PLC, what the net drives says so, also from inside the module.
+					sp.Output = true
 				}
 			}
 			sp.Wired = info[root] != nil

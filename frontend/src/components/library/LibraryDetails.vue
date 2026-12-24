@@ -4,6 +4,8 @@ import type { EntryRef, SceneTest } from '../../../bindings/github.com/toblu96/t
 import { collectionName } from '../../state/collections'
 import { current, entries, preview, reset, rootInstance } from '../../state/library'
 import { newProject } from '../../state/sim'
+import ModuleHelp from '../help/ModuleHelp.vue'
+import { useModuleHelp } from '../help/moduleHelp'
 import ConnectorsSection from '../wiring/ConnectorsSection.vue'
 import PlcSection from '../plc/PlcSection.vue'
 import SettingsSection from '../station/SettingsSection.vue'
@@ -21,8 +23,8 @@ import IconOpen from '~icons/fluent/open-16-regular'
 import IconReset from '~icons/fluent/arrow-counterclockwise-16-regular'
 import UiMessage from '../../ui/UiMessage.vue'
 
-// What the library shows: the entry chosen, or a part of it clicked in the preview, with how it
-// behaves, what it holds as a tree, ways to try it, its settings and its signals.
+// What the library shows: the entry chosen, or a part of it clicked in the preview, with the help
+// on its signals and how it behaves, what it holds as a tree, ways to try it and its settings.
 defineEmits<{ open: [entry: EntryRef] }>()
 
 const { actionMessage, runAction, scene, selected, selection } = preview
@@ -76,6 +78,10 @@ function rows(parent: string, depth: number): TreeRow[] {
     })
 }
 const inside = computed(() => rows(shown.value?.id ?? '', 0))
+
+// What it does by its signals, and how it moves.
+const { help, loaded } = useModuleHelp(preview, () => (shown.value && !shown.value.isPlc ? shown.value.id : null))
+const helped = computed(() => !!shown.value && loaded.value === shown.value.id && !!(help.value?.parts?.length || help.value?.also?.length))
 
 const parameters = computed(() => {
   const all = scene.value?.parameters ?? []
@@ -133,12 +139,7 @@ const startProject = () => current.value && newProject({ station: current.value.
       <UiMessage v-if="entry?.error" shape="strip">{{ entry.error }}</UiMessage>
       <UiMessage v-if="actionMessage" shape="strip"><span class="inline-block first-letter:uppercase">{{ actionMessage }}</span></UiMessage>
 
-      <section v-if="shown?.behaviour?.length" class="t-section">
-        <h3 class="t-section-title">How it behaves</h3>
-        <ul class="m-0 flex flex-col gap-1.5 pl-4 text-muted">
-          <li v-for="line in shown.behaviour" :key="line">{{ line }}</li>
-        </ul>
-      </section>
+      <section v-if="helped" class="t-section"><ModuleHelp :key="shown!.id" :help="help!" :instance="shown!.id" own /></section>
 
       <section v-if="inside.length" class="t-section">
         <h3 class="t-section-title">Contains</h3>
@@ -162,7 +163,7 @@ const startProject = () => current.value && newProject({ station: current.value.
       <SettingsSection :parameters="parameters" :faults="shown?.faults ?? []" :values="[]" :named="!shown" />
 
       <PlcSection v-if="shown?.isPlc" />
-      <ConnectorsSection v-else-if="hasConnectors" :connectors="shown?.connectors ?? []" />
+      <ConnectorsSection v-else-if="hasConnectors && loaded === shown?.id && !help?.parts?.length" :connectors="shown?.connectors ?? []" />
     </div>
   </aside>
 </template>

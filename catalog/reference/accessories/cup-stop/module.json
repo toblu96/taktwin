@@ -339,6 +339,7 @@
     {
       "type": "cylinder",
       "id": "stop",
+      "label": "Stop",
       "valve": "monostable",
       "rest": "extended",
       "stroke": 30,

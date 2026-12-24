@@ -167,3 +167,55 @@ func TestAModuleWithAnOptionalPusherIsTriedOut(t *testing.T) {
 		t.Error(err)
 	}
 }
+
+// TestATestWorkpieceStandsWhereItsSensorSeesIt shows that a workpiece held in front of a sensor
+// that sees only a few mm far is held close to it by its own size, a small one closer than the
+// widest of its set.
+func TestATestWorkpieceStandsWhereItsSensorSeesIt(t *testing.T) {
+	b, err := NewLibrary(catalog.Reference, catalog.Base).Preview(LevelModule, "bushing-feeder")
+	if err != nil {
+		t.Fatal(err)
+	}
+	plan, err := b.Resolve(nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	a := plan.Actions["bushing-feeder.pick.test"]
+	// A bushing is 15.5 mm from its middle to its side at the height the sensor looks at.
+	if at := a.Kinds["bushing"]; at < 15.5 || at > 15.5+2.4 {
+		t.Errorf("the bushing is held at %.1f mm, where the sensor does not see it", at)
+	}
+	if a.Kinds["housing"] <= a.Kinds["bushing"] {
+		t.Errorf("a housing is held at %.1f mm, and a bushing at %.1f", a.Kinds["housing"], a.Kinds["bushing"])
+	}
+}
+
+// TestAModuleStandsAloneAsInItsStation shows that a module taken out of a station on its own keeps
+// its settings and the station's workpieces, and says itself which way its axes go.
+func TestAModuleStandsAloneAsInItsStation(t *testing.T) {
+	b, err := NewLibrary(catalog.Reference, catalog.Base).Load("pallet-loading")
+	if err != nil {
+		t.Fatal(err)
+	}
+	plan, err := b.Resolve(nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	alone, err := b.Alone(plan, "gantry")
+	if err != nil {
+		t.Fatal(err)
+	}
+	own, err := alone.Resolve(nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(own.Axes) != 3 || !slices.Equal(own.Axes[0].Targets, []float64{1500, 100, 700}) {
+		t.Fatalf("its axes are %+v", own.Axes)
+	}
+	if len(own.Scene.Workpieces.Kinds) != len(plan.Scene.Workpieces.Kinds) {
+		t.Error("it has other workpieces than the station")
+	}
+	if m, ok := own.Motion(own.Axes[2].Position); !ok || m.Turns || m.Way.Z > -0.99 {
+		t.Errorf("the mast goes %+v, not down", m)
+	}
+}

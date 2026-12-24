@@ -22,6 +22,9 @@ import * as link$0 from "../link/models.js";
 // eslint-disable-next-line @typescript-eslint/ban-ts-comment
 // @ts-ignore: Unused imports
 import * as model$0 from "../model/models.js";
+// eslint-disable-next-line @typescript-eslint/ban-ts-comment
+// @ts-ignore: Unused imports
+import * as modhelp$0 from "../modhelp/models.js";
 
 // eslint-disable-next-line @typescript-eslint/ban-ts-comment
 // @ts-ignore: Unused imports
@@ -300,6 +303,14 @@ export function KeepSolutionOpen(): $CancellablePromise<$models.SolutionInfo> {
  */
 export function MakeStart(kind: string, ref: string): $CancellablePromise<$models.UnlocksInfo> {
     return $Call.ByID(2397903832, kind, ref);
+}
+
+/**
+ * ModuleHelp says what a module of the station does by its signals, worked out from the module
+ * itself with the settings it has.
+ */
+export function ModuleHelp(instance: string): $CancellablePromise<modhelp$0.Help | null> {
+    return $Call.ByID(3399582701, instance);
 }
 
 /**

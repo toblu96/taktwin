@@ -300,6 +300,21 @@ const detailSize = ref(220)
             <template #output><p class="text-muted">The output.</p></template>
           </UiTabs>
         </section>
+        <section class="h-36 overflow-hidden rounded-card border border-line">
+          <UiPanelHeader thing title="Sorting belt" />
+          <UiTabs
+            v-model="tab"
+            label="Below a heading"
+            below
+            :tabs="[
+              { value: 'check', label: 'Signals' },
+              { value: 'io', label: 'Help' },
+            ]"
+          >
+            <template #check><p class="text-muted">Its signals.</p></template>
+            <template #io><p class="text-muted">Its help.</p></template>
+          </UiTabs>
+        </section>
         <section aria-label="Sections of a page">
           <h3 class="t-label mb-2">Sections: the menu and the side bar are one, the gaps drag</h3>
           <div class="flex h-64 max-w-4xl gap-1.5 bg-ground p-1.5">

@@ -12,6 +12,8 @@ export const preview = createSim({
   SetControl: (name, on) => LibraryService.SetControl(name, on),
   SetFault: (name, on) => LibraryService.SetFault(name, on),
   SetPin: (state, on) => LibraryService.SetPin(state, on),
+  Reset: () => LibraryService.Reset(),
+  ModuleHelp: (instance) => LibraryService.ModuleHelp(instance),
   // This can change the shape of a module, so it brings back a new scene.
   SetParameter: async (id, value) => {
     preview.scene.value = await LibraryService.SetParameter(id, value)

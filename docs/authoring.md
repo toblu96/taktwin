@@ -95,6 +95,14 @@ Build a module in this order, and look at it in the Library after each step. The
 5. **Terminal** (`terminal`): the connectors and pins, and which device each pin belongs to.
 6. **Mounting** (`mounts`, `sites`, `role`): where it is screwed down and what can be screwed onto it, so that the builder can place it.
 
+The module's help comes by itself: the app runs the module, tries its signals and workpieces, and makes tables, timing diagrams and examples from what it saw (see [The help of a module](user-guide.md#the-help-of-a-module)). Three things in the file make it read well:
+
+- a `label` on each device that moves something, such as `"label": "Ram"`, which names its page. Without one it is called after the contained module it is in, or by what it is, such as Cylinder;
+- a `function` on each pin that says what the signal is for, such as "Ram up at the top". A pin without one is not in the help;
+- wires of the module's own (a connector of type `wires`) with short pin names, such as `down` and `top`, which the tables and diagrams show in the Library.
+
+Look at the help in the Library as you go: a table that says something else than you meant shows a mistake in the devices or the wiring.
+
 If the engine has no primitive for what the module does, a module can bring a controller of its own as a `program` device in Structured Text (see [Programs](../catalog/README.md#programs)). A mechanism that even that cannot describe needs a new primitive in the engine. That is a change to the app, made for every station, never code for one module.
 
 ## Stations

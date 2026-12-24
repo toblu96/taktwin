@@ -602,6 +602,9 @@ func (p *Plant) place(a *model.ActionPlan, kind string, upsideDown bool) error {
 		}
 	}
 	w := part{kind: kind, seg: a.Segment, s: a.At, upsideDown: upsideDown}
+	if at, ok := a.Kinds[kind]; ok {
+		w.s = at
+	}
 	if a.Over != nil {
 		// Into a nest there first, as what is set down there goes into it (K16).
 		nested := false

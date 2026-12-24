@@ -397,16 +397,57 @@ func (r *resolver) addPreviewTests() {
 	for i := range r.plan.Sensors {
 		s := &r.plan.Sensors[i]
 		instance, id, _ := cutLast(s.Name, ".")
-		// Far enough along the beam that it does not touch the sensor.
+		// Far enough along the beam that it does not touch the sensor, and near enough for one
+		// that sees no further than a few mm.
 		at := max(s.Reach/2, radius+3)
+		kinds, length := map[string]float64{}, at
+		for k := range r.bundle.Workpieces.Kinds {
+			kind := &r.bundle.Workpieces.Kinds[k]
+			kinds[kind.ID] = max(s.Reach/2, r.halfAt(kind, r.bundle.Workpieces.Height/2)+min(3, s.Reach/8))
+			length = max(length, kinds[kind.ID])
+		}
 		from := Point{s.Origin.X, s.Origin.Y, s.Origin.Z - r.bundle.Workpieces.Height/2}
 		seg := SegmentPlan{
-			Name: s.Name + ".test", From: from, To: Point{from.X + s.Dir.X*(at+1), from.Y + s.Dir.Y*(at+1), from.Z},
-			Length: at + 1, Drive: -1, Reverse: -1, Factor: -1, FreeFrom: -1, Next: -1, Prev: -1, Travel: r.state(s.Name + ".test.travel"), Count: r.state(s.Name + ".test.count"), Before: r.state(s.Name + ".test.before"),
+			Name: s.Name + ".test", From: from, To: Point{from.X + s.Dir.X*(length+1), from.Y + s.Dir.Y*(length+1), from.Z},
+			Length: length + 1, Drive: -1, Reverse: -1, Factor: -1, FreeFrom: -1, Next: -1, Prev: -1, Travel: r.state(s.Name + ".test.travel"), Count: r.state(s.Name + ".test.count"), Before: r.state(s.Name + ".test.before"),
 		}
 		r.plan.Segments = append(r.plan.Segments, seg)
 		add(instance, id, "Hold in front of the sensor", len(r.plan.Segments)-1, at, true, nil)
+		place := r.plan.Actions[s.Name+".test"]
+		place.Kinds = kinds
+		r.plan.Actions[s.Name+".test"] = place
 	}
+}
+
+// halfAt is how far a kind of workpiece reaches from its middle at a height over its bottom.
+func (r *resolver) halfAt(kind *WorkpieceKind, height float64) float64 {
+	if len(kind.Size) > 0 {
+		return kind.Size[0] / 2
+	}
+	points := kind.Points
+	if len(points) == 0 {
+		points = r.bundle.Workpieces.Points
+	}
+	half, widest := 0.0, 0.0
+	for i, p := range points {
+		widest = max(widest, p[0])
+		if i == 0 {
+			continue
+		}
+		a, b := points[i-1], p
+		if a[1] > b[1] {
+			a, b = b, a
+		}
+		if height < a[1] || height > b[1] {
+			continue
+		}
+		at := max(a[0], b[0])
+		if b[1] > a[1] {
+			at = a[0] + (b[0]-a[0])*(height-a[1])/(b[1]-a[1])
+		}
+		half = max(half, at)
+	}
+	return cmp.Or(half, widest, r.bundle.Workpieces.Diameter/2)
 }
 
 // kindsFor are the workpiece kinds a module's transport takes, as its own placeWorkpiece
@@ -486,15 +527,19 @@ func cutLast(s, sep string) (string, string, bool) {
 }
 
 // behaviour says in words what the devices and transports of a module do, from the
-// values it is resolved with.
+// values it is resolved with, and notes for each what it is.
 func (r *resolver) behaviour(in *instance) []string {
 	out := []string{}
+	about := func(of map[string]DeviceAbout, id, label string, from int) {
+		of[in.def.ID+"."+id] = DeviceAbout{Label: label, Text: strings.Join(out[from:], " ")}
+	}
 	mm := func(v float64) string { return strconv.FormatFloat(v, 'f', -1, 64) }
 	for i := range in.mod.Devices {
 		d := &in.mod.Devices[i]
 		if !r.enabled(d.When) {
 			continue
 		}
+		from := len(out)
 		switch d.Type {
 		case "cylinder":
 			how := "A spring returns it when the valve switches off."
@@ -512,7 +557,11 @@ func (r *resolver) behaviour(in *instance) []string {
 			if d.Air != "" {
 				how += " It needs compressed air to move."
 			}
-			out = append(out, fmt.Sprintf("Cylinder, at rest %s: moves %s mm in %s s. %s", d.Rest, mm(r.num(d.Stroke)), mm(round2(r.num(d.Stroke)/r.num(d.Speed))), how))
+			moves := fmt.Sprintf("moves %s mm", mm(r.num(d.Stroke)))
+			if turn := r.turns(in.mod, d.ID); turn > 0 {
+				moves = fmt.Sprintf("turns it by %s°", mm(round2(turn)))
+			}
+			out = append(out, fmt.Sprintf("Cylinder, at rest %s: %s in %s s. %s", d.Rest, moves, mm(round2(r.num(d.Stroke)/r.num(d.Speed))), how))
 		case "rotarySolenoid":
 			out = append(out, fmt.Sprintf("Rotary solenoid: turns %s° in %s s while switched on and returns when switched off.", mm(r.num(d.Stroke)), mm(round2(r.num(d.Stroke)/r.num(d.Speed)))))
 		case "rotaryDrive":
@@ -525,7 +574,11 @@ func (r *resolver) behaviour(in *instance) []string {
 			if cone := r.num(d.Cone); cone > 0 {
 				how = fmt.Sprintf("Ultrasonic: %s to the nearest surface within a cone of %s°,", strings.ToLower(how), mm(cone))
 			}
-			out = append(out, fmt.Sprintf("%s from %s to %s mm as 0 to 10 V, and switches on when something is within %s mm.", how, mm(r.num(d.Min)), mm(r.num(d.Reach)), mm(r.num(d.Threshold))))
+			line := fmt.Sprintf("%s from %s to %s mm as 0 to 10 V", how, mm(r.num(d.Min)), mm(r.num(d.Reach)))
+			if near := r.num(d.Threshold); near > 0 {
+				line += fmt.Sprintf(", and switches on when something is within %s mm", mm(near))
+			}
+			out = append(out, line+".")
 		case "lightGrid":
 			out = append(out, fmt.Sprintf("Light grid: %s beams %s mm long, %s mm apart, each on while broken, with how many are and the highest.", mm(r.num(d.Beams)), mm(r.num(d.Reach)), mm(math.Sqrt(r.vec(d.Pitch).X*r.vec(d.Pitch).X+r.vec(d.Pitch).Y*r.vec(d.Pitch).Y+r.vec(d.Pitch).Z*r.vec(d.Pitch).Z))))
 		case "codeReader":
@@ -541,11 +594,23 @@ func (r *resolver) behaviour(in *instance) []string {
 			if every := r.num(d.Every); every > 0 {
 				how = fmt.Sprintf("puts one each %s s, and each time its input comes on", mm(every))
 			}
-			what := "of " + strings.Join(d.Kinds, ", ")
+			var kinds []string
+			for _, id := range d.Kinds {
+				for k := range r.bundle.Workpieces.Kinds {
+					if kind := &r.bundle.Workpieces.Kinds[k]; kind.ID == id {
+						id = strings.ToLower(cmp.Or(kind.Label, id))
+						break
+					}
+				}
+				if !slices.Contains(kinds, id) {
+					kinds = append(kinds, id)
+				}
+			}
+			what := "of " + strings.Join(kinds, ", ")
 			if len(d.Kinds) > 1 && d.Pick == "random" {
-				what = "picked at random from " + strings.Join(d.Kinds, ", ")
+				what = "picked at random from " + strings.Join(kinds, ", ")
 			} else if len(d.Kinds) > 1 {
-				what = "in turn of " + strings.Join(d.Kinds, ", ")
+				what = "in turn of " + strings.Join(kinds, ", ")
 			}
 			line := fmt.Sprintf("Source: %s, %s, as soon as there is room.", how, what)
 			if limit := r.num(d.Max); limit > 0 {
@@ -557,7 +622,7 @@ func (r *resolver) behaviour(in *instance) []string {
 		case "vehicle":
 			out = append(out, fmt.Sprintf("Vehicle: drives along the tracks of the floor at %s mm/s while its input forward is on, and takes the branch at a junction while its input branch is on.", mm(r.num(d.Speed))))
 		case "scale":
-			out = append(out, fmt.Sprintf("Scale: weighs all that %s carries, up to %s g as 0 to 10 V.", d.Transport, mm(r.num(d.Max))))
+			out = append(out, fmt.Sprintf("Scale: weighs what stands on it, up to %s g as 0 to 10 V.", mm(r.num(d.Max))))
 		case "gripper":
 			switch {
 			case d.Cylinder != "":
@@ -571,6 +636,11 @@ func (r *resolver) behaviour(in *instance) []string {
 			how := fmt.Sprintf("Moves %s mm in %s s while its motor runs, and stops wherever the motor stops.", mm(r.num(d.Stroke)), mm(round2(r.num(d.Stroke)/r.num(d.Speed))))
 			if d.Wrap {
 				how = fmt.Sprintf("Turns a full turn in %s s while its motor runs, on and on, and stops wherever the motor stops.", mm(round2(r.num(d.Stroke)/r.num(d.Speed))))
+			}
+			if len(d.Targets) > 0 {
+				how = fmt.Sprintf("Drives to one of %d fixed positions, at %s %s/s.", len(d.Targets), mm(round2(r.num(d.Speed))), unitOf(in.mod, d.ID))
+			} else if d.Setpoint {
+				how = fmt.Sprintf("Drives to the position it is given, at %s %s/s.", mm(round2(r.num(d.Speed))), unitOf(in.mod, d.ID))
 			}
 			if ramp := r.num(d.Ramp); ramp > 0 {
 				how += fmt.Sprintf(" It takes %s s to get up to speed and to stop.", mm(ramp))
@@ -605,19 +675,19 @@ func (r *resolver) behaviour(in *instance) []string {
 			var what string
 			switch d.Detect {
 			case "metal":
-				what = fmt.Sprintf("Inductive: switches on for metal within %s mm, less for metals other than steel, and nothing else.", mm(r.num(d.Reach)))
+				what = fmt.Sprintf("Inductive: switches on for metal within %s mm, less for metals other than steel, and nothing else.", mm(round2(r.num(d.Reach))))
 			case "reflection":
-				what = fmt.Sprintf("Switches on when the first surface within %s mm reflects at least %s%% of the light.", mm(r.num(d.Reach)), mm(r.num(d.Threshold)))
+				what = fmt.Sprintf("Switches on when the first surface within %s mm reflects at least %s%% of the light.", mm(round2(r.num(d.Reach))), mm(r.num(d.Threshold)))
 			case "capacitive":
-				what = fmt.Sprintf("Capacitive: switches on for any material within %s mm", mm(r.num(d.Reach)))
+				what = fmt.Sprintf("Capacitive: switches on for any material within %s mm", mm(round2(r.num(d.Reach))))
 				if th := r.num(d.Threshold); th > 0 {
 					what += fmt.Sprintf(" with a relative permittivity of at least %s, also through a wall of less", mm(th))
 				}
 				what += "."
 			case "colour":
-				what = fmt.Sprintf("Colour sensor: says which of its %d taught colours the first surface within %s mm has.", len(d.Colours), mm(r.num(d.Reach)))
+				what = fmt.Sprintf("Colour sensor: says which of its %d taught colours the first surface within %s mm has.", len(d.Colours), mm(round2(r.num(d.Reach))))
 			default:
-				what = fmt.Sprintf("Switches on when what is in its %s mm beam lets less than %s%% of the light through.", mm(r.num(d.Reach)), mm(r.num(d.Threshold)))
+				what = fmt.Sprintf("Switches on when what is in its %s mm beam lets less than %s%% of the light through.", mm(round2(r.num(d.Reach))), mm(r.num(d.Threshold)))
 			}
 			if delay := r.num(d.OffDelay); delay > 0 {
 				what += fmt.Sprintf(" Stays on for %s s after it passes.", mm(delay))
@@ -632,7 +702,12 @@ func (r *resolver) behaviour(in *instance) []string {
 			out = append(out, fmt.Sprintf("Button %s: on while pressed.", d.ID))
 		case "key":
 			out = append(out, fmt.Sprintf("Key switch %s: stays where it is turned.", d.ID))
+		case "process":
+			if hold := r.num(d.Time); hold > 0 {
+				out = append(out, fmt.Sprintf("Works on the workpiece under it, and is done once it has been on for %s s.", mm(hold)))
+			}
 		}
+		about(r.plan.Devices, d.ID, d.Label, from)
 	}
 	for i := range in.mod.Transport {
 		t := &in.mod.Transport[i]
@@ -641,6 +716,7 @@ func (r *resolver) behaviour(in *instance) []string {
 			continue
 		}
 		s := &r.plan.Segments[idx]
+		from := len(out)
 		switch {
 		case t.Static:
 			out = append(out, "A surface to put workpieces on.")
@@ -651,12 +727,34 @@ func (r *resolver) behaviour(in *instance) []string {
 		default:
 			out = append(out, fmt.Sprintf("Workpieces slide %s mm by gravity at %s mm/s and queue at the end.", mm(round2(s.Length)), mm(round2(s.Speed))))
 		}
+		about(r.plan.Transports, t.ID, t.Label, from)
 	}
 	// Many places of one kind, as on a rack, say so once.
 	return slices.Compact(out)
 }
 
+// turns is by how many degrees a device turns a node of its module, 0 where it moves it.
+func (r *resolver) turns(mod *ModuleDef, device string) float64 {
+	for _, j := range mod.Joints {
+		if strings.HasPrefix(j.Driver, device+".") && j.Type == "revolute" && len(j.Range) == 2 {
+			return math.Abs(r.num(j.Range[1]) - r.num(j.Range[0]))
+		}
+	}
+	return 0
+}
+
 func round2(v float64) float64 {
 	f, _ := strconv.ParseFloat(strconv.FormatFloat(v, 'f', 2, 64), 64)
 	return f
+}
+
+// unitOf is what a device moves a node of its module in: degrees where its joint turns it, and
+// mm otherwise.
+func unitOf(mod *ModuleDef, device string) string {
+	for _, j := range mod.Joints {
+		if strings.HasPrefix(j.Driver, device+".") && j.Type == "revolute" {
+			return "°"
+		}
+	}
+	return "mm"
 }

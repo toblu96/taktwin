@@ -841,6 +841,7 @@
     {
       "type": "vehicle",
       "id": "drive",
+      "label": "Drive",
       "speed": "speed",
       "ramp": 0.6
     },

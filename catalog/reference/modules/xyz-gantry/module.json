@@ -80,11 +80,11 @@
     },
     {
       "id": "x1",
-      "default": 0
+      "default": 800
     },
     {
       "id": "x2",
-      "default": 0
+      "default": 1600
     },
     {
       "id": "y0",
@@ -92,11 +92,11 @@
     },
     {
       "id": "y1",
-      "default": 0
+      "default": 900
     },
     {
       "id": "y2",
-      "default": 0
+      "default": 1800
     },
     {
       "id": "z0",
@@ -104,15 +104,15 @@
     },
     {
       "id": "z1",
-      "default": 0
+      "default": 900
     },
     {
       "id": "z2",
-      "default": 0
+      "default": 600
     },
     {
       "id": "z3",
-      "default": 0
+      "default": 300
     }
   ],
   "needs": [
@@ -791,6 +791,7 @@
     {
       "type": "axis",
       "id": "x",
+      "label": "Bridge",
       "stroke": "strokeX",
       "speed": "speedXY",
       "targets": ["x0", "x1", "x2"],
@@ -799,6 +800,7 @@
     {
       "type": "axis",
       "id": "y",
+      "label": "Carriage",
       "stroke": "strokeY",
       "speed": "speedXY",
       "targets": ["y0", "y1", "y2"],
@@ -807,6 +809,7 @@
     {
       "type": "axis",
       "id": "z",
+      "label": "Mast",
       "stroke": "strokeZ",
       "speed": "speedZ",
       "targets": ["z0", "z1", "z2", "z3"],

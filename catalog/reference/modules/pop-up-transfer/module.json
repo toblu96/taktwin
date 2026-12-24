@@ -398,6 +398,7 @@
     {
       "type": "cylinder",
       "id": "lift",
+      "label": "Deck",
       "valve": "monostable",
       "rest": "retracted",
       "stroke": "stroke",

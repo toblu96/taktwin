@@ -15,6 +15,9 @@ import { Call as $Call, CancellablePromise as $CancellablePromise } from "@wails
 // eslint-disable-next-line @typescript-eslint/ban-ts-comment
 // @ts-ignore: Unused imports
 import * as model$0 from "../model/models.js";
+// eslint-disable-next-line @typescript-eslint/ban-ts-comment
+// @ts-ignore: Unused imports
+import * as modhelp$0 from "../modhelp/models.js";
 
 // eslint-disable-next-line @typescript-eslint/ban-ts-comment
 // @ts-ignore: Unused imports
@@ -47,6 +50,13 @@ export function Entries(): $CancellablePromise<model$0.Entry[] | null> {
  */
 export function ImportCollection(): $CancellablePromise<string> {
     return $Call.ByID(3322630430);
+}
+
+/**
+ * ModuleHelp is the help of a module in the preview: the one that is open, or one it holds.
+ */
+export function ModuleHelp(instance: string): $CancellablePromise<modhelp$0.Help | null> {
+    return $Call.ByID(23764480, instance);
 }
 
 /**

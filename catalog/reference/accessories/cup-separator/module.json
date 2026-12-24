@@ -552,6 +552,7 @@
     {
       "type": "cylinder",
       "id": "front",
+      "label": "Fingers",
       "valve": "monostable",
       "rest": "extended",
       "stroke": 30,
@@ -560,6 +561,7 @@
     {
       "type": "cylinder",
       "id": "rear",
+      "label": "Fingers",
       "valve": "monostable",
       "rest": "retracted",
       "stroke": 30,

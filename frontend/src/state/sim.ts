@@ -6,6 +6,7 @@ import { openSettings, router } from '../router'
 import { lastPicture } from './picture'
 import type { Base, PLCConfig, ProjectInfo, SaveState } from '../../bindings/github.com/toblu96/taktwin/internal/simapp/models'
 import type { Snapshot } from '../../bindings/github.com/toblu96/taktwin/internal/engine'
+import type { Help } from '../../bindings/github.com/toblu96/taktwin/internal/modhelp'
 import type { Scene, SceneInstance } from '../../bindings/github.com/toblu96/taktwin/internal/model'
 
 // What the shared components need from whatever runs behind them: the simulation,
@@ -18,6 +19,10 @@ export interface SimApi {
   SetPin?(state: number, on: boolean): PromiseLike<unknown>
   // Taking a workpiece off by hand; the library has no such thing, so workpieces are not picked.
   TakeWorkpiece?(id: number): PromiseLike<unknown>
+  // Back to how it started; only the library offers it to its components.
+  Reset?(): PromiseLike<unknown>
+  // What a module does by its signals, worked out by running it on its own.
+  ModuleHelp?(instance: string): PromiseLike<Help | null>
 }
 
 export function createSim(api: SimApi) {

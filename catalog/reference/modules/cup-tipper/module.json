@@ -1577,6 +1577,7 @@
     {
       "type": "axis",
       "id": "travel",
+      "label": "Carriage",
       "stroke": "stroke",
       "speed": "speed",
       "targets": ["atChute", "binAt", "stroke"],
@@ -1585,6 +1586,7 @@
     {
       "type": "cylinder",
       "id": "z",
+      "label": "Lift",
       "valve": "monostable",
       "rest": "retracted",
       "stroke": 115,
@@ -1609,6 +1611,7 @@
     {
       "type": "cylinder",
       "id": "jaws",
+      "label": "Gripper",
       "valve": "monostable",
       "rest": "extended",
       "stroke": 16,
@@ -1654,6 +1657,7 @@
     {
       "type": "cylinder",
       "id": "turn",
+      "label": "Turning",
       "valve": "monostable",
       "rest": "retracted",
       "stroke": 180,

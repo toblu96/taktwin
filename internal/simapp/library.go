@@ -25,6 +25,7 @@ type LibraryService struct {
 	bundle *model.Bundle
 	engine *engine.Engine
 	stop   context.CancelFunc
+	helps  helps
 }
 
 // NewLibraryService browses the built-in catalog and the user's own stations.
