@@ -163,6 +163,15 @@ const speeds = computed(() =>
             : `The station moves ${s} times as fast; the PLC keeps its cycle and timers`,
   })),
 )
+
+// How fast the station really runs while this computer cannot keep up, beside the time, where nothing moves for it.
+const outside = computed(() => (snapshot.value?.plcs ?? []).some((p) => p?.ownTime && p.link?.state === 'connected'))
+const slow = computed(() => (snapshot.value?.reaches ? `${snapshot.value.reaches.toFixed(1)}×` : ''))
+const slowTip = computed(
+  () =>
+    `This computer is too slow for ${speed.value}×: ` +
+    (outside.value ? 'the PLC outside the app runs on at full speed, so faults may not come from its program' : 'the program does the same as on a fast one, only slower'),
+)
 </script>
 
 <template>
@@ -193,6 +202,7 @@ const speeds = computed(() =>
       </UiIconButton>
       <UiSegmented v-model="speed" label="Simulation speed" :options="speeds" />
       <span class="ml-1 font-mono text-xs text-muted" v-tip="'Simulated time'">{{ time }}</span>
+      <UiTag v-if="slow" color="amber" v-tip="slowTip">Slow: {{ slow }}</UiTag>
     </template>
     <span class="flex-1" />
     <UiSwitch

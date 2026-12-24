@@ -1,6 +1,7 @@
 package engine
 
 import (
+	"math"
 	"context"
 	"encoding/json"
 	"testing"
@@ -135,9 +136,9 @@ func (*counter) Cycle() time.Duration           { return 10 * time.Millisecond }
 func (c *counter) Scan(plcio.Image) plcio.Image { c.scans++; return plcio.Image{} }
 func (*counter) Reset()                         {}
 
-// A higher speed makes the station run faster, but not its PLC: it scans on the wall clock,
-// so that its cycle and timers stay as they are, and a PLC over a connection keeps up.
-func TestTheSpeedLeavesThePLCOnTheWallClock(t *testing.T) {
+// A higher speed makes the station run faster, but not its PLC, so that its cycle and timers
+// stay as they are, and a PLC over a connection keeps up.
+func TestTheSpeedLeavesThePLCAsItIs(t *testing.T) {
 	plc := &counter{}
 	e, err := New(mustLoad(t), plc)
 	if err != nil {
@@ -176,7 +177,7 @@ func (o *own) Follow(on bool) bool {
 
 // During a check the station moves only as far as the check asks, at the speed set, and scans
 // its PLC on its own time: as often in a second of it at 5× as at 1×. Once the check ends, the
-// PLC keeps its own time again and the station runs on.
+// PLC goes at 1× again and the station runs on.
 func TestACheckScansThePLCOnTheStationsTime(t *testing.T) {
 	plc := &own{can: true}
 	e, err := New(mustLoad(t), plc)
@@ -210,8 +211,11 @@ func TestACheckScansThePLCOnTheStationsTime(t *testing.T) {
 		t.Errorf("2 s at 5× took %v", took)
 	}
 	e.EndCheck()
-	if plc.follows || e.Snapshot().PLCsFollow {
-		t.Error("the PLC follows on after the check")
+	if e.Snapshot().PLCsFollow {
+		t.Error("the PLC runs as fast as the station after the check")
+	}
+	if !plc.follows {
+		t.Error("the PLC lets go of the station after the check")
 	}
 	for deadline := time.Now().Add(2 * time.Second); e.Now() <= 2*time.Second; time.Sleep(time.Millisecond) {
 		if time.Now().After(deadline) {
@@ -314,6 +318,76 @@ func TestRunAdvancesInSlicesShorterThanAFrame(t *testing.T) {
 	}
 	if frames < 5 || frames > 12 {
 		t.Errorf("%d snapshots in 0.33 s, want about one each 33 ms", frames)
+	}
+}
+
+// heavy is a PLC that each scan keeps the computer busy for a while, as a slow one is.
+type heavy struct {
+	own
+	takes time.Duration
+}
+
+func (h *heavy) Scan(in plcio.Image) plcio.Image {
+	time.Sleep(h.takes)
+	return h.own.Scan(in)
+}
+
+// On a computer too slow for the station, the station runs slower, and its PLC with it: it
+// scans once for each cycle of the station's time, so its program does the same as on a fast
+// one. The snapshot says how fast the station runs then, and nothing while it keeps up.
+func TestASlowComputerSlowsThePLCWithTheStation(t *testing.T) {
+	t.Parallel()
+	for _, c := range []struct {
+		name  string
+		takes time.Duration
+		can   bool
+		slow  bool
+	}{
+		{"fast", 0, true, false},
+		{"slow", 20 * time.Millisecond, true, true},
+		{"slow with a PLC outside", 20 * time.Millisecond, false, true},
+	} {
+		t.Run(c.name, func(t *testing.T) {
+			t.Parallel()
+			plc := &heavy{own: own{can: c.can}, takes: c.takes}
+			e, err := New(mustLoad(t), plc)
+			if err != nil {
+				t.Fatal(err)
+			}
+			ctx, cancel := context.WithTimeout(context.Background(), 2600*time.Millisecond)
+			defer cancel()
+			frames := 0
+			e.Run(ctx, 33*time.Millisecond, func(Snapshot) { frames++ })
+			s := e.Snapshot()
+			if got, want := plc.scans, int(s.Time*100); got < want-1 || got > want+1 {
+				t.Errorf("the PLC scanned %d times in %.2f s of the station, every 10 ms", got, s.Time)
+			}
+			if (s.Reaches > 0) != c.slow || s.Reaches > 0.7 {
+				t.Errorf("the station ran %.2f s in 2.6 s and says it reaches %v×", s.Time, s.Reaches)
+			}
+			if s.PLCs[0].OwnTime == c.can {
+				t.Errorf("a PLC that can follow the station %v keeps its own time %v", c.can, s.PLCs[0].OwnTime)
+			}
+			// Never in jumps of the quarter second that is caught up.
+			if frames < 20 {
+				t.Errorf("%d snapshots in 2.6 s", frames)
+			}
+		})
+	}
+}
+
+// Falling behind is said after two seconds of it in a row, and taken back after two without: a
+// hiccup says nothing. How far behind is followed second by second.
+func TestAHiccupIsNoSlowComputer(t *testing.T) {
+	var p pace
+	second := func(lost float64) float64 {
+		p.add(time.Second, time.Duration(lost*float64(time.Second)), 1)
+		return math.Round(p.reaches*100) / 100
+	}
+	for i, c := range [][2]float64{{0.05, 0}, {0.8, 0}, {0, 0}, {0.4, 0}, {0.4, 0.6}, {0.5, 0.5}, {0, 0.5}, {0.3, 0.7}, {0, 0.7}, {0, 0}, {1.5, 0}, {1.5, 0.05}} {
+		if got := second(c[0]); got != c[1] {
+			t.Errorf("second %d, %.2f s behind: it reaches %v×, want %v×", i+1, c[0], got, c[1])
+		}
 	}
 }
 

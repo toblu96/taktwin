@@ -22,8 +22,13 @@ const TickStep = 2 * time.Millisecond
 // Slice is how often Run advances the station on the wall clock, a few steps at a time.
 const Slice = 4 * time.Millisecond
 
-// maxFrame caps how much time one frame may catch up after a stall.
-const maxFrame = 250 * time.Millisecond
+// maxFrame caps how much time Run catches up after a stall, and maxStep how much of it at once,
+// so that a computer that cannot keep up still shows the station moving. A PLC with a clock of
+// its own would see what is caught up as a jump, so with one no more than maxStep is.
+const (
+	maxFrame = 250 * time.Millisecond
+	maxStep  = 40 * time.Millisecond
+)
 
 // Snapshot is one complete state of the simulation.
 type Snapshot struct {
@@ -32,8 +37,11 @@ type Snapshot struct {
 	Speed  float64 `json:"speed"`
 	// SpeedHeld is set while the speed is held at 1×, as during a check with a PLC outside the
 	// app, and PLCsFollow while the PLCs run as fast as the station, as during any other.
-	SpeedHeld  bool                `json:"speedHeld"`
-	PLCsFollow bool                `json:"plcsFollow"`
+	SpeedHeld  bool `json:"speedHeld"`
+	PLCsFollow bool `json:"plcsFollow"`
+	// Reaches is how many times as fast as real time the station runs while the computer cannot
+	// keep up with the speed set, and 0 while it can.
+	Reaches    float64             `json:"reaches"`
 	Plc        string              `json:"plc"`
 	Step       *plcio.StepInfo     `json:"step"`
 	Inputs     plcio.Image         `json:"inputs"`
@@ -71,6 +79,9 @@ type PLCView struct {
 	Outputs plcio.Image        `json:"outputs"`
 	Analog  map[string]float64 `json:"analog"`
 	Link    *plcio.LinkInfo    `json:"link"`
+	// OwnTime is set for a PLC that keeps its own time, as one outside the app: it does not slow
+	// down with a station that the computer cannot run fast enough.
+	OwnTime bool `json:"ownTime"`
 }
 
 // plcRun is one PLC of the station and its program.
@@ -80,6 +91,8 @@ type plcRun struct {
 	out      plcio.Image
 	nextScan time.Duration
 	testOut  plcio.Image
+	// ownTime is set for a PLC with a clock of its own that does not follow the station.
+	ownTime bool
 }
 
 // idle is the program of a PLC that none has been given: all its outputs stay off.
@@ -101,8 +114,8 @@ type Engine struct {
 	plcs   []*plcRun
 	params map[string]float64
 	// now is the station's time, which the speed makes run faster than the wall clock, and
-	// plcNow that of the PLCs, which scan on the wall clock's time whatever the speed, so
-	// that their cycles and timers stay as they are and a PLC over a connection keeps up.
+	// plcNow that of the PLCs, which go at 1× whatever the speed, so that their cycles and
+	// timers stay as they are and a PLC over a connection keeps up. Both stand still together.
 	now    time.Duration
 	plcNow time.Duration
 	paused bool
@@ -114,6 +127,10 @@ type Engine struct {
 	held     bool
 	budget   time.Duration
 	granted  chan struct{}
+	// asking is set while the check waits for the station to move on, and pace is how well the
+	// station keeps up with the speed set.
+	asking bool
+	pace   pace
 	// cues are still to be played, from cuesFrom on, and cued the signals they have switched.
 	cues     []Cue
 	cuesFrom time.Duration
@@ -153,11 +170,22 @@ func start(bundle *model.Bundle, ctl plcio.Controller, check func(*model.Plan) [
 	for k, id := range ids {
 		run := &plcRun{id: id, ctl: idle{}}
 		if k == 0 {
-			run.ctl = ctl
+			run.set(ctl)
 		}
 		e.plcs = append(e.plcs, run)
 	}
 	return e, nil
+}
+
+// set gives the PLC a program, which follows the station if it can: it then scans in step with
+// it, so that the same program does the same on a slow computer as on a fast one.
+func (r *plcRun) set(ctl plcio.Controller) {
+	r.ctl, r.ownTime = ctl, !follow(ctl, true)
+}
+
+// ownTime reports whether any PLC keeps its own time.
+func (e *Engine) ownTime() bool {
+	return slices.ContainsFunc(e.plcs, func(r *plcRun) bool { return r.ownTime })
 }
 
 // plc finds a PLC of the station by its module, the first one for "".
@@ -280,6 +308,7 @@ func (e *Engine) snapshot() Snapshot {
 		Speed:      e.speed,
 		SpeedHeld:  e.held,
 		PLCsFollow: e.checking && !e.held,
+		Reaches:    e.pace.reaches,
 		Plc:        first.ctl.Name(),
 		Inputs:     e.plant.Inputs(),
 		Outputs:    first.out,
@@ -295,7 +324,7 @@ func (e *Engine) snapshot() Snapshot {
 		IOTest:     e.ioTest,
 	}
 	for k, run := range e.plcs {
-		view := PLCView{ID: run.id, Plc: run.ctl.Name(), Inputs: e.plant.InputsOf(k), Outputs: run.out, Analog: e.plant.AnalogOf(k)}
+		view := PLCView{ID: run.id, Plc: run.ctl.Name(), Inputs: e.plant.InputsOf(k), Outputs: run.out, Analog: e.plant.AnalogOf(k), OwnTime: run.ownTime}
 		if r, ok := run.ctl.(plcio.StepReporter); ok && !e.ioTest {
 			if step := r.Step(); step.Label != "" || step.Number != 0 {
 				view.Step = &step
@@ -315,7 +344,8 @@ func (e *Engine) snapshot() Snapshot {
 // slices much shorter than a frame, so that a PLC that runs on the wall clock, behind a link,
 // sees the station move in small steps: advanced a whole frame at once, the station would
 // jump by a frame's worth between two looks of the PLC, and a PLC counting an encoder's
-// edges could miss one.
+// edges could miss one. Where the computer cannot keep up, the station runs slower than the
+// speed set, which the snapshot says, rather than in jumps.
 func (e *Engine) Run(ctx context.Context, frame time.Duration, emit func(Snapshot)) {
 	ticker := time.NewTicker(Slice)
 	defer ticker.Stop()
@@ -329,24 +359,44 @@ func (e *Engine) Run(ctx context.Context, frame time.Duration, emit func(Snapsho
 			// The clock's time, not the tick's: under load a tick can be stamped later than
 			// the next, which would make the time between them negative.
 			now := time.Now()
-			elapsed := min(now.Sub(last), maxFrame)
+			elapsed := now.Sub(last)
 			last = now
 			e.mu.Lock()
+			// How far the station may go, the most it catches up, and what it does not.
+			due, lost := time.Duration(float64(elapsed)*e.speed), time.Duration(0)
+			most := time.Duration(float64(maxFrame) * e.speed)
 			switch {
 			case e.paused:
 			case e.checking:
-				// No more than a frame's worth is kept, so that after a stall it does not rush.
-				e.budget = min(e.budget+time.Duration(float64(elapsed)*e.speed), time.Duration(float64(maxFrame)*e.speed))
+				// No more than a frame's worth is kept, so that after a stall it does not rush. What
+				// the check has not asked for is not lost.
+				e.budget += due
+				if e.asking {
+					lost = max(0, e.budget-most)
+				}
+				e.budget = min(e.budget, most)
 				select {
 				case e.granted <- struct{}{}:
 				default:
 				}
 			default:
-				// The station runs faster at a higher speed, and its PLCs on the wall clock.
-				debt += time.Duration(float64(elapsed) * e.speed)
-				whole := debt - debt%TickStep
+				// The station runs faster at a higher speed, and its PLCs at 1×.
+				step := time.Duration(float64(maxStep) * e.speed)
+				if e.ownTime() {
+					most = step
+				}
+				debt += due
+				lost = max(0, debt-most)
+				debt -= lost
+				whole := min(debt, step)
+				whole -= whole % TickStep
 				e.advance(whole, 1/e.speed)
 				debt -= whole
+			}
+			if e.paused {
+				e.pace = pace{}
+			} else {
+				e.pace.add(elapsed, lost, e.speed)
 			}
 			if now.Sub(shown) < frame-Slice/2 {
 				e.mu.Unlock()
@@ -357,6 +407,41 @@ func (e *Engine) Run(ctx context.Context, frame time.Duration, emit func(Snapsho
 			e.mu.Unlock()
 			emit(snap)
 		}
+	}
+}
+
+// pace finds out whether the station keeps up with the speed set, second by second.
+type pace struct {
+	// wall is how much of the second has passed and lost how much of the station's time was left
+	// out in it; seconds counts how many in a row say otherwise than reaches does.
+	wall, lost time.Duration
+	seconds    int
+	// reaches is as in a Snapshot.
+	reaches float64
+}
+
+// add notes how much of the station's time was left out while some passed on the wall clock. It
+// takes two seconds in a row to say that the station falls behind by more than a tenth, or that
+// it keeps up again, so that a hiccup, as when a window opens, says nothing.
+func (p *pace) add(elapsed, lost time.Duration, speed float64) {
+	p.wall += elapsed
+	p.lost += lost
+	if p.wall < time.Second {
+		return
+	}
+	behind := p.lost.Seconds() / p.wall.Seconds()
+	p.wall, p.lost = 0, 0
+	slow := p.reaches > 0
+	if (behind > speed/10) == slow {
+		p.seconds = 0
+	} else if p.seconds++; p.seconds == 2 {
+		slow, p.seconds = !slow, 0
+	}
+	switch {
+	case !slow:
+		p.reaches = 0
+	case p.reaches == 0 || p.seconds == 0:
+		p.reaches = max(speed/20, speed-behind)
 	}
 }
 
@@ -371,14 +456,13 @@ func (e *Engine) SetPaused(paused bool) {
 }
 
 // SetSpeed sets how many seconds of the station's time Run simulates in a real second: the
-// belts, cylinders and everything else that moves run that much faster. The PLCs do not: they
-// scan, and their timers run, on the wall clock, also one over a connection, except during a
-// check (see BeginCheck).
+// belts, cylinders and everything else that moves run that much faster. The PLCs do not: their
+// cycles and timers go at 1×, also over a connection, except during a check (see BeginCheck).
 func (e *Engine) SetSpeed(speed float64) {
 	e.mu.Lock()
 	defer e.mu.Unlock()
 	if speed > 0 && !e.held {
-		e.speed = speed
+		e.speed, e.pace = speed, pace{}
 	}
 }
 
@@ -390,32 +474,21 @@ func (e *Engine) BeginCheck() {
 	e.mu.Lock()
 	defer e.mu.Unlock()
 	e.checking, e.budget = true, 0
-	e.followOrHold()
+	e.hold()
 }
 
-// EndCheck lets the station run on by itself and its PLCs on the wall clock again. A speed that
-// was held at 1× stays there until it is set again.
+// EndCheck lets the station run on by itself and its PLCs at 1× again. A speed that was held at
+// 1× stays there until it is set again.
 func (e *Engine) EndCheck() {
 	e.mu.Lock()
 	defer e.mu.Unlock()
 	e.checking, e.held, e.budget = false, false, 0
-	for _, run := range e.plcs {
-		follow(run.ctl, false)
-	}
 }
 
-// followOrHold makes every PLC follow the station, or none and holds the speed at 1×.
-func (e *Engine) followOrHold() {
-	e.held = false
-	for _, run := range e.plcs {
-		e.held = !follow(run.ctl, true) || e.held
-	}
-	if !e.held {
-		return
-	}
-	e.speed = 1
-	for _, run := range e.plcs {
-		follow(run.ctl, false)
+// hold keeps the speed at 1× during a check while a PLC keeps its own time.
+func (e *Engine) hold() {
+	if e.held = e.ownTime(); e.held {
+		e.speed = 1
 	}
 }
 
@@ -429,6 +502,8 @@ func follow(ctl plcio.Controller, on bool) bool {
 // AdvanceChecking runs the station on for d of its time during a check, as fast as the speed
 // set allows while Run runs: it waits while the station is paused, and until ctx ends at most.
 func (e *Engine) AdvanceChecking(ctx context.Context, d time.Duration) {
+	e.ask(true)
+	defer e.ask(false)
 	for d -= d % TickStep; d > 0; {
 		e.mu.Lock()
 		// In pieces, for others to have a look at the station in between.
@@ -448,6 +523,12 @@ func (e *Engine) AdvanceChecking(ctx context.Context, d time.Duration) {
 	}
 }
 
+func (e *Engine) ask(on bool) {
+	e.mu.Lock()
+	defer e.mu.Unlock()
+	e.asking = on
+}
+
 // SetController swaps the PLC and restarts the station with it, as nothing the old PLC
 // was doing carries over. It shuts the old one down if it needs that.
 func (e *Engine) SetController(ctl plcio.Controller) { _ = e.SetControllerFor("", ctl) }
@@ -463,9 +544,9 @@ func (e *Engine) SetControllerFor(plc string, ctl plcio.Controller) error {
 	}
 	old := run.ctl
 	follow(old, false)
-	run.ctl = ctl
+	run.set(ctl)
 	if e.checking {
-		e.followOrHold()
+		e.hold()
 	}
 	e.ioTest = false
 	e.plant.Reset()

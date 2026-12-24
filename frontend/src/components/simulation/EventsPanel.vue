@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { clearEvents, events } from '../../state/events'
 import IconWarning from '~icons/fluent/warning-16-regular'
+import IconSlow from '~icons/fluent/top-speed-16-regular'
 import IconRestart from '~icons/fluent/arrow-counterclockwise-16-regular'
 import IconConnected from '~icons/fluent/plug-connected-16-regular'
 import IconDisconnected from '~icons/fluent/plug-disconnected-16-regular'
@@ -10,10 +11,11 @@ import UiButton from '../../ui/UiButton.vue'
 import UiEmpty from '../../ui/UiEmpty.vue'
 
 // The events tab of the panel: what happened while the station ran, newest last, with the time
-// of day. Trouble is red, a connection made green, the rest quiet.
+// of day. Trouble is red, a connection made green, a computer too slow amber, the rest quiet.
 const LOOKS: Record<SimEvent['kind'], { icon: Component; tone: string; text: string }> = {
   hit: { icon: IconWarning, tone: 'text-danger', text: '' },
   fell: { icon: IconWarning, tone: 'text-danger', text: '' },
+  slow: { icon: IconSlow, tone: 'text-accent-ink', text: '' },
   lost: { icon: IconDisconnected, tone: 'text-danger', text: '' },
   connected: { icon: IconConnected, tone: 'text-ok', text: '' },
   disconnected: { icon: IconDisconnected, tone: 'text-muted', text: 'text-muted' },

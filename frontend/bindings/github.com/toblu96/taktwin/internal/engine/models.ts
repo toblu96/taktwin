@@ -38,6 +38,12 @@ export interface PLCView {
     "outputs": plcio$0.Image;
     "analog": { [_ in string]?: number } | null;
     "link": plcio$0.LinkInfo | null;
+
+    /**
+     * OwnTime is set for a PLC that keeps its own time, as one outside the app: it does not slow
+     * down with a station that the computer cannot run fast enough.
+     */
+    "ownTime": boolean;
 }
 
 /**
@@ -54,6 +60,12 @@ export interface Snapshot {
      */
     "speedHeld": boolean;
     "plcsFollow": boolean;
+
+    /**
+     * Reaches is how many times as fast as real time the station runs while the computer cannot
+     * keep up with the speed set, and 0 while it can.
+     */
+    "reaches": number;
     "plc": string;
     "step": plcio$0.StepInfo | null;
     "inputs": plcio$0.Image;

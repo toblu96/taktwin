@@ -503,7 +503,7 @@ What FluidSIM 6.3 shows (from UaExpert):
 | Does a project follow updates of its exercise? | Yes, by id; changes are reported. Replaced by ADR 0002: a project keeps a copy, and updates are offered |
 | Connections per PLC | One |
 | Taktwin as a server | Not needed. The simulation is an OPC UA client to FluidSIM, CODESYS or the soft PLC |
-| Soft PLC | Keeps its own OPC UA server, reached through the normal `opcua` driver, observable with UaExpert |
+| Soft PLC | Keeps its own OPC UA server, reached through the normal `opcua` driver, observable with UaExpert. Since 0.7.0 the station scans its program itself, in step with it, and the connection beside it only shows the values: over the connection, a slow computer made a good program lose workpieces |
 | Analogue | Inputs and outputs from the start |
 | Secrets | OS keychain, at user level, without admin rights |
 | FluidSIM | Only `state_man` is writable; this is part of the bindings. NodeIds are stable. The namespace URI is known and goes into the presets |
