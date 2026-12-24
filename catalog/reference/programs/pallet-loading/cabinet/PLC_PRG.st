@@ -6,7 +6,20 @@
 
    Each step sets the outputs it needs, says the step to go to and how long to wait first.
    An emergency stop takes the power from the actuators until it is released and Reset is
-   pressed: the chain then starts again from its first step.
+   pressed. Start then clears up first: the gantry goes home, its mast first, and the
+   conveyor runs what is left on it to the end, to be taken away there. A pallet that was
+   only half out of the magazine has to be taken away by hand, which Reset confirms.
+   A step that waits longer than its limit is a fault: the motors stop, and the chain stays in
+   that step until Reset lets it go on from there.
+
+   The start lamp is on only when Start does something. The amber light says what is wrong:
+     on                             there is something to do: fill the magazine, bring a
+                                    carton, or take away the carton or the pallet that waits
+     on, with the reset lamp        no power: release the emergency stop and press Reset
+     flashing, with the reset lamp  a step waited too long, or in step 650 a pallet is half
+                                    out of the magazine: see to it, then press Reset
+     flashing, with the start lamp  a run was cut short: Start clears up after it
+
    The motors and the go signals of the gantry are off unless a step switches them on; the
    vacuum and the positions the axes are to drive to stay as the steps set them.
 
@@ -24,7 +37,56 @@ VAR
 	xTarget, yTarget, zTarget : INT;   (* where each axis is to go *)
 	cartons : INT;                     (* how many cartons are on the pallet *)
 	place : INT;                       (* the place of the next carton in its layer, 0 to 3 *)
+
+	limit : TIME;           (* how long the step may wait, 0 for as long as it takes *)
+	limitTimer : TON;
+	fault : BOOL;           (* a step waited too long *)
+	cutShort : BOOL;        (* a run ended without power: its pallet may be on the conveyor *)
+	halfOut : BOOL;         (* it ended while the pusher was pushing a pallet out *)
+	notFull : BOOL;         (* the pallet at the end is not a full one, so it is not unloaded *)
+	beltTimer : TON;        (* how long no carton has come onto the belt *)
+	clearTimer : TON;       (* how long the conveyor has been clearing *)
+	flashTimer : TON;
+	flash : BOOL;           (* half a second on, half a second off *)
 END_VAR
+
+flashTimer(IN := NOT flashTimer.Q, PT := T#500ms);
+IF flashTimer.Q THEN
+	flash := NOT flash;
+END_IF
+
+(* Without power, start again from the beginning, and remember a run that this cut short. *)
+IF NOT powerOk THEN
+	IF currentStep >= 20 THEN
+		cutShort := TRUE;
+	END_IF
+	IF currentStep = 20 THEN
+		halfOut := TRUE;
+	END_IF
+	currentStep := 0;
+	nextStep := 0;
+	fault := FALSE;
+END_IF
+
+(* After a fault the motors stop, and all else stays as it is, such as the vacuum that holds a
+   carton. Reset gives the step its time again. *)
+IF fault AND reset THEN
+	fault := FALSE;
+	limitTimer(IN := FALSE);
+END_IF
+IF fault THEN
+	conveyorRun := FALSE;
+	conveyorBack := FALSE;
+	cartonRun := FALSE;
+	xGo := FALSE;
+	yGo := FALSE;
+	zGo := FALSE;
+	lStart := FALSE;
+	lGreen := FALSE;
+	lReset := TRUE;
+	lAmber := flash;
+	RETURN;
+END_IF
 
 (* Off unless a step needs them. *)
 conveyorRun := FALSE;
@@ -37,14 +99,14 @@ yGo := FALSE;
 zGo := FALSE;
 lStart := FALSE;
 lReset := NOT powerOk;
-lGreen := currentStep >= 20;
+lGreen := currentStep >= 15;
 lAmber := magEmpty OR NOT powerOk;
+limit := T#10s;
 
-(* Without power, start again from the beginning. *)
-IF NOT powerOk THEN
-	currentStep := 0;
-	nextStep := 0;
-END_IF
+(* The belt runs on for a while after the last carton came onto it, and clearing the conveyor
+   ends once nothing can be on it any more. *)
+beltTimer(IN := currentStep = 100 AND NOT cartonIn, PT := T#15s);
+clearTimer(IN := currentStep = 640, PT := T#40s);
 
 CASE currentStep OF
 	0: (* Init *)
@@ -53,19 +115,43 @@ CASE currentStep OF
 		xTarget := 0;
 		yTarget := 0;
 		zTarget := 0;
-		nextStep := 10;
+		limit := T#0ms;
+		IF powerOk THEN
+			nextStep := 10;
+			stepDelay := T#0ms;
+		END_IF
+
+	10: (* Ready: the start lamp asks for Start, when it would do something. Only the pusher
+	       has a time limit here, to go back *)
+		IF pusherBack THEN
+			limit := T#0ms;
+		END_IF
+		IF NOT palletAtEnd THEN
+			notFull := FALSE;
+		END_IF
+		IF cutShort OR palletIn OR palletAtStop OR NOT (xDone AND yDone AND zDone) THEN
+			(* Something is left of an earlier run, or the gantry is not at home *)
+			lStart := pusherBack;
+			lAmber := flash;
+			nextStep := SEL(start AND lStart, 10, 600);
+		ELSIF palletAtEnd THEN
+			(* A full pallet can be unloaded, once the belt is free. Any other has to go *)
+			lStart := pusherBack AND NOT notFull AND NOT cartonAtPick;
+			lAmber := lAmber OR notFull OR cartonAtPick;
+			cartons := 8;
+			nextStep := SEL(start AND lStart, 10, 400);
+		ELSE
+			lStart := pusherBack;
+			cartons := 0;
+			nextStep := SEL(start AND lStart, 10, 15);
+		END_IF
 		stepDelay := T#0ms;
 
-	10: (* Ready: the start lamp asks for Start *)
-		lStart := TRUE;
-		IF start AND powerOk AND NOT magEmpty AND pusherBack AND NOT palletIn AND NOT palletAtStop AND NOT palletAtEnd THEN
-			cartons := 0;
+	15: (* Wait for a pallet in the magazine: the amber light asks for one *)
+		limit := T#0ms;
+		IF NOT magEmpty THEN
 			nextStep := 20;
-			stepDelay := T#0ms;
-		ELSIF start AND powerOk AND pusherBack AND NOT palletIn AND NOT palletAtStop AND palletAtEnd AND NOT cartonAtPick THEN
-			cartons := 8;
-			nextStep := 400;
-			stepDelay := T#0ms;
+			stepDelay := T#500ms;
 		END_IF
 
 	20: (* Push a pallet out of the magazine *)
@@ -82,6 +168,7 @@ CASE currentStep OF
 		END_IF
 
 	40: (* Run the pallet to the stop, and on until it rests against it *)
+		limit := T#30s;
 		conveyorRun := TRUE;
 		IF palletAtStop THEN
 			nextStep := 50;
@@ -95,8 +182,11 @@ CASE currentStep OF
 			stepDelay := T#0ms;
 		END_IF
 
-	100: (* Bring a carton to the pick place *)
-		cartonRun := TRUE;
+	100: (* Bring a carton to the pick place. When none comes, the belt stops and the amber
+	        light asks for one: the next one that is put onto it starts it again *)
+		limit := T#0ms;
+		cartonRun := NOT beltTimer.Q;
+		lAmber := lAmber OR beltTimer.Q;
 		IF cartonAtPick THEN
 			nextStep := 110;
 			stepDelay := T#1s;
@@ -222,7 +312,9 @@ CASE currentStep OF
 		END_IF
 
 	300: (* The pallet is full: let it go, lower the stop and run it to the end, until it rests
-	        against the bumper *)
+	        against the bumper. An unloaded one is not full *)
+		limit := T#30s;
+		notFull := cartons = 0;
 		clampPallet := FALSE;
 		stopRelease := TRUE;
 		conveyorRun := TRUE;
@@ -232,6 +324,7 @@ CASE currentStep OF
 		END_IF
 
 	400: (* Unloading: run the full pallet back, with the stop lowered, until it is past it *)
+		limit := T#30s;
 		stopRelease := TRUE;
 		conveyorBack := TRUE;
 		IF palletAtStop THEN
@@ -248,6 +341,7 @@ CASE currentStep OF
 		END_IF
 
 	410: (* The stop up again: run the pallet forward against it, and clamp it *)
+		limit := T#30s;
 		conveyorRun := TRUE;
 		IF palletAtStop THEN
 			nextStep := 415;
@@ -374,7 +468,10 @@ CASE currentStep OF
 			stepDelay := T#0ms;
 		END_IF
 
-	540: (* Once the carton is taken off the belt, the next one, or the empty pallet away *)
+	540: (* Once the carton is taken off the belt, which the amber light asks for, the next
+	        one, or the empty pallet away *)
+		limit := T#0ms;
+		lAmber := lAmber OR cartonAtPick;
 		IF NOT cartonAtPick THEN
 			cartons := cartons - 1;
 			IF cartons > 0 THEN
@@ -385,7 +482,84 @@ CASE currentStep OF
 			stepDelay := T#0ms;
 		END_IF
 
+	600: (* Clearing up: the mast up first, clear of everything *)
+		zTarget := 0;
+		nextStep := 605;
+		stepDelay := T#100ms;
+
+	605:
+		zGo := TRUE;
+		nextStep := 610;
+		stepDelay := T#200ms;
+
+	610:
+		zGo := TRUE;
+		IF zDone THEN
+			nextStep := 620;
+			stepDelay := T#0ms;
+		END_IF
+
+	620: (* Then bridge and carriage home *)
+		xTarget := 0;
+		yTarget := 0;
+		nextStep := 625;
+		stepDelay := T#100ms;
+
+	625:
+		xGo := TRUE;
+		yGo := TRUE;
+		nextStep := 630;
+		stepDelay := T#200ms;
+
+	630:
+		xGo := TRUE;
+		yGo := TRUE;
+		IF xDone AND yDone THEN
+			IF halfOut THEN
+				nextStep := 650;
+			ELSIF cutShort OR palletIn OR palletAtStop THEN
+				nextStep := 640;
+			ELSE
+				nextStep := 10;
+			END_IF
+			stepDelay := T#0ms;
+		END_IF
+
+	640: (* Run the pallet of the earlier run to the end, wherever it is. When none comes and
+	        none is seen, there is none *)
+		limit := T#50s;
+		stopRelease := TRUE;
+		conveyorRun := TRUE;
+		IF palletAtEnd THEN
+			cutShort := FALSE;
+			notFull := TRUE;
+			nextStep := 10;
+			stepDelay := T#3s;
+		ELSIF clearTimer.Q AND NOT palletIn AND NOT palletAtStop THEN
+			cutShort := FALSE;
+			nextStep := 10;
+			stepDelay := T#0ms;
+		END_IF
+
+	650: (* A pallet is between the magazine and the conveyor, where no sensor may see it, and
+	        the next one would run into it: wait until it is taken away and Reset confirms it *)
+		limit := T#0ms;
+		lReset := NOT palletIn;
+		lAmber := flash;
+		IF reset AND NOT palletIn THEN
+			cutShort := FALSE;
+			halfOut := FALSE;
+			nextStep := 10;
+			stepDelay := T#0ms;
+		END_IF
+
 END_CASE
+
+(* A step that waits longer than its limit is a fault. *)
+limitTimer(IN := currentStep = nextStep AND limit > T#0ms, PT := limit);
+IF limitTimer.Q THEN
+	fault := TRUE;
+END_IF
 
 (* The positions the axes are to go to, as numbers in binary. *)
 xPos0 := xTarget MOD 2 = 1;
