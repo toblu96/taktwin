@@ -523,6 +523,11 @@
   .t-tab:first-child {
     @apply rounded-tl-none border-l-transparent;
   }
+  /* Straight below a heading no line closes the tabs, so the one in front has an edge on top too.
+     Every tab keeps the room for it, so that no word moves as another comes to the front. */
+  .t-tabs-below .t-tab {
+    @apply border-t;
+  }
   /* The line along the foot of a row of tabs lies under them, so that the one in front covers it. */
   .t-tabs {
     @apply flex h-9 shrink-0 items-stretch;

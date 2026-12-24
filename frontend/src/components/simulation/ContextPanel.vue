@@ -72,6 +72,7 @@ const exercise = computed(() => (sim === simulation ? (project.value?.exercise ?
           v-model="moduleSide"
           label="About the module"
           flush
+          :below="!panelWidgets.length"
           class="min-h-0 flex-1"
           :tabs="[
             { value: 'signals', label: 'Signals' },
