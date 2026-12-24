@@ -59,7 +59,7 @@ func (r *runner) end() *recording {
 func (r *runner) rest() {
 	r.record = nil
 	r.e.Reset()
-	r.wait(100 * time.Millisecond)
+	r.wait(engine.Settle)
 }
 
 func (r *runner) wait(d time.Duration) {

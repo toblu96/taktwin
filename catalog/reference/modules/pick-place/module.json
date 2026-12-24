@@ -45,8 +45,8 @@
         "name": "Turn a housing over into the nest",
         "when": "turn && !unload",
         "steps": [
-          { "place": { "at": ["stroke", 0, "outerZ"], "kind": "housing" } },
-          { "place": { "at": [0, 0, 160] } },
+          { "place": { "at": ["stroke", 0, "outerZ + 40 - zStroke"], "kind": "housing" } },
+          { "place": { "at": [0, 0, "200 - zStroke"] } },
           { "say": "Down over the housing", "set": { "down": true }, "for": 0.6 },
           { "say": "Take it", "set": { "grip": true }, "until": { "gripped": true } },
           { "say": "Lift it", "set": { "down": false }, "until": { "up": true } },

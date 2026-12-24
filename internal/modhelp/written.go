@@ -50,7 +50,7 @@ func (m *maker) written(h *Help) {
 		return
 	}
 	for _, p := range def.Problems() {
-		h.Problems = append(h.Problems, Problem(p))
+		h.Problems = append(h.Problems, Problem{Title: p.Title, Text: p.Text})
 	}
 	left := func(title string, err error) {
 		h.Problems = append(h.Problems, Problem{Title: title, Text: err.Error()})
@@ -79,7 +79,8 @@ func (m *maker) written(h *Help) {
 	for i, x := range def.Examples {
 		made, signals, err := m.example(i, x)
 		if err != nil {
-			left(spoken("example", x.Name, i)+" does not work", err)
+			name := spoken("example", x.Name, i)
+			h.Problems = append(h.Problems, Problem{Title: name + " does not work", Text: err.Error(), Example: name})
 			continue
 		}
 		p := on(signals)

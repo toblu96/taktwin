@@ -19,7 +19,7 @@ import IconStop from '~icons/fluent/stop-16-regular'
 const props = defineProps<{ help: Help; instance: string; own?: boolean }>()
 
 const sim = useSim()
-const { service, snapshot, stateOn, runAction } = sim
+const { service, snapshot, stateOn } = sim
 const { pinOf, name, split, plain, program } = useSignals(sim, () => props.instance)
 
 const parts = computed(() => (props.help.parts ?? []).filter((p) => (props.own ? p.signals?.length : says(p))))
@@ -48,8 +48,7 @@ const playing = shallowRef<Diagram | null>(null)
 const at = ref(0)
 const speed = ref(1)
 const canShow = (d: Diagram) =>
-  !!service.SetPin &&
-  !!service.Reset &&
+  !!service.Play &&
   !!d.steps?.length &&
   d.steps.every((s) => !s.action || !!sim.scene.value?.instances?.find((i) => i.id === props.instance)?.alone) &&
   d.steps.every((s) => Object.keys(s.set ?? {}).every((key) => pinOf(key)?.forcible))
@@ -65,33 +64,33 @@ const saying = computed(() => {
   // A step without words goes on with what the one before it says.
   return said(steps.filter((s) => s.say).pop()?.say ?? '', speed.value)
 })
-let left: NonNullable<Diagram['steps']> = []
 let fresh = false
-// What is played is sent one after the other: an axis reads the bits of its position as its go
-// comes on, and one sent beside the other can arrive first.
-let sent: Promise<unknown> = Promise.resolve()
-const send = (what: () => unknown) => (sent = sent.then(what).catch(() => {}))
-function setPin(key: string, on: boolean) {
-  const pin = pinOf(key) // now, as another module may be shown by the time it is sent
-  if (pin) send(() => service.SetPin?.(pin.state, on))
-}
+let from = 0
 function setSpeed(to: number) {
   if (speed.value === to) return
   speed.value = to
   void service.SetSpeed?.(to)
 }
 function stop() {
-  const d = playing.value
-  if (!d) return
+  if (!playing.value) return
   playing.value = null
   setSpeed(1)
-  for (const s of d.steps ?? []) for (const key of Object.keys(s.set ?? {})) setPin(key, false)
+  void service.StopPlaying?.()
 }
 async function show(d: Diagram) {
   stop()
-  await send(() => service.Reset?.())
+  // The simulation does each step itself, at the very moment it was recorded: sent from here, a
+  // signal would come a little late, and a gripper would lift before it holds.
+  const cues = (d.steps ?? []).map((s) => ({
+    at: s.at,
+    action: s.action && props.instance + s.action,
+    kind: s.kind,
+    set: Object.entries(s.set ?? {}).flatMap(([key, on]) => (pinOf(key) ? [{ state: pinOf(key)!.state, on: !!on }] : [])),
+  }))
+  const shown = part.value
+  from = (await service.Play?.(cues)) ?? 0
+  if (part.value !== shown) return void service.StopPlaying?.()
   at.value = 0
-  left = [...(d.steps ?? [])]
   fresh = false
   playing.value = d
 }
@@ -99,17 +98,12 @@ watch(snapshot, (snap) => {
   const d = playing.value
   if (!d || !snap) return
   // The last picture from before it went back to its start does not count.
-  if (!fresh && snap.time > 1) return
+  if (!fresh && snap.time > from + 1) return
   fresh = true
-  while (left.length && left[0].at <= snap.time) {
-    const s = left.shift()!
-    for (const [key, on] of Object.entries(s.set ?? {})) setPin(key, !!on)
-    const action = s.action && props.instance + s.action
-    if (action) send(() => runAction(action, s.kind ? { kind: s.kind } : null))
-  }
-  if (snap.time >= d.span) return stop()
-  at.value = snap.time
-  const cut = (d.cuts ?? []).find(([from = 0, to = 0]) => snap.time >= from && snap.time < to)
+  const now = Math.max(0, snap.time - from)
+  if (now >= d.span) return stop()
+  at.value = now
+  const cut = (d.cuts ?? []).find(([start = 0, end = 0]) => now >= start && now < end)
   setSpeed(cut ? hurry(cut) : 1)
 })
 watch([() => props.instance, () => props.help, part], stop, { flush: 'sync' })

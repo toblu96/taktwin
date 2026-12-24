@@ -23,6 +23,8 @@ type LibraryService struct {
 	ctx    context.Context
 	emit   func(engine.Snapshot)
 	bundle *model.Bundle
+	// own are the settings that were changed, with what they are when it is opened.
+	own    map[string]float64
 	engine *engine.Engine
 	stop   context.CancelFunc
 	helps  helps
@@ -68,7 +70,11 @@ func (s *LibraryService) Open(level, id string) (model.Scene, error) {
 	}
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	return s.start(bundle)
+	scene, err := s.start(bundle)
+	if err == nil {
+		s.own = map[string]float64{}
+	}
+	return scene, err
 }
 
 // start runs a new engine for the bundle. If that fails, the old one keeps running.
@@ -127,8 +133,15 @@ func (s *LibraryService) SetParameter(id string, value float64) (model.Scene, er
 		scene, err := s.start(s.bundle)
 		if err != nil {
 			p.Default = old
+			return scene, err
 		}
-		return scene, err
+		if _, ok := s.own[id]; !ok {
+			s.own[id] = old
+		}
+		if s.own[id] == value {
+			delete(s.own, id)
+		}
+		return scene, nil
 	}
 	return model.Scene{}, errors.New("unknown parameter " + id)
 }
@@ -140,6 +153,27 @@ func (s *LibraryService) SetPin(state int, on bool) error {
 		return err
 	}
 	return e.SetPin(state, on)
+}
+
+// Play puts the module back to its start and has it do what the cues say, as its help recorded
+// it. It gives the time at which it starts, in seconds.
+func (s *LibraryService) Play(cues []engine.Cue) (float64, error) {
+	e, err := s.running()
+	if err != nil {
+		return 0, err
+	}
+	e.SetSpeed(1)
+	return e.Play(cues), nil
+}
+
+// StopPlaying ends what Play started, and switches its signals off.
+func (s *LibraryService) StopPlaying() error {
+	e, err := s.running()
+	if err != nil {
+		return err
+	}
+	e.StopPlaying()
+	return nil
 }
 
 // SetControl presses or releases a button, or turns a key switch.

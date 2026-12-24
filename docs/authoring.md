@@ -138,7 +138,7 @@ The app sees what a module does, but not what it is for. It cannot know that thr
 
 Each lands on the page of the part whose signals it names, in the place of the app's own table or diagram there. What is about several parts at once gets a page called **Together**, which is the first to open. All the fields are in [help](../catalog/README.md#help).
 
-Work with the module open in the Library: change the file, press **Reload**, press **Show me**. A mistake leaves out only the table or example it is in, and the module still works. The Library says what is wrong above the help, such as *Step 3 waits for processing, which never came on. error came on instead.* Students do not see these messages in a station. An example is therefore a test of the module too: when a later change breaks it, `-validate` fails.
+Work with the module open in the Library: change the file, press **Reload**, press **Show me**. A mistake leaves out only the table or example it is in, and the module still works. The Library says what is wrong above the help, such as *Step 3 waits for processing, which never came on. error came on instead.* Students do not see these messages in a station. After someone changes a setting in the Library, an example that does not run with it is only said to be not for these settings. An example is therefore a test of the module too: when a later change breaks it, `-validate` fails.
 
 The module's `description` stands above its help. Start it with one short sentence that says what the module does, such as *Presses a bushing into the housing in a nest of an index table.* How it is built comes after it: the Library shows two lines, and the rest behind **More**.
 

@@ -5,7 +5,7 @@ import { choose, dropQuestions, question, tell } from './ask'
 import { openSettings, router } from '../router'
 import { lastPicture } from './picture'
 import type { Base, PLCConfig, ProjectInfo, SaveState } from '../../bindings/github.com/toblu96/taktwin/internal/simapp/models'
-import type { Snapshot } from '../../bindings/github.com/toblu96/taktwin/internal/engine'
+import type { Cue, Snapshot } from '../../bindings/github.com/toblu96/taktwin/internal/engine'
 import type { Help } from '../../bindings/github.com/toblu96/taktwin/internal/modhelp'
 import type { Scene, SceneInstance } from '../../bindings/github.com/toblu96/taktwin/internal/model'
 
@@ -21,6 +21,9 @@ export interface SimApi {
   TakeWorkpiece?(id: number): PromiseLike<unknown>
   // Back to how it started; only the library offers it to its components.
   Reset?(): PromiseLike<unknown>
+  // Goes back to the start and does what the cues say, each at its time; gives when it starts.
+  Play?(cues: Cue[]): PromiseLike<number>
+  StopPlaying?(): PromiseLike<unknown>
   // How many times as fast as it is it runs, to get through a long wait.
   SetSpeed?(speed: number): PromiseLike<unknown>
   // What a module does by its signals, worked out by running it on its own.

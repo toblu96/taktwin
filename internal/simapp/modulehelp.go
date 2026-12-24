@@ -60,10 +60,14 @@ func (s *Service) ModuleHelp(instance string) (*modhelp.Help, error) {
 // ModuleHelp is the help of a module in the preview: the one that is open, or one it holds.
 func (s *LibraryService) ModuleHelp(instance string) (*modhelp.Help, error) {
 	s.mu.Lock()
-	e, b := s.engine, s.bundle
+	e, b, own := s.engine, s.bundle, len(s.own) == 0
 	s.mu.Unlock()
 	if e == nil {
 		return nil, errors.New("nothing is open in the library")
 	}
-	return s.helps.of(b, e, instance)
+	h, err := s.helps.of(b, e, instance)
+	if err != nil {
+		return nil, err
+	}
+	return h.Fits(own), nil
 }

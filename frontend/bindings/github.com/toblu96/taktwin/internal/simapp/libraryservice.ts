@@ -14,6 +14,9 @@ import { Call as $Call, CancellablePromise as $CancellablePromise } from "@wails
 
 // eslint-disable-next-line @typescript-eslint/ban-ts-comment
 // @ts-ignore: Unused imports
+import * as engine$0 from "../engine/models.js";
+// eslint-disable-next-line @typescript-eslint/ban-ts-comment
+// @ts-ignore: Unused imports
 import * as model$0 from "../model/models.js";
 // eslint-disable-next-line @typescript-eslint/ban-ts-comment
 // @ts-ignore: Unused imports
@@ -64,6 +67,14 @@ export function ModuleHelp(instance: string): $CancellablePromise<modhelp$0.Help
  */
 export function Open(level: string, id: string): $CancellablePromise<model$0.Scene> {
     return $Call.ByID(3709805867, level, id);
+}
+
+/**
+ * Play puts the module back to its start and has it do what the cues say, as its help recorded
+ * it. It gives the time at which it starts, in seconds.
+ */
+export function Play(cues: engine$0.Cue[] | null): $CancellablePromise<number> {
+    return $Call.ByID(597752661, cues);
 }
 
 /**
@@ -130,4 +141,11 @@ export function SetPin(state: number, on: boolean): $CancellablePromise<void> {
  */
 export function SetSpeed(speed: number): $CancellablePromise<void> {
     return $Call.ByID(1858214824, speed);
+}
+
+/**
+ * StopPlaying ends what Play started, and switches its signals off.
+ */
+export function StopPlaying(): $CancellablePromise<void> {
+    return $Call.ByID(1084874355);
 }

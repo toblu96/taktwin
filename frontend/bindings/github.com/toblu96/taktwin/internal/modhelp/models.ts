@@ -103,6 +103,17 @@ export interface Part {
 export interface Problem {
     "title": string;
     "text": string;
+
+    /**
+     * Example is the example that does not work, "" for any other mistake.
+     */
+    "example": string;
+
+    /**
+     * Settings is set where the module has other settings than its own, which its example is not
+     * for: that is no mistake of the author's.
+     */
+    "settings": boolean;
 }
 
 /**

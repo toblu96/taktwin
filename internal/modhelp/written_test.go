@@ -246,22 +246,32 @@ func TestTheExamplesDoWhatTheySay(t *testing.T) {
 		for _, s := range p.Signals {
 			pinAt[s.Pin] = s.State
 		}
-		now := 0.0
+		var cues []engine.Cue
 		for _, s := range p.Examples[0].Diagram.Steps {
-			for ; now < s.At-tick.Seconds()/2; now += tick.Seconds() {
-				e.Advance(tick)
-			}
+			c := engine.Cue{At: s.At, Kind: s.Kind}
 			if s.Action != "" {
-				if err := e.RunAction(rootOf(e)+s.Action, map[string]string{"kind": s.Kind}); err != nil {
-					t.Fatalf("%s: %v", id, err)
-				}
+				c.Action = rootOf(e) + s.Action
 			}
 			for pin, on := range s.Set {
-				_ = e.SetPin(pinAt[pin], on)
+				c.Set = append(c.Set, engine.CuePin{State: pinAt[pin], On: on})
+			}
+			cues = append(cues, c)
+		}
+		// In uneven pieces, as a computer that has other things to do runs it.
+		from := e.Play(cues)
+		for i := 0; e.Snapshot().Time < from+p.Examples[0].Diagram.Span+1; i++ {
+			e.Advance([]time.Duration{10, 70, 30, 20}[i%4] * time.Millisecond)
+		}
+		for i, r := range p.Examples[0].Diagram.Rows {
+			if last := r.Points[len(r.Points)-1][1]; last != e.States()[pinAt[r.Pin]] {
+				t.Errorf("%s: row %d, %s, ends otherwise than recorded", id, i, r.Pin)
 			}
 		}
-		for range int(2 / tick.Seconds()) {
-			e.Advance(tick)
+		e.StopPlaying()
+		for _, r := range p.Examples[0].Diagram.Rows {
+			if r.Output && e.States()[pinAt[r.Pin]] != 0 {
+				t.Errorf("%s: %s is still on after it stopped", id, r.Pin)
+			}
 		}
 		got := []string{}
 		for _, w := range e.Snapshot().Workpieces {
