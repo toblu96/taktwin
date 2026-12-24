@@ -102,6 +102,7 @@ func (m *maker) written(h *Help) {
 			p.Notes = append(p.Notes, text)
 		}
 	}
+	h.togetherFirst()
 }
 
 // spoken is how a table or an example is spoken of: by its title, or else its number.
@@ -129,6 +130,15 @@ func (h *Help) together(signals []Signal) int {
 		}
 	}
 	return i
+}
+
+// togetherFirst puts the page for several parts at once before those of the single parts, as the
+// first page is the one that opens: how the whole module works comes before its pieces.
+func (h *Help) togetherFirst() {
+	if i := slices.IndexFunc(h.Parts, func(p Part) bool { return p.Name == all }); i > 0 {
+		p := h.Parts[i]
+		h.Parts = slices.Insert(slices.Delete(h.Parts, i, i+1), 0, p)
+	}
 }
 
 // about is the part that has the most of some signals, and how many.

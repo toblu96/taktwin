@@ -115,12 +115,16 @@ func TestWhatIsWrittenStandsWithThePartItIsAbout(t *testing.T) {
 }
 
 // TestWhatIsAboutSeveralPartsHasAPageOfItsOwn shows that an example with signals of several
-// parts, none of which has most of them, comes to a page of its own.
+// parts, none of which has most of them, comes to a page of its own, which is the first and so
+// the one that opens.
 func TestWhatIsAboutSeveralPartsHasAPageOfItsOwn(t *testing.T) {
 	h := helpOf(t, preview(t, "cup-filler"))
 	p := h.part(t, "Together")
 	if len(p.Examples) != 1 || len(p.Signals) != len(p.Examples[0].Diagram.Rows) {
 		t.Errorf("%d examples, signals %q", len(p.Examples), p.pins())
+	}
+	if first := h.Parts[0].Name; first != "Together" || len(h.Parts) < 2 {
+		t.Errorf("the first of %d pages is %q", len(h.Parts), first)
 	}
 }
 

@@ -141,7 +141,7 @@ A module clicked in **Simulation** has a tab **Help** beside its **Signals**, an
 
 The app works all this out by running the module, with the settings it has in the station, and trying its signals and the station's workpieces. So it fits every module, also those of a collection you made or imported, and changes with their settings. A signal that belongs to nothing that moves, such as a button, is under **Signals** only.
 
-Some modules have help that their author wrote as well, such as what the bits of a code mean, or a whole job step by step. Its examples are run by the app like the rest: in the Library, **Show me** plays one and says above the diagram what each step does. A long wait is cut out of the diagram, with how long it was below the gap, and **Show me** runs faster through it. What is about several parts at once is on a page called **Together**. [Writing help of your own](authoring.md#writing-help-of-your-own) shows how to add it to a module.
+Some modules have help that their author wrote as well, such as what the bits of a code mean, or a whole job step by step. Its examples are run by the app like the rest: in the Library, **Show me** plays one and says above the diagram what each step does. A long wait is cut out of the diagram, with how long it was below the gap, and **Show me** runs faster through it. What is about several parts at once is on a page called **Together**, which opens first. [Writing help of your own](authoring.md#writing-help-of-your-own) shows how to add it to a module.
 
 ### Testing I/O by hand
 

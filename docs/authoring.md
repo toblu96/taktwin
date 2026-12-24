@@ -136,7 +136,7 @@ The app sees what a module does, but not what it is for. It cannot know that thr
 - A **note** is a sentence that is good to know. A signal in braces shows by the name it has in the student's program.
 - An **example** is what a student should be able to do with the module. You write the steps; the app runs them, and makes the timing diagram, **Show me** and the program from what happened. Each step may put a workpiece on, switches signals, and waits: `until` a signal is as it should be, and then `for` some seconds. What it `say`s shows while the example plays, and is the comment in the program.
 
-Each lands on the page of the part whose signals it names, in the place of the app's own table or diagram there. What is about several parts at once gets a page called **Together**. All the fields are in [help](../catalog/README.md#help).
+Each lands on the page of the part whose signals it names, in the place of the app's own table or diagram there. What is about several parts at once gets a page called **Together**, which is the first to open. All the fields are in [help](../catalog/README.md#help).
 
 Work with the module open in the Library: change the file, press **Reload**, press **Show me**. A mistake leaves out only the table or example it is in, and the module still works. The Library says what is wrong above the help, such as *Step 3 waits for processing, which never came on. error came on instead.* Students do not see these messages in a station. An example is therefore a test of the module too: when a later change breaks it, `-validate` fails.
 
