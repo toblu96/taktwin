@@ -699,7 +699,7 @@ func TestAProjectCarriesWhatItIsBuiltFrom(t *testing.T) {
 	if _, ok := zipFiles(t, file)[StationFile]; !ok {
 		t.Error("the station is not copied")
 	}
-	if got := carriedIn(t, file); len(got) != 2 || got["taktwin"] != "0.3.0" || !hasKey(got, "base") {
+	if got := carriedIn(t, file); len(got) != 2 || got["taktwin"] != "0.4.0" || !hasKey(got, "base") {
 		t.Errorf("carried: %v", got)
 	}
 

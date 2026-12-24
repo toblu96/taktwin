@@ -80,7 +80,21 @@ OutFile "..\..\..\bin\${INFO_PROJECTNAME}-${ARCH}-installer.exe" # Name of the i
 !endif
 ShowInstDetails show # This will always show the installation details.
 
+# Windows 11 on ARM runs the x64 app, which Wails' own macros refuse and leave out. Windows 10 on
+# ARM (builds before 22000) cannot, and is refused as before.
+!ifdef SUPPORTS_AMD64
+    !ifndef SUPPORTS_ARM64
+        !define X64_ON_ARM
+    !endif
+!endif
+
 Function .onInit
+   !ifdef X64_ON_ARM
+       ${If} ${IsNativeARM64}
+       ${AndIf} ${AtLeastBuild} 22000
+           Return
+       ${EndIf}
+   !endif
    !insertmacro wails.checkArchitecture
 FunctionEnd
 
@@ -92,6 +106,11 @@ Section
     SetOutPath $INSTDIR
     
     !insertmacro wails.files
+    !ifdef X64_ON_ARM
+        ${If} ${IsNativeARM64}
+            File "/oname=${PRODUCT_EXECUTABLE}" "${ARG_WAILS_AMD64_BINARY}"
+        ${EndIf}
+    !endif
 
     CreateShortcut "$SMPROGRAMS\${INFO_PRODUCTNAME}.lnk" "$INSTDIR\${PRODUCT_EXECUTABLE}"
     CreateShortCut "$DESKTOP\${INFO_PRODUCTNAME}.lnk" "$INSTDIR\${PRODUCT_EXECUTABLE}"

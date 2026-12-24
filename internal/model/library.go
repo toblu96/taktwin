@@ -334,7 +334,7 @@ func Formats(layer fs.FS) map[string]int {
 }
 
 // newestFormat is the newest format this build reads of a file, by its name: a station's,
-// an exercise's, a module's, or that of parts and workpieces.
+// an exercise's, a module's, a workpiece set's, or that of parts.
 func newestFormat(name string) int {
 	switch path.Base(name) {
 	case "station.json":
@@ -343,6 +343,9 @@ func newestFormat(name string) int {
 		return ExerciseFormat
 	case "module.json":
 		return ModuleFormat
+	}
+	if path.Base(path.Dir(name)) == "workpieces" {
+		return WorkpieceFormat
 	}
 	return FormatVersion
 }
@@ -590,7 +593,7 @@ func (b *Bundle) complete(instances []InstanceDef) error {
 	if err := l.read(path.Join("workpieces", b.Station.Workpieces+".json"), &b.Workpieces); err != nil {
 		return err
 	}
-	if err := checkFormat("workpieces "+b.Station.Workpieces, b.Workpieces.Format, OldestFormat, FormatVersion); err != nil {
+	if err := checkFormat("workpieces "+b.Station.Workpieces, b.Workpieces.Format, OldestFormat, WorkpieceFormat); err != nil {
 		return err
 	}
 	for _, k := range b.Workpieces.Kinds {

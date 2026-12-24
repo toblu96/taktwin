@@ -408,7 +408,7 @@ A round workpiece at least as long as its radius can lie on its side, its axis l
 
 ## station.json
 
-A station file says its `format`, which is 7. Modules are format 4 when they have [help](#help) and format 3 otherwise, so that older apps read them too. Parts and workpiece sets are format 3. The app also reads the formats before, stations of format 5 and the others of format 2, which the newer ones only add to, and refuses a newer one, which it might misread. The builder saves a station in the newest.
+A station file says its `format`, which is 7. Modules are format 4 when they have [help](#help) or an axis with a `detent`, and workpiece sets when a kind has `tight`, or `press` in its `onto`. Otherwise both are format 3, so that older apps read them too. Parts are format 3. The app also reads the formats before, stations of format 5 and the others of format 2, which the newer ones only add to, and refuses a newer one, which it might misread. The builder saves a station in the newest.
 
 | Section | Defines |
 |---|---|
