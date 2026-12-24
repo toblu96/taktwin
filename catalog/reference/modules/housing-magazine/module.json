@@ -3,7 +3,7 @@
   "id": "housing-magazine",
   "version": 3,
   "name": "Housing magazine",
-  "description": "A stack of up to six housings between four rods, beside the place where a pick and place unit takes them, on a slide plate on two profiles. A slider under the stack, driven by a compact cylinder behind it, pushes the lowest housing out between the guides onto that place and holds up the rest while it is out. A reflex light barrier across the bottom of the stack sees whether a housing is left, and an ultrasonic sensor above the stack measures how high it is. Two sensors under the place look up through the plate: one under its rim whether a housing waits there, and one in its middle whether it stands with its opening up. That one sees the closed bottom of a housing that stands so, and looks into the bore of one that lies upside down.",
+  "description": "Holds a stack of up to six housings and pushes out the lowest. The stack stands between four rods, beside the place where a pick and place unit takes them, on a slide plate on two profiles. A slider under the stack, driven by a compact cylinder behind it, pushes the lowest housing out between the guides onto that place and holds up the rest while it is out. A reflex light barrier across the bottom of the stack sees whether a housing is left, and an ultrasonic sensor above the stack measures how high it is. Two sensors under the place look up through the plate: one under its rim whether a housing waits there, and one in its middle whether it stands with its opening up. That one sees the closed bottom of a housing that stands so, and looks into the bore of one that lies upside down.",
   "workpieces": "assembly-parts",
   "parameters": [
     {

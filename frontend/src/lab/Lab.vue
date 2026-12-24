@@ -34,6 +34,7 @@ import UiButton from '../ui/UiButton.vue'
 import UiIconButton from '../ui/UiIconButton.vue'
 import UiTooltip from '../ui/UiTooltip.vue'
 import UiMessage from '../ui/UiMessage.vue'
+import UiMore from '../ui/UiMore.vue'
 import UiEmpty from '../ui/UiEmpty.vue'
 import UiSearch from '../ui/UiSearch.vue'
 import IconBox from '~icons/fluent/box-20-regular'
@@ -199,6 +200,9 @@ const detailSize = ref(220)
           </div>
           <div class="flex flex-col gap-3">
             <UiSearch v-model="query" label="Search the library" />
+            <UiMore
+              text="Carries parts from station to station on a dial with eight nests. Each nest is a pair of jaws on a tool plate. A gear motor turns the dial on, and a sensor under it says when it is in position. A bolt locks it there while the machines around it work."
+            />
             <UiEmpty title="No projects yet" :icon="IconBox">
               A project holds a station, its PLC programs and your work on it.
               <template #action

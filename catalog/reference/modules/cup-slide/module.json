@@ -3,7 +3,7 @@
   "id": "cup-slide",
   "version": 1,
   "name": "Cup slide",
-  "description": "A trough of stainless sheet on a slope, lined with strips of low-friction plastic and guided by round rails along its sides. What runs onto it slides down it upright, by its weight, to the stop at its low end. With an open end it slides off there instead, onto what lies below, or into a tote on a stand that someone empties. It stands on a slotted profile on legs, on the floor or on a machine table, as a slide that brings cups back along a line or takes the good ones off its end.",
+  "description": "Lets cups slide down upright, by their own weight. It is a trough of stainless sheet on a slope, lined with strips of low-friction plastic and guided by round rails along its sides. What runs onto it slides down to the stop at its low end. With an open end it slides off there instead, onto what lies below, or into a tote on a stand that someone empties. It stands on a slotted profile on legs, on the floor or on a machine table, as a slide that brings cups back along a line or takes the good ones off its end.",
   "parameters": [
     {
       "id": "length",

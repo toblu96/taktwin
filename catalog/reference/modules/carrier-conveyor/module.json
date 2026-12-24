@@ -3,7 +3,7 @@
   "id": "carrier-conveyor",
   "version": 4,
   "name": "Carrier conveyor",
-  "description": "A conveyor of two flat belts between guide rails that carries round workpiece carriers through a cell. Carriers come in at its start from the line before, one every few seconds while its key switch is on. A stop that a spring holds up between the belts keeps a carrier where a machine loads it; a diffuse sensor sees it there, and an RFID head under the belts reads and writes the tag in it through its own small controller, with four bits of data each way. Past the stop the belts are a section of their own that always runs, as the next station's would, so that a loaded carrier leaves while the next one waits. At its end the belts run on under a sheet metal hood, with brushes round its opening, into the next station.",
+  "description": "Carries round workpiece carriers through a cell. They ride on two flat belts between guide rails. Carriers come in at its start from the line before, one every few seconds while its key switch is on. A stop that a spring holds up between the belts keeps a carrier where a machine loads it; a diffuse sensor sees it there, and an RFID head under the belts reads and writes the tag in it through its own small controller, with four bits of data each way. Past the stop the belts are a section of their own that always runs, as the next station's would, so that a loaded carrier leaves while the next one waits. At its end the belts run on under a sheet metal hood, with brushes round its opening, into the next station.",
   "workpieces": "assembly-parts",
   "help": {
     "notes": ["Keep the command on until {I1} comes on, then take it off before you give the next one."],

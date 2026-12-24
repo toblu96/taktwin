@@ -3,7 +3,7 @@
   "id": "xyz-gantry",
   "version": 2,
   "name": "XYZ gantry",
-  "description": "A portal on four columns: a bridge travels along its length, a carriage across the bridge, and a mast up and down in the carriage, with a suction frame on the flange under it. Each axis drives to one of its taught positions, chosen by number in binary, when its go signal comes on, and says when it is there. The frame's vacuum switch says when the frame holds a carton. Two I/O blocks on its front beam take its signals to the PLC.",
+  "description": "Lifts cartons and carries them from one taught position to another. It is a portal on four columns: a bridge travels along its length, a carriage across the bridge, and a mast up and down in the carriage, with a suction frame on the flange under it. Each axis drives to one of its taught positions, chosen by number in binary, when its go signal comes on, and says when it is there. The frame's vacuum switch says when the frame holds a carton. Two I/O blocks on its front beam take its signals to the PLC.",
   "parameters": [
     {
       "id": "spanX",

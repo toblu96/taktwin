@@ -3,7 +3,7 @@
   "id": "carton-conveyor",
   "version": 1,
   "name": "Carton conveyor",
-  "description": "A belt conveyor that brings cartons to the end where a gantry picks them up, against a bumper. Its drum motor is in the roller at its end. It comes with light barriers at its start and at its end, and an I/O block.",
+  "description": "Brings cartons to the end where a gantry picks them up. They run against a bumper there. Its drum motor is in the roller at its end. It comes with light barriers at its start and at its end, and an I/O block.",
   "parameters": [
     {
       "id": "length",

@@ -4,7 +4,7 @@
   "version": 2,
   "group": "Sensors",
   "name": "Light barrier",
-  "description": "A retro-reflective light barrier: the sensor on one side of a conveyor sends its beam across to a reflector on the other side, and switches while something interrupts it. As a diffuse sensor it has no reflector and sees what reflects its light within its range, so that the other side stays free, as where pallets are pushed in. Its height above the frame is a setting.",
+  "description": "Switches while something on a conveyor interrupts its beam. It is a retro-reflective light barrier: the sensor on one side of the conveyor sends its beam across to a reflector on the other side. As a diffuse sensor it has no reflector and sees what reflects its light within its range, so that the other side stays free, as where pallets are pushed in. Its height above the frame is a setting.",
   "parameters": [
     {
       "id": "reach",

@@ -3,7 +3,7 @@
   "id": "pick-place",
   "version": 3,
   "name": "Pick and place",
-  "description": "A pneumatic pick and place unit beside an index table. Its arm of slotted profile sits on a pillar of the same, and carries a carriage on two linear rails, driven by a rodless cylinder between them, between a nest of the dial and a place outside it. On the carriage hangs a guided cylinder with a suction cup on its yoke. The cup sits on a spring plunger, so it stops gently on what it comes down on. A vacuum ejector beside the cylinder makes the vacuum, and its switch says when the cup holds a part, a moment after it lies flat on one. With turn, it has a gripper instead: two jaws take the part by its sides, and the pads on them turn it over between them, so that it is set down the other way up.",
+  "description": "Moves parts between a nest of an index table and a place beside it. It is a pneumatic pick and place unit. Its arm of slotted profile sits on a pillar of the same, and carries a carriage on two linear rails, driven by a rodless cylinder between them, between a nest of the dial and a place outside it. On the carriage hangs a guided cylinder with a suction cup on its yoke. The cup sits on a spring plunger, so it stops gently on what it comes down on. A vacuum ejector beside the cylinder makes the vacuum, and its switch says when the cup holds a part, a moment after it lies flat on one. With turn, it has a gripper instead: two jaws take the part by its sides, and the pads on them turn it over between them, so that it is set down the other way up.",
   "workpieces": "assembly-parts",
   "parameters": [
     {

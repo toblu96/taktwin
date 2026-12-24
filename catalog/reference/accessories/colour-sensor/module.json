@@ -4,7 +4,7 @@
   "version": 1,
   "group": "Sensors",
   "name": "Colour sensor",
-  "description": "A colour sensor over a cup belt, that looks down onto the lids, on a stand of slotted profile from a plate in the slot of the belt's side profile. It is taught three colours, white, red and blue, and switches the output of the one it sees. On a cup without a lid it sees the juice, and none of them. A diffuse sensor on the plate sees that a cup passes.",
+  "description": "Sees the colour of the lid on each cup that passes. It looks down onto a cup belt, on a stand of slotted profile from a plate in the slot of the belt's side profile. It is taught three colours, white, red and blue, and switches the output of the one it sees. On a cup without a lid it sees the juice, and none of them. A diffuse sensor on the plate sees that a cup passes.",
   "workpieces": "filling-parts",
   "parameters": [
     {

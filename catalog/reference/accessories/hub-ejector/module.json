@@ -4,7 +4,7 @@
   "version": 2,
   "group": "Actuators",
   "name": "Reject ejector",
-  "description": "A cylinder with a guide unit on the fixed column in the middle of an index table, with a finger that hangs down behind a nest. Pushed out, the finger pushes the part out of the nest, through its open end, onto a chute beyond the rim. Turning the dial while the finger is out runs the nests into it.",
+  "description": "Pushes a rejected part out of a nest of an index table. It is a cylinder with a guide unit on the fixed column in the middle of the table, with a finger that hangs down behind the nest. Pushed out, the finger pushes the part out of the nest, through its open end, onto a chute beyond the rim. Turning the dial while the finger is out runs the nests into it.",
   "workpieces": "assembly-parts",
   "parameters": [
     {

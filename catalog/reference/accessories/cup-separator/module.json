@@ -4,7 +4,7 @@
   "version": 1,
   "group": "Actuators",
   "name": "Cup separator",
-  "description": "Two compact cylinders on one bracket in the slot of a cup belt's side profile, one cup apart, whose fingers reach 30 mm in across the belt low down, and let the cups waiting in a row go on one at a time. At rest the front finger holds the row. Switched, the rear finger first goes in between the feet of the first and the second cup, and only once it is in does the front finger let the first one go; switched back, the front finger closes again and the rear one lets the row move up. A diffuse sensor sees whether a cup waits at the front finger.",
+  "description": "Lets the cups waiting in a row go on one at a time. Its two compact cylinders are on one bracket in the slot of a cup belt's side profile, one cup apart, and their fingers reach 30 mm in across the belt low down. At rest the front finger holds the row. Switched, the rear finger first goes in between the feet of the first and the second cup, and only once it is in does the front finger let the first one go; switched back, the front finger closes again and the rear one lets the row move up. A diffuse sensor sees whether a cup waits at the front finger.",
   "workpieces": "filling-parts",
   "parameters": [
     {

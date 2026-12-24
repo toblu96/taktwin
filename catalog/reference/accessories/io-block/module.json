@@ -5,7 +5,7 @@
   "group": "PLC and I/O",
   "name": "I/O block",
   "role": "terminal",
-  "description": "A remote I/O block for the field: eight M12 sockets for sensors and actuators, eight inputs and eight outputs with an LED each, and an M23 socket that takes them to the PLC in one cable. Its outputs are fed from the safety circuit, so they are off while the emergency stop is pressed.",
+  "description": "Takes eight inputs and eight outputs to the PLC in one cable. It is a remote I/O block for the field: eight M12 sockets for sensors and actuators, an LED for each input and output, and an M23 socket for the cable. Its outputs are fed from the safety circuit, so they are off while the emergency stop is pressed.",
   "mounts": [
     {
       "id": "frame",

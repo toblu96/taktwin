@@ -4,7 +4,7 @@
   "version": 1,
   "group": "Mechanical",
   "name": "Reject lane",
-  "description": "A slide of stainless sheet beside a cup belt, a little lower than the belt and falling gently away from it, lined with strips of low-friction plastic and guided by round rails, hung on a bracket in the slot of the belt's side profile and standing on a leg near its end. The cups a reject gate steers off the belt run onto it, and slide down it upright, by their weight, to its end, where someone takes them off and counts them. With an open end, they slide off it instead, onto a chute or a belt just below. With a curve, it turns at its end, level, and hands the cups on to a slide that starts where the curve ends, at the same height, so that they never fall.",
+  "description": "Takes the cups that a reject gate steers off a belt. It is a slide of stainless sheet beside the cup belt, a little lower than the belt and falling gently away from it, lined with strips of low-friction plastic and guided by round rails, hung on a bracket in the slot of the belt's side profile and standing on a leg near its end. The cups a reject gate steers off the belt run onto it, and slide down it upright, by their weight, to its end, where someone takes them off and counts them. With an open end, they slide off it instead, onto a chute or a belt just below. With a curve, it turns at its end, level, and hands the cups on to a slide that starts where the curve ends, at the same height, so that they never fall.",
   "workpieces": "filling-parts",
   "parameters": [
     {

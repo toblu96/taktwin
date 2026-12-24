@@ -140,6 +140,8 @@ Each lands on the page of the part whose signals it names, in the place of the a
 
 Work with the module open in the Library: change the file, press **Reload**, press **Show me**. A mistake leaves out only the table or example it is in, and the module still works. The Library says what is wrong above the help, such as *Step 3 waits for processing, which never came on. error came on instead.* Students do not see these messages in a station. An example is therefore a test of the module too: when a later change breaks it, `-validate` fails.
 
+The module's `description` stands above its help. Start it with one short sentence that says what the module does, such as *Presses a bushing into the housing in a nest of an index table.* How it is built comes after it: the Library shows two lines, and the rest behind **More**.
+
 Write only what the app cannot find out. Two or three notes and one good example help more than a page of text.
 
 If the engine has no primitive for what the module does, a module can bring a controller of its own as a `program` device in Structured Text (see [Programs](../catalog/README.md#programs)). A mechanism that even that cannot describe needs a new primitive in the engine. That is a change to the app, made for every station, never code for one module.

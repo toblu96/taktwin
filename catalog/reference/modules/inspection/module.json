@@ -3,7 +3,7 @@
   "id": "inspection",
   "version": 3,
   "name": "Inspection",
-  "description": "Two sensors on a plate under the arm of a column, over a nest of an index table. A laser distance sensor measures how high the part is beside its middle: on the flange of a bushing that sits right, on the rim of a housing without one, or on the nest. It gives the distance as 0 to 10 V and switches below its switching distance. A code reader, a small camera in a ring light, reads the code round the rim of the housing and says whether it is the one it was taught.",
+  "description": "Checks how high the part in a nest is, and which code it has. Its two sensors are on a plate under the arm of a column, over a nest of an index table. A laser distance sensor measures how high the part is beside its middle: on the flange of a bushing that sits right, on the rim of a housing without one, or on the nest. It gives the distance as 0 to 10 V and switches below its switching distance. A code reader, a small camera in a ring light, reads the code round the rim of the housing and says whether it is the one it was taught.",
   "workpieces": "assembly-parts",
   "parameters": [
     {
