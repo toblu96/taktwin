@@ -1,7 +1,9 @@
 // Package modhelp works out the help of a module: what its outputs do together, how it
-// behaves over time and what is good to know about it. None of it is written by hand. It is
-// found by running the module on its own, as it is set, and watching what moves and which of
-// its signals change, so it fits a module of any collection and cannot be out of date.
+// behaves over time and what is good to know about it. It is found by running the module on its
+// own, as it is set, and watching what moves and which of its signals change, so it fits a
+// module of any collection and cannot be out of date. What cannot be seen that way, such as
+// what a code means, the module's author can add in its file. That is checked, and the
+// examples in it are run, so it holds as well.
 package modhelp
 
 import (
@@ -20,6 +22,14 @@ type Help struct {
 	Parts []Part `json:"parts"`
 	// Also are sentences about what no signal has to do with, such as a slide.
 	Also []string `json:"also"`
+	// Problems are the mistakes in what the module's author wrote, for the author to see.
+	Problems []Problem `json:"problems"`
+}
+
+// Problem is a mistake in the help of a module's file: what is left out for it, and why.
+type Problem struct {
+	Title string `json:"title"`
+	Text  string `json:"text"`
 }
 
 // Part is something a program moves or reads by a few signals.
@@ -35,6 +45,10 @@ type Part struct {
 	Notes   []string `json:"notes"`
 	// Code is an example in Structured Text, "" without one.
 	Code string `json:"code"`
+	// Tables and Examples are what the module's author wrote, which stand in the place of Table,
+	// and of Diagram and Code.
+	Tables   []Table   `json:"tables"`
+	Examples []Example `json:"examples"`
 }
 
 // Signal is a pin of the module, named by its connector and pin, as W.down.
@@ -50,6 +64,8 @@ type Signal struct {
 
 // Table is a row for each combination of the signals Pins, with what it does under Title.
 type Table struct {
+	// Name is the heading of one that the module's author wrote, "" for any other.
+	Name  string   `json:"name"`
 	Pins  []string `json:"pins"`
 	Title string   `json:"title"`
 	Rows  []Row    `json:"rows"`
@@ -70,6 +86,8 @@ type Diagram struct {
 	Caption string `json:"caption"`
 	// Steps are what was done, so that it can be done again to watch.
 	Steps []Step `json:"steps"`
+	// Cuts are waits, each from one time to another, which are drawn short.
+	Cuts [][2]float64 `json:"cuts"`
 }
 
 // Trace is a row of a diagram: a signal, or something measured, named by Label.
@@ -90,6 +108,7 @@ type Step struct {
 	Set    map[string]bool `json:"set"`
 	Action string          `json:"action"`
 	Kind   string          `json:"kind"`
+	Say    string          `json:"say"` // what the step does, "" for none
 }
 
 // Make works out the help of the module that a bundle holds on its own, as Library.Preview
@@ -106,13 +125,14 @@ func Make(b *model.Bundle) (*Help, error) {
 			m.root = in
 		}
 	}
-	h := &Help{Parts: []Part{}, Also: []string{}}
+	h := &Help{Parts: []Part{}, Also: []string{}, Problems: []Problem{}}
 	if m.root.IsPLC {
 		return h, nil
 	}
 	m.signals()
 	m.trace()
 	h.Parts, h.Also = m.parts()
+	m.written(h)
 	return h, nil
 }
 

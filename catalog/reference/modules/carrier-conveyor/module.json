@@ -1,10 +1,27 @@
 {
-  "format": 3,
+  "format": 4,
   "id": "carrier-conveyor",
-  "version": 3,
+  "version": 4,
   "name": "Carrier conveyor",
   "description": "A conveyor of two flat belts between guide rails that carries round workpiece carriers through a cell. Carriers come in at its start from the line before, one every few seconds while its key switch is on. A stop that a spring holds up between the belts keeps a carrier where a machine loads it; a diffuse sensor sees it there, and an RFID head under the belts reads and writes the tag in it through its own small controller, with four bits of data each way. Past the stop the belts are a section of their own that always runs, as the next station's would, so that a loaded carrier leaves while the next one waits. At its end the belts run on under a sheet metal hood, with brushes round its opening, into the next station.",
   "workpieces": "assembly-parts",
+  "help": {
+    "notes": ["Keep the command on until {I1} comes on, then take it off before you give the next one."],
+    "examples": [
+      {
+        "name": "Write 5 on a tag and read it back",
+        "steps": [
+          { "place": { "on": "put", "kind": "carrier" } },
+          { "say": "Bring a carrier to the head", "set": { "run": true }, "until": { "I0": true, "atStop": true } },
+          { "say": "Set the word: 5 is 0 1 0 1", "set": { "run": false, "Q4": true, "Q6": true }, "for": 0.3 },
+          { "say": "Write it to address 0", "set": { "Q1": true }, "until": { "I1": true }, "for": 0.3 },
+          { "say": "Take the command off", "set": { "Q1": false, "Q4": false, "Q6": false }, "until": { "I1": false }, "for": 0.3 },
+          { "say": "Read it back", "set": { "Q0": true }, "until": { "I1": true, "I4": true, "I6": true }, "for": 0.3 },
+          { "say": "Take the command off", "set": { "Q0": false }, "until": { "I1": false } }
+        ]
+      }
+    ]
+  },
   "parameters": [
     {
       "id": "length",

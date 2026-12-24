@@ -3,8 +3,10 @@
 
 export type {
     Diagram,
+    Example,
     Help,
     Part,
+    Problem,
     Row,
     Signal,
     Step,

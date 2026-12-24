@@ -15,9 +15,13 @@ import (
 	"github.com/toblu96/taktwin/st"
 )
 
-// FormatVersion is the format of module, part and workpiece files this build writes, and
-// the newest it reads. Stations have their own, StationFormat.
+// FormatVersion is the format of part and workpiece files this build writes, and the newest it
+// reads. Modules and stations have their own, ModuleFormat and StationFormat.
 const FormatVersion = 3
+
+// ModuleFormat is the newest format of module files this build reads, which one with help of its
+// own is in. Any other module stays in format 3, for older apps to read.
+const ModuleFormat = 4
 
 // StationFormat is the format of station files this build writes, and the newest it reads.
 const StationFormat = 7
@@ -745,7 +749,10 @@ type ModuleDef struct {
 	Description string `json:"description,omitempty"`
 	// Workpieces names the workpiece set the module is tried out with on its own, where it
 	// handles kinds its collection's set does not have.
-	Workpieces string         `json:"workpieces,omitempty"`
+	Workpieces string `json:"workpieces,omitempty"`
+	// Help is what its author adds to the help that the app works out by itself, for which the
+	// module is in format 4.
+	Help       *HelpDef       `json:"help,omitempty"`
 	Parameters []ParameterDef `json:"parameters,omitempty"`
 	Model      []NodeDef      `json:"model,omitempty"`
 	Joints     []JointDef     `json:"joints,omitempty"`

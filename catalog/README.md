@@ -35,6 +35,8 @@ cd my-collection && zip -r ../my-collection.taktwin .
 go run ./cmd/taktwin-cli -validate ../my-collection.taktwin
 ```
 
+`-validate` loads every station and every module, prints what the station checks find, and runs the examples in the modules' [help](#help). It fails when something does not load or a module's help has a mistake.
+
 ## module.json
 
 A module is a physical unit you could unscrew from where it stands. Its coordinates are local (mm, z up), so a station can place it anywhere.
@@ -50,6 +52,7 @@ A module is a physical unit you could unscrew from where it stands. Its coordina
 | `terminal` | The connectors and pins, and what each pin does |
 | `actions` | Functions of the model that people can trigger, such as putting a workpiece on |
 | `controls` | What appears when the module is clicked |
+| `help` | What the app cannot find out about the module by itself: tables, notes and examples for its page **Help**. See [help](#help) |
 | `modules`, `wires`, `cables`, `links` | Modules it contains, and how they join up inside it. A link with `if` is left out when that is false, for optional parts |
 | `sites`, `mounts` | Where other modules can be screwed to it, and where it is screwed down itself. See [Mounting](#mounting) |
 | `role` | What the module is to the builder beyond something to screw on. See [Roles](#roles) |
@@ -217,6 +220,30 @@ A control is a widget. It opens in a popup on the module when clicked, or in the
 | `value` | Shows a `state` as a whole number with its `label`, as how many cartons a sink took |
 | `group` | Titled set of `widgets` |
 
+### help
+
+The app works out most of a module's help by running it. `help` adds what it cannot find out, and needs `"format": 4`. [Writing help of your own](../docs/authoring.md#writing-help-of-your-own) shows how to go about it.
+
+| Field | Holds |
+|---|---|
+| `tables` | What signals mean together: a `title`, the `signals`, and `rows` such as `"001": "level 2"`, with a digit for each signal, `0`, `1`, or `-` for either. The rows keep their order |
+| `notes` | Sentences that are good to know. `{homed}` is the signal at that pin, by the name it has in the program |
+| `examples` | Uses of the module: a `name` and `steps` |
+
+A step does what it has of these, in this order:
+
+| Field | Does |
+|---|---|
+| `say` | Tells what the step does, while the example plays and as a comment in the program |
+| `place` | Puts a workpiece of a `kind` `on` something: the id of a transport, a sensor, a device that works on workpieces, or a `placeWorkpiece` action. In a contained module it is named with that module, such as `stopper.belt` |
+| `set` | Switches outputs of the PLC on (`true`) or off (`false`). They stay so until a later step switches them |
+| `until` | Waits until inputs of the PLC are as given, for up to a minute |
+| `for` | Then waits this many seconds, up to 60 |
+
+Signals are named by their pin, such as `homed`, or with the connector, such as `X1.I0`, where two have a pin of that name. Tables and examples take signals that are on or off, not analogue ones; a note can name any.
+
+The app runs each example on the module alone, with its workpieces and default settings, and records it. A wait of more than 2.5 seconds in which nothing changes is cut short in the diagram. A table, note or example with a mistake is left out, and the Library and `-validate` say why; the module loads all the same.
+
 ## PLCs
 
 A module with the role `plc` and a `plc` device is a PLC. Its connectors with a `byte` are its I/O, and its `addresses` say how its program names the variables of its image, with `{byte}`, `{bit}` (or `{bit:2}` for two digits) and `{channel}`:
@@ -381,7 +408,7 @@ A round workpiece at least as long as its radius can lie on its side, its axis l
 
 ## station.json
 
-A station file says its `format`, which is 7. Modules, parts and workpiece sets are format 3. The app also reads the formats before, stations of format 5 and the others of format 2, which the newer ones only add to, and refuses a newer one, which it might misread. The builder saves a station in the newest.
+A station file says its `format`, which is 7. Modules are format 4 when they have [help](#help) and format 3 otherwise, so that older apps read them too. Parts and workpiece sets are format 3. The app also reads the formats before, stations of format 5 and the others of format 2, which the newer ones only add to, and refuses a newer one, which it might misread. The builder saves a station in the newest.
 
 | Section | Defines |
 |---|---|

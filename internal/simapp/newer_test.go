@@ -89,7 +89,7 @@ func TestAFailedUpdateIsOfferedAgain(t *testing.T) {
 // the project now will not open it after the update. One of the same formats does not.
 func TestAnUpdateSaysWhenOlderAppsCanNoLongerOpenTheProject(t *testing.T) {
 	s, _ := newService(t)
-	older := regexp.MustCompile(`"format":\s*3\b`)
+	older := regexp.MustCompile(`"format":\s*[34]\b`)
 	if _, err := InstallCollection(labCollectionWith(t, "1.0.0", func(files map[string][]byte) {
 		for name, data := range files {
 			if strings.HasPrefix(name, "modules/") || strings.HasPrefix(name, "accessories/") || strings.HasPrefix(name, "parts/") || strings.HasPrefix(name, "workpieces/") {

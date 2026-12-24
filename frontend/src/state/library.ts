@@ -13,6 +13,7 @@ export const preview = createSim({
   SetFault: (name, on) => LibraryService.SetFault(name, on),
   SetPin: (state, on) => LibraryService.SetPin(state, on),
   Reset: () => LibraryService.Reset(),
+  SetSpeed: (speed) => LibraryService.SetSpeed(speed),
   ModuleHelp: (instance) => LibraryService.ModuleHelp(instance),
   // This can change the shape of a module, so it brings back a new scene.
   SetParameter: async (id, value) => {
@@ -51,6 +52,16 @@ export async function open(entry: EntryRef) {
     preview.scene.value = null
     openError.value = (error as Error).message
   }
+}
+
+// Reads the files of the library again, as their author changed them, and shows the entry as it is
+// now, with the part that was looked at.
+export async function reload() {
+  if (!current.value) return
+  const part = preview.selection.value
+  entries.value = (await LibraryService.Entries()) ?? []
+  await open(current.value)
+  if (part && preview.scene.value?.instances?.some((i) => i.id === part)) preview.selection.value = part
 }
 
 let unsubscribe: (() => void) | undefined

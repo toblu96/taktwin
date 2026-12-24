@@ -49,3 +49,28 @@ func TestAModuleInTheLibraryHasHelp(t *testing.T) {
 		t.Error("a module has help with nothing open")
 	}
 }
+
+// The library runs through a long wait of an example faster, and is back at its own speed when
+// it goes back to its start, or without anything open says so.
+func TestTheLibraryRunsFasterThroughAWait(t *testing.T) {
+	newService(t)
+	s := NewLibraryService()
+	s.emit = func(engine.Snapshot) {}
+	if err := s.SetSpeed(8); err == nil {
+		t.Error("a speed is set with nothing open")
+	}
+	if _, err := s.Open("module", "pallet-conveyor"); err != nil {
+		t.Fatal(err)
+	}
+	defer s.Close()
+	e, err := s.running()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := s.SetSpeed(8); err != nil || e.Snapshot().Speed != 8 {
+		t.Errorf("the speed is %v, %v", e.Snapshot().Speed, err)
+	}
+	if err := s.Reset(); err != nil || e.Snapshot().Speed != 1 {
+		t.Errorf("after going back to its start the speed is %v, %v", e.Snapshot().Speed, err)
+	}
+}

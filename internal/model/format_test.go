@@ -22,7 +22,7 @@ func formatted(station, module int) *Library {
 // This version reads files of its own formats and of the ones before, which the newer only
 // add to, and refuses those of a newer version, which it might misread, saying so.
 func TestAnOlderFormatIsReadAndANewerOneRefused(t *testing.T) {
-	for _, f := range [][2]int{{StationFormat, FormatVersion}, {OldestStationFormat, OldestFormat}} {
+	for _, f := range [][2]int{{StationFormat, ModuleFormat}, {OldestStationFormat, OldestFormat}} {
 		if _, err := formatted(f[0], f[1]).Load("x"); err != nil {
 			t.Errorf("a station of format %d with a module of format %d should load: %v", f[0], f[1], err)
 		}
@@ -32,9 +32,9 @@ func TestAnOlderFormatIsReadAndANewerOneRefused(t *testing.T) {
 		want            string
 	}{
 		"newer station": {StationFormat + 1, FormatVersion, "station x is of format 8, from a newer version of Taktwin"},
-		"newer module":  {StationFormat, FormatVersion + 1, "module m is of format 4, from a newer version of Taktwin"},
+		"newer module":  {StationFormat, ModuleFormat + 1, "module m is of format 5, from a newer version of Taktwin"},
 		"older station": {OldestStationFormat - 1, FormatVersion, "station x: format 4 is not supported, this version reads 5 to 7"},
-		"older module":  {StationFormat, OldestFormat - 1, "module m: format 1 is not supported, this version reads 2 to 3"},
+		"older module":  {StationFormat, OldestFormat - 1, "module m: format 1 is not supported, this version reads 2 to 4"},
 	}
 	for name, c := range cases {
 		if _, err := formatted(c.station, c.module).Load("x"); err == nil || !strings.Contains(err.Error(), c.want) {
@@ -49,7 +49,7 @@ func TestANewerFileWithFieldsOfItsOwnIsRefusedForItsFormat(t *testing.T) {
 	lib := NewLibrary(fstest.MapFS{
 		"stations/x/station.json":   {Data: fmt.Appendf(nil, `{"format":%d,"id":"x","name":"X","workpieces":"pallet-loads","later":true,"modules":[{"id":"m","module":"m"}]}`, StationFormat+1)},
 		"stations/y/station.json":   {Data: fmt.Appendf(nil, `{"format":%d,"id":"y","name":"Y","workpieces":"pallet-loads","modules":[{"id":"m","module":"m"}]}`, StationFormat)},
-		"modules/m/module.json":     {Data: fmt.Appendf(nil, `{"format":%d,"id":"m","version":1,"name":"M","later":true}`, FormatVersion+1)},
+		"modules/m/module.json":     {Data: fmt.Appendf(nil, `{"format":%d,"id":"m","version":1,"name":"M","later":true}`, ModuleFormat+1)},
 		"exercises/e/exercise.json": {Data: fmt.Appendf(nil, `{"format":%d,"id":"e","station":"y","later":true}`, ExerciseFormat+1)},
 	}, catalog.Reference, catalog.Base)
 	_, err := lib.Load("x")
@@ -57,7 +57,7 @@ func TestANewerFileWithFieldsOfItsOwnIsRefusedForItsFormat(t *testing.T) {
 	if err == nil || err.Error() != want {
 		t.Errorf("station: got %v, want %q", err, want)
 	}
-	if _, err := lib.Load("y"); err == nil || !strings.Contains(err.Error(), "modules/m/module.json is of format 4, from a newer version of Taktwin") {
+	if _, err := lib.Load("y"); err == nil || !strings.Contains(err.Error(), "modules/m/module.json is of format 5, from a newer version of Taktwin") {
 		t.Errorf("module: got %v", err)
 	}
 	if _, err := lib.Exercise("e"); err == nil || !strings.Contains(err.Error(), fmt.Sprintf("exercise.json is of format %d, from a newer version of Taktwin", ExerciseFormat+1)) {

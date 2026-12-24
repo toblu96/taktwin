@@ -4,9 +4,11 @@ import type { Diagram } from '../../../bindings/github.com/toblu96/taktwin/inter
 
 // A timing diagram of a module's help: what it did while its signals were switched, recorded from
 // the module itself. What the PLC switches is grey, what it reads teal, as in the diagrams of the
-// function blocks, and a way, a speed or a voltage blue, with how far it goes beside it. While the
-// module shows it, a line runs along at the time it is at.
-const props = defineProps<{ diagram: Diagram; name: (pin: string) => string; at?: number | null }>()
+// function blocks, and a way, a speed or a voltage blue, with how far it goes beside it. A long
+// wait is cut out, with how long it was below. While the module shows it, a line runs along at the
+// time it is at, and say stands above it instead of the caption, where it is seen beside a long
+// diagram too. says are all it can say, for which there is room from the start, so that nothing moves.
+const props = defineProps<{ diagram: Diagram; name: (pin: string) => string; at?: number | null; say?: string; says?: string[] }>()
 
 const BIT = 16
 const LEVEL = 30
@@ -28,7 +30,10 @@ const drawn = computed(() => {
   const d = props.diagram
   const labels = (d.rows ?? []).map((r) => short(r.pin ? props.name(r.pin) : r.label))
   const left = Math.max(44, 10 + 6.7 * Math.max(...labels.map((l) => l.length)))
-  const x = (t: number) => left + (t / d.span) * (width.value - left - 2)
+  const cuts = (d.cuts ?? []).map(([from = 0, to = 0]) => ({ from, to }))
+  // The time as it is drawn, without what is cut out.
+  const shown = (t: number) => t - cuts.reduce((n, c) => n + Math.min(Math.max(t - c.from, 0), c.to - c.from), 0)
+  const x = (t: number) => left + (shown(t) / shown(d.span)) * (width.value - left - 2)
   let y = 6
   const rows = (d.rows ?? []).map((r, i) => {
     const points = (r.points ?? []).map(([t = 0, v = 0]) => ({ t, v }))
@@ -53,8 +58,9 @@ const drawn = computed(() => {
   })
   const axis = y - 4
   const every = d.span > 24 ? 5 : d.span > 9 ? 2 : 1
-  const ticks = Array.from({ length: Math.ceil(d.span / every) - 1 }, (_, i) => f(x((i + 1) * every)))
-  return { rows, axis, ticks, every, left, right: f(x(d.span)), height: axis + 18, x }
+  const ticks = cuts.length ? [] : Array.from({ length: Math.ceil(d.span / every) - 1 }, (_, i) => f(x((i + 1) * every)))
+  const breaks = cuts.map((c) => ({ x: f(x(c.from)), text: `${Math.round(c.to - c.from)} s` }))
+  return { breaks, rows, axis, ticks, every, left, right: f(x(d.span)), height: axis + 18, x }
 })
 const described = computed(
   () => `Timing diagram: ${(props.diagram.rows ?? []).map((r) => (r.pin ? props.name(r.pin) : r.label)).join(', ')} over ${props.diagram.span} s. ${props.diagram.caption}`,
@@ -63,6 +69,11 @@ const described = computed(
 
 <template>
   <figure ref="box" class="m-0">
+    <figcaption v-if="says?.length" class="mb-1.5 grid text-xs/[17px] text-muted *:[grid-area:1/1]">
+      <span v-for="(s, i) in says" :key="i" class="invisible" aria-hidden="true">{{ s }}</span>
+      <span v-if="say" class="text-fg">{{ say }}</span>
+      <span v-else>{{ diagram.caption }}</span>
+    </figcaption>
     <svg :width="width" :height="drawn.height" :viewBox="`0 0 ${width} ${drawn.height}`" class="block font-mono text-2xs" role="img" :aria-label="described">
       <g v-for="(r, i) in drawn.rows" :key="i" :class="r.colour">
         <path :d="r.fill" fill="currentColor" fill-opacity="0.14" />
@@ -72,8 +83,13 @@ const described = computed(
       </g>
       <path :d="`M${drawn.left} ${drawn.axis}H${drawn.right}${drawn.ticks.map((t) => `M${t} ${drawn.axis}v4`).join('')}`" class="stroke-faint" />
       <text v-if="drawn.ticks.length" :x="drawn.ticks[0]" :y="drawn.axis + 14" text-anchor="middle" class="fill-muted">{{ drawn.every }} s</text>
+      <g v-for="b in drawn.breaks" :key="b.x">
+        <path :d="`M${b.x - 5} ${drawn.axis + 3}L${b.x + 2} 1h5L${b.x} ${drawn.axis + 3}Z`" class="fill-s0" />
+        <path :d="`M${b.x - 5} ${drawn.axis + 3}L${b.x + 2} 1M${b.x} ${drawn.axis + 3}L${b.x + 7} 1`" class="stroke-faint" />
+        <text :x="b.x" :y="drawn.axis + 15" text-anchor="middle" class="fill-muted">{{ b.text }}</text>
+      </g>
       <path v-if="at !== null && at !== undefined" :d="`M${f(drawn.x(Math.min(at, diagram.span)))} 2V${drawn.axis}`" class="stroke-fg" stroke-width="1" />
     </svg>
-    <figcaption class="mt-1.5 text-xs/[17px] text-muted">{{ diagram.caption }}</figcaption>
+    <figcaption v-if="!says?.length" class="mt-1.5 text-xs/[17px] text-muted">{{ diagram.caption }}</figcaption>
   </figure>
 </template>

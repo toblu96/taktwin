@@ -20,6 +20,24 @@ export interface Diagram {
      * Steps are what was done, so that it can be done again to watch.
      */
     "steps": Step[] | null;
+
+    /**
+     * Cuts are waits, each from one time to another, which are drawn short.
+     */
+    "cuts": number[][] | null;
+}
+
+/**
+ * Example is a use of the module that its author wrote down, with what it did as it was run.
+ */
+export interface Example {
+    "name": string;
+    "diagram": Diagram;
+
+    /**
+     * Code is the same in Structured Text, step by step.
+     */
+    "code": string;
 }
 
 /**
@@ -36,6 +54,11 @@ export interface Help {
      * Also are sentences about what no signal has to do with, such as a slide.
      */
     "also": string[] | null;
+
+    /**
+     * Problems are the mistakes in what the module's author wrote, for the author to see.
+     */
+    "problems": Problem[] | null;
 }
 
 /**
@@ -65,6 +88,21 @@ export interface Part {
      * Code is an example in Structured Text, "" without one.
      */
     "code": string;
+
+    /**
+     * Tables and Examples are what the module's author wrote, which stand in the place of Table,
+     * and of Diagram and Code.
+     */
+    "tables": Table[] | null;
+    "examples": Example[] | null;
+}
+
+/**
+ * Problem is a mistake in the help of a module's file: what is left out for it, and why.
+ */
+export interface Problem {
+    "title": string;
+    "text": string;
 }
 
 /**
@@ -104,12 +142,21 @@ export interface Step {
     "set": { [_ in string]?: boolean } | null;
     "action": string;
     "kind": string;
+
+    /**
+     * what the step does, "" for none
+     */
+    "say": string;
 }
 
 /**
  * Table is a row for each combination of the signals Pins, with what it does under Title.
  */
 export interface Table {
+    /**
+     * Name is the heading of one that the module's author wrote, "" for any other.
+     */
+    "name": string;
     "pins": string[] | null;
     "title": string;
     "rows": Row[] | null;
