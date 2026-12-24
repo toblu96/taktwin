@@ -40,8 +40,8 @@ export interface PLCView {
     "link": plcio$0.LinkInfo | null;
 
     /**
-     * OwnTime is set for a PLC that keeps its own time, as one outside the app: it does not slow
-     * down with a station that the computer cannot run fast enough.
+     * OwnTime is set for a PLC that keeps its own time, as one outside the app: it does not run
+     * faster with the station at a higher speed, nor slow down with it on a slow computer.
      */
     "ownTime": boolean;
 }
@@ -56,10 +56,9 @@ export interface Snapshot {
 
     /**
      * SpeedHeld is set while the speed is held at 1×, as during a check with a PLC outside the
-     * app, and PLCsFollow while the PLCs run as fast as the station, as during any other.
+     * app.
      */
     "speedHeld": boolean;
-    "plcsFollow": boolean;
 
     /**
      * Reaches is how many times as fast as real time the station runs while the computer cannot

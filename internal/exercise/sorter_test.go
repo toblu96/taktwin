@@ -28,10 +28,10 @@ type seldom struct {
 
 func (s *seldom) Cycle() time.Duration { return s.every }
 
-// At 5×, a PLC with a cycle of 20 ms sees the station only every 100 ms of its time, and its
-// timers run 20 ms a scan. The PLC's fast counter counts the encoder in every step of the
+// A PLC outside the app keeps its own time: at 5×, with a cycle of 20 ms, it sees the station only
+// every 100 ms of its time, and its timers run 20 ms a scan. The PLC's fast counter counts the encoder in every step of the
 // simulation all the same, so the example program still sorts every parcel.
-func TestTheExampleProgramSortsParcelsAtFiveTimesTheSpeed(t *testing.T) {
+func TestTheExampleProgramSortsParcelsAtFiveTimesTheSpeedOutsideTheApp(t *testing.T) {
 	_, ex, soft := withProgram(t, "sort-parcels", "programs/parcel-sorting/cabinet")
 	bundle, _, err := model.NewLibrary(catalog.Reference, catalog.Base).LoadExercise("sort-parcels")
 	if err != nil {

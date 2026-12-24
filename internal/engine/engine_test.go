@@ -1,9 +1,9 @@
 package engine
 
 import (
-	"math"
 	"context"
 	"encoding/json"
+	"math"
 	"testing"
 	"time"
 
@@ -136,9 +136,9 @@ func (*counter) Cycle() time.Duration           { return 10 * time.Millisecond }
 func (c *counter) Scan(plcio.Image) plcio.Image { c.scans++; return plcio.Image{} }
 func (*counter) Reset()                         {}
 
-// A higher speed makes the station run faster, but not its PLC, so that its cycle and timers
-// stay as they are, and a PLC over a connection keeps up.
-func TestTheSpeedLeavesThePLCAsItIs(t *testing.T) {
+// A higher speed makes the station and its PLC run faster together: the PLC scans as often in a
+// second of the station's time as at 1×, so that its program misses nothing.
+func TestTheSpeedMakesThePLCFasterToo(t *testing.T) {
 	plc := &counter{}
 	e, err := New(mustLoad(t), plc)
 	if err != nil {
@@ -152,9 +152,8 @@ func TestTheSpeedLeavesThePLCAsItIs(t *testing.T) {
 	if station < 1.2 || station > 2.5 {
 		t.Errorf("the station ran %.2f s in 0.4 s at 5x", station)
 	}
-	// About 40 scans in 0.4 s; at the station's speed it would be about 200.
-	if plc.scans < 20 || plc.scans > 60 {
-		t.Errorf("the PLC scanned %d times in 0.4 s, every 10 ms", plc.scans)
+	if want := int(station * 100); plc.scans < want-1 || plc.scans > want+1 {
+		t.Errorf("the PLC scanned %d times in %.2f s of the station, every 10 ms", plc.scans, station)
 	}
 	// Advance runs both for as long, whatever the speed, as a check of an exercise does.
 	before := plc.scans
@@ -177,7 +176,7 @@ func (o *own) Follow(on bool) bool {
 
 // During a check the station moves only as far as the check asks, at the speed set, and scans
 // its PLC on its own time: as often in a second of it at 5× as at 1×. Once the check ends, the
-// PLC goes at 1× again and the station runs on.
+// station runs on, and its PLC with it.
 func TestACheckScansThePLCOnTheStationsTime(t *testing.T) {
 	plc := &own{can: true}
 	e, err := New(mustLoad(t), plc)
@@ -197,7 +196,7 @@ func TestACheckScansThePLCOnTheStationsTime(t *testing.T) {
 	e.SetSpeed(5)
 	e.BeginCheck()
 	e.Reset()
-	if s := e.Snapshot(); s.Speed != 5 || s.SpeedHeld || !s.PLCsFollow || !plc.follows {
+	if s := e.Snapshot(); s.Speed != 5 || s.SpeedHeld || !plc.follows {
 		t.Fatalf("a PLC that can follow: %v×, held %v, follows %v", s.Speed, s.SpeedHeld, plc.follows)
 	}
 	start, scans := time.Now(), plc.scans
@@ -211,9 +210,6 @@ func TestACheckScansThePLCOnTheStationsTime(t *testing.T) {
 		t.Errorf("2 s at 5× took %v", took)
 	}
 	e.EndCheck()
-	if e.Snapshot().PLCsFollow {
-		t.Error("the PLC runs as fast as the station after the check")
-	}
 	if !plc.follows {
 		t.Error("the PLC lets go of the station after the check")
 	}
@@ -268,7 +264,7 @@ func TestAPLCWithItsOwnTimeHoldsACheckAtOne(t *testing.T) {
 	e.SetSpeed(5)
 	e.BeginCheck()
 	e.SetController(&own{})
-	if s := e.Snapshot(); s.Speed != 1 || !s.SpeedHeld || s.PLCsFollow || first.follows {
+	if s := e.Snapshot(); s.Speed != 1 || !s.SpeedHeld || first.follows {
 		t.Fatalf("%v×, held %v, the old PLC follows %v", s.Speed, s.SpeedHeld, first.follows)
 	}
 	e.SetSpeed(5)

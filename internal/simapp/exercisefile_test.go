@@ -387,7 +387,7 @@ func TestACheckGoesTheSameAtEverySpeed(t *testing.T) {
 		if err := s.StartCheck("sort-parcels"); err != nil {
 			t.Fatal(err)
 		}
-		if snap := s.engine.Snapshot(); snap.Speed != speed || snap.SpeedHeld || !snap.PLCsFollow {
+		if snap := s.engine.Snapshot(); snap.Speed != speed || snap.SpeedHeld {
 			t.Errorf("the check runs at %v×, held %v, want %v×", snap.Speed, snap.SpeedHeld, speed)
 		}
 		st := s.Check()
