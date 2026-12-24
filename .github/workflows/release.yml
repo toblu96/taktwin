@@ -128,7 +128,10 @@ jobs:
       - uses: actions/setup-go@v7
         with:
           go-version-file: go.mod
+      # Without cgo, as it otherwise needs GTK on Linux, which writing the file does not.
       - run: go install "github.com/wailsapp/wails/v3/cmd/wails3@$(go list -m -f '{{.Version}}' github.com/wailsapp/wails/v3)"
+        env:
+          CGO_ENABLED: 0
       - run: scripts/update-file.sh "$GITHUB_REF_NAME" dist notes.md && cat dist/update.json
       - run: |
           pre=""
