@@ -62,6 +62,7 @@ export type {
     SignalInfo,
     SolutionInfo,
     StartInfo,
+    StationToDraw,
     UnlockItem,
     UnlocksInfo,
     UpdateRelease,

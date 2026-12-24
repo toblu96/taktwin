@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { onMounted } from 'vue'
+import { onMounted, watch } from 'vue'
 import { useRoute } from 'vue-router'
 import TitleBar from './components/shell/TitleBar.vue'
 import WindowFrame from './components/shell/WindowFrame.vue'
@@ -12,12 +12,19 @@ import HandOutDialog from './components/project/HandOutDialog.vue'
 import PickFile from './components/shell/PickFile.vue'
 import UiTooltip from './ui/UiTooltip.vue'
 import UiMessage from './ui/UiMessage.vue'
-import { connect, loadError, project } from './state/sim'
+import { connect, loadError, project, simulation } from './state/sim'
+import { built } from './state/builder'
+import { pictureSoon } from './state/picture'
 import { connectUpdates } from './state/update'
 import { trackEvents } from './state/events'
 import { panelKeys } from './state/panel'
 
 const route = useRoute()
+
+// The project's picture follows its station, as it opens and with each change in the builder.
+watch([simulation.scene, built.scene], ([running, building]) => {
+  if (running || building) pictureSoon()
+})
 
 onMounted(() => {
   connect()

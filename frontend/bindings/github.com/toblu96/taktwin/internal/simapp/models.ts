@@ -3,6 +3,9 @@
 
 // eslint-disable-next-line @typescript-eslint/ban-ts-comment
 // @ts-ignore: Unused imports
+import * as engine$0 from "../engine/models.js";
+// eslint-disable-next-line @typescript-eslint/ban-ts-comment
+// @ts-ignore: Unused imports
 import * as exercise$0 from "../exercise/models.js";
 // eslint-disable-next-line @typescript-eslint/ban-ts-comment
 // @ts-ignore: Unused imports
@@ -756,7 +759,7 @@ export interface ProjectInfo {
     "problem"?: string;
 
     /**
-     * Thumbnail is a picture of its station as it was last closed, as a data URL.
+     * Thumbnail is a picture of its station at rest, as a data URL.
      */
     "thumbnail"?: string;
     "lastCheck"?: LastCheck | null;
@@ -911,6 +914,19 @@ export interface StartInfo {
     "passed": boolean;
     "at"?: string;
     "stale": boolean;
+}
+
+/**
+ * StationToDraw is the open project's station at rest, for the frontend to draw its picture.
+ */
+export interface StationToDraw {
+    /**
+     * Project is the project's id, and Of sums the station. Both go back with the picture.
+     */
+    "project": string;
+    "of": string;
+    "scene": model$0.Scene;
+    "snapshot": engine$0.Snapshot;
 }
 
 /**

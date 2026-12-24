@@ -3,6 +3,7 @@ import { computed, inject, ref, shallowRef, watch, type InjectionKey } from 'vue
 import { ProgramService, Service } from '../../bindings/github.com/toblu96/taktwin/internal/simapp'
 import { choose, dropQuestions, question, tell } from './ask'
 import { openSettings, router } from '../router'
+import { lastPicture } from './picture'
 import type { Base, PLCConfig, ProjectInfo, SaveState } from '../../bindings/github.com/toblu96/taktwin/internal/simapp/models'
 import type { Snapshot } from '../../bindings/github.com/toblu96/taktwin/internal/engine'
 import type { Scene, SceneInstance } from '../../bindings/github.com/toblu96/taktwin/internal/model'
@@ -276,23 +277,18 @@ export async function newEmptyProject(collection: string, name = '') {
   await show(Service.NewEmptyProject(name, collection), 'build')
 }
 
-// What takes a picture of the simulation's 3D view, while it shows.
-export const thumbnails: { take: (() => string | null) | null } = { take: null }
-
 // What a page has to ask before its project closes or another opens, such as the exercise being
 // written while it cannot be saved, and what it hears when the project stays open after all.
 export const leaving: { ask: (() => Promise<boolean>) | null; stay: (() => void) | null } = { ask: null, stay: null }
 export const mayLeave = async () => !leaving.ask || (await leaving.ask())
 
-// Closes the project: it keeps a picture of its station to be shown by, its file is written,
+// Closes the project: its picture shows the station as it is now, its file is written,
 // its PLCs are disconnected, and the app shows its projects. Changes that cannot be written
 // into the file are saved as a copy or dropped, after asking; cancelling keeps it open.
 export async function closeProject() {
   if (!(await mayLeave())) return
   const name = project.value?.name ?? ''
-  // A file that cannot be written gets no new picture, which would be a change to ask about.
-  const picture = saveState.value?.state === 'readOnly' ? null : thumbnails.take?.()
-  if (picture) await Service.SaveThumbnail(picture).catch(() => undefined)
+  await lastPicture()
   const st = await Service.SaveProject()
   if (st.unsaved) {
     const COPY = 'Save a copy…'

@@ -533,11 +533,12 @@ export function SaveState(): $CancellablePromise<$models.SaveState> {
 }
 
 /**
- * SaveThumbnail keeps a picture of the open project's station, a JPEG as a data URL, to
- * show the project by.
+ * SaveThumbnail keeps a picture of a project's station, a JPEG as a data URL, to show the project
+ * by. The project is the one StationToDraw gave the station of, which has to be open still, and of
+ * is what it said the picture is of.
  */
-export function SaveThumbnail(dataURL: string): $CancellablePromise<void> {
-    return $Call.ByID(3224563681, dataURL);
+export function SaveThumbnail(project: string, $of: string, dataURL: string): $CancellablePromise<void> {
+    return $Call.ByID(3224563681, project, $of, dataURL);
 }
 
 /**
@@ -695,6 +696,16 @@ export function SolutionCheck(): $CancellablePromise<$models.CheckState> {
  */
 export function StartCheck(id: string): $CancellablePromise<void> {
     return $Call.ByID(2128538926, id);
+}
+
+/**
+ * StationToDraw loads the open project's station as its files have it now, also while it is being
+ * built and the simulation still runs the one before. It gives none when the project's picture
+ * shows that station already, or when its file cannot be written: a new picture would then be a
+ * change to ask about.
+ */
+export function StationToDraw(): $CancellablePromise<$models.StationToDraw | null> {
+    return $Call.ByID(4037273413);
 }
 
 /**

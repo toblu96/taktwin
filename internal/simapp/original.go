@@ -98,9 +98,9 @@ func keepOriginal(dir string, def ProjectDef) (ProjectDef, error) {
 }
 
 // originalDef is a project.json as the original keeps it: without how the project was last
-// checked, and without its exercise's solution, which has no original.
+// checked, and without its exercise's solution and its picture, which have no original.
 func originalDef(def ProjectDef) ProjectDef {
-	def.LastCheck, def.StoppedCheck, def.Solution, def.StartCheck = nil, "", nil, nil
+	def.LastCheck, def.StoppedCheck, def.Solution, def.StartCheck, def.PictureOf = nil, "", nil, nil, ""
 	return def
 }
 

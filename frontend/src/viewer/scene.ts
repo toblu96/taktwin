@@ -30,6 +30,12 @@ const HOME_DIRECTION = new THREE.Vector3(-0.45, 0.42, 0.79).normalize()
 // and ALONE_MARGIN how much a module or part on its own takes.
 const HOME_MARGIN = 0.88
 const ALONE_MARGIN = 0.7
+// CLOSE_MARGIN is the same for the picture of a project, which is flat: of a tall station it shows
+// only a part, up to CLOSE_CUT times as high as the picture.
+const CLOSE_MARGIN = 0.94
+const CLOSE_CUT = 1.5
+
+const cornersOf = (b: THREE.Box3) => [0, 1, 2, 3, 4, 5, 6, 7].map((i) => new THREE.Vector3(i & 1 ? b.max.x : b.min.x, i & 2 ? b.max.y : b.min.y, i & 4 ? b.max.z : b.min.z))
 
 const v = (p: Point) => new THREE.Vector3(p.x, p.y, p.z)
 const rad = (deg: number) => (deg * Math.PI) / 180
@@ -347,12 +353,16 @@ export class StationScene {
   private active = true
   // Drawn only once the shaders it needs are compiled, which goes on beside the page.
   private ready = false
+  // Settles once they are.
+  readonly compiled: Promise<unknown>
   private disposed = false
   private pressed: { name: string; toggle: boolean } | null = null
   private downAt: { x: number; y: number } | null = null
   // What stations stand on, such as a base plate, which the first view leaves out unless
   // vehicles drive on it.
   private readonly stands = new Set<string>()
+  // The same, also where vehicles drive on it.
+  private readonly floors = new Set<string>()
   // The camera is where the first view put it, which a new size of the view then frames again.
   private framed = false
   private readonly marks = new THREE.Group()
@@ -432,8 +442,11 @@ export class StationScene {
     this.scene.add(this.marks)
     for (const instance of data.instances ?? []) this.buildInstance(instance)
     // Where vehicles drive, the tracks they drive on are part of the machine.
-    if (!data.instances?.some((instance) => instance.route)) {
-      for (const instance of data.instances ?? []) if (instance.role === 'station' && !instance.parent) this.stands.add(instance.id)
+    const driven = data.instances?.some((instance) => instance.route)
+    for (const instance of data.instances ?? []) {
+      if (instance.role !== 'station' || instance.parent) continue
+      this.floors.add(instance.id)
+      if (!driven) this.stands.add(instance.id)
     }
     const mounted = new Set((data.instances ?? []).filter((instance) => instance.mountedOn).map((instance) => instance.id))
     for (const instance of data.instances ?? []) this.mount(instance, mounted)
@@ -467,7 +480,7 @@ export class StationScene {
 
     // The shaders compile without holding up the page; those the renderer compiled for an
     // earlier scene are ready at once.
-    void this.renderer
+    this.compiled = this.renderer
       .compileAsync(this.scene, this.camera)
       .catch((error) => console.error(error))
       .finally(() => {
@@ -737,7 +750,8 @@ export class StationScene {
       this.controls.target.fromArray(view.target)
       distance = this.camera.position.distanceTo(this.controls.target)
     } else {
-      const frame = this.frameFor(this.machineBoxes() ?? [all])
+      const corners = (this.machineBoxes() ?? [all]).flatMap(cornersOf)
+      const frame = this.frameFor(corners, this.instances.size > 1 ? HOME_MARGIN : ALONE_MARGIN)
       distance = frame.distance
       this.controls.target.copy(frame.target)
       this.camera.position.copy(frame.target).addScaledVector(HOME_DIRECTION, distance)
@@ -761,37 +775,65 @@ export class StationScene {
     return boxes.length ? boxes : null
   }
 
+  // Frames the machine from the same side as the first view, but as close as it goes: by what is
+  // seen of its modules rather than the boxes around them, and without what they stand on, also
+  // where vehicles drive on it.
+  frameClosely() {
+    this.scene.updateMatrixWorld(true)
+    const points: THREE.Vector3[] = []
+    const collect = (group: THREE.Object3D) =>
+      group.traverseVisible((object) => {
+        const at = object instanceof THREE.Mesh ? (object.geometry as THREE.BufferGeometry).attributes.position : undefined
+        for (let i = 0; at && i < at.count; i++) points.push(new THREE.Vector3().fromBufferAttribute(at, i).applyMatrix4(object.matrixWorld))
+      })
+    for (const [id, group] of this.instances) if (!this.floors.has(id)) collect(group)
+    if (!points.length) collect(this.root)
+    if (!points.length) return
+    const { target, distance } = this.frameFor(points, CLOSE_MARGIN, CLOSE_CUT)
+    this.controls.target.copy(target)
+    this.camera.position.copy(target).addScaledVector(HOME_DIRECTION, distance)
+    this.controls.update()
+  }
+
   // frameFor is where the camera looks and how far back it stands along the home direction to
-  // see every corner of the boxes inside the view's margin, what it sees in the middle.
-  private frameFor(boxes: THREE.Box3[]) {
+  // see every point inside the view's margin, what it sees in the middle. With a cut, what is that
+  // many times as high as the view goes over its top and bottom, and the middle is then where most
+  // points are: at the machine's mechanics rather than its legs.
+  private frameFor(corners: THREE.Vector3[], margin: number, cut = 1) {
     const { width, height } = this.canvas.getBoundingClientRect()
     const aspect = width > 0 && height > 0 ? width / height : this.camera.aspect
-    const up = Math.tan(rad(CAMERA_FOV) / 2) * (this.instances.size > 1 ? HOME_MARGIN : ALONE_MARGIN)
+    const up = Math.tan(rad(CAMERA_FOV) / 2) * margin
     const across = up * aspect
     const back = HOME_DIRECTION
     const right = new THREE.Vector3(0, 1, 0).cross(back).normalize()
     const top = back.clone().cross(right)
-    const corners = boxes.flatMap((b) => [0, 1, 2, 3, 4, 5, 6, 7].map((i) => new THREE.Vector3(i & 1 ? b.max.x : b.min.x, i & 2 ? b.max.y : b.min.y, i & 4 ? b.max.z : b.min.z)))
-    const target = boxes.reduce((all, b) => all.union(b), new THREE.Box3()).getCenter(new THREE.Vector3())
+    const target = new THREE.Box3().setFromPoints(corners).getCenter(new THREE.Vector3())
     let distance = 1
+    let lift = 0
     // Each round centres what the camera sees, which perspective pulls towards the near side.
     for (let round = 0; round < 3; round++) {
       distance = 1
       for (const c of corners) {
         const p = c.clone().sub(target)
         const near = p.dot(back)
-        distance = Math.max(distance, near + Math.abs(p.dot(right)) / across, near + Math.abs(p.dot(top)) / up)
+        distance = Math.max(distance, near + Math.abs(p.dot(right)) / across, near + Math.abs(p.dot(top)) / (up * cut))
       }
-      let [left, rightmost, bottom, topmost] = [Infinity, -Infinity, Infinity, -Infinity]
+      let [left, rightmost, bottom, topmost, sum] = [Infinity, -Infinity, Infinity, -Infinity, 0]
       for (const c of corners) {
         const p = c.clone().sub(target)
         const depth = distance - p.dot(back)
         const x = p.dot(right) / depth
         const y = p.dot(top) / depth
         ;[left, rightmost, bottom, topmost] = [Math.min(left, x), Math.max(rightmost, x), Math.min(bottom, y), Math.max(topmost, y)]
+        sum += y
       }
-      target.addScaledVector(right, ((left + rightmost) / 2) * distance).addScaledVector(top, ((bottom + topmost) / 2) * distance)
+      const middle = (bottom + topmost) / 2
+      // Up or down to where most points are, as far as the machine fills the view.
+      const room = Math.max(0, (topmost - bottom) / 2 - up)
+      lift = Math.min(Math.max(sum / corners.length - middle, -room), room)
+      target.addScaledVector(right, ((left + rightmost) / 2) * distance).addScaledVector(top, middle * distance)
     }
+    if (cut > 1) target.addScaledVector(top, lift * distance)
     return { target, distance }
   }
 
@@ -1067,24 +1109,18 @@ export class StationScene {
     })
   }
 
-  // A small picture of the view as it is, cut to its size, as a JPEG data URL, such as a
-  // project keeps of its station.
-  thumbnail(width = 480, height = 300): string | null {
-    const source = this.renderer.domElement
-    if (!source.width || !source.height) return null
+  // A picture of the view as it is, at another size of the same shape, as a JPEG data URL.
+  picture(width: number, height: number): string | null {
     // Drawn now, so that the canvas still holds the picture when it is copied.
-    this.build?.beforeRender()
     this.renderer.render(this.scene, this.camera)
     const out = document.createElement('canvas')
     out.width = width
     out.height = height
     const context = out.getContext('2d')
     if (!context) return null
-    const scale = Math.max(width / source.width, height / source.height)
-    const w = width / scale
-    const h = height / scale
-    context.drawImage(source, (source.width - w) / 2, (source.height - h) / 2, w, h, 0, 0, width, height)
-    return out.toDataURL('image/jpeg', 0.82)
+    context.imageSmoothingQuality = 'high'
+    context.drawImage(this.renderer.domElement, 0, 0, width, height)
+    return out.toDataURL('image/jpeg', 0.85)
   }
 
   // Where to anchor a popup: the top of a module, in pixels within the canvas.

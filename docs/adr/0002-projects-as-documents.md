@@ -66,7 +66,7 @@ Sorting with FluidSIM.taktwin-project   (zip, data only)
   exercise.json           an exercise only: the task's check
   instructions.md         an exercise only: the task
   original/               the project as it was made or handed out, to put back (section 6)
-  thumbnail.jpg           a picture of the station as it was last closed
+  thumbnail.jpg           a picture of the station at rest
 ```
 
 ```json
