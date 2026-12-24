@@ -1,8 +1,13 @@
 package model
 
 import (
+	"bytes"
+	"encoding/json"
 	"errors"
 	"fmt"
+	"io/fs"
+	"path"
+	"slices"
 	"strings"
 	"testing"
 	"testing/fstest"
@@ -51,6 +56,8 @@ func TestANewerFileWithFieldsOfItsOwnIsRefusedForItsFormat(t *testing.T) {
 		"stations/y/station.json":   {Data: fmt.Appendf(nil, `{"format":%d,"id":"y","name":"Y","workpieces":"pallet-loads","modules":[{"id":"m","module":"m"}]}`, StationFormat)},
 		"modules/m/module.json":     {Data: fmt.Appendf(nil, `{"format":%d,"id":"m","version":1,"name":"M","later":true}`, ModuleFormat+1)},
 		"exercises/e/exercise.json": {Data: fmt.Appendf(nil, `{"format":%d,"id":"e","station":"y","later":true}`, ExerciseFormat+1)},
+		"stations/z/station.json":   {Data: fmt.Appendf(nil, `{"format":%d,"id":"z","name":"Z","workpieces":"w","modules":[]}`, StationFormat)},
+		"workpieces/w.json":         {Data: fmt.Appendf(nil, `{"format":%d,"id":"w","later":true}`, WorkpieceFormat+1)},
 	}, catalog.Reference, catalog.Base)
 	_, err := lib.Load("x")
 	want := fmt.Sprintf("stations/x/station.json is of format %d, from a newer version of Taktwin: this one, %s, reads up to %d", StationFormat+1, version.Version, StationFormat)
@@ -59,6 +66,9 @@ func TestANewerFileWithFieldsOfItsOwnIsRefusedForItsFormat(t *testing.T) {
 	}
 	if _, err := lib.Load("y"); err == nil || !strings.Contains(err.Error(), "modules/m/module.json is of format 5, from a newer version of Taktwin") {
 		t.Errorf("module: got %v", err)
+	}
+	if _, err := lib.Load("z"); err == nil || !strings.Contains(err.Error(), "workpieces/w.json is of format 5, from a newer version of Taktwin") {
+		t.Errorf("workpieces: got %v", err)
 	}
 	if _, err := lib.Exercise("e"); err == nil || !strings.Contains(err.Error(), fmt.Sprintf("exercise.json is of format %d, from a newer version of Taktwin", ExerciseFormat+1)) {
 		t.Errorf("exercise: got %v", err)
@@ -103,5 +113,42 @@ func TestASolidWithoutALabelIsNamedAfterItsModule(t *testing.T) {
 		if s.Label != want[s.Name] {
 			t.Errorf("solid %s is labelled %q, want %q", s.Name, s.Label, want[s.Name])
 		}
+	}
+}
+
+// Each file of the built-in collection that uses what a format brought is in that format, so that
+// an older app refuses it with a message that a newer one is needed, and not for a field it does
+// not know. Those that use nothing new stay in the format before, for older apps to read.
+func TestBuiltInFilesAreInTheFormatTheyNeed(t *testing.T) {
+	added := map[string][]string{"module.json": {"help", "detent"}, "workpieces": {"tight", "press"}}
+	err := fs.WalkDir(catalog.Reference, ".", func(name string, d fs.DirEntry, err error) error {
+		if err != nil || d.IsDir() {
+			return err
+		}
+		fields := added[path.Base(name)]
+		if path.Dir(name) == "workpieces" {
+			fields = added["workpieces"]
+		}
+		if fields == nil {
+			return nil
+		}
+		data, err := fs.ReadFile(catalog.Reference, name)
+		if err != nil {
+			return err
+		}
+		var head struct {
+			Format int `json:"format"`
+		}
+		if err := json.Unmarshal(data, &head); err != nil {
+			return err
+		}
+		uses := slices.ContainsFunc(fields, func(f string) bool { return bytes.Contains(data, []byte(`"`+f+`":`)) })
+		if newest := head.Format == newestFormat(name); uses != newest {
+			t.Errorf("%s is of format %d, and uses something of the newest: %v", name, head.Format, uses)
+		}
+		return nil
+	})
+	if err != nil {
+		t.Fatal(err)
 	}
 }

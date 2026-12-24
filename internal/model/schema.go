@@ -15,13 +15,18 @@ import (
 	"github.com/toblu96/taktwin/st"
 )
 
-// FormatVersion is the format of part and workpiece files this build writes, and the newest it
-// reads. Modules and stations have their own, ModuleFormat and StationFormat.
+// FormatVersion is the format of part files this build writes, and the newest it reads.
+// Modules, workpiece sets and stations have their own: ModuleFormat, WorkpieceFormat and
+// StationFormat.
 const FormatVersion = 3
 
 // ModuleFormat is the newest format of module files this build reads, which one with help of its
-// own is in. Any other module stays in format 3, for older apps to read.
+// own or a detent is in. Any other module stays in format 3, for older apps to read.
 const ModuleFormat = 4
+
+// WorkpieceFormat is the newest format of workpiece sets this build reads, which one with a
+// tight kind, or one that only a press pushes home, is in. Any other stays in format 3.
+const WorkpieceFormat = 4
 
 // StationFormat is the format of station files this build writes, and the newest it reads.
 const StationFormat = 7
