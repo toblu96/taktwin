@@ -1,10 +1,34 @@
 {
-  "format": 3,
+  "format": 4,
   "id": "lid-placer",
-  "version": 1,
+  "version": 2,
   "name": "Lid placer",
   "description": "Puts a lid onto each cup that waits under it. A slider under a stack of lids pushes the lowest one out onto a pick plate and holds up the rest. A rotary lift unit beside it carries a suction cup on an arm: it lifts and lowers it with one cylinder and swings it through 180° with a rotary drive, between the pick plate and the cup on the belt in front. Set down over the middle of a cup, a lid snaps onto its rim. A light barrier across the bottom of the stack sees whether a lid is left, and a sensor under the pick plate whether one waits there.",
   "workpieces": "filling-parts",
+  "help": {
+    "notes": [
+      "Pull the slider back before you ask for the next lid: the stack only drops once it is back."
+    ],
+    "examples": [
+      {
+        "name": "Put a lid on a cup",
+        "steps": [
+          { "place": { "at": [0, "-reach", 35], "kind": "cup" } },
+          { "place": { "on": "fill", "kind": "lid-red" }, "for": 0.3 },
+          { "say": "Push a lid out of the magazine", "set": { "push": true }, "until": { "out": true, "ready": true } },
+          { "say": "Slider back, clear of the lid", "set": { "push": false }, "until": { "back": true } },
+          { "say": "Down onto the lid, with the vacuum on", "set": { "down": true, "vacuum": true }, "until": { "holding": true } },
+          { "say": "Lift it", "set": { "down": false }, "until": { "up": true } },
+          { "say": "Swing it over the cup", "set": { "toBelt": true }, "until": { "atBelt": true } },
+          { "say": "Down onto the cup", "set": { "toBelt": false, "down": true }, "for": 0.4 },
+          { "say": "Vacuum off, and up without it", "set": { "vacuum": false }, "until": { "holding": false } },
+          { "set": { "down": false }, "until": { "up": true } },
+          { "say": "Swing back", "set": { "toMagazine": true }, "until": { "atMagazine": true } },
+          { "set": { "toMagazine": false } }
+        ]
+      }
+    ]
+  },
   "parameters": [
     {
       "id": "reach",

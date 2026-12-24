@@ -439,6 +439,56 @@ func (r *resolver) addPreviewTests() {
 		}
 		add(instance, id, label, len(r.plan.Segments)-1, 0, true, kinds)
 	}
+	r.alone = true
+	for _, in := range r.order {
+		r.enter(in)
+		r.examplePlaces(in)
+	}
+}
+
+// exampleCatch is how far off a workpiece may be set down at a place of an example to stand there.
+const exampleCatch = 20
+
+// examplePlaces makes the places where the examples in a module's help have workpieces: a nest at
+// each, which holds what is put there or what the module sets down. One whose position cannot be
+// worked out is left out, which the help says, as a mistake there never keeps a module from
+// loading.
+func (r *resolver) examplePlaces(in *instance) {
+	if in.mod.Help == nil || r.err != nil {
+		return
+	}
+	help := *in.mod.Help
+	help.Examples, help.problems = nil, slices.Clone(help.problems)
+	for _, x := range in.mod.Help.Examples {
+		on := r.enabled(x.When)
+		if r.err != nil {
+			r.err = nil
+			help.problems = append(help.problems, HelpProblem{Title: fmt.Sprintf("The example “%s” is left out", x.Name), Text: "Its “when” is a formula with the module's parameters, and cannot be worked out."})
+			continue
+		}
+		if on {
+			help.Examples = append(help.Examples, x)
+		}
+	}
+	in.help = &help
+	for i, x := range help.Examples {
+		for k, s := range x.Steps {
+			if s.Place == nil || s.Place.At == nil {
+				continue
+			}
+			at := in.world(r.vec(*s.Place.At))
+			if r.err != nil {
+				r.err = nil
+				continue
+			}
+			name := in.def.ID + ExamplePlace(i, k)
+			r.plan.Segments = append(r.plan.Segments, SegmentPlan{
+				Name: name, From: at, To: at, Capture: exampleCatch, Drive: -1, Reverse: -1, Factor: -1, FreeFrom: -1, Next: -1, Prev: -1,
+				Travel: r.state(name + ".travel"), Count: r.state(name + ".count"), Before: r.state(name + ".before"),
+			})
+			r.plan.Actions[name] = ActionPlan{Type: "placeWorkpiece", Segment: len(r.plan.Segments) - 1, BlockedBy: -1}
+		}
+	}
 }
 
 // under is the height at which the most kinds of workpiece stand with their top where a process

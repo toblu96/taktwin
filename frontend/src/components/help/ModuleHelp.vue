@@ -51,7 +51,7 @@ const canShow = (d: Diagram) =>
   !!service.SetPin &&
   !!service.Reset &&
   !!d.steps?.length &&
-  d.steps.every((s) => !s.action || !!sim.scene.value?.instances?.find((i) => i.id === props.instance)?.tests?.length) &&
+  d.steps.every((s) => !s.action || !!sim.scene.value?.instances?.find((i) => i.id === props.instance)?.alone) &&
   d.steps.every((s) => Object.keys(s.set ?? {}).every((key) => pinOf(key)?.forcible))
 // How fast it goes through a cut, to be through in about three seconds.
 const hurry = ([from = 0, to = 0]: number[]) => Math.max(2, Math.round((to - from) / 3))
@@ -62,10 +62,19 @@ const sayings = (d: Diagram) => {
 const said = (say: string, times: number) => (say && times > 1 ? `${plain(say)} (${times}× as fast)` : plain(say))
 const saying = computed(() => {
   const steps = playing.value?.steps?.filter((s) => s.at <= at.value) ?? []
-  return said(steps[steps.length - 1]?.say ?? '', speed.value)
+  // A step without words goes on with what the one before it says.
+  return said(steps.filter((s) => s.say).pop()?.say ?? '', speed.value)
 })
 let left: NonNullable<Diagram['steps']> = []
 let fresh = false
+// What is played is sent one after the other: an axis reads the bits of its position as its go
+// comes on, and one sent beside the other can arrive first.
+let sent: Promise<unknown> = Promise.resolve()
+const send = (what: () => unknown) => (sent = sent.then(what).catch(() => {}))
+function setPin(key: string, on: boolean) {
+  const pin = pinOf(key) // now, as another module may be shown by the time it is sent
+  if (pin) send(() => service.SetPin?.(pin.state, on))
+}
 function setSpeed(to: number) {
   if (speed.value === to) return
   speed.value = to
@@ -76,11 +85,11 @@ function stop() {
   if (!d) return
   playing.value = null
   setSpeed(1)
-  for (const s of d.steps ?? []) for (const key of Object.keys(s.set ?? {})) if (pinOf(key)) void service.SetPin?.(pinOf(key)!.state, false)
+  for (const s of d.steps ?? []) for (const key of Object.keys(s.set ?? {})) setPin(key, false)
 }
 async function show(d: Diagram) {
   stop()
-  await service.Reset?.()
+  await send(() => service.Reset?.())
   at.value = 0
   left = [...(d.steps ?? [])]
   fresh = false
@@ -94,8 +103,9 @@ watch(snapshot, (snap) => {
   fresh = true
   while (left.length && left[0].at <= snap.time) {
     const s = left.shift()!
-    for (const [key, on] of Object.entries(s.set ?? {})) if (pinOf(key)) void service.SetPin?.(pinOf(key)!.state, !!on)
-    if (s.action) void runAction(props.instance + s.action, s.kind ? { kind: s.kind } : null)
+    for (const [key, on] of Object.entries(s.set ?? {})) setPin(key, !!on)
+    const action = s.action && props.instance + s.action
+    if (action) send(() => runAction(action, s.kind ? { kind: s.kind } : null))
   }
   if (snap.time >= d.span) return stop()
   at.value = snap.time

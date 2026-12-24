@@ -1,9 +1,28 @@
 {
-  "format": 3,
+  "format": 4,
   "id": "pallet-conveyor",
-  "version": 2,
+  "version": 3,
   "name": "Pallet conveyor",
   "description": "Carries pallets of 1200 × 800 mm lengthwise, either way. It is a roller conveyor, driven by a gear motor at its end. It comes with three light barriers, at its start, in front of its stop and at its end, a pallet stop between its rollers with a clamp that holds the pallet in front of it, and an I/O block on its front frame. A bumper at its end holds pallets back, unless its end is open, where it hands them on.",
+  "help": {
+    "notes": [
+      "Stop the rollers before you clamp: while {W.run} is on, they go on pushing the pallet against the stop."
+    ],
+    "examples": [
+      {
+        "name": "Hold a pallet, then send it on",
+        "steps": [
+          { "place": { "on": "put", "kind": "pallet" } },
+          { "say": "Run the pallet to the stop", "set": { "run": true }, "until": { "X1.I1": true }, "for": 0.5 },
+          { "say": "Stop the rollers and clamp the pallet", "set": { "run": false, "X1.Q2": true }, "until": { "X1.I4": true }, "for": 1 },
+          { "say": "Let go of the pallet", "set": { "X1.Q2": false }, "until": { "X1.I4": false }, "for": 0.3 },
+          { "say": "Lower the stop", "set": { "X1.Q1": true }, "until": { "X1.I3": true } },
+          { "say": "Run the pallet to the end", "set": { "run": true }, "until": { "X1.I2": true } },
+          { "say": "Stop the rollers and raise the stop", "set": { "run": false, "X1.Q1": false }, "until": { "X1.I3": false } }
+        ]
+      }
+    ]
+  },
   "parameters": [
     {
       "id": "length",

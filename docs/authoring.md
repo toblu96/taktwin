@@ -134,7 +134,7 @@ The app sees what a module does, but not what it is for. It cannot know that thr
 
 - A **table** says what signals mean together: a digit for each, `0`, `1`, or `-` where it makes no difference.
 - A **note** is a sentence that is good to know. A signal in braces shows by the name it has in the student's program.
-- An **example** is what a student should be able to do with the module. You write the steps; the app runs them, and makes the timing diagram, **Show me** and the program from what happened. Each step may put a workpiece on, switches signals, and waits: `until` a signal is as it should be, and then `for` some seconds. What it `say`s shows while the example plays, and is the comment in the program.
+- An **example** is what a student should be able to do with the module. You write the steps; the app runs them, and makes the timing diagram, **Show me** and the program from what happened. Each step may put a workpiece on, switches signals, and waits: `until` a signal is as it should be, and then `for` some seconds. What it `say`s shows while the example plays, and is the comment in the program. Where the module has nothing for a workpiece to stand on, as a gripper that takes parts from its neighbour, put it `at` a place: `{ "place": { "at": ["stroke", 0, 160], "kind": "bushing" } }`. An `at` without a `kind` is a free place to set one down. A module that works in several ways has an example for each, with the settings it is for: `"when": "!unload"`.
 
 Each lands on the page of the part whose signals it names, in the place of the app's own table or diagram there. What is about several parts at once gets a page called **Together**, which is the first to open. All the fields are in [help](../catalog/README.md#help).
 

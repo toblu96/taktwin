@@ -1,9 +1,43 @@
 {
-  "format": 3,
+  "format": 4,
   "id": "xyz-gantry",
-  "version": 2,
+  "version": 3,
   "name": "XYZ gantry",
   "description": "Lifts cartons and carries them from one taught position to another. It is a portal on four columns: a bridge travels along its length, a carriage across the bridge, and a mast up and down in the carriage, with a suction frame on the flange under it. Each axis drives to one of its taught positions, chosen by number in binary, when its go signal comes on, and says when it is there. The frame's vacuum switch says when the frame holds a carton. Two I/O blocks on its front beam take its signals to the PLC.",
+  "help": {
+    "notes": [
+      "Raise the mast before the bridge or the carriage travels, so that it hits nothing on its way."
+    ],
+    "examples": [
+      {
+        "name": "Load a carton onto a pallet",
+        "steps": [
+          { "place": { "at": ["xStart + x1", "yStart + y1", "tipTop - z2 - 300"], "kind": "carton-large" } },
+          { "place": { "at": ["xStart + x1", "yStart + y0", "tipTop - z3 - 444"], "kind": "pallet" } },
+          { "say": "Bridge and carriage over the carton, both at once", "set": { "xRecord0": true, "yRecord0": true } },
+          { "set": { "xGo": true, "yGo": true }, "for": 0.2 },
+          { "until": { "xDone": true, "yDone": true } },
+          { "say": "Mast down onto the carton", "set": { "xGo": false, "yGo": false, "zRecord1": true } },
+          { "set": { "zGo": true }, "for": 0.2 },
+          { "until": { "zDone": true } },
+          { "say": "Vacuum on, until the carton is held", "set": { "zGo": false, "X1.Q6": true }, "until": { "X1.I2": true } },
+          { "say": "Mast up", "set": { "zRecord1": false } },
+          { "set": { "zGo": true }, "for": 0.2 },
+          { "until": { "zDone": true } },
+          { "say": "Carriage over the pallet", "set": { "zGo": false, "yRecord0": false } },
+          { "set": { "yGo": true }, "for": 0.2 },
+          { "until": { "yDone": true } },
+          { "say": "Mast down onto the pallet", "set": { "yGo": false, "zRecord0": true, "zRecord1": true } },
+          { "set": { "zGo": true }, "for": 0.2 },
+          { "until": { "zDone": true } },
+          { "say": "Vacuum off, until the carton is let go", "set": { "zGo": false, "X1.Q6": false }, "until": { "X1.I2": false }, "for": 0.3 },
+          { "say": "Mast up", "set": { "zRecord0": false, "zRecord1": false } },
+          { "set": { "zGo": true }, "for": 0.2 },
+          { "until": { "zDone": true } }
+        ]
+      }
+    ]
+  },
   "parameters": [
     {
       "id": "spanX",

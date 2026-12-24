@@ -77,7 +77,7 @@ func (m *maker) written(h *Help) {
 		p.Tables = append(p.Tables, *made)
 	}
 	for i, x := range def.Examples {
-		made, signals, err := m.example(x)
+		made, signals, err := m.example(i, x)
 		if err != nil {
 			left(spoken("example", x.Name, i)+" does not work", err)
 			continue
@@ -267,8 +267,8 @@ type want struct {
 	on bool
 }
 
-// steps finds what the steps of an example name.
-func (m *maker) steps(def []model.HelpStepDef) ([]step, error) {
+// steps finds what the steps of an example name, by the number of the example from 0.
+func (m *maker) steps(example int, def []model.HelpStepDef) ([]step, error) {
 	var out []step
 	for i, d := range def {
 		s := step{wait: d.For}
@@ -278,10 +278,12 @@ func (m *maker) steps(def []model.HelpStepDef) ([]step, error) {
 			return nil, fail(err)
 		}
 		if d.Place != nil {
-			if s.action, err = m.place(d.Place.On); err != nil {
+			if s.action, err = m.placed(d.Place, model.ExamplePlace(example, i)); err != nil {
 				return nil, fail(err)
 			}
 			s.kind = d.Place.Kind
+		}
+		if s.kind != "" {
 			kinds := m.plan.Scene.Workpieces.Kinds
 			if !slices.ContainsFunc(kinds, func(k model.WorkpieceKind) bool { return k.ID == s.kind }) {
 				var have []string
@@ -339,6 +341,26 @@ func (m *maker) wants(def map[string]bool, output bool) ([]want, error) {
 	return out, nil
 }
 
+// placed is the action that puts the workpiece of a step where it says, own being the one for a
+// place of the step's own, or "" for one that starts out empty.
+func (m *maker) placed(p *model.HelpPlaceDef, own string) (string, error) {
+	switch {
+	case p.At != nil && p.On != "":
+		return "", wrong("It puts a workpiece either “on” something or “at” a place, not both.")
+	case p.At == nil && p.Kind == "":
+		return "", wrong("It does not say which kind of workpiece to put on.")
+	case p.At == nil:
+		return m.place(p.On)
+	}
+	if _, ok := m.plan.Actions[m.root.ID+own]; !ok {
+		return "", wrong("The place “at” is three numbers in mm, or formulas with the module's parameters, and one of them cannot be worked out.")
+	}
+	if p.Kind == "" {
+		return "", nil
+	}
+	return own, nil
+}
+
 // place is the action that puts a workpiece on a transport, or in front of a sensor, or the
 // one of that id, without the module's own id.
 func (m *maker) place(on string) (string, error) {
@@ -361,12 +383,12 @@ func (m *maker) place(on string) (string, error) {
 	return "", wrongf("The module has no place “%s” for a workpiece.%s", on, has(slices.Compact(have)))
 }
 
-// example runs an example, and tells what it did.
-func (m *maker) example(def model.HelpExampleDef) (*Example, []Signal, error) {
+// example runs an example, by its number from 0, and tells what it did.
+func (m *maker) example(number int, def model.HelpExampleDef) (*Example, []Signal, error) {
 	if def.Name == "" {
 		return nil, nil, wrong("It has no name.")
 	}
-	steps, err := m.steps(def.Steps)
+	steps, err := m.steps(number, def.Steps)
 	if err != nil {
 		return nil, nil, err
 	}

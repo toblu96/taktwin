@@ -74,3 +74,32 @@ func TestTheLibraryRunsFasterThroughAWait(t *testing.T) {
 		t.Errorf("after going back to its start the speed is %v, %v", e.Snapshot().Speed, err)
 	}
 }
+
+// The examples of the built-in modules hold with the settings their stations give them, and a
+// module that works in several ways shows the one for how it stands there.
+func TestTheExamplesFitTheirStations(t *testing.T) {
+	s, _ := newService(t)
+	pickPlace := map[string]string{"load": "Turn a housing over into the nest", "insert": "Put a bushing into a housing", "unload": "Set a housing out onto a carrier"}
+	for _, station := range []string{"pallet-loading", "assembly-cell", "dosing-line"} {
+		if _, err := s.NewProject("Help "+station, Base{Station: station}); err != nil {
+			t.Fatal(err)
+		}
+		for _, in := range s.Scene().Instances {
+			if in.Parent != "" {
+				continue
+			}
+			h, err := s.ModuleHelp(in.ID)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if len(h.Problems) > 0 {
+				t.Errorf("%s in %s: %q", in.ID, station, h.Problems)
+			}
+			if want := pickPlace[in.ID]; want != "" && station == "assembly-cell" {
+				if len(h.Parts) == 0 || len(h.Parts[0].Examples) != 1 || h.Parts[0].Examples[0].Name != want {
+					t.Errorf("%s does not show how to %q first", in.ID, want)
+				}
+			}
+		}
+	}
+}

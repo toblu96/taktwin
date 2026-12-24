@@ -228,14 +228,14 @@ The app works out most of a module's help by running it. `help` adds what it can
 |---|---|
 | `tables` | What signals mean together: a `title`, the `signals`, and `rows` such as `"001": "level 2"`, with a digit for each signal, `0`, `1`, or `-` for either. The rows keep their order |
 | `notes` | Sentences that are good to know. `{homed}` is the signal at that pin, by the name it has in the program |
-| `examples` | Uses of the module: a `name` and `steps` |
+| `examples` | Uses of the module: a `name` and `steps`, and `when` it is there, a formula with the module's parameters, for a module that works another way with other settings |
 
 A step does what it has of these, in this order:
 
 | Field | Does |
 |---|---|
 | `say` | Tells what the step does, while the example plays and as a comment in the program |
-| `place` | Puts a workpiece of a `kind` `on` something: the id of a transport, a sensor, a device that works on workpieces, or a `placeWorkpiece` action. In a contained module it is named with that module, such as `stopper.belt` |
+| `place` | Puts a workpiece of a `kind` `on` something: the id of a transport, a sensor, a device that works on workpieces, or a `placeWorkpiece` action. In a contained module it is named with that module, such as `stopper.belt`. With `at` instead of `on`, it stands at a place of its own, such as where a gripper takes it: `[x, y, z]` in mm, numbers or formulas with the module's parameters, for the middle of its bottom. An `at` without a `kind` is an empty place, for the module to set something down |
 | `set` | Switches outputs of the PLC on (`true`) or off (`false`). They stay so until a later step switches them |
 | `until` | Waits until inputs of the PLC are as given, for up to a minute |
 | `for` | Then waits this many seconds, up to 60 |

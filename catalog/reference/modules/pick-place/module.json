@@ -1,10 +1,65 @@
 {
-  "format": 3,
+  "format": 4,
   "id": "pick-place",
-  "version": 3,
+  "version": 4,
   "name": "Pick and place",
   "description": "Moves parts between a nest of an index table and a place beside it. It is a pneumatic pick and place unit. Its arm of slotted profile sits on a pillar of the same, and carries a carriage on two linear rails, driven by a rodless cylinder between them, between a nest of the dial and a place outside it. On the carriage hangs a guided cylinder with a suction cup on its yoke. The cup sits on a spring plunger, so it stops gently on what it comes down on. A vacuum ejector beside the cylinder makes the vacuum, and its switch says when the cup holds a part, a moment after it lies flat on one. With turn, it has a gripper instead: two jaws take the part by its sides, and the pads on them turn it over between them, so that it is set down the other way up.",
   "workpieces": "assembly-parts",
+  "help": {
+    "notes": [
+      "Move the slide only while {W.up} is on, or the part hits what stands beside it."
+    ],
+    "examples": [
+      {
+        "name": "Put a bushing into a housing",
+        "when": "!unload && !turn",
+        "steps": [
+          { "place": { "at": ["stroke", 0, "outerZ"], "kind": "bushing" } },
+          { "place": { "at": [0, 0, 160], "kind": "housing" } },
+          { "say": "Down onto the bushing, with the vacuum on", "set": { "down": true, "vacuum": true }, "until": { "holding": true } },
+          { "say": "Lift it", "set": { "down": false }, "until": { "up": true } },
+          { "say": "Slide to the dial", "set": { "toDial": true }, "until": { "atDial": true } },
+          { "say": "Down into the housing", "set": { "toDial": false, "down": true }, "for": 0.6 },
+          { "say": "Vacuum off, and up without it", "set": { "vacuum": false }, "until": { "holding": false } },
+          { "set": { "down": false }, "until": { "up": true } },
+          { "say": "Slide back out", "set": { "toOuter": true }, "until": { "atOuter": true } },
+          { "set": { "toOuter": false } }
+        ]
+      },
+      {
+        "name": "Set a housing out onto a carrier",
+        "when": "unload && !turn",
+        "steps": [
+          { "place": { "at": [0, 0, 160], "kind": "housing" } },
+          { "place": { "at": ["stroke", 0, "outerZ - 20"], "kind": "carrier" } },
+          { "say": "Slide to the dial", "set": { "toDial": true }, "until": { "atDial": true } },
+          { "say": "Down onto the housing, with the vacuum on", "set": { "toDial": false, "down": true, "vacuum": true }, "until": { "holding": true } },
+          { "say": "Lift it out of the nest", "set": { "down": false }, "until": { "up": true } },
+          { "say": "Slide out", "set": { "toOuter": true }, "until": { "atOuter": true } },
+          { "say": "Down onto the carrier", "set": { "toOuter": false, "down": true }, "for": 0.6 },
+          { "say": "Vacuum off, and up without it", "set": { "vacuum": false }, "until": { "holding": false } },
+          { "set": { "down": false }, "until": { "up": true } }
+        ]
+      },
+      {
+        "name": "Turn a housing over into the nest",
+        "when": "turn && !unload",
+        "steps": [
+          { "place": { "at": ["stroke", 0, "outerZ"], "kind": "housing" } },
+          { "place": { "at": [0, 0, 160] } },
+          { "say": "Down over the housing", "set": { "down": true }, "for": 0.6 },
+          { "say": "Take it", "set": { "grip": true }, "until": { "gripped": true } },
+          { "say": "Lift it", "set": { "down": false }, "until": { "up": true } },
+          { "say": "Turn it over on the way to the dial", "set": { "toDial": true, "turn": true }, "until": { "atDial": true, "turned": true } },
+          { "say": "Down into the nest", "set": { "toDial": false, "down": true }, "for": 0.6 },
+          { "say": "Let go, and up without it", "set": { "grip": false }, "until": { "gripped": false }, "for": 0.2 },
+          { "set": { "down": false }, "until": { "up": true } },
+          { "say": "Turn and slide back", "set": { "turn": false, "toOuter": true }, "until": { "turnedBack": true, "atOuter": true } },
+          { "set": { "toOuter": false } }
+        ]
+      }
+    ]
+  },
   "parameters": [
     {
       "id": "stroke",
