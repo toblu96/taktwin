@@ -13,6 +13,8 @@ export const preview = createSim({
   SetFault: (name, on) => LibraryService.SetFault(name, on),
   SetPin: (state, on) => LibraryService.SetPin(state, on),
   Reset: () => LibraryService.Reset(),
+  Play: (cues) => LibraryService.Play(cues),
+  StopPlaying: () => LibraryService.StopPlaying(),
   SetSpeed: (speed) => LibraryService.SetSpeed(speed),
   ModuleHelp: (instance) => LibraryService.ModuleHelp(instance),
   // This can change the shape of a module, so it brings back a new scene.

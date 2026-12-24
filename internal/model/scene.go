@@ -184,6 +184,9 @@ type SceneInstance struct {
 	Faults     []SceneFault     `json:"faults"`
 	Behaviour  []string         `json:"behaviour"`
 	Tests      []SceneTest      `json:"tests,omitempty"`
+	// Alone is set where the module is looked at on its own, so that the examples in its help can
+	// put their workpieces on.
+	Alone bool `json:"alone,omitempty"`
 }
 
 // SceneRoute moves a vehicle from where it stands at rest, RestAt mm along the track
@@ -371,7 +374,7 @@ func (r *resolver) sceneInstance(in *instance) SceneInstance {
 		}
 	}
 	s.Behaviour = r.behaviour(in)
-	s.Tests = r.tests[in.def.ID]
+	s.Tests, s.Alone = r.tests[in.def.ID], r.alone
 	s.Connectors = r.sceneConnectors(in)
 	s.Nodes = r.nodes(in)
 	s.Controls = r.widgets(in.mod.Controls, in.def.ID+".")

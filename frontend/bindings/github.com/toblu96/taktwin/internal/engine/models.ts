@@ -9,6 +9,25 @@ import * as plcio$0 from "../plcio/models.js";
 import * as sim$0 from "../sim/models.js";
 
 /**
+ * Cue is what is done to a module at a time, in seconds from the start: a workpiece put on by an
+ * action, and signals held on or off.
+ */
+export interface Cue {
+    "at": number;
+    "action"?: string;
+    "kind"?: string;
+    "set"?: CuePin[] | null;
+}
+
+/**
+ * CuePin is a signal and whether it is on.
+ */
+export interface CuePin {
+    "state": number;
+    "on": boolean;
+}
+
+/**
  * PLCView is the state of one of the station's PLCs.
  */
 export interface PLCView {

@@ -169,7 +169,7 @@ const startProject = () => current.value && newProject({ station: current.value.
       <UiMessage v-if="entry?.error" shape="strip">{{ entry.error }}</UiMessage>
       <UiMessage v-if="actionMessage" shape="strip"><span class="inline-block first-letter:uppercase">{{ actionMessage }}</span></UiMessage>
 
-      <UiMessage v-for="(m, i) in mistakes" :key="i" shape="strip"><b class="block font-semibold">{{ m.title }}</b>{{ m.text }}</UiMessage>
+      <UiMessage v-for="(m, i) in mistakes" :key="i" shape="strip" :color="m.settings ? 'neutral' : 'red'"><b class="block font-semibold">{{ m.title }}</b>{{ m.text }}</UiMessage>
 
       <section v-if="description || starts || shownEntry" class="t-section flex flex-col gap-3">
         <UiMore v-if="description" :key="subject" :text="description" />

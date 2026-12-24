@@ -114,6 +114,10 @@ type Engine struct {
 	held     bool
 	budget   time.Duration
 	granted  chan struct{}
+	// cues are still to be played, from cuesFrom on, and cued the signals they have switched.
+	cues     []Cue
+	cuesFrom time.Duration
+	cued     map[int]bool
 	// ioTest is set while the outputs of every PLC are switched by hand.
 	ioTest bool
 	// check finds what is wrong with how the station is built.
@@ -217,6 +221,7 @@ func (e *Engine) advance(d time.Duration, rate float64) {
 	outs := make([]plcio.Image, len(e.plcs))
 	tick := time.Duration(float64(TickStep) * rate)
 	for end := e.now + d; e.now+TickStep <= end; e.now += TickStep {
+		e.cue()
 		for k, run := range e.plcs {
 			if e.ioTest {
 				run.out = run.testOut
@@ -599,6 +604,7 @@ func (e *Engine) Reset() {
 	defer e.mu.Unlock()
 	e.plant.Reset()
 	e.now, e.plcNow = 0, 0
+	e.cues, e.cued = nil, nil
 	for _, run := range e.plcs {
 		run.ctl.Reset()
 		run.nextScan, run.out, run.testOut = 0, plcio.Image{}, plcio.Image{}

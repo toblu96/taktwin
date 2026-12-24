@@ -30,6 +30,27 @@ type Help struct {
 type Problem struct {
 	Title string `json:"title"`
 	Text  string `json:"text"`
+	// Example is the example that does not work, "" for any other mistake.
+	Example string `json:"example"`
+	// Settings is set where the module has other settings than its own, which its example is not
+	// for: that is no mistake of the author's.
+	Settings bool `json:"settings"`
+}
+
+// Fits is the help where the module has the settings it comes with, and otherwise the help with
+// each example that does not work there said to be not for these settings.
+func (h *Help) Fits(own bool) *Help {
+	if own || len(h.Problems) == 0 {
+		return h
+	}
+	out := *h
+	out.Problems = slices.Clone(h.Problems)
+	for i := range out.Problems {
+		if p := &out.Problems[i]; p.Example != "" {
+			p.Title, p.Settings = p.Example+" is not for these settings", true
+		}
+	}
+	return &out
 }
 
 // Part is something a program moves or reads by a few signals.

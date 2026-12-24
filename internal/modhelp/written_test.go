@@ -195,7 +195,7 @@ func TestAStepThatWaitsInVainSaysWhatCameInstead(t *testing.T) {
 // TestTheProgramOfAnExampleDoesTheSame shows that the Structured Text beside an example is a
 // program that runs, and that the module does by it what it does in the example.
 func TestTheProgramOfAnExampleDoesTheSame(t *testing.T) {
-	for _, id := range []string{"marking-laser", "carrier-conveyor", "cup-filler"} {
+	for _, id := range []string{"marking-laser", "carrier-conveyor", "cup-filler", "xyz-gantry", "pallet-conveyor", "pick-place", "lid-placer", "cup-tipper"} {
 		t.Run(id, func(t *testing.T) {
 			b := preview(t, id)
 			h := helpOf(t, b)
@@ -210,6 +210,82 @@ func TestTheProgramOfAnExampleDoesTheSame(t *testing.T) {
 				t.Fatal("there is no example")
 			}
 		})
+	}
+}
+
+// rootOf is the id of the module that a preview shows.
+func rootOf(e *engine.Engine) string {
+	for _, in := range e.Plan().Scene.Instances {
+		if in.Parent == "" {
+			return in.ID
+		}
+	}
+	return ""
+}
+
+// TestTheExamplesDoWhatTheySay shows that the workpieces end up where an example says it takes
+// them, as the signals alone would come on with a carton that missed its pallet too.
+func TestTheExamplesDoWhatTheySay(t *testing.T) {
+	for id, want := range map[string][]string{
+		"xyz-gantry": {"pallet stands with carton-large"},
+		"pick-place": {"housing stands with bushing"},
+		"lid-placer": {"cup stands with lid-red"},
+		"cup-tipper": {"cup stands"},
+	} {
+		b := preview(t, id)
+		h := helpOf(t, b)
+		p := h.part(t, "Together")
+		if h.Parts[0].Name != "Together" || len(p.Examples) != 1 {
+			t.Fatalf("%s: %d examples on a page of their own, the first being %q", id, len(p.Examples), h.Parts[0].Name)
+		}
+		e, err := engine.NewPreview(b)
+		if err != nil {
+			t.Fatal(err)
+		}
+		pinAt := map[string]int{}
+		for _, s := range p.Signals {
+			pinAt[s.Pin] = s.State
+		}
+		var cues []engine.Cue
+		for _, s := range p.Examples[0].Diagram.Steps {
+			c := engine.Cue{At: s.At, Kind: s.Kind}
+			if s.Action != "" {
+				c.Action = rootOf(e) + s.Action
+			}
+			for pin, on := range s.Set {
+				c.Set = append(c.Set, engine.CuePin{State: pinAt[pin], On: on})
+			}
+			cues = append(cues, c)
+		}
+		// In uneven pieces, as a computer that has other things to do runs it.
+		from := e.Play(cues)
+		for i := 0; e.Snapshot().Time < from+p.Examples[0].Diagram.Span+1; i++ {
+			e.Advance([]time.Duration{10, 70, 30, 20}[i%4] * time.Millisecond)
+		}
+		for i, r := range p.Examples[0].Diagram.Rows {
+			if last := r.Points[len(r.Points)-1][1]; last != e.States()[pinAt[r.Pin]] {
+				t.Errorf("%s: row %d, %s, ends otherwise than recorded", id, i, r.Pin)
+			}
+		}
+		e.StopPlaying()
+		for _, r := range p.Examples[0].Diagram.Rows {
+			if r.Output && e.States()[pinAt[r.Pin]] != 0 {
+				t.Errorf("%s: %s is still on after it stopped", id, r.Pin)
+			}
+		}
+		got := []string{}
+		for _, w := range e.Snapshot().Workpieces {
+			stands := "falls"
+			if w.On != "" {
+				stands = "stands"
+			}
+			for _, l := range w.Loads {
+				stands += " with " + l.Kind
+			}
+			got = append(got, w.Kind+" "+stands)
+		}
+		slices.Sort(got)
+		same(t, id, got, want)
 	}
 }
 
@@ -244,17 +320,9 @@ func follow(t *testing.T, b *model.Bundle, x Example) {
 	if err := rt.Start(); err != nil {
 		t.Fatal(err)
 	}
-	root := ""
-	for name := range e.Plan().Actions {
-		for _, s := range x.Diagram.Steps {
-			if s.Action != "" && strings.HasSuffix(name, s.Action) && (root == "" || len(name) < len(root)) {
-				root = name
-			}
-		}
-	}
 	for _, s := range x.Diagram.Steps {
 		if s.Action != "" {
-			if err := e.RunAction(root, map[string]string{"kind": s.Kind}); err != nil {
+			if err := e.RunAction(rootOf(e)+s.Action, map[string]string{"kind": s.Kind}); err != nil {
 				t.Fatal(err)
 			}
 		}
@@ -294,4 +362,29 @@ func follow(t *testing.T, b *model.Bundle, x Example) {
 			t.Errorf("%s: %s changes at %v by the program, at %v in the example", x.Name, r.Pin, went[i], want)
 		}
 	}
+}
+
+// TestAWorkpieceAtAPlaceOfItsOwn shows that an example puts a workpiece where the module has
+// nothing for it to stand on, by the module's parameters, and that a place which cannot be worked
+// out, or a step that says too much or too little, costs only its example.
+func TestAWorkpieceAtAPlaceOfItsOwn(t *testing.T) {
+	const take = `"set": {"down": true, "vacuum": true}, "until": {"holding": true}`
+	h := withHelp(t, "pick-place", `{"examples": [
+		{"name": "Good", "steps": [{"place": {"at": ["stroke", 0, "outerZ"], "kind": "housing"}, `+take+`}]},
+		{"name": "Elsewhere", "steps": [{"place": {"at": ["strike", 0, 0], "kind": "housing"}, `+take+`}]},
+		{"name": "Both", "steps": [{"place": {"on": "cup", "at": [0, 0, 0], "kind": "housing"}, `+take+`}]},
+		{"name": "Nothing", "steps": [{"place": {"on": "cup"}, `+take+`}]}
+	]}`)
+	n := 0
+	for _, p := range h.Parts {
+		n += len(p.Examples)
+	}
+	if n != 1 {
+		t.Errorf("%d examples are left", n)
+	}
+	same(t, "problems", problems(h), []string{
+		"The example “Elsewhere” does not work: Step 1: the place “at” is three numbers in mm, or formulas with the module's parameters, and one of them cannot be worked out.",
+		"The example “Both” does not work: Step 1: It puts a workpiece either “on” something or “at” a place, not both.",
+		"The example “Nothing” does not work: Step 1: It does not say which kind of workpiece to put on.",
+	})
 }

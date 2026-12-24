@@ -760,16 +760,29 @@
             "$ref": "#/$defs/HelpStepDef"
           },
           "type": "array"
+        },
+        "when": {
+          "$ref": "#/$defs/Num",
+          "description": "When is a formula with the module's parameters: the example is there only while it is not 0, for a module that works another way with other settings."
         }
       },
       "type": "object"
     },
     "HelpPlaceDef": {
       "additionalProperties": false,
-      "description": "HelpPlaceDef is a workpiece that an example puts on.",
+      "description": "HelpPlaceDef is a workpiece that an example puts on, either on something of the module's or at a place of its own.",
       "properties": {
+        "at": {
+          "description": "At is where the middle of the workpiece's bottom is, in mm in the module's own frame, where the module has nothing for it to stand on, such as the place that a gripper takes it from. What the module sets down there stands there too.",
+          "items": {
+            "$ref": "#/$defs/Num"
+          },
+          "maxItems": 3,
+          "minItems": 3,
+          "type": "array"
+        },
         "kind": {
-          "description": "Kind is the kind of workpiece, as the workpiece set names it.",
+          "description": "Kind is the kind of workpiece, as the workpiece set names it. A place At without one starts out empty, for the module to set something down.",
           "type": "string"
         },
         "on": {
@@ -789,7 +802,7 @@
         },
         "place": {
           "$ref": "#/$defs/HelpPlaceDef",
-          "description": "Place puts a workpiece on the module, or in front of a sensor."
+          "description": "Place puts a workpiece on the module, in front of a sensor or where a gripper takes it."
         },
         "say": {
           "description": "Say tells what the step does. It shows while the example plays, and stands as a comment in the program.",

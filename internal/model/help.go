@@ -48,7 +48,10 @@ type HelpRowDef struct{ Bits, Text string }
 // HelpExampleDef is an example of how to use the module, done step by step.
 type HelpExampleDef struct {
 	// Name says what the example does, such as Take a workpiece out of level 2.
-	Name  string        `json:"name"`
+	Name string `json:"name"`
+	// When is a formula with the module's parameters: the example is there only while it is not 0,
+	// for a module that works another way with other settings.
+	When  Num           `json:"when,omitzero"`
 	Steps []HelpStepDef `json:"steps"`
 }
 
@@ -57,7 +60,7 @@ type HelpStepDef struct {
 	// Say tells what the step does. It shows while the example plays, and stands as a comment in
 	// the program.
 	Say string `json:"say,omitempty"`
-	// Place puts a workpiece on the module, or in front of a sensor.
+	// Place puts a workpiece on the module, in front of a sensor or where a gripper takes it.
 	Place *HelpPlaceDef `json:"place,omitempty"`
 	// Set switches outputs of the PLC on or off, by their pins.
 	Set map[string]bool `json:"set,omitempty"`
@@ -68,14 +71,24 @@ type HelpStepDef struct {
 	For float64 `json:"for,omitempty"`
 }
 
-// HelpPlaceDef is a workpiece that an example puts on.
+// HelpPlaceDef is a workpiece that an example puts on, either on something of the module's or at
+// a place of its own.
 type HelpPlaceDef struct {
 	// On is the id of a transport, a sensor or a placeWorkpiece action of the module, or of a
 	// module it contains, such as belt or stopper.belt.
-	On string `json:"on"`
-	// Kind is the kind of workpiece, as the workpiece set names it.
-	Kind string `json:"kind"`
+	On string `json:"on,omitempty"`
+	// At is where the middle of the workpiece's bottom is, in mm in the module's own frame, where
+	// the module has nothing for it to stand on, such as the place that a gripper takes it from.
+	// What the module sets down there stands there too.
+	At *Vec3 `json:"at,omitempty"`
+	// Kind is the kind of workpiece, as the workpiece set names it. A place At without one starts
+	// out empty, for the module to set something down.
+	Kind string `json:"kind,omitempty"`
 }
+
+// ExamplePlace is the action that puts the workpiece of a step of an example at the place of its
+// own that the step gives, without the module's id. Examples and steps count from 0.
+func ExamplePlace(example, step int) string { return fmt.Sprintf(".example%d.%d", example+1, step+1) }
 
 // HelpProblem is a mistake in a module's help: what is left out for it, and why.
 type HelpProblem struct {
@@ -88,10 +101,14 @@ func (h *HelpDef) Problems() []HelpProblem { return h.problems }
 
 // Help is what the author of a module wrote about it, by the module's full id, or nil.
 func (p *Plan) Help(instance string) *HelpDef {
-	if in := p.instances[instance]; in != nil {
-		return in.mod.Help
+	in := p.instances[instance]
+	switch {
+	case in == nil:
+		return nil
+	case in.help != nil:
+		return in.help
 	}
-	return nil
+	return in.mod.Help
 }
 
 // strictly reads JSON that may hold nothing the type does not know.

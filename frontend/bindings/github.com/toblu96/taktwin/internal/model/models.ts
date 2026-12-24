@@ -547,6 +547,12 @@ export interface SceneInstance {
     "faults": SceneFault[] | null;
     "behaviour": string[] | null;
     "tests"?: SceneTest[] | null;
+
+    /**
+     * Alone is set where the module is looked at on its own, so that the examples in its help can
+     * put their workpieces on.
+     */
+    "alone"?: boolean;
 }
 
 /**

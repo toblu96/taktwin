@@ -1,10 +1,38 @@
 {
-  "format": 3,
+  "format": 4,
   "id": "cup-tipper",
-  "version": 1,
+  "version": 2,
   "name": "Cup tipper",
   "description": "Brings rejected cups back to the start of a line. A carriage on a linear axis, driven by a servo motor on a beam between two profile posts, goes to three taught places: over the end of a return chute, over a tote that serves as the bin, and over the start of the infeed belt. A guided cylinder lowers a parallel gripper whose pads take a cup by its sides; over the bin, a rotary actuator on one finger turns the cup over between the pads, so that its lid, what lies in it and what was filled into it go into the bin, the liquid down its drain, and the empty cup is set back onto the belt. One sensor sees a cup waiting at the end of the chute, another whether the start of the belt is free. Over the belt, a fixed stop holds the lift where the cup stands on the belt, as the belt is higher than the end of the chute, so the gripper lets go of the cup there and goes no further down.",
   "workpieces": "filling-parts",
+  "help": {
+    "notes": [
+      "Over the belt a fixed stop holds the lift, so {W.lowered} does not come on there. Give the lift its time instead."
+    ],
+    "examples": [
+      {
+        "name": "Empty a cup and set it back onto the belt",
+        "steps": [
+          { "place": { "at": ["atChute", 0, 45], "kind": "cup" } },
+          { "place": { "at": ["stroke", 0, 110] } },
+          { "say": "Down over the cup", "set": { "down": true }, "until": { "lowered": true } },
+          { "say": "Take it", "set": { "grip": true }, "until": { "gripped": true } },
+          { "say": "Lift it", "set": { "down": false }, "until": { "up": true } },
+          { "say": "Carriage over the bin", "set": { "record0": true } },
+          { "set": { "go": true }, "for": 0.2 },
+          { "until": { "done": true } },
+          { "say": "Turn the cup over and back", "set": { "go": false, "tip": true }, "until": { "tipped": true }, "for": 0.5 },
+          { "set": { "tip": false }, "until": { "upright": true } },
+          { "say": "Carriage over the belt", "set": { "record0": false, "record1": true } },
+          { "set": { "go": true }, "for": 0.2 },
+          { "until": { "done": true } },
+          { "say": "Down onto the belt, as far as the stop lets it", "set": { "go": false, "down": true }, "for": 0.4 },
+          { "say": "Let go of the cup and go up", "set": { "grip": false }, "until": { "gripped": false }, "for": 0.3 },
+          { "set": { "down": false }, "until": { "up": true } }
+        ]
+      }
+    ]
+  },
   "parameters": [
     {
       "id": "stroke",

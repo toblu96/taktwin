@@ -762,6 +762,8 @@ type instance struct {
 	// all it has along the tracks with.
 	track *onTrack
 	route *Chain
+	// help is the module's help with only the examples for its settings, where it stands alone.
+	help *HelpDef
 }
 
 // onTrack is where a module stands on the tracks of a route: on which, and how far along it.
@@ -775,6 +777,7 @@ type onTrack struct {
 // location it happened in, so callers can resolve without checking every step.
 type resolver struct {
 	tests     map[string][]SceneTest
+	alone     bool // a module looked at on its own, with the places its examples use
 	bundle    *Bundle
 	plan      *Plan
 	where     string
