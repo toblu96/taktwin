@@ -58,7 +58,7 @@ func (m *maker) written(h *Help) {
 	first := -1 // the page of the first thing written, for the notes that name no signal
 	on := func(signals []Signal) *Part {
 		i, most := h.about(signals)
-		if 2*most <= len(signals) {
+		if 2*most <= len(signals) || h.several(signals) {
 			i = h.together(signals)
 		}
 		if first < 0 {
@@ -156,6 +156,25 @@ func (h *Help) about(signals []Signal) (best, most int) {
 		}
 	}
 	return best, most
+}
+
+// several reports whether the outputs among some signals belong to more than one part, so that no
+// part has all of them: switching them is about the module as a whole.
+func (h *Help) several(signals []Signal) bool {
+	var outputs []Signal
+	for _, s := range signals {
+		if _, found := h.about([]Signal{s}); s.Output && found > 0 {
+			outputs = append(outputs, s)
+		}
+	}
+	return !slices.ContainsFunc(h.Parts, func(p Part) bool {
+		if p.Name == all {
+			return false
+		}
+		return !slices.ContainsFunc(outputs, func(s Signal) bool {
+			return !slices.ContainsFunc(p.Signals, func(o Signal) bool { return o.State == s.State })
+		})
+	})
 }
 
 // signal finds a signal by its pin, with its connector or without where only one has it.
