@@ -128,6 +128,21 @@ func TestWhatIsAboutSeveralPartsHasAPageOfItsOwn(t *testing.T) {
 	}
 }
 
+// TestAnExampleThatSwitchesSeveralPartsIsAboutTheWhole shows that an example that switches outputs
+// of several parts is not on the page of the one with most of its signals, which keeps what the
+// app worked out for it: the carrier conveyor's belt has fewer signals than its reader.
+func TestAnExampleThatSwitchesSeveralPartsIsAboutTheWhole(t *testing.T) {
+	h := helpOf(t, preview(t, "carrier-conveyor"))
+	if first := h.Parts[0]; first.Name != "Together" || len(first.Examples) != 1 {
+		t.Fatalf("the first page is %q, with %d examples", first.Name, len(first.Examples))
+	}
+	for _, p := range h.Parts[1:] {
+		if len(p.Examples) > 0 {
+			t.Errorf("%s has an example", p.Name)
+		}
+	}
+}
+
 // TestALongWaitIsCutShort shows that a wait in which nothing changes is cut out of the diagram,
 // with half a second left at either end, and that a short one stays.
 func TestALongWaitIsCutShort(t *testing.T) {
