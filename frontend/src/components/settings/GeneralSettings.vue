@@ -3,6 +3,7 @@ import { computed, onMounted, ref } from 'vue'
 import { LibraryService, SettingsService } from '../../../bindings/github.com/toblu96/taktwin/internal/simapp'
 import { expert, setExpert } from '../../state/expert'
 import { look, setLook, type Look } from '../../state/look'
+import { mentorOn, setMentor } from '../../state/mentor'
 import { reloadFiles } from '../../state/sim'
 import UiButton from '../../ui/UiButton.vue'
 import UiMenu from '../../ui/UiMenu.vue'
@@ -14,8 +15,8 @@ import UiSwitch from '../../ui/UiSwitch.vue'
 import LookPicture from './LookPicture.vue'
 import IconReset from '~icons/fluent/arrow-undo-20-regular'
 
-// General: how the app looks, the user's folder with their projects and own stations, and expert
-// mode for teachers.
+// General: how the app looks, the user's folder with their projects and own stations, the
+// mentor, and expert mode for teachers.
 const looks: { value: Look; label: string }[] = [
   { value: 'system', label: 'System' },
   { value: 'light', label: 'Light' },
@@ -103,6 +104,12 @@ const more = computed(() => [{ label: 'Use the default folder', icon: IconReset,
       <template v-if="problems.length" #below>
         <UiMessage v-for="p in problems" :key="p.name" shape="line"><strong class="font-semibold">{{ p.name }}</strong> {{ p.error }}</UiMessage>
       </template>
+    </UiSettingsRow>
+  </UiSettings>
+
+  <UiSettings title="Help">
+    <UiSettingsRow title="Mentor" hint="Takt and Twin say why a station does not do what it should, with their button at the bottom right">
+      <UiSwitch :model-value="mentorOn" label="Mentor" hide-label tip="" @update:model-value="(on: boolean) => void setMentor(on)" />
     </UiSettingsRow>
   </UiSettings>
 

@@ -5,6 +5,7 @@ import { enter, leave, loadWiring, problem, state, wiring } from '../state/build
 import { treeWidth, wiringDetailsWidth } from '../state/layout'
 import { simulation } from '../state/sim'
 import UiPanel from '../ui/UiPanel.vue'
+import MentorFoot from '../components/mentor/MentorFoot.vue'
 import UiMessage from '../ui/UiMessage.vue'
 import { loadStationWiring, stationWiring, stationWiringProblem, wiringIndex, wiringSelection as selected } from '../state/wiring'
 import PagePanel from '../components/shell/PagePanel.vue'
@@ -75,7 +76,8 @@ watch(
     </div>
 
     <UiPanel v-model:size="wiringDetailsWidth" edge="right" :min="320" :max="720" size-label="Width of the details">
-      <WiringDetails :box="box" :wiring="shown" :editable="editable" />
+      <WiringDetails class="min-h-0 flex-1" :box="box" :wiring="shown" :editable="editable" />
+      <MentorFoot place="page" />
     </UiPanel>
   </div>
 </template>

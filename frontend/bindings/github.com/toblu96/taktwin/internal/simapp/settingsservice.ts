@@ -53,6 +53,13 @@ export function Look(): $CancellablePromise<string> {
 }
 
 /**
+ * Mentor says whether the app offers its mentor, which is on until it is switched off.
+ */
+export function Mentor(): $CancellablePromise<boolean> {
+    return $Call.ByID(3810398850);
+}
+
+/**
  * OpenUserFolder shows the user folder in the system's file manager, creating it first.
  */
 export function OpenUserFolder(): $CancellablePromise<void> {
@@ -71,6 +78,13 @@ export function SetExpertMode(on: boolean): $CancellablePromise<void> {
  */
 export function SetLook(look: string): $CancellablePromise<void> {
     return $Call.ByID(254367446, look);
+}
+
+/**
+ * SetMentor switches the mentor on or off in every window, kept between runs.
+ */
+export function SetMentor(on: boolean): $CancellablePromise<void> {
+    return $Call.ByID(1486762972, on);
 }
 
 /**

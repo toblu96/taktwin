@@ -749,6 +749,11 @@ export interface ProjectInfo {
     "exerciseName"?: string;
 
     /**
+     * NoMentor says that its exercise goes without the mentor.
+     */
+    "noMentor"?: boolean;
+
+    /**
      * Modified is when its file was last written, as RFC 3339.
      */
     "modified"?: string;

@@ -104,7 +104,7 @@ Then open `http://127.0.0.1:8765/`. Questions are the app's own there too, and w
 - `internal/modhelp`: the help of a module, worked out by running it, with what its author wrote in `help`. A mistake there never keeps the module from loading: it is a `Problem`, which the Library shows and `-validate` fails on.
 - `internal/link`: connections to external PLCs.
 - `internal/plcprog`, `st/`: the soft PLC and its compiler.
-- `frontend/src`: `ui/` has the general controls and the theme, `components/` the app's own parts with a folder for each area (`shell`, `settings`, `project`, `station`, `simulation`, `builder`, `wiring`, `plc`, `io`, `exercise`, `help`, `library` and `editor`, the programming tool on CodeMirror 6), `pages/` a file for each page in the router, `state/` what they share, `utils/` helpers without state, `viewer/` the 3D engine (plain three.js, no Vue) and `lab/` the lab.
+- `frontend/src`: `ui/` has the general controls and the theme, `components/` the app's own parts with a folder for each area (`shell`, `settings`, `project`, `station`, `simulation`, `builder`, `wiring`, `plc`, `io`, `exercise`, `help`, `mentor`, `library` and `editor`, the programming tool on CodeMirror 6), `pages/` a file for each page in the router, `state/` what they share, `utils/` helpers without state, `viewer/` the 3D engine (plain three.js, no Vue) and `lab/` the lab.
 - `catalog/base` and `catalog/reference`: the built-in collections.
 - `licences`: the licences of the Go modules, generated. The frontend's build adds those of the packages in its bundle (`frontend/licences.ts`).
 - `branding`: the logo, the mascot and the style guide. Its scripts draw the files and check the look.

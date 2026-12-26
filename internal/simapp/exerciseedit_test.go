@@ -78,6 +78,29 @@ func TestANewExerciseIsACopyOfTheStationsProject(t *testing.T) {
 	}
 }
 
+// An exercise for a test goes without the mentor: the project says so as soon as it is saved, and
+// what else the exercise has stays.
+func TestAnExerciseCanGoWithoutTheMentor(t *testing.T) {
+	s, _ := newService(t)
+	expertOn(t)
+	if _, err := s.NewExercise("A test"); err != nil {
+		t.Fatal(err)
+	}
+	d, err := s.ExerciseDraft()
+	if err != nil || s.Project().NoMentor {
+		t.Fatalf("it starts with the mentor: %+v %v", s.Project(), err)
+	}
+	for _, off := range []bool{true, false} {
+		d.Exercise.NoMentor = off
+		if d, err = s.SaveExercise(d.Exercise, "Load it."); err != nil {
+			t.Fatal(err)
+		}
+		if s.Project().NoMentor != off || d.Exercise.NoMentor != off || d.Instructions != "Load it." {
+			t.Errorf("without the mentor is %v: %+v, %+v", off, s.Project(), d)
+		}
+	}
+}
+
 // What a teacher writes of an exercise, or builds of its station, its original follows, so that
 // the project never says that it is not as handed out, and putting everything back keeps it.
 // A student, without expert mode, cannot change either.

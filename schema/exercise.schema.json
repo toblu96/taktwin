@@ -43,6 +43,10 @@
         "name": {
           "type": "string"
         },
+        "noMentor": {
+          "description": "NoMentor switches the app's mentor off while the exercise is open, as for a test.",
+          "type": "boolean"
+        },
         "rules": {
           "description": "Rules say where each workpiece belongs, by its kind, family or orientation.",
           "items": {

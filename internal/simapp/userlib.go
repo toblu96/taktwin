@@ -40,6 +40,9 @@ type settings struct {
 	// Expert says whether the app offers what a teacher needs: building stations and writing
 	// exercises. It only shows more; it secures nothing.
 	Expert bool `json:"expertMode,omitempty"`
+	// Mentor says whether the app offers its mentor, which helps when a station does not run as
+	// it should; on when unset.
+	Mentor *bool `json:"mentor,omitempty"`
 	// Look is how the app looks: LookDark or LookLight, or empty for as the system does.
 	Look string `json:"look,omitempty"`
 	// Recent are the project files opened, the latest first, for the projects page to list

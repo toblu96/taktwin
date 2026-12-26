@@ -4,6 +4,7 @@ import { useRoute } from 'vue-router'
 import { editingConnection, programming, programmingMode, programmingOn, programmingVersion, simulation } from '../state/sim'
 import { detailsWidth as details, treeWidth as tree } from '../state/layout'
 import UiPanel from '../ui/UiPanel.vue'
+import MentorFoot from '../components/mentor/MentorFoot.vue'
 import StationViewer from '../components/station/StationViewer.vue'
 import PagePanel from '../components/shell/PagePanel.vue'
 import EventsPanel from '../components/simulation/EventsPanel.vue'
@@ -73,7 +74,8 @@ onUnmounted(() => keysOff?.())
     </div>
 
     <UiPanel v-model:size="details" edge="right" :min="260" :max="560" size-label="Width of the details">
-      <ContextPanel />
+      <ContextPanel class="min-h-0 flex-1" />
+      <MentorFoot place="page" />
     </UiPanel>
 
     <UiDialog

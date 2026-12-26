@@ -27,6 +27,7 @@ import {
 import { detailsWidth, treeWidth } from '../state/layout'
 import { simKey } from '../state/sim'
 import UiPanel from '../ui/UiPanel.vue'
+import MentorFoot from '../components/mentor/MentorFoot.vue'
 import StationViewer from '../components/station/StationViewer.vue'
 import BuilderDetails from '../components/builder/BuilderDetails.vue'
 import BuilderSide from '../components/builder/BuilderSide.vue'
@@ -150,7 +151,8 @@ const hint = computed(() =>
     </div>
 
     <UiPanel v-model:size="detailsWidth" edge="right" :min="260" :max="560" size-label="Width of the details">
-      <BuilderDetails :dragged-at="draggedAt" :empty="empty" />
+      <BuilderDetails class="min-h-0 flex-1" :dragged-at="draggedAt" :empty="empty" />
+      <MentorFoot place="page" />
     </UiPanel>
   </div>
 </template>

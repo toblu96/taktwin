@@ -41,6 +41,8 @@ type ExerciseDef struct {
 	// Unlocks opens parts of the station to students, who may change them, while the rest
 	// stays as the exercise has it.
 	Unlocks *UnlocksDef `json:"unlocks,omitempty"`
+	// NoMentor switches the app's mentor off while the exercise is open, as for a test.
+	NoMentor bool `json:"noMentor,omitempty"`
 
 	// read is the file it was read from, for the fields in it that this version does not know.
 	read []byte

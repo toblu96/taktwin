@@ -173,6 +173,8 @@ type ProjectInfo struct {
 	StationName  string `json:"stationName"`
 	Exercise     string `json:"exercise,omitempty"`
 	ExerciseName string `json:"exerciseName,omitempty"`
+	// NoMentor says that its exercise goes without the mentor.
+	NoMentor bool `json:"noMentor,omitempty"`
 	// Modified is when its file was last written, as RFC 3339.
 	Modified string `json:"modified,omitempty"`
 	// Problem says why it does not open, such as its station's collection being hidden or gone.
@@ -222,7 +224,7 @@ func projectInfo(srcs []source, file string, read reader, def ProjectDef) Projec
 	}
 	if def.Base.Exercise != "" {
 		if ex, err := lib.Exercise(def.Base.Exercise); err == nil {
-			info.ExerciseName = ex.Name
+			info.ExerciseName, info.NoMentor = ex.Name, ex.NoMentor
 		} else {
 			info.ExerciseName = def.Base.Exercise
 			info.Problem = fmt.Sprintf("Its exercise %s is in none of your collections.", def.Base.Exercise)

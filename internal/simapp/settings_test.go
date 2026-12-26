@@ -84,6 +84,20 @@ func TestExpertModeIsKeptBetweenRuns(t *testing.T) {
 	}
 }
 
+// The mentor is there until it is switched off, and the settings keep that between runs.
+func TestTheMentorIsOnUntilItIsSwitchedOff(t *testing.T) {
+	t.Setenv("TAKTWIN_CONFIG", t.TempDir())
+	var s SettingsService
+	if !s.Mentor() {
+		t.Fatal("it starts on")
+	}
+	for _, on := range []bool{false, true} {
+		if err := s.SetMentor(on); err != nil || s.Mentor() != on {
+			t.Errorf("switched to %v, it is %v: %v", on, s.Mentor(), err)
+		}
+	}
+}
+
 // The details to copy name the app, the system and the collections, and never a folder, as its
 // path may hold a person's name.
 func TestTheDetailsNameNoFolder(t *testing.T) {

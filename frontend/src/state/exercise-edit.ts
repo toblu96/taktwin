@@ -42,6 +42,8 @@ export const loadProblem = ref('')
 export const name = ref('')
 export const description = ref('')
 export const instructions = ref('')
+// Whether students have the app's mentor in the exercise, which a test goes without.
+export const mentor = ref(true)
 export const rules = ref<RuleRow[]>([])
 export const conditions = ref<ConditionRow[]>([])
 export const steps = ref<StepRow[]>([])
@@ -189,6 +191,7 @@ export function definition(): ExerciseDef {
     ...d,
     name: name.value,
     description: description.value,
+    noMentor: !mentor.value,
     rules: rules.value.map((r) => clean(r.rule)),
     conditions: conds,
     steps: steps.value.map(toStep),
@@ -220,6 +223,7 @@ function show(d: ExerciseDraft) {
   name.value = d.exercise.name
   description.value = d.exercise.description ?? ''
   instructions.value = d.instructions
+  mentor.value = !d.exercise.noMentor
   rules.value = (d.exercise.rules ?? []).map((rule) => ({ id: nextID(), rule: { ...rule } }))
   conditions.value = Object.entries(d.exercise.conditions ?? {}).map(([n, expr]) => ({ id: nextID(), name: n, expr: expr ?? '' }))
   steps.value = (d.exercise.steps ?? []).map(toRow)
@@ -244,7 +248,7 @@ export async function load() {
 
 let timer: ReturnType<typeof setTimeout> | undefined
 watch(
-  [name, description, instructions, rules, conditions, steps],
+  [name, description, instructions, mentor, rules, conditions, steps],
   () => {
     if (loading || !draft.value) return
     left = false
@@ -264,14 +268,14 @@ export async function save(): Promise<boolean> {
     saveState.value = 'incomplete'
     return false
   }
-  const before = draft.value.exercise.name
+  const { name: nameBefore, noMentor: mentorBefore } = draft.value.exercise
   try {
     const d = await Service.SaveExercise(definition(), instructions.value)
     draft.value = d
     fits.value = null
     saveState.value = 'saved'
     saveProblem.value = ''
-    if (d.exercise.name !== before) await refreshProject()
+    if (d.exercise.name !== nameBefore || !!d.exercise.noMentor !== !!mentorBefore) await refreshProject()
     return true
   } catch (e) {
     saveState.value = 'refused'
