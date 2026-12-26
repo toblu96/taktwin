@@ -28,6 +28,7 @@ import IconFit from '~icons/fluent/arrow-fit-16-regular'
 import IconTurn from '~icons/fluent/arrow-rotate-clockwise-16-regular'
 import IconCursor from '~icons/fluent/cursor-click-20-regular'
 import IconChevron from '~icons/fluent/chevron-right-12-regular'
+import TaktwinMascot from '../shell/TaktwinMascot.vue'
 import UiField from '../../ui/UiField.vue'
 import UiButton from '../../ui/UiButton.vue'
 import UiMessage from '../../ui/UiMessage.vue'
@@ -36,8 +37,9 @@ import { isLocked, isOpen, setOpen, student, teacher } from '../../state/unlocks
 // The builder's side bar on the right: the module being added, with where it would go and
 // whether it fits there, or the module selected, with where it is, how it is put together, the
 // parts taken off it and, folded away, how it moves and senses. A module's handle in the 3D view
-// moves it too; while it is dragged, its place here follows (draggedAt).
-const props = defineProps<{ draggedAt: number | null }>()
+// moves it too; while it is dragged, its place here follows (draggedAt). A station without a module
+// yet (empty) gets the first step instead.
+const props = defineProps<{ draggedAt: number | null; empty: boolean }>()
 
 const onFloor = computed(() => selected.value?.place?.on === 'floor.area')
 const shownAt = computed(() => props.draggedAt ?? selected.value?.place?.at ?? 0)
@@ -224,8 +226,10 @@ const field = 't-input w-24 text-right font-mono text-xs select-text'
     </template>
 
     <div v-else class="flex flex-1 flex-col items-center justify-center gap-2 p-6 text-center text-muted">
-      <IconCursor class="size-6 text-faint" />
-      <p class="m-0 max-w-60">Click a module in the 3D view or in the list on the left to change it, or pick one under Add to put it in.</p>
+      <TaktwinMascot v-if="empty" mood="building" ground class="w-36" />
+      <IconCursor v-else class="size-6 text-faint" />
+      <p v-if="empty" class="m-0 max-w-60">Nothing is built here yet. Pick a module under Add on the left and put it on a line in the 3D view.</p>
+      <p v-else class="m-0 max-w-60">Click a module in the 3D view or in the list on the left to change it, or pick one under Add to put it in.</p>
       <p class="m-0 max-w-60 text-xs">The project keeps every change. Switching editing off runs the station as it is built.</p>
     </div>
   </aside>

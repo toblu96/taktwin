@@ -22,13 +22,13 @@
     <script type="module">
       import { MOODS, mount } from './mascot.js'
 
-      const mascot = mount(document.getElementById('stage'), { mood: 'idle' })
+      const mascot = mount(document.getElementById('stage'), { mood: 'idle', loops: true })
       const buttons = Object.entries(MOODS).map(([mood, meaning]) => {
         const button = document.createElement('button')
         button.type = 'button'
         button.textContent = mood[0].toUpperCase() + mood.slice(1)
         button.onclick = () => {
-          mascot.set(mood)
+          mascot.set(mood, mood === 'angry' ? ['Leave us alone!'] : undefined)
           document.getElementById('meaning').textContent = meaning
           for (const other of buttons) other.setAttribute('aria-pressed', String(other === button))
         }

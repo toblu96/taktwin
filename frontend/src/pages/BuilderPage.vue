@@ -56,6 +56,12 @@ onBeforeUnmount(() => {
   leave()
 })
 
+// A new station has only accessories: what it stands on, its cabinet and its console.
+const empty = computed(() => {
+  const accessories = new Set(entries.value.filter((e) => e.level === 'accessory').map((e) => e.ref))
+  return !student.value && accessories.size > 0 && (state.value?.modules ?? []).every((m) => accessories.has(m.ref))
+})
+
 // Escape puts a picked module back or deselects, R turns a picked one, Backspace or Delete
 // removes the selected one, and the arrow keys move it: along its line a grid step, or a mm
 // with Shift, and across to the next slot.
@@ -144,7 +150,7 @@ const hint = computed(() =>
     </div>
 
     <UiPanel v-model:size="detailsWidth" edge="right" :min="260" :max="560" size-label="Width of the details">
-      <BuilderDetails :dragged-at="draggedAt" />
+      <BuilderDetails :dragged-at="draggedAt" :empty="empty" />
     </UiPanel>
   </div>
 </template>

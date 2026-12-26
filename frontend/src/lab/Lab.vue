@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue'
 import LabColours from './LabColours.vue'
+import LabMoods from './LabMoods.vue'
 import UiAlert from '../ui/UiAlert.vue'
 import UiDialog from '../ui/UiDialog.vue'
 import UiSheet from '../ui/UiSheet.vue'
@@ -163,6 +164,7 @@ const detailSize = ref(220)
     <div class="min-h-0 flex-1">
       <div class="flex h-full flex-col gap-7 overflow-auto p-6">
         <LabColours />
+        <LabMoods />
         <section class="flex flex-col gap-3" aria-label="Buttons">
           <div v-for="size in ['md', 'sm'] as const" :key="size" class="flex flex-wrap items-center gap-2">
             <span class="t-label w-24">{{ size === 'md' ? '28 pixels' : '24 pixels' }}</span>

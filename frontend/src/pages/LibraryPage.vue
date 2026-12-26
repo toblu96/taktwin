@@ -12,6 +12,7 @@ import UiTree, { type TreeHeading, type TreeRow, type TreeSection } from '../ui/
 import UiMessage from '../ui/UiMessage.vue'
 import UiEmpty from '../ui/UiEmpty.vue'
 import UiSearch from '../ui/UiSearch.vue'
+import TaktwinMascot from '../components/shell/TaktwinMascot.vue'
 import StationViewer from '../components/station/StationViewer.vue'
 import LibraryDetails from '../components/library/LibraryDetails.vue'
 import StationDock from '../components/station/StationDock.vue'
@@ -154,8 +155,11 @@ const hint = computed(() =>
       <aside class="flex h-full min-w-0 flex-col" aria-label="Catalog">
         <UiPanelHeader title="Library" />
         <UiSearch v-model="search" label="Search the library" class="mx-2 mb-2 shrink-0" />
-        <UiTree :items="items" label="Library" class="min-h-0 flex-1 overflow-auto px-1.5 pb-2" @select="select" @toggle="toggle" />
-        <UiEmpty v-if="!visible.length" class="px-3 py-2">Nothing matches “{{ search }}”.</UiEmpty>
+        <UiTree v-if="visible.length" :items="items" label="Library" class="min-h-0 flex-1 overflow-auto px-1.5 pb-2" @select="select" @toggle="toggle" />
+        <div v-else class="flex flex-col items-center px-3 pt-4">
+          <TaktwinMascot mood="search" ground class="mb-2 w-32" />
+          <UiEmpty>Nothing matches “{{ search }}”.</UiEmpty>
+        </div>
       </aside>
     </UiPanel>
 
