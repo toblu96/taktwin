@@ -95,6 +95,11 @@ const stage = () =>
   `<path d="M-137 3 0 82 137 3v9L0 91-137 12z" fill="#8a9598"/>` +
   `<path d="M-91-26 46 53M-46-53 91 26M91-26-46 53M46-53-91 26" fill="none" stroke="#9aa5a8" stroke-width="1.5"/></g></svg>\n`
 
+/** A mood on the logo's plate, smaller than the logo, so that there is room for what they hold. */
+const moodPicture = (mood) =>
+  svg(draw(mood), { label: `Takt and Twin, ${mood}` })
+    .replace('<g stroke-linejoin', '<g transform="translate(66 52) scale(0.85)" stroke-linejoin')
+
 const logo = svg(draw('rest'))
 const small = svg(draw('rest', 0, { small: true }))
 const tiny = svg(draw('rest', 0, { small: true, eyes: false }))
@@ -105,7 +110,7 @@ write('branding/logos/taktwin-mark.svg', svg(draw('rest'), { plate: false }))
 write('branding/logos/wordmark.svg', wordmarkFile(AMBER, TEAL))
 write('branding/logos/wordmark-on-light.svg', wordmarkFile(palette['amber-600'], palette['teal-700']))
 write('branding/name.svg', namePicture())
-for (const mood of Object.keys(MOODS)) write(`branding/moods/${mood}.svg`, svg(draw(mood), { label: `Takt and Twin, ${mood}` }))
+for (const mood of Object.keys(MOODS)) write(`branding/moods/${mood}.svg`, moodPicture(mood))
 
 // What the app and its icon use.
 write('frontend/public/logo.svg', logo)

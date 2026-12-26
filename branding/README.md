@@ -47,22 +47,40 @@ In the app they are `/logo.svg`, `/logo-small.svg`, `/logo-tiny.svg` and `/wordm
 
 ## The mascot
 
-Takt and Twin have moods. Each stands for a state of the app, so the same mood always means the same thing:
+Takt and Twin have moods. Each has one meaning, so the same mood always says the same thing:
 
 | | Mood | What it means | What they do |
 |---|---|---|---|
-| <img src="moods/idle.svg" width="72" alt=""> | `idle` | Waiting for a program | Breathe, blink, and Takt looks over at Twin |
-| <img src="moods/running.svg" width="72" alt=""> | `running` | The PLC is running | Go up and down as a square wave |
-| <img src="moods/happy.svg" width="72" alt=""> | `happy` | The check passed | Jump, one after the other |
-| <img src="moods/angry.svg" width="72" alt=""> | `angry` | A fault, or the check failed | Tremble, then stamp |
+| <img src="moods/idle.svg" width="72" alt=""> | `idle` | Waiting for you | Breathe, blink, and Takt looks over at Twin |
+| <img src="moods/running.svg" width="72" alt=""> | `running` | The PLC is running, and nothing is in the way | Go up and down as a square wave |
+| <img src="moods/asleep.svg" width="72" alt=""> | `asleep` | The station is paused, or the program is stopped | Sleep, and Twin fades |
+| <img src="moods/plugging.svg" width="72" alt=""> | `plugging` | Nothing is connected yet | Hold a plug before its socket |
+| <img src="moods/startled.svg" width="72" alt=""> | `startled` | Something fell or was hit | Jump back, under an exclamation mark |
+| <img src="moods/watching.svg" width="72" alt=""> | `watching` | A check is running | Follow a checklist, whose last line stays open |
+| <img src="moods/apart.svg" width="72" alt=""> | `apart` | The check failed: the program and the machine are out of step | One is up while the other is down |
+| <img src="moods/looking.svg" width="72" alt=""> | `looking` | Goes through the last steps again | Look along the steps, back and forth |
+| <img src="moods/thinking.svg" width="72" alt=""> | `thinking` | A question is open, and it is your turn | Look up at three blocks that come one by one |
+| <img src="moods/idea.svg" width="72" alt=""> | `idea` | There is a hint | A bulb lights up |
+| <img src="moods/confused.svg" width="72" alt=""> | `confused` | Something contradicts itself, such as a second check without a change | Shake their heads, under question marks |
+| <img src="moods/calling.svg" width="72" alt=""> | `calling` | It is time to ask someone | Switch on the signal tower |
+| <img src="moods/happy.svg" width="72" alt=""> | `happy` | A step is done, or the check passed | Jump, one after the other |
+| <img src="moods/party.svg" width="72" alt=""> | `party` | The check passed after it had failed | Wear hats, until the last confetti is down |
+| <img src="moods/showing.svg" width="72" alt=""> | `showing` | Points at a place in the app | Hold up an arrow |
+| <img src="moods/tempted.svg" width="72" alt=""> | `tempted` | Asks before it shows the solution | Look at a box that is not quite closed |
+| <img src="moods/search.svg" width="72" alt=""> | `search` | Takes a close look, or found nothing | Takt looks through a magnifier |
+| <img src="moods/building.svg" width="72" alt=""> | `building` | A station is about to be built | Put on their last block |
 | <img src="moods/playful.svg" width="72" alt=""> | `playful` | Loading, or an empty page | Twin hides and surprises Takt |
-| <img src="moods/asleep.svg" width="72" alt=""> | `asleep` | Stopped or disconnected | Sleep, and Twin fades |
+| <img src="moods/angry.svg" width="72" alt=""> | `angry` | Clicked too often in About, and nothing else | Tremble, stamp, and hold up a sign |
 
-- **Twin does what Takt does, one beat later.** A new mood keeps to this. `playful` is the one exception.
-- **Keep it for moments with room:** an empty page, loading, the result of a check, the website. Never put it over the simulation or beside code someone is working on.
-- **Never let it carry a message alone.** Say the state in words too.
-- **Never laugh at the user.** `angry` is about the machine's fault, not about the person.
-- **Respect reduced motion.** `mount` does, and shows a still picture.
+`search`, `building`, `playful` and `angry` are for pages of the app. The others are for the mentor that is being built, which helps students with their program.
+
+- **No mood without something to say.** It shows a state the app knows, such as a check that failed. It is never there only to look nice.
+- **The words are enough.** Say the state in words too: the mascot is hidden from screen readers.
+- **They move once, then stand still.** That takes less than five seconds, and seven for the party. Only loading loops. Those who ask for less motion see a still picture.
+- **Twin does what Takt does, one beat later.** A new mood keeps to this. `playful`, where Twin hides, and `apart`, which is about being out of step, are the exceptions.
+- **Never angry or sad at someone, and never laughing at them.** A failed check is `apart`: nobody is to blame, and it can be put right. `angry` is only for the joke in About.
+- **Nothing that fits one station only.** A mood shows no carton, belt or gripper, as the next station has none.
+- **Keep it for moments with room:** an empty page, loading, the result of a check, the website. Never put it over the simulation or beside code someone is working on. The mentor has a place of its own at the edge.
 
 In the app, `TaktwinMascot` in `components/shell/` shows it. `mascot.js` itself has no dependencies:
 
@@ -70,7 +88,7 @@ In the app, `TaktwinMascot` in `components/shell/` shows it. `mascot.js` itself 
 import { mount } from './mascot.js'
 
 const mascot = mount(element, { mood: 'idle' })
-mascot.set('happy') // changes over smoothly
+mascot.set('happy') // changes over smoothly, moves once and rests
 mascot.stop() // when the element goes away
 ```
 

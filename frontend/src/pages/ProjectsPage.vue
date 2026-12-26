@@ -9,6 +9,7 @@ import { handOut } from '../state/original'
 import NewProjectDialog from '../components/project/NewProjectDialog.vue'
 import ProjectCard from '../components/project/ProjectCard.vue'
 import ProjectList from '../components/project/ProjectList.vue'
+import TaktwinMascot from '../components/shell/TaktwinMascot.vue'
 import TaktwinStage from '../components/shell/TaktwinStage.vue'
 import { stored } from '../ui/stored'
 import type { Sort } from '../ui/UiSortHead.vue'
@@ -223,7 +224,8 @@ onUnmounted(() => keysOff?.())
             />
           </div>
         </UiContextMenu>
-        <UiEmpty v-else-if="query" title="No project found" :icon="IconSearch">
+        <UiEmpty v-else-if="query" title="No project found">
+          <template #picture><TaktwinMascot mood="search" ground class="mb-2 w-44" /></template>
           Nothing matches “{{ query }}”.
           <template #action><UiButton @click="query = ''">Show all projects</UiButton></template>
         </UiEmpty>
