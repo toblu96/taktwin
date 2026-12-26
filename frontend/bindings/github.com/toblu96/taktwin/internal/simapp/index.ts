@@ -44,6 +44,7 @@ export type {
     FixResult,
     FolderInfo,
     LastCheck,
+    Nudge,
     OpenOptions,
     OpenState,
     OriginalInfo,

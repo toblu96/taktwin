@@ -524,6 +524,21 @@ export interface LastCheck {
 }
 
 /**
+ * Nudge is what the mentor says to someone who does not get any further.
+ */
+export interface Nudge {
+    /**
+     * Stage is "one", to take one thing at a time, or "ask", to ask someone, and "" for nothing.
+     */
+    "stage": string;
+
+    /**
+     * Line is the line at which the last check failed, "" before the first.
+     */
+    "line": string;
+}
+
+/**
  * OpenOptions are the answers to what InspectProjectFile asks.
  */
 export interface OpenOptions {

@@ -79,6 +79,8 @@ type checking struct {
 	// recorder has the last check of the station, if it was recorded.
 	recorder *lookback.Recorder
 	tries    tries
+	// clock is how long someone has worked on the exercise without getting any further.
+	clock clock
 }
 
 // Exercises lists the exercises of the station in the simulation.
@@ -191,6 +193,10 @@ func (s *Service) StartCheck(id string) error {
 		return errors.New("a check is running already")
 	}
 	run, stop := context.WithCancel(ctx)
+	if id == open {
+		s.check.clock.on(project, id)
+		s.check.clock.act(time.Now())
+	}
 	s.check.state, s.check.stop = CheckState{Exercise: id, Running: true, Note: note, Planned: exercise.Lines(e.Plan(), ex)}, stop
 	s.check.mu.Unlock()
 	// From here on the check moves the station, with the soft PLCs on its time.

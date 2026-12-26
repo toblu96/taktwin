@@ -1386,6 +1386,7 @@ const errors = computed(() => problems.value.filter((x) => x.d.severity === 'err
 const warnings = computed(() => problems.value.length - errors.value)
 // What the mentor's card asks this tool, and has it do.
 const forMentor: Tool = {
+  leave: props.window ? undefined : closeEditor,
   unsaved: () => unsaved.value,
   mistakes: () => errors.value,
   run: start,
