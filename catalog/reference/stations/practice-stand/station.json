@@ -1,0 +1,153 @@
+{
+  "format": 6,
+  "id": "practice-stand",
+  "name": "Practice stand",
+  "description": "A belt with a light barrier at each end, and a console with buttons and lamps. Small enough to try one thing at a time.",
+  "workpieces": "pallet-loads",
+  "modules": [
+    {
+      "id": "base",
+      "module": "base-plate",
+      "params": {
+        "width": 3200,
+        "depth": 2200,
+        "feet": 3
+      }
+    },
+    {
+      "id": "cabinet",
+      "module": "control-cabinet",
+      "name": "Control cabinet",
+      "place": {
+        "on": "base.rails",
+        "slot": 9,
+        "at": -700
+      }
+    },
+    {
+      "id": "console",
+      "module": "operator-console",
+      "name": "Operator console",
+      "place": {
+        "on": "base.rails",
+        "slot": 1,
+        "at": 500
+      }
+    },
+    {
+      "id": "belt",
+      "module": "carton-conveyor",
+      "name": "Belt",
+      "place": {
+        "on": "base.rails",
+        "slot": 5,
+        "at": -900
+      }
+    }
+  ],
+  "cables": [
+    {
+      "from": "belt.X1",
+      "to": "cabinet.X1"
+    },
+    {
+      "from": "console.X1",
+      "to": "cabinet.X2"
+    }
+  ],
+  "placing": [
+    {
+      "action": "belt.put",
+      "label": "Cartons onto the belt",
+      "offer": [
+        {
+          "kind": "carton-large"
+        }
+      ],
+      "empty": "belt.empty"
+    }
+  ],
+  "plc": {
+    "module": "cabinet",
+    "signals": [
+      {
+        "address": "%IX0.0",
+        "name": "B1",
+        "variable": "cartonAtStart",
+        "description": "Carton at the start of the belt"
+      },
+      {
+        "address": "%IX0.1",
+        "name": "B2",
+        "variable": "cartonAtEnd",
+        "description": "Carton at the end of the belt"
+      },
+      {
+        "address": "%QX0.0",
+        "name": "M1",
+        "variable": "beltRun",
+        "description": "Run the belt"
+      },
+      {
+        "address": "%IX1.0",
+        "name": "S1",
+        "variable": "start",
+        "description": "Start button"
+      },
+      {
+        "address": "%IX1.1",
+        "name": "S2",
+        "variable": "stop",
+        "description": "Stop button (normally closed)"
+      },
+      {
+        "address": "%IX1.2",
+        "name": "S3",
+        "variable": "man",
+        "description": "Key switch, 1 = manual"
+      },
+      {
+        "address": "%IX1.3",
+        "name": "S4",
+        "variable": "reset",
+        "description": "Reset button"
+      },
+      {
+        "address": "%IX1.4",
+        "name": "S0",
+        "variable": "eStopOk",
+        "description": "Emergency stop released (normally closed)"
+      },
+      {
+        "address": "%IX1.5",
+        "name": "K1",
+        "variable": "powerOk",
+        "description": "Actuator power on: the safety relay is closed"
+      },
+      {
+        "address": "%QX1.0",
+        "name": "P1",
+        "variable": "lStart",
+        "description": "Start lamp"
+      },
+      {
+        "address": "%QX1.1",
+        "name": "P2",
+        "variable": "lReset",
+        "description": "Reset lamp"
+      },
+      {
+        "address": "%QX1.2",
+        "name": "P3",
+        "variable": "lGreen",
+        "description": "Stack light green"
+      },
+      {
+        "address": "%QX1.3",
+        "name": "P4",
+        "variable": "lAmber",
+        "description": "Stack light amber"
+      }
+    ]
+  }
+}

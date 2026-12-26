@@ -151,6 +151,16 @@ type Value struct {
 	Error string  `json:"error,omitempty"`
 }
 
+// Watch gives a function that tells whether an expression holds in a snapshot of a station.
+func Watch(plan *model.Plan, ex *model.ExerciseDef, src string) (func(engine.Snapshot) bool, error) {
+	r := newRunner(plan, ex)
+	f, err := r.compile(src)
+	if err != nil {
+		return nil, err
+	}
+	return r.cond(f), nil
+}
+
 // Evaluate works expressions out on a station as it is now, with an exercise's conditions and
 // rules, as a check would at this moment. Outside a check no workpiece was put in by one, so
 // rules() takes every workpiece on the station as put in.

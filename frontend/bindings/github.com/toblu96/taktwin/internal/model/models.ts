@@ -112,6 +112,18 @@ export interface ExerciseDef {
      * NoMentor switches the app's mentor off while the exercise is open, as for a test.
      */
     "noMentor"?: boolean;
+
+    /**
+     * Lesson makes the exercise a guided lesson: what to do, one step after the other, instead
+     * of the lines of a check. The program each step begins with and the last one ends with are
+     * beside the exercise, in steps/0.st, steps/1.st and so on.
+     */
+    "lesson"?: LessonStep[] | null;
+
+    /**
+     * Order is where a lesson stands among those of its collection, the lowest first.
+     */
+    "order"?: number;
 }
 
 /**
@@ -146,6 +158,99 @@ export interface LabelDef {
     "size": Num;
     "color"?: string;
     "background"?: string;
+}
+
+/**
+ * LessonCheck is a step of a check, as an exercise has them, or a signal that has to go on and
+ * off in a rhythm.
+ */
+export interface LessonCheck {
+    "line"?: string;
+    "place"?: string;
+    "kind"?: string;
+    "upsideDown"?: boolean;
+    "press"?: string;
+    "set"?: string;
+    "on"?: boolean;
+    "wait"?: number;
+    "take"?: boolean;
+    "until"?: string;
+    "within"?: number;
+    "holds"?: string;
+    "for"?: number;
+    "repeat"?: string[] | null;
+    "steps"?: StepDef[] | null;
+    "rhythm"?: Rhythm | null;
+}
+
+/**
+ * LessonGoal is what a step waits for, all of what it has.
+ */
+export interface LessonGoal {
+    /**
+     * Sees waits for an expression to hold on the student's own station, as in.S1.
+     */
+    "sees"?: string;
+
+    /**
+     * Runs waits for the program to be run.
+     */
+    "runs"?: boolean;
+
+    /**
+     * Uses waits for a variable of a block's type, as BLINK, and Calls for one of them to be
+     * called with all its inputs.
+     */
+    "uses"?: string;
+    "calls"?: string;
+
+    /**
+     * Check runs the program, once the student has run it, on a station of its own, and waits
+     * for all of it to pass.
+     */
+    "check"?: LessonCheck[] | null;
+}
+
+/**
+ * LessonQuestion is a question with answers to choose from. Right is the place of the right one,
+ * from 1, and Because says why, after the step is done.
+ */
+export interface LessonQuestion {
+    "question": string;
+    "answers": string[] | null;
+    "right": number;
+    "because"?: string;
+}
+
+/**
+ * LessonStep is one step of a lesson: why, then what to do, and how the app knows it is done.
+ */
+export interface LessonStep {
+    "title": string;
+    "why": string;
+
+    /**
+     * Ask is a question to think about before doing it. Its answer is not marked.
+     */
+    "ask"?: LessonQuestion | null;
+    "do": string;
+
+    /**
+     * Show is what "Show me where" frames: a place of the app, one of LessonPlaces, or a module
+     * of the station, as "module:console".
+     */
+    "show"?: string;
+
+    /**
+     * Until is what the step waits for, and Done what is said then.
+     */
+    "until": LessonGoal;
+    "done": string;
+
+    /**
+     * Alone makes it a step without the solution and without being shown where, as the last one.
+     */
+    "alone"?: boolean;
 }
 
 /**
@@ -330,6 +435,15 @@ export interface Point {
 export interface RepeatDef {
     "count": Num;
     "step": Vec3;
+}
+
+/**
+ * Rhythm is a signal, as out.P3, that is on for On seconds and off for Off seconds in turn.
+ */
+export interface Rhythm {
+    "of": string;
+    "on": number;
+    "off": number;
 }
 
 /**

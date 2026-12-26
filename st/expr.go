@@ -1,6 +1,7 @@
 package st
 
 import (
+	"fmt"
 	"math"
 	"strconv"
 	"strings"
@@ -539,10 +540,23 @@ func (c *compiler) value(x cexpr, p Pos) cexpr {
 		return bad()
 	}
 	if x.t.Kind == KFB {
-		c.errAt(p, "%s is an instance of %s: call it, or read one of its outputs as %s.Q", x.what, x.t.Name, strings.TrimPrefix(x.what, "the variable "))
+		name := strings.TrimPrefix(x.what, "the variable ")
+		c.errAt(p, "%s is an instance of %s: call it, or read one of its outputs as %s.%s", x.what, x.t.Name, name, firstOutput(x.t))
 		return bad()
 	}
 	return x
+}
+
+// firstOutput names the first output of a function block, such as Q of a TON and OUT of a BLINK.
+func firstOutput(t *Type) string {
+	if t.FB != nil {
+		for _, v := range t.FB.Params {
+			if v.Kind == VarOutput {
+				return v.Name
+			}
+		}
+	}
+	return "Q"
 }
 
 func (c *compiler) unary(e *UnaryExpr, want *Type) cexpr {
@@ -893,6 +907,9 @@ func (c *compiler) convert(x cexpr, to *Type, p Pos, doing string) cexpr {
 	hint := ""
 	if x.t.Kind < KArray && to.Kind < KArray {
 		hint = ": convert it with " + x.t.Name + "_TO_" + to.Name
+		if x.konst != nil && x.untyped && x.t.isInt() && to.Kind == KTime {
+			hint = fmt.Sprintf(": write a time as T#%dMS", x.konst.I)
+		}
 	}
 	c.errAt(p, "cannot %s %s to %s%s", doing, x.t, to, hint)
 	return bad()

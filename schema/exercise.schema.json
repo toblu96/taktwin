@@ -40,12 +40,23 @@
         "id": {
           "type": "string"
         },
+        "lesson": {
+          "description": "Lesson makes the exercise a guided lesson: what to do, one step after the other, instead of the lines of a check. The program each step begins with and the last one ends with are beside the exercise, in steps/0.st, steps/1.st and so on.",
+          "items": {
+            "$ref": "#/$defs/LessonStep"
+          },
+          "type": "array"
+        },
         "name": {
           "type": "string"
         },
         "noMentor": {
           "description": "NoMentor switches the app's mentor off while the exercise is open, as for a test.",
           "type": "boolean"
+        },
+        "order": {
+          "description": "Order is where a lesson stands among those of its collection, the lowest first.",
+          "type": "integer"
         },
         "rules": {
           "description": "Rules say where each workpiece belongs, by its kind, family or orientation.",
@@ -67,6 +78,153 @@
         "unlocks": {
           "$ref": "#/$defs/UnlocksDef",
           "description": "Unlocks opens parts of the station to students, who may change them, while the rest stays as the exercise has it."
+        }
+      },
+      "type": "object"
+    },
+    "LessonCheck": {
+      "additionalProperties": false,
+      "description": "LessonCheck is a step of a check, as an exercise has them, or a signal that has to go on and off in a rhythm.",
+      "properties": {
+        "for": {
+          "type": "number"
+        },
+        "holds": {
+          "type": "string"
+        },
+        "kind": {
+          "type": "string"
+        },
+        "line": {
+          "type": "string"
+        },
+        "on": {
+          "type": "boolean"
+        },
+        "place": {
+          "type": "string"
+        },
+        "press": {
+          "type": "string"
+        },
+        "repeat": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "rhythm": {
+          "$ref": "#/$defs/Rhythm"
+        },
+        "set": {
+          "type": "string"
+        },
+        "steps": {
+          "items": {
+            "$ref": "#/$defs/StepDef"
+          },
+          "type": "array"
+        },
+        "take": {
+          "type": "boolean"
+        },
+        "until": {
+          "type": "string"
+        },
+        "upsideDown": {
+          "type": "boolean"
+        },
+        "wait": {
+          "type": "number"
+        },
+        "within": {
+          "type": "number"
+        }
+      },
+      "type": "object"
+    },
+    "LessonGoal": {
+      "additionalProperties": false,
+      "description": "LessonGoal is what a step waits for, all of what it has.",
+      "properties": {
+        "calls": {
+          "type": "string"
+        },
+        "check": {
+          "description": "Check runs the program, once the student has run it, on a station of its own, and waits for all of it to pass.",
+          "items": {
+            "$ref": "#/$defs/LessonCheck"
+          },
+          "type": "array"
+        },
+        "runs": {
+          "description": "Runs waits for the program to be run.",
+          "type": "boolean"
+        },
+        "sees": {
+          "description": "Sees waits for an expression to hold on the student's own station, as in.S1.",
+          "type": "string"
+        },
+        "uses": {
+          "description": "Uses waits for a variable of a block's type, as BLINK, and Calls for one of them to be called with all its inputs.",
+          "type": "string"
+        }
+      },
+      "type": "object"
+    },
+    "LessonQuestion": {
+      "additionalProperties": false,
+      "description": "LessonQuestion is a question with answers to choose from. Right is the place of the right one, from 1, and Because says why, after the step is done.",
+      "properties": {
+        "answers": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "because": {
+          "type": "string"
+        },
+        "question": {
+          "type": "string"
+        },
+        "right": {
+          "type": "integer"
+        }
+      },
+      "type": "object"
+    },
+    "LessonStep": {
+      "additionalProperties": false,
+      "description": "LessonStep is one step of a lesson: why, then what to do, and how the app knows it is done.",
+      "properties": {
+        "alone": {
+          "description": "Alone makes it a step without the solution and without being shown where, as the last one.",
+          "type": "boolean"
+        },
+        "ask": {
+          "$ref": "#/$defs/LessonQuestion",
+          "description": "Ask is a question to think about before doing it. Its answer is not marked."
+        },
+        "do": {
+          "type": "string"
+        },
+        "done": {
+          "type": "string"
+        },
+        "show": {
+          "description": "Show is what \"Show me where\" frames: a place of the app, one of LessonPlaces, or a module of the station, as \"module:console\".",
+          "type": "string"
+        },
+        "title": {
+          "type": "string"
+        },
+        "until": {
+          "$ref": "#/$defs/LessonGoal",
+          "description": "Until is what the step waits for, and Done what is said then."
+        },
+        "why": {
+          "type": "string"
         }
       },
       "type": "object"
@@ -126,6 +284,22 @@
             "$ref": "#/$defs/OfferDef"
           },
           "type": "array"
+        }
+      },
+      "type": "object"
+    },
+    "Rhythm": {
+      "additionalProperties": false,
+      "description": "Rhythm is a signal, as out.P3, that is on for On seconds and off for Off seconds in turn.",
+      "properties": {
+        "of": {
+          "type": "string"
+        },
+        "off": {
+          "type": "number"
+        },
+        "on": {
+          "type": "number"
         }
       },
       "type": "object"

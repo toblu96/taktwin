@@ -3,7 +3,9 @@ package model
 import (
 	"fmt"
 	"path"
+	"slices"
 	"sort"
+	"strings"
 
 	"github.com/toblu96/taktwin/internal/fields"
 )
@@ -43,6 +45,12 @@ type ExerciseDef struct {
 	Unlocks *UnlocksDef `json:"unlocks,omitempty"`
 	// NoMentor switches the app's mentor off while the exercise is open, as for a test.
 	NoMentor bool `json:"noMentor,omitempty"`
+	// Lesson makes the exercise a guided lesson: what to do, one step after the other, instead
+	// of the lines of a check. The program each step begins with and the last one ends with are
+	// beside the exercise, in steps/0.st, steps/1.st and so on.
+	Lesson []LessonStep `json:"lesson,omitempty"`
+	// Order is where a lesson stands among those of its collection, the lowest first.
+	Order int `json:"order,omitempty"`
 
 	// read is the file it was read from, for the fields in it that this version does not know.
 	read []byte
@@ -146,6 +154,96 @@ type StepDef struct {
 	Steps  []StepDef `json:"steps,omitempty"`
 }
 
+// LessonStep is one step of a lesson: why, then what to do, and how the app knows it is done.
+type LessonStep struct {
+	Title string `json:"title"`
+	Why   string `json:"why"`
+	// Ask is a question to think about before doing it. Its answer is not marked.
+	Ask *LessonQuestion `json:"ask,omitempty"`
+	Do  string          `json:"do"`
+	// Show is what "Show me where" frames: a place of the app, one of LessonPlaces, or a module
+	// of the station, as "module:console".
+	Show string `json:"show,omitempty"`
+	// Until is what the step waits for, and Done what is said then.
+	Until LessonGoal `json:"until"`
+	Done  string     `json:"done"`
+	// Alone makes it a step without the solution and without being shown where, as the last one.
+	Alone bool `json:"alone,omitempty"`
+}
+
+// LessonQuestion is a question with answers to choose from. Right is the place of the right one,
+// from 1, and Because says why, after the step is done.
+type LessonQuestion struct {
+	Question string   `json:"question"`
+	Answers  []string `json:"answers"`
+	Right    int      `json:"right"`
+	Because  string   `json:"because,omitempty"`
+}
+
+// LessonGoal is what a step waits for, all of what it has.
+type LessonGoal struct {
+	// Sees waits for an expression to hold on the student's own station, as in.S1.
+	Sees string `json:"sees,omitempty"`
+	// Runs waits for the program to be run.
+	Runs bool `json:"runs,omitempty"`
+	// Uses waits for a variable of a block's type, as BLINK, and Calls for one of them to be
+	// called with all its inputs.
+	Uses  string `json:"uses,omitempty"`
+	Calls string `json:"calls,omitempty"`
+	// Check runs the program, once the student has run it, on a station of its own, and waits
+	// for all of it to pass.
+	Check []LessonCheck `json:"check,omitempty"`
+}
+
+// LessonCheck is a step of a check, as an exercise has them, or a signal that has to go on and
+// off in a rhythm.
+type LessonCheck struct {
+	StepDef
+	Rhythm *Rhythm `json:"rhythm,omitempty"`
+}
+
+// Rhythm is a signal, as out.P3, that is on for On seconds and off for Off seconds in turn.
+type Rhythm struct {
+	Of  string  `json:"of"`
+	On  float64 `json:"on"`
+	Off float64 `json:"off"`
+}
+
+// LessonPlaces are the places of the app a lesson can point at.
+var LessonPlaces = []string{"run", "variables", "program", "placing", "io"}
+
+// checkLesson says what is wrong with the steps of a lesson.
+func checkLesson(steps []LessonStep) error {
+	for i, s := range steps {
+		wrong := func(what string) error { return fmt.Errorf("lesson step %d: %s", i+1, what) }
+		g := s.Until
+		switch {
+		case s.Title == "" || s.Do == "" || s.Done == "":
+			return wrong("it needs a title, what to do, and what to say once it is done")
+		case g.Sees == "" && !g.Runs && g.Uses == "" && g.Calls == "" && len(g.Check) == 0:
+			return wrong("it does not say what it waits for")
+		case g.Sees != "" && (g.Runs || g.Uses != "" || g.Calls != "" || len(g.Check) > 0):
+			return wrong("it waits for the station, so for nothing in the program")
+		case s.Show != "" && !strings.HasPrefix(s.Show, "module:") && !slices.Contains(LessonPlaces, s.Show):
+			return wrong(fmt.Sprintf("there is no place %q to show", s.Show))
+		case s.Ask != nil && (len(s.Ask.Answers) < 2 || s.Ask.Right < 1 || s.Ask.Right > len(s.Ask.Answers)):
+			return wrong("its question needs two answers or more, and the right one of them")
+		}
+		for _, c := range g.Check {
+			if c.Rhythm != nil && (c.Rhythm.Of == "" || c.Rhythm.On < 0.1 || c.Rhythm.Off < 0.1) {
+				return wrong("a rhythm needs a signal, and at least 0.1 s on and off")
+			}
+		}
+	}
+	return nil
+}
+
+// LessonProgram gives the program after a step of a lesson, 0 for the one it begins with.
+func (l *Library) LessonProgram(id string, step int) (string, error) {
+	data, err := l.ReadFile(path.Join("exercises", id, "steps", fmt.Sprintf("%d.st", step)))
+	return string(data), err
+}
+
 // Exercises lists the ids of all exercises in the library.
 func (l *Library) Exercises() []string {
 	ids := l.names("exercises", folders)
@@ -187,5 +285,5 @@ func (ex *ExerciseDef) Validate() error {
 			return fmt.Errorf("a rule says either where a workpiece ends or where it waits")
 		}
 	}
-	return nil
+	return checkLesson(ex.Lesson)
 }

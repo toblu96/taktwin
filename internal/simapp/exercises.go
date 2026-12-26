@@ -102,18 +102,23 @@ func (s *Service) Exercises() []ExerciseInfo {
 	return out
 }
 
-// AllExercises lists every exercise of the library, to start a project from.
+// AllExercises lists every exercise of the library, to start a project from. The lessons are apart,
+// as LessonService.Lessons.
 func (s *Service) AllExercises() []ExerciseInfo { return exercises(Library()) }
 
 func exercises(lib *model.Library) []ExerciseInfo {
 	out := []ExerciseInfo{}
 	for _, id := range lib.Exercises() {
-		if ex, err := lib.Exercise(id); err == nil {
-			out = append(out, ExerciseInfo{ID: ex.ID, Name: ex.Name, Description: ex.Description, Station: ex.Station, StationName: cmpOr(lib.StationName(ex.Station), ex.Station),
-				Collection: lib.ExerciseCollection(ex.ID), Changes: describeChanges(ex.Changes)})
+		if ex, err := lib.Exercise(id); err == nil && len(ex.Lesson) == 0 {
+			out = append(out, exerciseInfo(lib, ex))
 		}
 	}
 	return out
+}
+
+func exerciseInfo(lib *model.Library, ex *model.ExerciseDef) ExerciseInfo {
+	return ExerciseInfo{ID: ex.ID, Name: ex.Name, Description: ex.Description, Station: ex.Station, StationName: cmpOr(lib.StationName(ex.Station), ex.Station),
+		Collection: lib.ExerciseCollection(ex.ID), Changes: describeChanges(ex.Changes)}
 }
 
 // describeChanges says what an exercise changes on its station, one line each.
@@ -170,6 +175,9 @@ func (s *Service) StartCheck(id string) error {
 	ex, err := s.library().Exercise(id)
 	if err != nil {
 		return err
+	}
+	if len(ex.Lesson) > 0 {
+		return fmt.Errorf("%s is a lesson, which has no check", ex.Name)
 	}
 	s.mu.Lock()
 	if s.engine == nil {

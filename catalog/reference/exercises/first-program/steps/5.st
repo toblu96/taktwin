@@ -1,0 +1,6 @@
+PROGRAM PLC_PRG
+VAR
+END_VAR
+
+lGreen := start;
+END_PROGRAM

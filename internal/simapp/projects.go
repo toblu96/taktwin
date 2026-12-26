@@ -3,6 +3,7 @@ package simapp
 import (
 	"archive/zip"
 	"bytes"
+	"cmp"
 	"context"
 	"encoding/base64"
 	"encoding/json"
@@ -78,6 +79,8 @@ type ProjectDef struct {
 	// end since. It is not part of LastCheck, which an app that does not know it would show as
 	// failed.
 	StoppedCheck string `json:"stoppedCheck,omitempty"`
+	// Lesson is how far a project on a lesson is.
+	Lesson *LessonProgress `json:"lesson,omitempty"`
 	// Solution is set for an exercise whose author keeps a solution in solution/, and says how
 	// its last check went. It is never handed out.
 	Solution *SolutionResult `json:"solution,omitempty"`
@@ -175,6 +178,9 @@ type ProjectInfo struct {
 	ExerciseName string `json:"exerciseName,omitempty"`
 	// NoMentor says that its exercise goes without the mentor.
 	NoMentor bool `json:"noMentor,omitempty"`
+	// Lesson is how far it is, if its exercise is a lesson, of LessonSteps steps.
+	Lesson      *LessonProgress `json:"lesson,omitempty"`
+	LessonSteps int             `json:"lessonSteps,omitempty"`
 	// Modified is when its file was last written, as RFC 3339.
 	Modified string `json:"modified,omitempty"`
 	// Problem says why it does not open, such as its station's collection being hidden or gone.
@@ -225,6 +231,9 @@ func projectInfo(srcs []source, file string, read reader, def ProjectDef) Projec
 	if def.Base.Exercise != "" {
 		if ex, err := lib.Exercise(def.Base.Exercise); err == nil {
 			info.ExerciseName, info.NoMentor = ex.Name, ex.NoMentor
+			if info.LessonSteps = len(ex.Lesson); info.LessonSteps > 0 {
+				info.Lesson = cmp.Or(def.Lesson, &LessonProgress{})
+			}
 		} else {
 			info.ExerciseName = def.Base.Exercise
 			info.Problem = fmt.Sprintf("Its exercise %s is in none of your collections.", def.Base.Exercise)
@@ -1115,13 +1124,13 @@ func (s *Service) openNew(file string) (model.Scene, error) {
 // named after the exercise or station, with a number where that is taken.
 func (s *Service) NewProject(name string, base Base) (model.Scene, error) {
 	lib := Library()
-	title := ""
+	title, isLesson := "", false
 	if base.Exercise != "" {
 		ex, err := lib.Exercise(base.Exercise)
 		if err != nil {
 			return model.Scene{}, err
 		}
-		base.Station, title = ex.Station, ex.Name
+		base.Station, title, isLesson = ex.Station, ex.Name, len(ex.Lesson) > 0
 	} else {
 		if !slices.Contains(lib.Stations(), base.Station) {
 			return model.Scene{}, fmt.Errorf("there is no station %s", base.Station)
@@ -1135,7 +1144,11 @@ func (s *Service) NewProject(name string, base Base) (model.Scene, error) {
 	if err != nil {
 		return model.Scene{}, err
 	}
-	return s.openNew(file)
+	scene, err := s.openNew(file)
+	if err == nil && isLesson {
+		err = s.startLesson(base.Exercise)
+	}
+	return scene, err
 }
 
 // NewEmptyProject makes a project with an empty station of its own, standing on what a

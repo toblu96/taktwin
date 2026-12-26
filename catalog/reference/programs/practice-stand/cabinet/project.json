@@ -1,0 +1,1 @@
+{ "programs": ["PLC_PRG"], "cycle": "T#20ms", "step": "PLC_PRG.currentStep" }

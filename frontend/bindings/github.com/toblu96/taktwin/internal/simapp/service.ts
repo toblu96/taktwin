@@ -41,7 +41,8 @@ export function AcknowledgeFellOff(): $CancellablePromise<void> {
 }
 
 /**
- * AllExercises lists every exercise of the library, to start a project from.
+ * AllExercises lists every exercise of the library, to start a project from. The lessons are apart,
+ * as LessonService.Lessons.
  */
 export function AllExercises(): $CancellablePromise<$models.ExerciseInfo[] | null> {
     return $Call.ByID(4277036352);

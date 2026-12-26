@@ -64,6 +64,7 @@ func main() {
 		log.Fatal(err)
 	}
 
+	programs := simapp.NewProgramService(service)
 	app := application.New(application.Options{
 		Name:        "Taktwin",
 		Description: "PLC training simulator with a 3D digital twin of production stations",
@@ -72,7 +73,8 @@ func main() {
 			application.NewService(simapp.NewLibraryService()),
 			application.NewService(&simapp.SettingsService{}),
 			application.NewService(simapp.NewBuilderService(service)),
-			application.NewService(simapp.NewProgramService(service)),
+			application.NewService(programs),
+			application.NewService(simapp.NewLessonService(service, programs)),
 			application.NewService(simapp.NewUpdateService()),
 		},
 		Assets: application.AssetOptions{

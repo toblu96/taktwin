@@ -1,0 +1,154 @@
+{
+  "format": 2,
+  "id": "first-program",
+  "name": "Your first program",
+  "description": "Read a button, switch a light, and find your way around.",
+  "station": "practice-stand",
+  "order": 1,
+  "rules": [
+    {
+      "kind": "carton-large",
+      "waitsAt": "belt.surface",
+      "at": 350
+    }
+  ],
+  "steps": [],
+  "lesson": [
+    {
+      "title": "Press a button",
+      "why": "This stand has a belt, and a console with buttons and lights. The PLC in the cabinet reads the buttons and switches the lights.",
+      "do": "Press Start on the console, in the 3D view.",
+      "show": "module:console",
+      "until": {
+        "sees": "in.S1"
+      },
+      "done": "The button works, but no light comes on. The PLC has no program yet that says it should."
+    },
+    {
+      "title": "Run the program",
+      "why": "A PLC does only what its program says. This one is still empty.",
+      "do": "Press Run above the program anyway, so you know where it is.",
+      "show": "run",
+      "until": {
+        "runs": true
+      },
+      "done": "It runs. The PLC now goes through the program from top to bottom, 50 times a second. There is just nothing in it yet."
+    },
+    {
+      "title": "Find the names",
+      "why": "Each button and light has a name in the program. The list of inputs and outputs shows them.",
+      "ask": {
+        "question": "Is a button an input or an output of the PLC?",
+        "answers": [
+          "An input",
+          "An output"
+        ],
+        "right": 1,
+        "because": "The PLC reads a button, so it is an input. It switches a light, so that is an output."
+      },
+      "do": "Open “Inputs and outputs” above, and press Start once more. See which line changes.",
+      "show": "io",
+      "until": {
+        "sees": "in.S1"
+      },
+      "done": "The Start button is start in the program. Further down is lGreen, the green light."
+    },
+    {
+      "title": "Write your first line",
+      "why": "The sign := takes the value on its right and gives it to the name on its left. A line ends with a semicolon.",
+      "do": "Below END_VAR, give lGreen the value of start. Then press Run, and try the button.",
+      "show": "program",
+      "until": {
+        "check": [
+          {
+            "set": "console.start",
+            "on": true
+          },
+          {
+            "line": "With Start pressed, the green light is on",
+            "until": "out.P3",
+            "within": 1
+          },
+          {
+            "set": "console.start"
+          },
+          {
+            "line": "With Start let go, it is off",
+            "until": "!out.P3",
+            "within": 1
+          }
+        ]
+      },
+      "done": "The light follows the button. Each time round, the PLC reads start and gives its value to lGreen."
+    },
+    {
+      "title": "Watch it work",
+      "why": "While the program runs, the values stand beside its names. That is how you find out what a program does.",
+      "ask": {
+        "question": "What does start say while nobody presses the button?",
+        "answers": [
+          "TRUE",
+          "FALSE"
+        ],
+        "right": 2,
+        "because": "Not pressed is FALSE, pressed is TRUE."
+      },
+      "do": "Press Start, and watch the two values in the program.",
+      "show": "program",
+      "until": {
+        "sees": "in.S1 && out.P3"
+      },
+      "done": "Both change together, as one gets its value from the other."
+    },
+    {
+      "title": "Now you",
+      "why": "This step has no solution to look at. You know all you need.",
+      "do": "While a carton stands at the start of the belt, the amber light is on. The green light still follows Start. Cartons are at the left.",
+      "alone": true,
+      "until": {
+        "check": [
+          {
+            "line": "Without a carton, the amber light is off",
+            "holds": "!out.P4",
+            "for": 0.5
+          },
+          {
+            "set": "console.start",
+            "on": true
+          },
+          {
+            "line": "The green light still follows Start",
+            "until": "out.P3 && !out.P4",
+            "within": 1
+          },
+          {
+            "set": "console.start"
+          },
+          {
+            "line": "With Start let go, the green light is off",
+            "until": "!out.P3",
+            "within": 1
+          },
+          {
+            "place": "belt.put",
+            "kind": "carton-large"
+          },
+          {
+            "line": "With a carton at the start, the amber light is on",
+            "until": "in.B1 && out.P4 && !out.P3",
+            "within": 5
+          },
+          {
+            "take": true
+          },
+          {
+            "line": "With the carton gone, it is off again",
+            "until": "!in.B1 && !out.P4",
+            "within": 5
+          }
+        ]
+      },
+      "done": "You ran a program, found the names, read inputs and switched outputs. Everything bigger is made of that."
+    }
+  ]
+}

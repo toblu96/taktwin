@@ -189,7 +189,7 @@ func TestWhatANewerAppAddedStaysInTheFiles(t *testing.T) {
 		files[name] = []byte(strings.Replace(text, before, field+", "+before, 1))
 	}
 	add(ProjectFile, `"base"`, `"mentor": {"seen": [1, 2]}`)
-	add(ExerciseFile, `"station"`, `"lesson": true`)
+	add(ExerciseFile, `"station"`, `"tour": true`)
 	add(ExerciseFile, `"line"`, `"hint": "Look at the belt"`)
 	add(StationFile, `"modules"`, `"look": "dark"`)
 	add(StationFile, `"id": "conveyor"`, `"later": 1`)
@@ -241,7 +241,7 @@ func TestWhatANewerAppAddedStaysInTheFiles(t *testing.T) {
 			text string
 		}{
 			ProjectFile:  {ProjectDef{}, project},
-			ExerciseFile: {model.ExerciseDef{}, "steps[3].hint lesson"},
+			ExerciseFile: {model.ExerciseDef{}, "steps[3].hint tour"},
 			StationFile:  {model.StationDef{}, "modules[conveyor].later look"},
 		} {
 			if text := strings.Join(fields.Unknown([]byte(got[name]), want.into), " "); text != want.text {
