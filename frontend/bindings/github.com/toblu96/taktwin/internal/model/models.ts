@@ -34,6 +34,11 @@ export interface Entry {
     "error"?: string;
 
     /**
+     * Unknown are the fields of its file that this version does not know, and leaves out.
+     */
+    "unknown"?: string[] | null;
+
+    /**
      * Mounts are the kinds of site a module can be screwed onto, such as plate-slot.
      */
     "mounts": string[] | null;

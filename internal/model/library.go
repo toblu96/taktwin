@@ -2,11 +2,11 @@ package model
 
 import (
 	"archive/zip"
-	"bytes"
 	"cmp"
 	"encoding/json"
 	"errors"
 	"fmt"
+	"github.com/toblu96/taktwin/internal/fields"
 	"github.com/toblu96/taktwin/internal/version"
 	"github.com/toblu96/taktwin/st"
 	"io"
@@ -41,7 +41,7 @@ type CollectionDef struct {
 	// this is the first collection to name them.
 	Workpieces string `json:"workpieces,omitempty"`
 	// App is the oldest version of Taktwin that reads the collection, such as 0.5.0. An
-	// older app refuses it; one from before this field refuses it as a field it does not know.
+	// older app refuses it.
 	App string `json:"app,omitempty"`
 }
 
@@ -63,14 +63,12 @@ func ReadCollection(layer fs.FS) (c CollectionDef, ok bool, err error) {
 	if err != nil {
 		return c, false, err
 	}
-	// Which app it needs comes first, as a newer collection may have fields this one does not know.
+	// Which app it needs comes first, as a newer collection may be written in another way.
 	var head CollectionDef
 	if json.Unmarshal(data, &head) == nil && version.Newer(head.App, version.Version) {
 		return head, false, &NewerAppError{Collection: cmp.Or(head.Name, head.ID), App: head.App}
 	}
-	dec := json.NewDecoder(bytes.NewReader(data))
-	dec.DisallowUnknownFields()
-	if err := dec.Decode(&c); err != nil {
+	if err := json.Unmarshal(data, &c); err != nil {
 		return c, false, fmt.Errorf("%s: %w", CollectionFile, err)
 	}
 	if !safeID.MatchString(c.ID) {
@@ -280,26 +278,66 @@ func (l *Library) read(name string, into any) error {
 	return decodeFile(l.layers[i], name, into)
 }
 
-// decodeFile reads a JSON file of a layer, refusing fields it does not know. A file it
-// cannot read that is of a newer format than this build reads is refused as such, rather
-// than for a field that format added.
+// decodeFile reads a JSON file of a layer. A file of a newer format than this build reads is
+// refused as such, as it might be misread. A field it does not know is left out: one that a
+// newer version added without raising the format, or a misspelt one. UnknownFields names them.
 func decodeFile(layer fs.FS, name string, into any) error {
 	data, err := fs.ReadFile(layer, name)
 	if err != nil {
 		return err
 	}
-	dec := json.NewDecoder(bytes.NewReader(data))
-	dec.DisallowUnknownFields()
-	if err := dec.Decode(into); err != nil {
-		var head struct {
-			Format int `json:"format"`
-		}
-		if newest := newestFormat(name); json.Unmarshal(data, &head) == nil && head.Format > newest {
-			return checkFormat(name, head.Format, 0, newest)
-		}
+	var head struct {
+		Format int `json:"format"`
+	}
+	if newest := newestFormat(name); json.Unmarshal(data, &head) == nil && head.Format > newest {
+		return checkFormat(name, head.Format, 0, newest)
+	}
+	if err := json.Unmarshal(data, into); err != nil {
 		return fmt.Errorf("%s: %w", name, err)
 	}
 	return nil
+}
+
+// FileFields are the fields of a file that this version does not know, by where they are in it.
+type FileFields struct {
+	File   string
+	Fields []string
+}
+
+// UnknownFields lists the files of a layer that have fields this version does not know. They
+// are left out when the files are read, so whoever writes the files is told of them.
+func UnknownFields(layer fs.FS) []FileFields {
+	var out []FileFields
+	for _, kind := range []struct {
+		pattern string
+		into    any
+	}{
+		{CollectionFile, CollectionDef{}},
+		{"connectors.json", map[string]ConnectorType{}},
+		{"materials.json", map[string]Material{}},
+		{"stations/*/station.json", StationDef{}},
+		{"exercises/*/exercise.json", ExerciseDef{}},
+		{"modules/*/module.json", ModuleDef{}},
+		{"accessories/*/module.json", ModuleDef{}},
+		{"parts/*.json", PartDef{}},
+		{"workpieces/*.json", WorkpieceSet{}},
+	} {
+		names, _ := fs.Glob(layer, kind.pattern)
+		for _, name := range names {
+			if unknown := unknownIn(layer, name, kind.into); len(unknown) > 0 {
+				out = append(out, FileFields{File: name, Fields: unknown})
+			}
+		}
+	}
+	return out
+}
+
+func unknownIn(layer fs.FS, name string, into any) []string {
+	data, err := fs.ReadFile(layer, name)
+	if err != nil {
+		return nil
+	}
+	return fields.Unknown(data, into)
 }
 
 // Formats are the newest formats of the files a layer holds, by kind: station, exercise,
@@ -365,9 +403,7 @@ func readMerged[T any](l *Library, name string, into *map[string]T) error {
 			return err
 		}
 		var entries map[string]T
-		dec := json.NewDecoder(bytes.NewReader(data))
-		dec.DisallowUnknownFields()
-		if err := dec.Decode(&entries); err != nil {
+		if err := json.Unmarshal(data, &entries); err != nil {
 			return fmt.Errorf("%s: %w", name, err)
 		}
 		maps.Copy(out, entries)

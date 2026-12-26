@@ -76,8 +76,8 @@ func unlocksOf(open map[string]bool) *model.UnlocksDef {
 // viewOf is a station to look at and change without running it, from its file and the
 // library its modules come from.
 func viewOf(lib *model.Library, data []byte) (*BuilderService, error) {
-	d := &draft{}
-	if err := json.Unmarshal(data, d); err != nil {
+	d, err := readDraft(data)
+	if err != nil {
 		return nil, fmt.Errorf("%s: %w", StationFile, err)
 	}
 	v := &BuilderService{lib: lib.Prefer(lib.Home(&model.StationDef{ID: d.ID, Collection: d.Collection}))}

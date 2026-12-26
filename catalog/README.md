@@ -26,7 +26,9 @@ The app layers collections. `catalog/base` is always there, with what every coll
 
 Ids of modules, accessories and parts need only be unique within a collection: two collections can each have a `pick-place`. A station looks for what it names in its own collection first, after the user's own folder, and then in the others; its materials follow the same order. Its own collection is the one in its `collection`, or else the first that has a station of its id, as the copy a project keeps has. The builder writes `collection` into a station it copies. To use a module of another collection that has one of the same id, name it with that collection's id in front, such as `"module": "taktwin:pick-place"`. What a module holds and is made of is looked for in its own collection first.
 
-A collection that uses what only a newer version of Taktwin can read says so with `app`, the oldest version that reads it, such as `"app": "0.5.0"`. An older app then refuses to install it, and a project carrying it, rather than replace a version that works; an app from before `app` refuses it as a field it does not know. Installing a collection also loads everything in it first, its stations, exercises, modules and accessories, and keeps the installed version when something does not load. A file of a newer format than the app reads is refused for its format, even when it has fields the app does not know.
+A collection that uses what only a newer version of Taktwin can read says so with `app`, the oldest version that reads it, such as `"app": "0.5.0"`. An older app then refuses to install it, and a project carrying it, rather than replace a version that works; an app from before `app` refuses it as well. Installing a collection also loads everything in it first, its stations, exercises, modules and accessories, and keeps the installed version when something does not load. A file of a newer format than the app reads is refused for its format.
+
+A field that the app does not know is left out, and the file loads without it: a newer version may add one that an older app can do without. The builder and the exercise editor keep such a field when they save the file. As a misspelt field is left out too, the Library names every one it finds, and `-validate` fails on them. Apps up to 0.7.0 refuse a file with a field they do not know.
 
 A collection travels as a zip with the extension `.taktwin` that holds the folders at its root. It holds only JSON and Structured Text, which the app runs in its own simulation, so it cannot run code on the computer.
 
@@ -35,7 +37,7 @@ cd my-collection && zip -r ../my-collection.taktwin .
 go run ./cmd/taktwin-cli -validate ../my-collection.taktwin
 ```
 
-`-validate` loads every station and every module, prints what the station checks find, and runs the examples in the modules' [help](#help). It fails when something does not load or a module's help has a mistake.
+`-validate` loads every station and every module, prints what the station checks find, and runs the examples in the modules' [help](#help). It fails when something does not load, a module's help has a mistake, or a file has a field that Taktwin does not know, such as a misspelt one.
 
 ## module.json
 

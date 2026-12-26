@@ -10,11 +10,13 @@ import (
 	"io/fs"
 	"os"
 	"path/filepath"
+	"strings"
 
 	"github.com/toblu96/taktwin/catalog"
 	"github.com/toblu96/taktwin/internal/model"
 	"github.com/toblu96/taktwin/internal/modhelp"
 	"github.com/toblu96/taktwin/internal/sim"
+	"github.com/toblu96/taktwin/internal/version"
 )
 
 func main() {
@@ -34,7 +36,8 @@ func main() {
 // validate loads every station and module in a package or folder against the modules of the
 // given collections and the built-in ones. It prints what the station checks find, and runs the
 // examples in the help of the modules. A mistake in one of those is an error, as is anything
-// that does not load.
+// that does not load, and a field that Taktwin does not know: the app leaves it out without a
+// word where the file is used, so one that is misspelt has to show here.
 func validate(out io.Writer, path string, collections []string) error {
 	layer, err := open(path)
 	if err != nil {
@@ -68,7 +71,17 @@ func validate(out io.Writer, path string, collections []string) error {
 			fmt.Fprintf(out, "check %s: %s\n", id, c.Text)
 		}
 	}
-	return modules(out, path, lib, alone, len(stations) > 0)
+	if err := modules(out, path, lib, alone, len(stations) > 0); err != nil {
+		return err
+	}
+	unknown := model.UnknownFields(layer)
+	for _, f := range unknown {
+		fmt.Fprintf(out, "field %s: Taktwin does not know %s\n", f.File, strings.Join(f.Fields, ", "))
+	}
+	if len(unknown) > 0 {
+		return fmt.Errorf("files with fields that Taktwin %s does not know: %d", version.Version, len(unknown))
+	}
+	return nil
 }
 
 // modules tries each module that a package or folder brings on its own, with its help.
