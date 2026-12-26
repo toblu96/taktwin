@@ -710,6 +710,9 @@ export class StationScene {
       this.events.control(this.pressed.name, false, this.pressed.toggle)
       this.pressed = null
       this.controls.enabled = true
+      // Pressing a button is not a click on its module: what was selected stays so.
+      this.downAt = null
+      return
     }
     if (!this.downAt || event.target !== this.canvas) {
       this.downAt = null
