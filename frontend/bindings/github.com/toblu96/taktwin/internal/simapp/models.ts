@@ -586,6 +586,11 @@ export interface LessonView {
     "writes": boolean;
 
     /**
+     * Drives says that what it waits for needs the program to run, as a light does.
+     */
+    "drives": boolean;
+
+    /**
      * Solves says that there is a solution to look at.
      */
     "solves": boolean;

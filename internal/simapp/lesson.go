@@ -50,6 +50,8 @@ type LessonView struct {
 	// alone, so that it can be done while someone types.
 	Sees   bool `json:"sees"`
 	Writes bool `json:"writes"`
+	// Drives says that what it waits for needs the program to run, as a light does.
+	Drives bool `json:"drives"`
 	// Solves says that there is a solution to look at.
 	Solves bool `json:"solves"`
 	// Block is the function block it is about, for its help.
@@ -143,7 +145,7 @@ func (l *LessonService) State() (LessonState, error) {
 		}
 		st.Steps = append(st.Steps, LessonView{
 			Title: s.Title, Why: s.Why, Ask: s.Ask, Do: s.Do, Show: s.Show, Done: s.Done, Alone: s.Alone, Block: block,
-			Sees: g.Sees != "", Writes: g.Sees == "" && !g.Runs && len(g.Check) == 0, Solves: after != "" && after != before,
+			Sees: g.Sees != "", Drives: strings.Contains(g.Sees, "out."), Writes: g.Sees == "" && !g.Runs && len(g.Check) == 0, Solves: after != "" && after != before,
 		})
 	}
 	return st, l.watch(ex, p)

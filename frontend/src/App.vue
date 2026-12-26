@@ -18,6 +18,7 @@ import { pictureSoon } from './state/picture'
 import { connectUpdates } from './state/update'
 import { trackEvents } from './state/events'
 import { panelKeys } from './state/panel'
+import { followLesson } from './state/lesson'
 import { followChecks, followMentor, followWork } from './state/mentor'
 import MentorCorner from './components/mentor/MentorCorner.vue'
 
@@ -36,6 +37,7 @@ onMounted(() => {
   followMentor()
   followChecks()
   followWork()
+  followLesson()
 })
 </script>
 

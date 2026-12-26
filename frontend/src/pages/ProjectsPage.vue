@@ -1,8 +1,8 @@
 <script setup lang="ts">
 import { expert } from '../state/expert'
 import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
-import { Service } from '../../bindings/github.com/toblu96/taktwin/internal/simapp'
-import type { Example, ProjectInfo } from '../../bindings/github.com/toblu96/taktwin/internal/simapp/models'
+import { LessonService, Service } from '../../bindings/github.com/toblu96/taktwin/internal/simapp'
+import type { Example, LessonInfo, ProjectInfo } from '../../bindings/github.com/toblu96/taktwin/internal/simapp/models'
 import { ask } from '../state/ask'
 import { filesRead, importProject, newProject, openProjectFile, projectError } from '../state/sim'
 import { handOut } from '../state/original'
@@ -26,6 +26,7 @@ import IconAdd from '~icons/fluent/add-20-regular'
 import IconOpen from '~icons/fluent/folder-open-20-regular'
 import IconWrench from '~icons/fluent/wrench-20-regular'
 import IconCube from '~icons/fluent/cube-20-regular'
+import IconLesson from '~icons/fluent/hat-graduation-20-regular'
 import IconNext from '~icons/fluent/chevron-right-16-regular'
 import IconCards from '~icons/fluent/grid-20-regular'
 import IconList from '~icons/fluent/text-bullet-list-ltr-20-regular'
@@ -44,6 +45,7 @@ import { onPageKey } from '../ui/modal'
 // project.
 const projects = ref<ProjectInfo[]>([])
 const examples = ref<Example[]>([])
+const lessons = ref<LessonInfo[]>([])
 const read = ref(false)
 const busy = ref(false)
 const creating = ref(false)
@@ -54,9 +56,10 @@ const create = (from: 'station' | 'exercise' | 'empty') => {
 }
 
 async function refresh() {
-  const [p, e] = await Promise.all([Service.Projects(), Service.Examples()])
+  const [p, e, l] = await Promise.all([Service.Projects(), Service.Examples(), LessonService.Lessons()])
   projects.value = p ?? []
   examples.value = e ?? []
+  lessons.value = l ?? []
   read.value = true
 }
 onMounted(refresh)
@@ -130,8 +133,9 @@ const views = [
   { value: 'list', label: 'List', icon: IconList },
 ]
 
-// The kinds to show, once there are projects of both.
-type Kind = 'all' | 'station' | 'exercise'
+// The kinds to show, once there are projects of more than one.
+type Kind = 'all' | 'station' | 'exercise' | 'lesson'
+const kindOf = (p: ProjectInfo): Kind => (p.lessonSteps ? 'lesson' : p.exercise ? 'exercise' : 'station')
 const kind = ref<Kind>('all')
 const query = ref('')
 const search = ref<InstanceType<typeof UiSearch> | null>(null)
@@ -141,14 +145,19 @@ const matches = (...texts: (string | undefined)[]) => {
 }
 const counts = computed(() => ({
   all: projects.value.length,
-  station: projects.value.filter((p) => !p.exercise).length,
-  exercise: projects.value.filter((p) => p.exercise).length,
+  station: projects.value.filter((p) => kindOf(p) === 'station').length,
+  exercise: projects.value.filter((p) => kindOf(p) === 'exercise').length,
+  lesson: projects.value.filter((p) => kindOf(p) === 'lesson').length,
 }))
-const shown = computed(() => projects.value.filter((p) => (kind.value === 'all' || (kind.value === 'exercise') === !!p.exercise) && matches(p.name, p.stationName, p.exerciseName)))
+const shown = computed(() => projects.value.filter((p) => (kind.value === 'all' || kind.value === kindOf(p)) && matches(p.name, p.stationName, p.exerciseName)))
 
 // The ways to a first project, beside New project.
 const none = computed(() => read.value && !projects.value.length)
 const ways = computed(() => [
+  // The first lesson, for someone who starts with PLCs.
+  ...lessons.value
+    .slice(0, 1)
+    .map((l) => ({ key: 'lesson', name: l.name, about: l.description, icon: IconLesson, run: () => act(() => newProject({ station: '', exercise: l.id })) })),
   ...examples.value.map((e) => ({
     key: `example:${e.station}`,
     name: e.stationName,
@@ -161,11 +170,14 @@ const ways = computed(() => [
 ])
 const kinds = computed(() => [
   { value: 'all', label: 'All', count: counts.value.all },
-  { value: 'station', label: 'Stations', count: counts.value.station },
-  { value: 'exercise', label: 'Exercises', count: counts.value.exercise },
+  ...[
+    { value: 'station', label: 'Stations', count: counts.value.station },
+    { value: 'exercise', label: 'Exercises', count: counts.value.exercise },
+    { value: 'lesson', label: 'Lessons', count: counts.value.lesson },
+  ].filter((k) => k.count),
 ])
 watch(counts, (c) => {
-  if (!c.station || !c.exercise) kind.value = 'all'
+  if (!c[kind.value]) kind.value = 'all'
 })
 
 const columns = 'grid grid-cols-[repeat(auto-fill,minmax(240px,1fr))] gap-4'
@@ -201,7 +213,7 @@ onUnmounted(() => keysOff?.())
         <div v-if="projects.length" class="mb-4 items-center" :class="columns">
           <UiSearch ref="search" v-model="query" label="Search projects" />
           <div class="col-[2/-1] flex items-center justify-between gap-4">
-            <UiSegmented v-if="counts.station && counts.exercise" v-model="kind" label="Show" :options="kinds" />
+            <UiSegmented v-if="kinds.length > 2" v-model="kind" label="Show" :options="kinds" />
             <UiSegmented v-model="view" class="ml-auto" label="View" :options="views" hide-labels />
           </div>
         </div>

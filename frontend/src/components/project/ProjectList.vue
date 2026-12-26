@@ -79,7 +79,7 @@ function open(p: ProjectInfo) {
           <UiMessage shape="line">{{ p.problem }}</UiMessage>
         </td>
         <template v-else>
-          <td class="text-muted">{{ p.exercise ? 'Exercise' : 'Station' }}</td>
+          <td class="text-muted">{{ p.lessonSteps ? 'Lesson' : p.exercise ? 'Exercise' : 'Station' }}</td>
           <td class="truncate text-muted" v-tip="p.stationName">{{ p.stationName }}</td>
           <td>
             <span v-if="check" class="flex w-fit items-center gap-1 text-xs font-medium" :class="check.class" v-tip="check.tip"

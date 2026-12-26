@@ -17,6 +17,7 @@ accessories/<id>/module.json    what goes onto machines: sensors, I/O blocks, co
 stations/<id>/station.json      a station: which modules, where, how they are cabled and wired
 exercises/<id>/exercise.json    a task on a station, and how a run of it is checked
 exercises/<id>/instructions.md  what the exercise asks for, in Markdown, shown beside its check (optional)
+exercises/<id>/steps/<n>.st     of a lesson: the program it begins with (0) and the one after each step
 connections/<id>.json           how a station's PLC connects to a controller outside the app
 ```
 
@@ -449,6 +450,8 @@ An exercise is a task on a station, and the check of a run of it, line by line a
 | `changes` | How the exercise sets the station up: `params` of its modules or their parts, `pins` swapped on a terminal, and `placing` and `docks` that replace the station's, as places that offer only some of the workpieces |
 | `unlocks` | What students may change of the station, each part on its own: `pins` of I/O terminals as `conveyor/io.T.I2`, `cables` by a connector as `cabinet.X1`, `names` of signals by the sensor or actuator pin that reaches them as `conveyor/end.W.out` (or by PLC and address as `:%IX0.5` where none does), and `settings` of modules or their parts as `conveyor.speed` or `belt/mid.speed`. A cable moves at an end that is open. Not with `changes`, which the app folds into the station first |
 | `noMentor` | `true` switches the app's mentor off while the exercise is open, as for a test |
+| `lesson` | Makes it a lesson, with these steps in place of `steps` (see [Lessons](#lessons)) |
+| `order` | Where a lesson stands among the others, the lowest first |
 
 | Step | Does |
 |---|---|
@@ -461,3 +464,25 @@ An exercise is a task on a station, and the check of a run of it, line by line a
 | `repeat` + `steps` | The steps once per kind listed, with `{kind}` and `{place}` filled in |
 
 Expressions in steps know the PLC's signals as `out.M1` and `in.B1`, states such as `gantry.x.position`, `step` (the PLC's step, or -1), `lost`, the conditions, and the functions `count("conveyor.surface")` or `count("conveyor.surface", "pallet")`, `at("conveyor.surface", 53.2, 0.5)`, `hits` (collisions so far), `loads("conveyor.surface")` and `rules()`, which holds when every workpiece placed so far is where its rule wants it. `exercises/` of the reference collection has an example.
+
+### Lessons
+
+A lesson is an exercise with a `lesson`: a list of steps that teach one thing. It has no check and no `steps`. Its program is one file, `PLC_PRG`, and `exercises/<id>/steps/` has it as the lesson begins (`0.st`) and after each step (`1.st` and so on). **Show the solution**, **Start this step again** and the comparison at the end come from these files. Names of the program stand in backticks in the texts.
+
+| Field | Meaning |
+|---|---|
+| `title`, `why`, `do` | What the step is called, why it is there, and what to do |
+| `ask` | A question to think about first: `question`, `answers`, `right` (from 1) and `because`, which is said once the step is done |
+| `show` | What **Show me where** frames: `run`, `variables`, `program`, `placing`, `io`, or a module of the station, as `module:console` |
+| `until` | What the step waits for |
+| `done` | What is said once it is done |
+| `alone` | `true` for a step without a solution to look at, as the last one |
+
+| `until` | Waits for |
+|---|---|
+| `sees` | An expression to hold on the student's own station, as `in.S1`, however short |
+| `runs` | The program to be run |
+| `uses`, `calls` | A variable of a function block's type, as `BLINK`; or one that is called with all its inputs given |
+| `check` | The program to do something once it was run: the steps of an exercise, on a station of its own that the student does not see. `rhythm`, with a `line`, checks how long a signal is on and off: `{"of": "out.P3", "on": 0.5, "off": 0.5}` |
+
+What is missing is worked out from the compiler's messages, from general rules and from the `line` that did not pass, so a lesson has no texts for mistakes. The program after a step has to pass that step, and the one before it must not.

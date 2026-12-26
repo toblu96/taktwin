@@ -68,10 +68,13 @@ func Judge(lib *model.Library, exerciseID string, step int, proj *plcprog.Projec
 		}
 	}
 	if (goal.Runs || len(goal.Check) > 0) && !ran && !look {
-		return Verdict{Say: "It has not run yet."}, nil
+		return Verdict{Say: "It has not run yet: press Run."}, nil
 	}
 	if len(goal.Check) == 0 {
-		return Verdict{OK: ran || !goal.Runs}, nil
+		if goal.Runs && !ran {
+			return Verdict{Say: "It has not run yet: press Run."}, nil
+		}
+		return Verdict{OK: true}, nil
 	}
 	return run(bundle, ex, goal.Check, prog, proj, x)
 }

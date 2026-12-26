@@ -189,7 +189,7 @@ const slowTip = computed(
         Save a copy…
       </UiButton>
     </template>
-    <UiTag v-if="project.exerciseName">Exercise</UiTag>
+    <UiTag v-if="project.exerciseName">{{ project.lessonSteps ? 'Lesson' : 'Exercise' }}</UiTag>
     <span v-if="(project.exerciseName || project.stationName) !== project.name" class="min-w-0 truncate text-muted">{{ project.exerciseName || project.stationName }}</span>
     <UiMenu :items="projectMenu" :label="`More for ${project.name}`" class="-mx-1" />
     <span v-if="viewProblem || menuProblem" class="flex min-w-0 items-center gap-1.5 truncate text-danger" v-tip="viewProblem || menuProblem">

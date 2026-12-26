@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { inLesson } from '../../state/lesson'
 import { computed, ref, watch } from 'vue'
 import { ProgramService, Service } from '../../../bindings/github.com/toblu96/taktwin/internal/simapp'
 import { ask } from '../../state/ask'
@@ -36,7 +37,8 @@ watch(
   },
   { immediate: true },
 )
-const title = computed(() => project.value?.exerciseName || scene.value?.name || '')
+// A lesson says what it is about beside the station, so here it is only the station.
+const title = computed(() => (inLesson.value ? '' : project.value?.exerciseName) || scene.value?.name || '')
 const about = computed(() => exerciseText.value || scene.value?.description || '')
 
 // The engine calls a PLC with nothing to run "No PLC".
@@ -131,7 +133,7 @@ async function update() {
 }
 
 // An exercise's author runs either version of a soft PLC's program on the station.
-const versions = computed(() => expert.value && !!project.value?.exercise)
+const versions = computed(() => expert.value && !!project.value?.exercise && !inLesson.value)
 
 async function runVersion(id: string, version: string) {
   busy.value = id
@@ -152,7 +154,7 @@ const hasControls = computed(() => (scene.value?.docks ?? []).some((d) => d.widg
 
 <template>
   <aside class="flex h-full min-w-0 flex-col" aria-label="Station">
-    <UiPanelHeader as="p" :title="project?.exercise ? 'Exercise' : 'Station'" />
+    <UiPanelHeader as="p" :title="project?.exercise && !inLesson ? 'Exercise' : 'Station'" />
     <div class="min-h-0 flex-1 overflow-auto">
       <section class="t-section pt-0">
         <h2 class="m-0 text-title leading-snug font-semibold">{{ title }}</h2>
@@ -208,7 +210,7 @@ const hasControls = computed(() => (scene.value?.docks ?? []).some((d) => d.widg
               <UiButton
                 class="relative z-10 min-w-25 flex-[1_1_0] justify-center"
                 size="sm"
-                :color="ACTIONS[p.action].primary ? 'amber' : 'neutral'"
+                :color="ACTIONS[p.action].primary && !inLesson ? 'amber' : 'neutral'"
                 :disabled="busy === p.id || (p.action === 'setup' && !p.module)"
                 :tip="ACTIONS[p.action].title"
                 @click="act(p.id, p.module, p.action)"
@@ -223,7 +225,7 @@ const hasControls = computed(() => (scene.value?.docks ?? []).some((d) => d.widg
           </div>
         </div>
       </section>
-      <section v-if="hasControls" class="t-section">
+      <section v-if="hasControls" class="t-section" data-place="placing">
         <StationDock />
       </section>
     </div>

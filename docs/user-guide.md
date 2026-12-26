@@ -20,7 +20,7 @@ The app also reads stations from a `Taktwin` folder in your documents folder, wh
 
 **Settings › General** also has the app's appearance: **Light**, **Dark**, or **System**, which goes with the computer and changes when it does. The 3D view looks the same in both.
 
-**Mentor**, at the right end of the bottom bar of an open project and of the programming tool, asks Takt and Twin why the station does not do what it should. They look at the simple reasons first and say the first that is so, with a button to put it right: the I/O test is on, no PLC is connected, the station is paused, the program has a mistake or is stopped, something fell or was hit, your changes do not run yet, or a value is forced. If it is none of them, everything runs, and what is missing is in the program. The card follows the station while it is open. **Settings › General** switches the mentor off, and an exercise can go without it, as for a test: then its button is grey.
+**Mentor**, at the right end of the bottom bar of an open project and of the programming tool, asks Takt and Twin why the station does not do what it should. They look at the simple reasons first and say the first that is so, with a button to put it right: the I/O test is on, no PLC is connected, the station is paused, the program has a mistake or is stopped, something fell or was hit, your changes do not run yet, or a value is forced. If it is none of them, everything runs, and what is missing is in the program. The card follows the station while it is open. **Settings › General** switches the mentor off, and an exercise can go without it, as for a test: then its button is grey. In a lesson they stand at its foot instead.
 
 When you check an exercise, Takt and Twin come by themselves and watch. When a line fails, the station stays paused, and **Show the last steps** goes through what the program did before that:
 
@@ -47,6 +47,23 @@ They also notice when someone does not get any further. After 20 minutes of work
 - **Wiring**, edited, changes the wiring: click a connector in the diagram, then another of its kind, to move its cable; an interface's or console's connector can be unplugged on the right. A terminal's pins swap what they carry, dragged onto another pin of their kind or clicked one after the other, and the name the PLC knows a signal by changes in its field. What does not fit together shows under **Problems** below the diagram.
 - The project keeps every change, as `station.json` in its folder. Switching editing off runs the station as it is built; when it was changed, its PLCs are disconnected, as on a restart.
 
+
+## Lessons
+
+A lesson teaches one thing on a small station, step by step. **New project › Lesson** lists them, with a tick on those you have finished, and the empty **Projects** page offers the first. A lesson is a project like any other: leave it at any time, and it opens again at the step you were at. To repeat one, make a new project of it.
+
+What to do stands at the right, the program below the machine, and what Takt and Twin say about it at the bottom right. A step says why, then what to do. Some ask a question first: choose what you think, and the machine shows whether it is so.
+
+A step ticks itself off once it is done, whether that is a button pressed on the machine, a line in the program, or what the program does. Look at the result, then press **Go on**. To see what a program does, the app runs it on a station of its own, so yours is left alone. Nobody compares texts: any program that does it is right. What is missing is said after **Run** (F5), or when you ask, never while you type.
+
+- **Show me where** frames the button, the lines or the machine it is about. Everything stays usable.
+- **What's missing?** says in a sentence what your program lacks now.
+- **Help for …** opens the help on the function block of the step, as F1 does in the program.
+- **Show the solution** asks first, then shows the lines that are new, for you to type. The last step has none until you have done it; **Compare with ours** shows it then.
+- **Start this step again** brings back the program the step begins with.
+
+If the app says **Not yet** a second time and you are sure, **It works for me, go on** leaves the step as done. The marks at the top go back to any step that is done. The program is saved as you type. **Program** on the PLC's card opens the same program in the whole programming tool.
+
 ## Projects
 
 Everything you do in the simulation belongs to a project: the soft PLC's programs, how each PLC is connected, and the station's settings. A project is one `.taktwin-project` file, wherever it is: in your folder, in the downloads folder or on a shared drive. The app saves every change into that file shortly after it is made, so there is nothing to save, and the file can be moved, copied or sent as it is.
@@ -55,7 +72,7 @@ A project carries what it is built from: a copy of its station, and of its exerc
 
 The app starts on **Projects**: a card for each project file in the `projects` folder of your folder and for each one opened from elsewhere, the latest first, with a picture of its station and how its last exercise check went. The switch on the right shows them as a list instead, which a click on a column's heading sorts: by **Last check**, those that failed come first. The app remembers which of the two you used, and how the list was sorted. A file from elsewhere says which folder it is in. Clicking a project opens it. While there are none, the page offers the ways to the first one: **New project**, the example station of each collection that is not hidden in **Settings › Collections**, or a project file. With projects on stations and on exercises, a choice shows either kind, and the search field (⌘F / Ctrl+F) finds a project by its name, station or exercise.
 
-- **New project** makes one from a station or from an exercise of your collections, or with an empty station to build, as a file in the `projects` folder of your folder. It is named after the station or exercise unless you give it a name, with a number where that name is taken. A project on an exercise has the station set up as the exercise says, and its check in the **Exercise** view. A new project means its PLC to be the soft PLC, so **Connect** runs its program at once; **Set up…** on the PLC chooses another way.
+- **New project** makes one from a station, an exercise or a [lesson](#lessons) of your collections, or with an empty station to build, as a file in the `projects` folder of your folder. It is named after the station or exercise unless you give it a name, with a number where that name is taken. A project on an exercise has the station set up as the exercise says, and its check in the **Exercise** view. A new project means its PLC to be the soft PLC, so **Connect** runs its program at once; **Set up…** on the PLC chooses another way.
 - **Open file…** opens a project file where it is, as does dropping it onto the page or double-clicking it; on a Mac also **File › Import Project File…** (⌘O). Nothing is copied: the changes go into that file.
 - A project's **⋯** menu, which a right click opens as well, renames the file, saves a copy of it elsewhere, hands it out, shows it in its folder, and deletes it, for good. A file opened from elsewhere is not deleted but taken off the list. One that was moved or deleted since is listed as missing, with **Locate…** to find it again.
 - **‹ Projects** in the top bar closes the project; on a Mac also **File › Close Project** (⌘W). Closing writes the file, disconnects every PLC and stops its soft PLCs; **Connect** loads and runs the program again after opening the project.

@@ -1,7 +1,7 @@
 <script setup lang="ts">
-import { computed, onBeforeUnmount, ref } from 'vue'
+import { onBeforeUnmount, ref } from 'vue'
 import { copyText } from '../../utils/clipboard'
-import { tokenize, type TokenKind } from '../editor/st'
+import StCode from './StCode.vue'
 import UiButton from '../../ui/UiButton.vue'
 import IconCopy from '~icons/fluent/copy-16-regular'
 import IconDone from '~icons/fluent/checkmark-16-regular'
@@ -9,18 +9,6 @@ import IconDone from '~icons/fluent/checkmark-16-regular'
 // An example in Structured Text under its heading, coloured as the editor colours code, with a
 // button that copies it.
 const props = defineProps<{ title: string; code: string }>()
-
-const CODE: Partial<Record<TokenKind, string>> = {
-  keyword: 'font-semibold text-[var(--t-code-keyword)]',
-  type: 'text-[var(--t-code-type)]',
-  function: 'text-[var(--t-code-function)]',
-  comment: 'italic text-[var(--t-code-comment)]',
-  string: 'text-[var(--t-code-string)]',
-  number: 'text-[var(--t-code-number)]',
-  bool: 'text-[var(--t-code-number)]',
-  address: 'text-[var(--t-code-address)]',
-}
-const tokens = computed(() => tokenize(props.code).map((t) => ({ text: t.text, cls: CODE[t.kind] ?? '' })))
 
 const copied = ref(false)
 let timer = 0
@@ -41,8 +29,6 @@ onBeforeUnmount(() => window.clearTimeout(timer))
         <component :is="copied ? IconDone : IconCopy" />{{ copied ? 'Copied' : 'Copy' }}
       </UiButton>
     </div>
-    <pre
-      class="m-0 rounded-control bg-s1 px-3 py-2 font-mono text-xs/[19px] break-words whitespace-pre-wrap [tab-size:4]"
-    ><span v-for="(t, i) in tokens" :key="i" :class="t.cls">{{ t.text }}</span></pre>
+    <pre class="m-0 rounded-control bg-s1 px-3 py-2 font-mono text-xs/[19px] break-words whitespace-pre-wrap [tab-size:4]"><StCode :code="code" /></pre>
   </div>
 </template>

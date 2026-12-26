@@ -534,7 +534,21 @@ watch(
   },
 )
 
-defineExpose({ focus: () => view.value?.focus() })
+// area gives where lines of the text are on the screen, brought into sight, for a
+// frame that stands 5 pixels off and covers no line beside them.
+function area(from: number, to: number): DOMRect | null {
+  const v = view.value
+  if (!v) return null
+  const line = (n: number) => v.state.doc.line(Math.min(Math.max(n, 1), v.state.doc.lines))
+  const box = v.scrollDOM.getBoundingClientRect()
+  const top = v.documentTop + v.lineBlockAt(line(from).from).top
+  const bottom = v.documentTop + v.lineBlockAt(line(to).from).bottom
+  if (top < box.top || bottom > box.bottom) v.dispatch({ effects: EditorView.scrollIntoView(line(from).from, { y: 'nearest' }) })
+  const left = v.contentDOM.getBoundingClientRect().left
+  const y = Math.max(top, box.top)
+  return new DOMRect(left + 4, y + 5, box.right - left - 18, Math.max(Math.min(bottom, box.bottom) - y - 10, 0))
+}
+defineExpose({ focus: () => view.value?.focus(), area })
 </script>
 
 <template>

@@ -2,6 +2,8 @@
 import { computed } from 'vue'
 import { mentorOn, nudge, openAt, unread, type Place } from '../../state/mentor'
 import { project } from '../../state/sim'
+import { inLesson } from '../../state/lesson'
+import { useRoute } from 'vue-router'
 import MentorIcon from './MentorIcon.vue'
 
 // Opens and folds the mentor's card, at the end of the bottom bar of the app and of the programming
@@ -12,12 +14,15 @@ const props = defineProps<{ place: Place }>()
 const off = computed(() => !!project.value?.noMentor)
 const open = computed(() => openAt.value === props.place)
 const news = computed(() => unread.value && (props.place === 'page' || !!nudge.value) && !off.value && !open.value)
+// In a lesson they stand at its foot already.
+const route = useRoute()
+const stands = computed(() => props.place === 'page' && inLesson.value && route.name === 'simulate')
 const toggle = () => (openAt.value = open.value ? null : props.place)
 </script>
 
 <template>
   <button
-    v-if="mentorOn && project"
+    v-if="mentorOn && project && !stands"
     class="flex h-6 shrink-0 cursor-default items-center gap-1.5 rounded-sm border-0 px-1.5 text-xs focus-visible:-outline-offset-2"
     :class="
       off

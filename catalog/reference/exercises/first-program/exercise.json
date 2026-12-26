@@ -51,12 +51,12 @@
       "until": {
         "sees": "in.S1"
       },
-      "done": "The Start button is start in the program. Further down is lGreen, the green light."
+      "done": "The Start button is `start` in the program. Further down is `lGreen`, the green light."
     },
     {
       "title": "Write your first line",
-      "why": "The sign := takes the value on its right and gives it to the name on its left. A line ends with a semicolon.",
-      "do": "Below END_VAR, give lGreen the value of start. Then press Run, and try the button.",
+      "why": "The sign `:=` takes the value on its right and gives it to the name on its left. A line ends with a semicolon.",
+      "do": "Below `END_VAR`, give `lGreen` the value of `start`. Then press Run, and try the button.",
       "show": "program",
       "until": {
         "check": [
@@ -79,19 +79,19 @@
           }
         ]
       },
-      "done": "The light follows the button. Each time round, the PLC reads start and gives its value to lGreen."
+      "done": "The light follows the button. Each time round, the PLC reads `start` and gives its value to `lGreen`."
     },
     {
       "title": "Watch it work",
       "why": "While the program runs, the values stand beside its names. That is how you find out what a program does.",
       "ask": {
-        "question": "What does start say while nobody presses the button?",
+        "question": "What does `start` say while nobody presses the button?",
         "answers": [
           "TRUE",
           "FALSE"
         ],
         "right": 2,
-        "because": "Not pressed is FALSE, pressed is TRUE."
+        "because": "Not pressed is `FALSE`, pressed is `TRUE`."
       },
       "do": "Press Start, and watch the two values in the program.",
       "show": "program",

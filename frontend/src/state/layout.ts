@@ -18,3 +18,6 @@ export const wiringDetailsWidth = stored('layout.wiringDetails', 440)
 // Whether the exercise editor shows how its parts work, in a column at the right, and how wide.
 export const exerciseHelpOpen = stored('layout.exerciseHelp', true)
 export const exerciseHelpWidth = stored('layout.exerciseHelpWidth', 340)
+
+// The height of the program below the machine in a lesson.
+export const lessonProgramHeight = stored('layout.lessonProgram', 300)
