@@ -368,6 +368,14 @@ export function NewProject(name: string, base: $models.Base): $CancellablePromis
 }
 
 /**
+ * Nudge says that a window is about to say what is due, and whether it is to: another window may
+ * have said it already.
+ */
+export function Nudge(stage: string): $CancellablePromise<boolean> {
+    return $Call.ByID(803133893, stage);
+}
+
+/**
  * OpenProjectFile opens a .taktwin-project file where it is, such as one in the user
  * folder's projects, one dropped onto the window or one double-clicked. Its station loads
  * from the collections it carries; its changes are saved into it. A file that does not
@@ -478,6 +486,14 @@ export function Projects(): $CancellablePromise<$models.ProjectInfo[] | null> {
  */
 export function PutBack(part: string, plc: string): $CancellablePromise<$models.OriginalInfo> {
     return $Call.ByID(510936836, part, plc);
+}
+
+/**
+ * Question is a text to ask someone for help with: the exercise, the line at which its last
+ * check failed, and what was measured then.
+ */
+export function Question(): $CancellablePromise<string> {
+    return $Call.ByID(3784745870);
 }
 
 /**
@@ -798,4 +814,12 @@ export function UpdateCollections(): $CancellablePromise<model$0.Scene> {
  */
 export function UseSolution(): $CancellablePromise<$models.SolutionInfo> {
     return $Call.ByID(307853442);
+}
+
+/**
+ * Worked tells the clock that someone does something in a window of the app, and gives what the
+ * mentor has to say. It stays due until Nudge says that it is being said.
+ */
+export function Worked(): $CancellablePromise<$models.Nudge> {
+    return $Call.ByID(1368451506);
 }

@@ -4,6 +4,7 @@ import (
 	"errors"
 	"fmt"
 	"strings"
+	"time"
 
 	"github.com/toblu96/taktwin/internal/engine"
 	"github.com/toblu96/taktwin/internal/lookback"
@@ -170,6 +171,9 @@ func (s *Service) setup() string {
 
 // count notes how a check went that ran to its end, in its state and for the next. Under c.mu.
 func (c *checking) count(project, with string) {
+	if c.clock.project == project && c.clock.exercise == c.state.Exercise {
+		c.clock.checked(time.Now(), c.state)
+	}
 	t := &c.tries
 	if t.project != project || t.exercise != c.state.Exercise {
 		*t = tries{project: project, exercise: c.state.Exercise}
@@ -193,4 +197,8 @@ func (c *checking) count(project, with string) {
 	}
 	t.failed, t.line, t.with = true, line, with
 	c.state.Fails = t.fails
+	// The third time, the mentor sends to someone else, so the clock has nothing to add.
+	if t.fails == 3 {
+		c.clock.said = 2
+	}
 }
