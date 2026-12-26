@@ -5,11 +5,12 @@ import { ProgramService, Service, SettingsService, type CheckState, type Program
 import type { Mood } from '../../../branding/mascot/mascot.js'
 import { router } from '../router'
 import { question } from './ask'
-import { checkState, standsAsFailed, unwatchCheck, useSheet, watchCheck, wentOn } from './check'
+import { checkState, standsAsFailed, startCheck, unwatchCheck, useSheet, watchCheck, wentOn } from './check'
 import { leave, moments, play, steps } from './laststeps'
 import { panelOpen, panelTab } from './panel'
+import { copyText } from '../utils/clipboard'
 import { setEditing } from './project-view'
-import { connectAsPlanned, openProgram, plcStates, project, refreshPlcs, simulation } from './sim'
+import { connectAsPlanned, openProgram, plcStates, programming, project, refreshPlcs, simulation } from './sim'
 
 // The mentor: Takt and Twin help when a station does not do what it should. Their button is at the
 // end of the bottom bar, in the app and in the programming tool, and opens a card above it. Asked,
@@ -24,6 +25,9 @@ import { connectAsPlanned, openProgram, plcStates, project, refreshPlcs, simulat
 // the last steps again (laststeps.ts). Then they ask which part should have moved, and go back
 // from the part that was clicked to its output and the lines that switch it. They say what was
 // measured, never what the mistake is, and give a hint only where one is certain.
+//
+// They also notice when someone does not get any further with an exercise: the app counts the work
+// since a new line of its check passed, over all windows, and says when it is time for a word.
 
 // Whether the settings have the mentor, kept in step by every window.
 export const mentorOn = ref(false)
@@ -93,6 +97,7 @@ watch([mentorOn, () => project.value?.noMentor], ([on, off]) => {
   if (!on || off) {
     openAt.value = null
     talk.value = null
+    nudge.value = null
     unread.value = false
   }
 })
@@ -138,6 +143,7 @@ export function followChecks() {
     if (!st || !mayCome() || router.currentRoute.value.meta.edit) return
     if (st.running && !was?.running) {
       talk.value = null
+      nudge.value = null
       folded = false
       if (!question.value) openAt.value = 'page'
     } else if (!st.running && was?.running) checked(st)
@@ -159,7 +165,7 @@ function checked(st: CheckState) {
 }
 
 // A result that nobody turns to makes room after ten seconds of other work, and stays in the
-// button. What is done in the card itself is no other work.
+// button; so does a word to someone who is stuck. What is done in the card itself is no other work.
 let folds = 0
 function foldsAfterWork() {
   window.clearTimeout(folds)
@@ -168,9 +174,9 @@ function foldsAfterWork() {
     window.removeEventListener('pointerdown', begins, true)
     window.removeEventListener('keydown', begins, true)
     folds = window.setTimeout(() => {
-      if (talk.value !== 'result' || openAt.value !== 'page') return
+      if (!openAt.value || (!nudge.value && (talk.value !== 'result' || openAt.value !== 'page'))) return
       openAt.value = null
-      void nextTick(() => (unread.value = !!checkState.value?.lines?.length && !checkState.value.lines.at(-1)!.ok))
+      void nextTick(() => (unread.value = !!nudge.value || (!!checkState.value?.lines?.length && !checkState.value.lines.at(-1)!.ok)))
     }, 10000)
   }
   window.addEventListener('pointerdown', begins, true)
@@ -188,8 +194,94 @@ watch(openAt, (now) => {
   if (!now && talk.value === 'result' && checkState.value?.lines?.at(-1)?.ok) talk.value = null
 })
 
+// What they say to someone who does not get any further: to take one thing at a time, at the line
+// the last check failed at, or to ask someone. It stays until the next check.
+export const nudge = ref<{ stage: 'one' | 'ask'; line: string } | null>(null)
+watch(
+  () => project.value?.name,
+  () => (nudge.value = null),
+)
+
+// Tells the app of the work done in this window, every ten seconds at most, and says what it has to
+// say in the window where the work is: never while someone types, a question is open, a check runs
+// or they are talked with already. Writing an exercise or a station is no such work.
+export function followWork(ownWindow = false) {
+  void watchCheck()
+  let told = 0
+  let typed = 0
+  let waits = 0
+  const mayNot = () => !mayCome() || !project.value?.exercise || !!router.currentRoute.value.meta.edit
+  const speak = async (due: { stage: string; line: string }) => {
+    if (mayNot()) return window.clearInterval(waits)
+    if (Date.now() - typed < 20000 || question.value || checkState.value?.running || (openAt.value && talk.value)) return
+    window.clearInterval(waits)
+    // Another window may have said it by now.
+    if (!(await Service.Nudge(due.stage))) return
+    nudge.value = { stage: due.stage as 'one' | 'ask', line: due.line }
+    talk.value = null
+    openAt.value = ownWindow || programming.value !== null ? 'program' : 'page'
+    foldsAfterWork()
+  }
+  const works = async (e: Event) => {
+    if (e instanceof PointerEvent && e.type === 'pointermove' && !e.buttons) return
+    const now = Date.now()
+    if (e.type === 'keydown') typed = now
+    if (now - told < 10000 || mayNot()) return
+    told = now
+    const due = await Service.Worked().catch(() => null)
+    window.clearInterval(waits)
+    if (due?.stage) waits = window.setInterval(() => void speak(due), 1000)
+  }
+  for (const kind of ['pointerdown', 'pointermove', 'wheel', 'keydown']) window.addEventListener(kind, (e) => void works(e), { capture: true, passive: true })
+}
+
+// Time to ask someone: with a text to send, which says what was measured.
+const copied = ref(false)
+const toAsk = (line: string): Advice => ({
+  mood: 'calling',
+  title: 'Time to ask someone',
+  text: line ? `Show your teacher the line “${line}”, or send them the question.` : 'Show your teacher how far you are, or send them the question.',
+  action: {
+    label: copied.value ? 'Copied' : 'Copy the question',
+    run: async () => {
+      await copyText(await Service.Question())
+      copied.value = true
+      window.setTimeout(() => (copied.value = false), 1500)
+    },
+  },
+})
+function oneThing(line: string, tool?: Tool): Advice {
+  const check = async () => {
+    await startCheck(project.value!.exercise!)
+    // A window of its own stays: the check shows in the app's.
+    if (tool && !tool.leave) return
+    await tool?.leave?.()
+    if (!['simulate', 'exercise'].includes(String(router.currentRoute.value.name))) await toStation()
+  }
+  if (!line)
+    return {
+      mood: 'thinking',
+      title: 'How far are you?',
+      text: 'A check shows which line is next, even if the program is not finished.',
+      action: { label: 'Check it', run: check },
+    }
+  const again = async () => {
+    await tool?.leave?.()
+    await showSteps()
+  }
+  const stands = standsAsFailed.value && moments.value.length && (!tool || tool.leave)
+  return {
+    mood: 'showing',
+    title: 'One thing at a time',
+    text: `Only this line now: “${line}”. The rest can wait.`,
+    action: stands ? { label: 'Show the last steps', run: again } : { label: 'Check again', run: check },
+  }
+}
+
 async function showSteps() {
   await toStation()
+  nudge.value = null
+  openAt.value = 'page'
   panelOpen.value = true
   panelTab.value = 'steps'
   talk.value = 'steps'
@@ -275,7 +367,7 @@ function result(): Advice | null {
       text: 'Nothing in your program has changed since then.',
       action: soft.length ? { label: 'Open the program', run: () => toProgram(soft[0]) } : show,
     }
-  if ((st.fails ?? 0) >= 3) return { mood: 'calling', title: 'Time to ask someone', text: 'Show your teacher this line and the last steps.', action: show }
+  if (st.fails === 3) return toAsk(last.line)
   const text = now?.fellOff
     ? 'A workpiece fell off on the way.'
     : now?.hits?.length
@@ -288,8 +380,9 @@ function result(): Advice | null {
 
 // What the programming tool knows that the simulation does not: whether it shows changes that are not
 // saved yet, how many mistakes are in the programs, how it saves, loads and runs the one in front,
-// and how it goes to the first mistake.
-export type Tool = { unsaved: () => boolean; mistakes: () => number; run: () => unknown; show: () => unknown }
+// how it goes to the first mistake, and how it makes room for the station,
+// which it covers unless it has a window of its own.
+export type Tool = { leave?: () => unknown; unsaved: () => boolean; mistakes: () => number; run: () => unknown; show: () => unknown }
 
 // Loads and runs a program; one with mistakes opens, as they are marked there.
 const runs = (id: string, tool?: Tool) => async () => {
@@ -336,6 +429,8 @@ export function useAdvice(place: Place, tool?: Tool) {
       const done = sheet.lines.value.filter((l) => l.state === 'passed').length
       return { mood: 'watching', title: 'We’re watching, too', text: `${done} of ${sheet.lines.value.length} lines so far.` }
     }
+
+    if (nudge.value?.stage === 'ask') return toAsk(nudge.value.line)
 
     if (s.ioTest)
       return {
@@ -402,7 +497,8 @@ export function useAdvice(place: Place, tool?: Tool) {
     const about = place === 'page' ? result() : null
     if (about) return (talk.value === 'result' && check?.lines?.at(-1)?.ok === false && halted) || about
 
-    if (s.paused)
+    // A check starts the station afresh, so to someone who is stuck it does not matter that it stands.
+    if (s.paused && !nudge.value)
       return {
         mood: 'asleep',
         title: 'The station is paused',
@@ -420,7 +516,7 @@ export function useAdvice(place: Place, tool?: Tool) {
       }
     if (halted) return halted
 
-    if (s.fellOff || s.hits?.length)
+    if ((s.fellOff || s.hits?.length) && !nudge.value)
       return {
         mood: 'startled',
         title: s.fellOff ? (s.fellOff === 1 ? 'A workpiece fell off' : `${s.fellOff} workpieces fell off`) : 'Something was hit',
@@ -446,6 +542,8 @@ export function useAdvice(place: Place, tool?: Tool) {
         action: { label: n === 1 ? 'Release it' : 'Release them', run: () => ProgramService.Release(forced.id, '') },
       }
     }
+
+    if (nudge.value) return oneThing(nudge.value.line, tool)
 
     const at = plcs.find((p) => p.step)?.step
     const where = at ? `The program is in step ${at.number}.` : 'The PLC is connected and its program runs.'

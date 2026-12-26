@@ -672,7 +672,7 @@ class Pen {
         // The list of the check, ticked off line by line. Every exercise has one, whatever its station.
         if (!front) break
         const y = 222
-        const [x0, x1] = [-22, 78]
+        const [x0, x1] = [-34, 62]
         this.shade(x0, x1, y - 26, y + 4, 0.16)
         this.box(x0 + 22, x1 - 22, y - 26, y + 4, 0, 10, dark, 3)
         this.box(x0, x1, y - 14, y - 4, 10, 144, { top: '#ffffff', front: '#f4f6f7', side: '#a5afb5' }, 5)

@@ -81,6 +81,11 @@ func TestAFailedCheckCanBeLookedBackAt(t *testing.T) {
 		t.Errorf("a changed program that fails at the same line: %+v", st)
 	}
 
+	line := st.Lines[len(st.Lines)-1].Line
+	if q, err := s.Question(); err != nil || !strings.Contains(q, line) || !strings.Contains(q, "The program was in step ") {
+		t.Errorf("the question to ask someone with: %q, %v", q, err)
+	}
+
 	if err := (SettingsService{}).SetMentor(false); err != nil {
 		t.Fatal(err)
 	}

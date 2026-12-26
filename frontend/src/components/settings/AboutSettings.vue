@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, onUnmounted, ref } from 'vue'
-import { Clipboard } from '@wailsio/runtime'
+import { copyText } from '../../utils/clipboard'
 import { SettingsService } from '../../../bindings/github.com/toblu96/taktwin/internal/simapp'
 import { checkForUpdate, checking, downloaded, installing, restartForUpdate, restarting, setAutoCheck, showUpdate, step, update } from '../../state/update'
 import UiButton from '../../ui/UiButton.vue'
@@ -32,11 +32,7 @@ let timer = 0
 async function copy() {
   let text = await SettingsService.Details()
   if (update.value?.problem) text += `Updates: ${update.value.problem}\n`
-  try {
-    await Clipboard.SetText(text)
-  } catch {
-    await navigator.clipboard?.writeText(text).catch(() => undefined)
-  }
+  await copyText(text)
   copied.value = true
   window.clearTimeout(timer)
   timer = window.setTimeout(() => (copied.value = false), 2500)

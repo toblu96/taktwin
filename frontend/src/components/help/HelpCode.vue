@@ -1,6 +1,6 @@
 <script setup lang="ts">
-import { Clipboard } from '@wailsio/runtime'
 import { computed, onBeforeUnmount, ref } from 'vue'
+import { copyText } from '../../utils/clipboard'
 import { tokenize, type TokenKind } from '../editor/st'
 import UiButton from '../../ui/UiButton.vue'
 import IconCopy from '~icons/fluent/copy-16-regular'
@@ -25,11 +25,7 @@ const tokens = computed(() => tokenize(props.code).map((t) => ({ text: t.text, c
 const copied = ref(false)
 let timer = 0
 async function copy() {
-  try {
-    await Clipboard.SetText(props.code)
-  } catch {
-    await navigator.clipboard?.writeText(props.code).catch(() => undefined)
-  }
+  await copyText(props.code)
   copied.value = true
   window.clearTimeout(timer)
   timer = window.setTimeout(() => (copied.value = false), 1500)

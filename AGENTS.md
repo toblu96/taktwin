@@ -100,7 +100,7 @@ Then open `http://127.0.0.1:8765/`. Questions are the app's own there too, and w
 - `internal/model`: reads and validates the files, and resolves a station into numbers.
 - `internal/fields`: the fields of a file that this version does not know, named and kept.
 - `internal/sim` and `internal/engine`: the simulation.
-- `internal/simapp`: the Wails services the frontend calls. Projects are in `projects.go`, saving their files in place in `document.go`, their originals in `original.go`, project files and hand-outs in `exercisefile.go`, an exercise's solution and its check in `solution.go`, the builder in `builder.go`.
+- `internal/simapp`: the Wails services the frontend calls. Projects are in `projects.go`, saving their files in place in `document.go`, their originals in `original.go`, project files and hand-outs in `exercisefile.go`, an exercise's solution and its check in `solution.go`, the clock that notices when someone is stuck in `clock.go`, the builder in `builder.go`.
 - `internal/modhelp`: the help of a module, worked out by running it, with what its author wrote in `help`. A mistake there never keeps the module from loading: it is a `Problem`, which the Library shows and `-validate` fails on.
 - `internal/lookback`: the last steps of a check that failed, recorded and told for the mentor. It says what was measured, never what the mistake is.
 - `internal/link`: connections to external PLCs.

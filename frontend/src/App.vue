@@ -18,7 +18,7 @@ import { pictureSoon } from './state/picture'
 import { connectUpdates } from './state/update'
 import { trackEvents } from './state/events'
 import { panelKeys } from './state/panel'
-import { followChecks, followMentor } from './state/mentor'
+import { followChecks, followMentor, followWork } from './state/mentor'
 import MentorCorner from './components/mentor/MentorCorner.vue'
 
 const route = useRoute()
@@ -35,6 +35,7 @@ onMounted(() => {
   panelKeys()
   followMentor()
   followChecks()
+  followWork()
 })
 </script>
 
