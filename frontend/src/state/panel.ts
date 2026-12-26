@@ -8,6 +8,9 @@ import { stored } from '../ui/stored'
 // show and hide it there, and do nothing on a page without one.
 export const panelOpen = stored('panel.open', true)
 
+// The tab in front below the simulation: what happened, or the last steps of a check that failed.
+export const panelTab = ref('events')
+
 const shown = ref(0)
 export const panelHere = computed(() => shown.value > 0)
 export const panelArrived = () => shown.value++

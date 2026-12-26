@@ -255,6 +255,17 @@ export interface CheckState {
      * start or the solution; a check of the PLC as it is connected has none.
      */
     "version"?: string;
+
+    /**
+     * Recorded says that the line that failed can be looked back at (LastSteps). Fails is how
+     * many times in a row the same line has failed, each time with something changed, Unchanged
+     * says that nothing was since the last time, and FailedBefore that a check that passed had
+     * failed before.
+     */
+    "recorded"?: boolean;
+    "fails"?: number;
+    "unchanged"?: boolean;
+    "failedBefore"?: boolean;
 }
 
 /**

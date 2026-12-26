@@ -5,7 +5,7 @@ import { ProgramService, Service } from '../../../bindings/github.com/toblu96/ta
 import type { EditorState, ProgramProject, ProgramStation, ProgramStatus } from '../../../bindings/github.com/toblu96/taktwin/internal/simapp/models'
 import type { Diagnostic, WatchVar } from '../../../bindings/github.com/toblu96/taktwin/st/models'
 import { putBack } from '../../state/original'
-import { followStation, project as openProject } from '../../state/sim'
+import { followStation, programmingAt, project as openProject } from '../../state/sim'
 import SaveStatus from '../shell/SaveStatus.vue'
 import MentorButton from '../mentor/MentorButton.vue'
 import MentorCorner from '../mentor/MentorCorner.vue'
@@ -670,9 +670,12 @@ async function jump(plc: string, d: Diagnostic) {
     await openFile(plc, TASK)
     return
   }
-  await openFile(plc, d.pos.file)
-  const t = tabs.value.find((x) => x.plc === plc && x.name === d.pos.file && !x.diff)
-  if (t) t.goto = { line: d.pos.line, col: d.pos.col, n: (t.goto?.n ?? 0) + 1 }
+  await goTo(plc, d.pos.file, d.pos.line, d.pos.col)
+}
+async function goTo(plc: string, file: string, line: number, col = 1) {
+  await openFile(plc, file)
+  const t = tabs.value.find((x) => x.plc === plc && x.name === file && !x.diff)
+  if (t) t.goto = { line, col, n: (t.goto?.n ?? 0) + 1 }
 }
 
 const marksOf = (t: Tab) =>
@@ -1300,6 +1303,10 @@ onMounted(async () => {
   void loadLibrary()
   await load()
   if (props.mode === 'diff') await compare()
+  // Opened for one line of the program, it goes there.
+  const at = props.window ? null : programmingAt.value
+  programmingAt.value = null
+  if (at) await goTo(home.value, at.file, at.line)
 })
 onUnmounted(() => {
   window.clearInterval(timer)

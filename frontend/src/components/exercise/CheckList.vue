@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { nextTick, onMounted, onUnmounted, ref, watch } from 'vue'
-import { loadLines, notSetUp, startCheck, stopCheck, unconnected, unwatchCheck, useSheet, watchCheck } from '../../state/check'
+import { loadLines, notSetUp, standsAsFailed, startCheck, stopCheck, unconnected, unwatchCheck, useSheet, watchCheck } from '../../state/check'
 import { simulation } from '../../state/sim'
 import CheckIcon from './CheckIcon.vue'
 import CheckProgress from './CheckProgress.vue'
@@ -71,7 +71,7 @@ async function run(job: () => Promise<unknown>) {
     <p v-if="result?.running && snapshot?.paused" class="m-0 mt-2 flex items-start gap-1.5 text-xs text-muted" role="status">
       <IconPause class="mt-px size-4 shrink-0" />The station is paused, and the check waits with it. Resume it in the top bar.
     </p>
-    <p v-if="result?.paused && !result.running && snapshot?.paused" class="m-0 mt-2 flex items-start gap-1.5 text-xs text-muted" role="status">
+    <p v-if="result && standsAsFailed" class="m-0 mt-2 flex items-start gap-1.5 text-xs text-muted" role="status">
       <IconPause class="mt-px size-4 shrink-0" />The station is paused where the line failed. Look at it as it was, then resume it in the top bar.
     </p>
     <UiMessage v-if="result?.error || error" class="mt-2">{{ result?.error || error }}</UiMessage>

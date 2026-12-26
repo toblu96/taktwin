@@ -203,6 +203,11 @@ func (s *ContinueStmt) stmtPos() Pos { return s.Pos }
 func (s *ReturnStmt) stmtPos() Pos   { return s.Pos }
 func (s *EmptyStmt) stmtPos() Pos    { return s.Pos }
 
+// StmtPos is where a statement starts, and ExprPos where an expression is, for reading a program
+// without running it.
+func StmtPos(s Stmt) Pos { return s.stmtPos() }
+func ExprPos(e Expr) Pos { return e.exprPos() }
+
 // Expr is an expression.
 type Expr interface{ exprPos() Pos }
 

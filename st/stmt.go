@@ -29,6 +29,9 @@ func (c *compiler) stmt(s Stmt) func(fr *frame) ctl {
 		if fr.rt.budget--; fr.rt.budget < 0 {
 			fail(pos, "the watchdog stopped the program: a cycle ran too long, maybe in an endless loop")
 		}
+		if fr.rt.Trace != nil {
+			fr.rt.Trace(pos)
+		}
 	}
 	switch s := s.(type) {
 	case *EmptyStmt:

@@ -17,6 +17,7 @@ import UiSwitch from '../ui/UiSwitch.vue'
 import UiCheckbox from '../ui/UiCheckbox.vue'
 import UiPictureChoice from '../ui/UiPictureChoice.vue'
 import UiProgress from '../ui/UiProgress.vue'
+import UiSlider from '../ui/UiSlider.vue'
 import UiSettings from '../ui/UiSettings.vue'
 import UiSettingsRow from '../ui/UiSettingsRow.vue'
 import UiStateIcon from '../ui/UiStateIcon.vue'
@@ -88,6 +89,7 @@ const testing = ref(false)
 // A value that changes ten times a second, as a live one does, for the field that keeps what is typed.
 const tick = ref(0)
 window.setInterval(() => tick.value++, 100)
+const moment = ref(12)
 const ticked = ref(true)
 const treeOpen = ref(true)
 const picked = ref('b2')
@@ -248,6 +250,8 @@ const detailSize = ref(220)
           <UiSwitch v-model="testing" label="An amber switch with an icon" :icon="IconHand" hide-label color="amber" />
           <UiCheckbox v-model="ticked" label="A checkbox" />
           <UiProgress class="w-40" :value="tick % 100" :max="100" label="Progress" />
+          <UiSlider v-model="moment" class="w-40" :max="20" :step="0.1" label="A slider" />
+          <UiSlider v-model="moment" class="w-40" :max="20" label="A slider that is off" disabled />
           <UiSwitch v-model="editMode" label="Edit" :icon="IconEditFilled" />
           <LockToggle v-model="unlocked" label="Pin I5" />
           <LockToggle :model-value="false" label="A locked toggle that cannot change" disabled />

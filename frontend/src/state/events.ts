@@ -65,7 +65,7 @@ export function trackEvents() {
       links = []
     },
   )
-  watch(simulation.snapshot, (s) => {
+  watch(simulation.live, (s) => {
     if (!s) return
     if (s.time < time) {
       hits = fell = 0

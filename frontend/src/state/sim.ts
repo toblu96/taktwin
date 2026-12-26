@@ -37,6 +37,23 @@ export function createSim(api: SimApi) {
   // ever replaced as a whole.
   const snapshot = shallowRef<Snapshot | null>(null)
 
+  // What the station does now. The snapshot is the same, but while an earlier moment of the station
+  // is looked at (showEarlier): everything that shows the station then shows it as it was, and what
+  // happens to it now is only here.
+  const live = shallowRef<Snapshot | null>(null)
+  const earlier = shallowRef<Snapshot | null>(null)
+  function heard(now: Snapshot | null) {
+    live.value = now
+    if (!now) earlier.value = null
+    if (!earlier.value) snapshot.value = now
+  }
+  function showEarlier(then: Snapshot | null) {
+    earlier.value = then
+    const now = live.value
+    snapshot.value = then && now ? { ...then, paused: now.paused, speed: now.speed, speedHeld: now.speedHeld, reaches: now.reaches } : now
+  }
+  const looksBack = computed(() => !!earlier.value)
+
   // The module instance that is selected. Null shows the station.
   const selection = ref<string | null>(null)
 
@@ -56,6 +73,8 @@ export function createSim(api: SimApi) {
     { flush: 'sync' },
   )
   function pickWorkpiece(id: number | null) {
+    // One of an earlier moment may be somewhere else by now.
+    if (looksBack.value) return
     if (id !== null) selection.value = null
     workpiece.value = id
   }
@@ -128,6 +147,10 @@ export function createSim(api: SimApi) {
     service: api,
     scene,
     snapshot,
+    live,
+    heard,
+    showEarlier,
+    looksBack,
     selection,
     selected,
     workpiece,
@@ -196,7 +219,7 @@ export async function reloadFiles() {
 // disconnected, as on a restart.
 export async function reloadStation() {
   simulation.selection.value = null
-  simulation.snapshot.value = null
+  simulation.heard(null)
   simulation.scene.value = await Service.ReloadStation()
   await refreshProject()
 }
@@ -266,7 +289,7 @@ async function show(next: Promise<Scene>, to: 'simulate' | 'build' | 'write' = '
   programming.value = null
   editingConnection.value = null
   simulation.selection.value = null
-  simulation.snapshot.value = null
+  simulation.heard(null)
   simulation.scene.value = await next
   await refreshProject()
   await router.push({ name: to })
@@ -318,7 +341,7 @@ export async function closeProject() {
   editingConnection.value = null
   await Service.CloseProject()
   simulation.selection.value = null
-  simulation.snapshot.value = null
+  simulation.heard(null)
   simulation.scene.value = null
   project.value = null
   saveState.value = null
@@ -381,7 +404,16 @@ export const programming = ref<string | null>(null)
 export const programmingOn = ref<'simulation' | 'exercise'>('simulation')
 export const programmingVersion = ref('')
 export const programmingMode = ref<'edit' | 'diff'>('edit')
-export function openProgram(plc: string, version = '', mode: 'edit' | 'diff' = 'edit', on: 'simulation' | 'exercise' = 'simulation') {
+// Where it opens the program: a line of a file, or where it was left.
+export const programmingAt = shallowRef<{ file: string; line: number } | null>(null)
+export function openProgram(
+  plc: string,
+  version = '',
+  mode: 'edit' | 'diff' = 'edit',
+  on: 'simulation' | 'exercise' = 'simulation',
+  at: { file: string; line: number } | null = null,
+) {
+  programmingAt.value = at
   programmingVersion.value = version
   programmingMode.value = mode
   programmingOn.value = on
@@ -446,7 +478,7 @@ export async function disconnectPlc(id: string) {
 // again when the simulation changed to another project.
 let following = false
 export async function followStation() {
-  if (!following) Events.On('sim:snapshot', (event) => (simulation.snapshot.value = event.data as Snapshot))
+  if (!following) Events.On('sim:snapshot', (event) => simulation.heard(event.data as Snapshot))
   following = true
   await refreshProject()
   simulation.scene.value = project.value ? await Service.Scene() : null
@@ -454,7 +486,7 @@ export async function followStation() {
 
 export function connect() {
   Events.On('sim:snapshot', (event) => {
-    simulation.snapshot.value = event.data as Snapshot
+    simulation.heard(event.data as Snapshot)
   })
   // The commands of the app's menu, which only a Mac has. A question on the page comes first.
   Events.On('menu:command', (event) => {

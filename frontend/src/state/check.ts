@@ -1,5 +1,5 @@
 import { Events } from '@wailsio/runtime'
-import { computed, ref, type Ref } from 'vue'
+import { computed, ref, watch, type Ref } from 'vue'
 import { Service, type CheckState } from '../../bindings/github.com/toblu96/taktwin/internal/simapp'
 import type { Check, Timing } from '../../bindings/github.com/toblu96/taktwin/internal/exercise'
 import { connectAsPlanned, plcStates, simulation } from './sim'
@@ -34,12 +34,26 @@ export function unwatchCheck() {
   if (--watching === 0) off?.()
 }
 
+// Whether the station went on since the last check ended: resumed, or started again.
+export const wentOn = ref(false)
+watch(simulation.live, (now, was) => {
+  if (checkState.value?.running) return
+  if ((!now?.paused && was?.paused) || (now?.time ?? 0) < (was?.time ?? 0)) wentOn.value = true
+})
+
+// Whether the station still stands as it was when a line failed.
+export const standsAsFailed = computed(() => {
+  const st = checkState.value
+  return !!st?.paused && !st.running && !wentOn.value && !!simulation.live.value?.paused
+})
+
 // A line that fails shows the modules it was about in the station, which the check paused as it
 // was then; the next check starts with none shown.
 function follow(was: CheckState | null, st: CheckState) {
   const { highlight } = simulation
   if (st.running && !was?.running) {
     highlight.value = null
+    wentOn.value = false
     return
   }
   const last = st.lines?.at(-1)

@@ -1,9 +1,13 @@
 import { Events } from '@wailsio/runtime'
-import { computed, ref, watch } from 'vue'
-import { ProgramService, Service, SettingsService, type ProgramStatus } from '../../bindings/github.com/toblu96/taktwin/internal/simapp'
+import { computed, nextTick, ref, shallowRef, watch } from 'vue'
+import type { Part, Place as ProgramPlace } from '../../bindings/github.com/toblu96/taktwin/internal/lookback'
+import { ProgramService, Service, SettingsService, type CheckState, type ProgramStatus } from '../../bindings/github.com/toblu96/taktwin/internal/simapp'
 import type { Mood } from '../../../branding/mascot/mascot.js'
 import { router } from '../router'
-import { checkState, unwatchCheck, useSheet, watchCheck } from './check'
+import { question } from './ask'
+import { checkState, standsAsFailed, unwatchCheck, useSheet, watchCheck, wentOn } from './check'
+import { leave, moments, play, steps } from './laststeps'
+import { panelOpen, panelTab } from './panel'
 import { setEditing } from './project-view'
 import { connectAsPlanned, openProgram, plcStates, project, refreshPlcs, simulation } from './sim'
 
@@ -15,6 +19,11 @@ import { connectAsPlanned, openProgram, plcStates, project, refreshPlcs, simulat
 // something fell or was hit, changes are not loaded, values are forced. Is it none of them,
 // everything runs, and the program is where to look. They only say what the simulation knows, for
 // any station, and say none of it for a fault a teacher switched on.
+//
+// A check brings their card by itself: they watch, and when a line fails, they offer to go through
+// the last steps again (laststeps.ts). Then they ask which part should have moved, and go back
+// from the part that was clicked to its output and the lines that switch it. They say what was
+// measured, never what the mistake is, and give a hint only where one is certain.
 
 // Whether the settings have the mentor, kept in step by every window.
 export const mentorOn = ref(false)
@@ -81,7 +90,11 @@ watch(openAt, async (now, was) => {
 
 // Switched off, in the settings or by the exercise, it goes at once.
 watch([mentorOn, () => project.value?.noMentor], ([on, off]) => {
-  if (!on || off) openAt.value = null
+  if (!on || off) {
+    openAt.value = null
+    talk.value = null
+    unread.value = false
+  }
 })
 
 // On another page the card folds into its button, as what it says may not be about that page.
@@ -89,11 +102,12 @@ router.afterEach((to, from) => {
   if (to.name !== from.name && openAt.value === 'page') openAt.value = null
 })
 
-// Opens the program of a PLC, over the simulation, where it can be seen running.
-async function toProgram(id: string) {
+// Opens the program of a PLC, over the simulation, where it can be seen running, at a line of it.
+async function toProgram(id: string, at: { file: string; line: number } | null = null) {
   await router.push({ name: 'simulate' })
-  openProgram(id, programs.value[id]?.version ?? '')
+  openProgram(id, programs.value[id]?.version ?? '', 'edit', 'simulation', at)
 }
+export const openPlace = (at: ProgramPlace) => toProgram(at.plc === simulation.scene.value?.plcs?.[0]?.module ? '' : at.plc, at)
 async function toPlc(module: string | null) {
   await router.push({ name: 'simulate' })
   simulation.selection.value = module
@@ -101,24 +115,212 @@ async function toPlc(module: string | null) {
 
 const sheet = useSheet(() => project.value?.exercise)
 
+// Where the talk about a check is: at its result, at the last steps, at the question which part
+// should have moved, at a part that was clicked, or at a hint. Null while there is none: a failed
+// check is over once the station goes on.
+const talk = ref<'result' | 'steps' | 'question' | 'part' | 'hint' | null>(null)
+const part = shallowRef<Part | null>(null)
+
+// Whether they have something to say that nobody has seen yet, which their button shows.
+export const unread = ref(false)
+watch(openAt, (now) => {
+  if (now) unread.value = false
+})
+
+// The card opens as a check starts, if it runs on a page of the station rather than in an exercise
+// being written, and has the result at once. Folded meanwhile, it stays folded, and its button
+// says that there is a result.
+let folded = false
+const mayCome = () => mentorOn.value && !!project.value && !project.value.noMentor
+export function followChecks() {
+  void watchCheck()
+  watch(checkState, (st, was) => {
+    if (!st || !mayCome() || router.currentRoute.value.meta.edit) return
+    if (st.running && !was?.running) {
+      talk.value = null
+      folded = false
+      if (!question.value) openAt.value = 'page'
+    } else if (!st.running && was?.running) checked(st)
+  })
+  watch(openAt, (now, was) => {
+    if (was === 'page' && !now && checkState.value?.running) folded = true
+  })
+}
+function checked(st: CheckState) {
+  if (st.stopped || st.error || !st.lines?.length) {
+    talk.value = null
+    if (openAt.value === 'page') openAt.value = null
+    return
+  }
+  talk.value = 'result'
+  if (folded || question.value) unread.value = !st.lines.at(-1)!.ok
+  else openAt.value = 'page'
+  foldsAfterWork()
+}
+
+// A result that nobody turns to makes room after ten seconds of other work, and stays in the
+// button. What is done in the card itself is no other work.
+let folds = 0
+function foldsAfterWork() {
+  window.clearTimeout(folds)
+  const begins = (e: Event) => {
+    if (e.target instanceof Element && e.target.closest('[data-mentor]')) return
+    window.removeEventListener('pointerdown', begins, true)
+    window.removeEventListener('keydown', begins, true)
+    folds = window.setTimeout(() => {
+      if (talk.value !== 'result' || openAt.value !== 'page') return
+      openAt.value = null
+      void nextTick(() => (unread.value = !!checkState.value?.lines?.length && !checkState.value.lines.at(-1)!.ok))
+    }, 10000)
+  }
+  window.addEventListener('pointerdown', begins, true)
+  window.addEventListener('keydown', begins, true)
+}
+
+// A failed check is talked about while the station stands where its line failed, and one that
+// passed until the card is folded.
+watch(wentOn, (on) => {
+  if (!on) return
+  talk.value = null
+  unread.value = false
+})
+watch(openAt, (now) => {
+  if (!now && talk.value === 'result' && checkState.value?.lines?.at(-1)?.ok) talk.value = null
+})
+
+async function showSteps() {
+  await toStation()
+  panelOpen.value = true
+  panelTab.value = 'steps'
+  talk.value = 'steps'
+  play()
+}
+async function toStation() {
+  if (router.currentRoute.value.name === 'simulate') return
+  await router.push({ name: 'simulate' })
+  openAt.value = 'page'
+}
+async function ask() {
+  await toStation()
+  leave()
+  simulation.selection.value = null
+  talk.value = 'question'
+}
+
+// While they ask which part should have moved, the one that is clicked is gone back from.
+watch(simulation.selection, async (id) => {
+  if (!id || (talk.value !== 'question' && talk.value !== 'part')) return
+  const got = await Service.LastPart(id).catch(() => null)
+  if (!got || simulation.selection.value !== id) return
+  part.value = got
+  talk.value = 'part'
+})
+
+// What they say about a check that ran to its end.
+function result(): Advice | null {
+  const st = checkState.value
+  const last = st?.lines?.at(-1)
+  if (!talk.value || !st || !last || st.running || st.exercise !== project.value?.exercise) return null
+  const n = st.lines!.length
+  if (last.ok)
+    return st.failedBefore
+      ? { mood: 'party', title: n === 1 ? 'It passes, at last!' : `All ${n} lines, at last!`, text: 'It works.' }
+      : { mood: 'happy', title: n === 1 ? 'It passes!' : `All ${n} lines!`, text: 'It works.' }
+
+  const list = moments.value
+  const show = list.length ? { label: 'Show the last steps', run: showSteps } : undefined
+  const moved = (last.instances ?? []).map((id) => simulation.scene.value?.instances?.find((m) => m.id === id)).filter((m) => !!m)
+  switch (talk.value) {
+    case 'steps': {
+      const m = list.findLast((m) => m.open)
+      const one = !steps.value?.signals && m && !list.some((m) => m.chain || m.plc)
+      const where = one ? (m.to - m.from >= 2 ? `It hangs in step ${m.number}. ` : `It was in step ${m.number}. `) : ''
+      return {
+        mood: 'looking',
+        title: 'The last steps again',
+        text: `${where}Click a ${steps.value?.signals ? 'moment' : 'step'} to see it in the station.`,
+        action: { label: 'And now?', run: ask },
+      }
+    }
+    case 'question':
+      return { mood: 'thinking', title: 'Which part should have moved?', text: 'Click it in the 3D view.', action: { label: 'Give me a hint', run: () => (talk.value = 'hint') } }
+    case 'part': {
+      const p = part.value!
+      return {
+        mood: p.at ? 'showing' : 'thinking',
+        title: p.title,
+        text: p.text,
+        action: p.at ? { label: 'Show it in the program', run: () => openPlace(p.at!) } : { label: 'Give me a hint', run: () => (talk.value = 'hint') },
+      }
+    }
+    case 'hint': {
+      const h = steps.value?.hint
+      if (h) return { mood: 'idea', title: 'A hint', text: h.text, action: { label: 'Show it in the program', run: () => openPlace(h.at) } }
+      const it = moved.find((m) => m.connectors?.some((c) => c.pins?.some((p) => p.output && !p.source)))
+      return {
+        mood: 'idea',
+        title: 'A hint',
+        text: it ? `Which output switches “${it.name}”? Look for it in “Inputs and outputs”.` : 'Look at what the last step still waited for. Which part brings that about?',
+        action: { label: 'Got it', run: () => (openAt.value = null) },
+      }
+    }
+  }
+
+  const now = simulation.live.value
+  const soft = Object.keys(programs.value)
+  if (st.unchanged)
+    return {
+      mood: 'confused',
+      title: 'The same as last time',
+      text: 'Nothing in your program has changed since then.',
+      action: soft.length ? { label: 'Open the program', run: () => toProgram(soft[0]) } : show,
+    }
+  if ((st.fails ?? 0) >= 3) return { mood: 'calling', title: 'Time to ask someone', text: 'Show your teacher this line and the last steps.', action: show }
+  const text = now?.fellOff
+    ? 'A workpiece fell off on the way.'
+    : now?.hits?.length
+      ? `On the way, something was hit: ${now.hits.at(-1)}.`
+      : moved[0]
+        ? `At “${moved[0].name}”, the program and the machine do different things.`
+        : 'The program and the machine do different things.'
+  return { mood: 'apart', title: 'Not in step yet', text, action: show }
+}
+
 // What the programming tool knows that the simulation does not: whether it shows changes that are not
 // saved yet, how many mistakes are in the programs, how it saves, loads and runs the one in front,
 // and how it goes to the first mistake.
 export type Tool = { unsaved: () => boolean; mistakes: () => number; run: () => unknown; show: () => unknown }
 
+// Loads and runs a program; one with mistakes opens, as they are marked there.
+const runs = (id: string, tool?: Tool) => async () => {
+  if (tool) return tool.run()
+  const result = await ProgramService.Run(id, programs.value[id]?.version ?? '')
+  if (!result.ok) await toProgram(id)
+}
+
+// A program that does not run: stopped by a mistake, or not started.
+function halt(soft: { id: string; program?: Program }[], tool?: Tool): Advice | null {
+  const failed = soft.find((p) => p.program!.state === 'failed')
+  if (failed) {
+    const e = failed.program!.error
+    return {
+      mood: 'asleep',
+      title: 'Stopped by a mistake',
+      text: e ? `${e.pos.file}, line ${e.pos.line}: ${e.msg}.` : 'It could not go on.',
+      action: tool ? undefined : { label: 'Open the program', run: () => toProgram(failed.id, e ? { file: e.pos.file, line: e.pos.line } : null) },
+    }
+  }
+  const stopped = soft.find((p) => p.program!.state !== 'running')
+  if (!stopped) return null
+  return { mood: 'asleep', title: 'The program is stopped', text: 'Without it, nothing controls the station.', action: { label: 'Run it', run: runs(stopped.id, tool) } }
+}
+
 // What they say at a place, or null until the station is known.
 export function useAdvice(place: Place, tool?: Tool) {
-  const { scene, snapshot } = simulation
-
-  // Loads and runs a program; one with mistakes opens, as they are marked there.
-  const runs = (id: string) => async () => {
-    if (tool) return tool.run()
-    const result = await ProgramService.Run(id, programs.value[id]?.version ?? '')
-    if (!result.ok) await toProgram(id)
-  }
+  const { scene, live } = simulation
 
   return computed<Advice | null>(() => {
-    const s = snapshot.value
+    const s = live.value
     if (!s || !scene.value) return null
     // Writing an exercise leaves the station running.
     if (place === 'page' && router.currentRoute.value.meta.edit && router.currentRoute.value.name !== 'write')
@@ -194,15 +396,20 @@ export function useAdvice(place: Place, tool?: Tool) {
             action: tool ? undefined : { label: 'Show the connection', run: () => toPlc(lost.module) },
           }
 
+    // A program that did not run is why the line failed, not what it did.
+    const soft = plcs.filter((p) => p.program)
+    const halted = halt(soft, tool)
+    const about = place === 'page' ? result() : null
+    if (about) return (talk.value === 'result' && check?.lines?.at(-1)?.ok === false && halted) || about
+
     if (s.paused)
       return {
         mood: 'asleep',
         title: 'The station is paused',
-        text: check?.paused ? 'It stopped where the line failed.' : 'Nothing moves until it goes on.',
+        text: standsAsFailed.value ? 'It stopped where the line failed.' : 'Nothing moves until it goes on.',
         action: { label: 'Resume', run: () => Service.SetPaused(false) },
       }
 
-    const soft = plcs.filter((p) => p.program)
     const mistakes = tool?.mistakes() ?? 0
     if (mistakes)
       return {
@@ -211,18 +418,7 @@ export function useAdvice(place: Place, tool?: Tool) {
         text: `The program can’t run until ${mistakes === 1 ? 'it is' : 'they are'} put right.`,
         action: { label: 'Show me where', run: tool!.show },
       }
-    const failed = soft.find((p) => p.program!.state === 'failed')
-    if (failed) {
-      const e = failed.program!.error
-      return {
-        mood: 'asleep',
-        title: 'Stopped by a mistake',
-        text: e ? `${e.pos.file}, line ${e.pos.line}: ${e.msg}.` : 'It could not go on.',
-        action: tool ? undefined : { label: 'Open the program', run: () => toProgram(failed.id) },
-      }
-    }
-    const stopped = soft.find((p) => p.program!.state !== 'running')
-    if (stopped) return { mood: 'asleep', title: 'The program is stopped', text: 'Without it, nothing controls the station.', action: { label: 'Run it', run: runs(stopped.id) } }
+    if (halted) return halted
 
     if (s.fellOff || s.hits?.length)
       return {
@@ -238,7 +434,7 @@ export function useAdvice(place: Place, tool?: Tool) {
         mood: 'confused',
         title: 'Not running yet',
         text: 'The PLC still has the program from before your changes.',
-        action: { label: 'Run them', run: runs(changed?.id ?? soft[0]?.id ?? '') },
+        action: { label: 'Run them', run: runs(changed?.id ?? soft[0]?.id ?? '', tool) },
       }
     const forced = soft.find((p) => p.program!.forced?.length)
     if (forced) {

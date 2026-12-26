@@ -50,8 +50,8 @@ type Signal struct {
 	Connector, Pin string
 }
 
-// at is where a signal is in the image.
-func (s Signal) at() string {
+// Place is where a signal is in the image, as %IX0.0.
+func (s Signal) Place() string {
 	dir := "Q"
 	if s.Input {
 		dir = "I"
@@ -112,8 +112,9 @@ type Project struct {
 	Created bool
 	// signals are the station's I/O table, as Open was given it.
 	signals []Signal
-	// built is the sum of the saved sources the last Build compiled.
+	// built is the sum of the saved sources the last Build compiled, and texts are the sources.
 	built string
+	texts map[string]string
 }
 
 // UsesIO says whether the project has the I/O list, rather than the Bits list of a project
@@ -454,7 +455,7 @@ func (p *Project) BuildWith(texts map[string]string) (*st.Program, []st.Diagnost
 	}
 	prog, diags := st.Compile(st.Project{Files: sources, Programs: p.Meta.Programs, Cycle: cycle})
 	if len(texts) == 0 {
-		p.built = p.sum(sources)
+		p.built, p.texts = p.sum(sources), sources
 	}
 	return prog, diags, nil
 }
@@ -531,7 +532,7 @@ func bitsList(signals []Signal) string {
 		if s.Name == "" {
 			continue
 		}
-		fmt.Fprintf(&b, "\t%s AT %s : %s; (* %s: %s *)\n", s.Address, s.at(), cmpOr(s.Type, "BOOL"), comment(s.Name), comment(s.Description))
+		fmt.Fprintf(&b, "\t%s AT %s : %s; (* %s: %s *)\n", s.Address, s.Place(), cmpOr(s.Type, "BOOL"), comment(s.Name), comment(s.Description))
 	}
 	b.WriteString("END_VAR\n")
 	return b.String()
@@ -589,7 +590,7 @@ func suggested(signals []Signal) map[string]string {
 			continue
 		}
 		taken[strings.ToUpper(n)] = true
-		out[s.at()] = n
+		out[s.Place()] = n
 	}
 	return out
 }
@@ -597,7 +598,7 @@ func suggested(signals []Signal) map[string]string {
 // Suggestion is the name the station suggests for the signal at an address, "" for none.
 func Suggestion(signals []Signal, at string) string {
 	for _, s := range signals {
-		if s.at() == at && s.Name != "" {
+		if s.Place() == at && s.Name != "" {
 			return identifier(cmpOr(s.Variable, s.Name))
 		}
 	}
