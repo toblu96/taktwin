@@ -96,6 +96,9 @@ const helped = computed(() => !!shown.value && loaded.value === shown.value.id &
 // left out, as nobody there can do anything about it.
 const mistakes = computed(() => (shown.value && loaded.value === shown.value.id ? (help.value?.problems ?? []) : []))
 
+// What the file has that this version does not know: something newer, or misspelt.
+const unknown = computed(() => entry.value?.unknown ?? [])
+
 // Its author changes the files and looks at them here again. A tick says that they were read, as
 // nothing else shows it where nothing changed.
 const reloaded = ref(false)
@@ -167,6 +170,11 @@ const startProject = () => current.value && newProject({ station: current.value.
 
     <div v-if="current" ref="page" class="min-h-0 flex-1 overflow-y-auto">
       <UiMessage v-if="entry?.error" shape="strip">{{ entry.error }}</UiMessage>
+      <UiMessage v-if="unknown.length" shape="strip" color="neutral"
+        ><b class="block font-semibold">{{ unknown.length === 1 ? 'A field is left out' : `${unknown.length} fields are left out` }}</b>This version of Taktwin does not know
+        <template v-for="(f, i) in unknown.slice(0, 5)" :key="f">{{ i ? ', ' : '' }}<code>{{ f }}</code></template
+        >{{ unknown.length > 5 ? ' and more' : '' }}. Either a newer one added {{ unknown.length === 1 ? 'it, or it is' : 'them, or they are' }} misspelt.</UiMessage
+      >
       <UiMessage v-if="actionMessage" shape="strip"><span class="inline-block first-letter:uppercase">{{ actionMessage }}</span></UiMessage>
 
       <UiMessage v-for="(m, i) in mistakes" :key="i" shape="strip" :color="m.settings ? 'neutral' : 'red'"><b class="block font-semibold">{{ m.title }}</b>{{ m.text }}</UiMessage>

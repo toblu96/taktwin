@@ -43,6 +43,8 @@ type Entry struct {
 	Version     int        `json:"version,omitempty"`
 	Contains    []EntryRef `json:"contains"`
 	Error       string     `json:"error,omitempty"`
+	// Unknown are the fields of its file that this version does not know, and leaves out.
+	Unknown []string `json:"unknown,omitempty"`
 	// Mounts are the kinds of site a module can be screwed onto, such as plate-slot.
 	Mounts []string `json:"mounts"`
 	// Role is what the module is to the builder, such as station for what a station stands on.
@@ -146,6 +148,9 @@ func (l *Library) Entries() []Entry {
 		}
 		r := add("", id, LevelStation, "", st.Name, st.Description, 0, err)
 		r.entry.Collection = l.collectionOf(path.Join("stations", id, "station.json"))
+		if i, file, ok := l.locate("", path.Join("stations", id, "station.json")); ok {
+			r.entry.Unknown = unknownIn(l.layers[i], file, st)
+		}
 		uses(r, l.Home(&st), st.Modules, nil)
 	}
 	seen := map[string]bool{}
@@ -167,6 +172,7 @@ func (l *Library) Entries() []Entry {
 				}
 				r := add(c, id, kind.level, m.Group, m.Name, m.Description, m.Version, err)
 				r.entry.Role = m.Role
+				r.entry.Unknown = unknownIn(layer, path.Join(kind.folder, id, "module.json"), m)
 				for _, mount := range m.Mounts {
 					if !slices.Contains(r.entry.Mounts, mount.Type) {
 						r.entry.Mounts = append(r.entry.Mounts, mount.Type)

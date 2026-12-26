@@ -279,7 +279,7 @@ export interface CollectionInfo {
 
     /**
      * App is the oldest version of Taktwin that reads the collection, such as 0.5.0. An
-     * older app refuses it; one from before this field refuses it as a field it does not know.
+     * older app refuses it.
      */
     "app"?: string;
 

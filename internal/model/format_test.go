@@ -6,6 +6,7 @@ import (
 	"errors"
 	"fmt"
 	"io/fs"
+	"maps"
 	"path"
 	"slices"
 	"strings"
@@ -36,8 +37,8 @@ func TestAnOlderFormatIsReadAndANewerOneRefused(t *testing.T) {
 		station, module int
 		want            string
 	}{
-		"newer station": {StationFormat + 1, FormatVersion, "station x is of format 8, from a newer version of Taktwin"},
-		"newer module":  {StationFormat, ModuleFormat + 1, "module m is of format 5, from a newer version of Taktwin"},
+		"newer station": {StationFormat + 1, FormatVersion, "stations/x/station.json is of format 8, from a newer version of Taktwin"},
+		"newer module":  {StationFormat, ModuleFormat + 1, "modules/m/module.json is of format 5, from a newer version of Taktwin"},
 		"older station": {OldestStationFormat - 1, FormatVersion, "station x: format 4 is not supported, this version reads 5 to 7"},
 		"older module":  {StationFormat, OldestFormat - 1, "module m: format 1 is not supported, this version reads 2 to 4"},
 	}
@@ -49,7 +50,7 @@ func TestAnOlderFormatIsReadAndANewerOneRefused(t *testing.T) {
 }
 
 // A file of a newer format that has a field this version does not know is refused for its
-// format, which says what to do, rather than for the field.
+// format, and not read without the field.
 func TestANewerFileWithFieldsOfItsOwnIsRefusedForItsFormat(t *testing.T) {
 	lib := NewLibrary(fstest.MapFS{
 		"stations/x/station.json":   {Data: fmt.Appendf(nil, `{"format":%d,"id":"x","name":"X","workpieces":"pallet-loads","later":true,"modules":[{"id":"m","module":"m"}]}`, StationFormat+1)},
@@ -72,6 +73,49 @@ func TestANewerFileWithFieldsOfItsOwnIsRefusedForItsFormat(t *testing.T) {
 	}
 	if _, err := lib.Exercise("e"); err == nil || !strings.Contains(err.Error(), fmt.Sprintf("exercise.json is of format %d, from a newer version of Taktwin", ExerciseFormat+1)) {
 		t.Errorf("exercise: got %v", err)
+	}
+}
+
+// A field that this version does not know, as a newer one adds where an older one can do without,
+// keeps no file from loading. The list of the library's files names it, for whoever misspelt one.
+func TestUnknownFieldsAreLeftOutAndNamed(t *testing.T) {
+	layer := fstest.MapFS{
+		CollectionFile:              {Data: []byte(`{"id":"c","name":"C","homepage":"x"}`)},
+		"materials.json":            {Data: []byte(`{"mat":{"color":"#ffffff","shine":1}}`)},
+		"stations/x/station.json":   {Data: fmt.Appendf(nil, `{"format":%d,"id":"x","name":"X","workpieces":"w","lesson":{"why":"y"},"modules":[{"id":"belt","module":"m","later":1}]}`, StationFormat)},
+		"modules/m/module.json":     {Data: fmt.Appendf(nil, `{"format":%d,"id":"m","version":1,"name":"M","later":true,"model":[{"part":"p"}]}`, ModuleFormat)},
+		"parts/p.json":              {Data: fmt.Appendf(nil, `{"format":%d,"id":"p","later":1}`, FormatVersion)},
+		"workpieces/w.json":         {Data: fmt.Appendf(nil, `{"format":%d,"id":"w","height":10,"diameter":5,"later":1,"kinds":[{"id":"k","label":"K","material":{"color":"#ffffff"},"later":1}]}`, WorkpieceFormat)},
+		"exercises/e/exercise.json": {Data: fmt.Appendf(nil, `{"format":%d,"id":"e","name":"E","station":"x","steps":[{"wait":1},{"line":"L","until":"true","hint":"h"}]}`, ExerciseFormat)},
+	}
+	lib := NewLibrary(layer, catalog.Base)
+	if _, ex, err := lib.LoadExercise("e"); err != nil || len(ex.Steps) != 2 {
+		t.Fatalf("the exercise with its station: %+v %v", ex, err)
+	}
+	want := map[string]string{
+		CollectionFile: "homepage", "materials.json": "[mat].shine", "stations/x/station.json": "lesson, modules[belt].later",
+		"modules/m/module.json": "later", "parts/p.json": "later", "workpieces/w.json": "later, kinds[k].later", "exercises/e/exercise.json": "steps[2].hint",
+	}
+	got := map[string]string{}
+	for _, f := range UnknownFields(layer) {
+		got[f.File] = strings.Join(f.Fields, ", ")
+	}
+	if !maps.Equal(got, want) {
+		t.Errorf("got %q, want %q", got, want)
+	}
+	for _, e := range lib.Entries() {
+		if e.Error != "" || (e.ID == "x" || e.ID == "m") != (len(e.Unknown) > 0) {
+			t.Errorf("%s: error %q, unknown %q", e.ID, e.Error, e.Unknown)
+		}
+	}
+}
+
+// The built-in collections have no field that nothing reads.
+func TestBuiltInFilesHaveNoUnknownFields(t *testing.T) {
+	for _, layer := range []fs.FS{catalog.Base, catalog.Reference} {
+		if got := UnknownFields(layer); len(got) > 0 {
+			t.Errorf("got %q", got)
+		}
 	}
 }
 

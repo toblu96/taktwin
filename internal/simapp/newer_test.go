@@ -1,10 +1,14 @@
 package simapp
 
 import (
+	"encoding/json"
 	"os"
 	"regexp"
 	"strings"
 	"testing"
+
+	"github.com/toblu96/taktwin/internal/fields"
+	"github.com/toblu96/taktwin/internal/model"
 )
 
 // legs renames the base plate's setting feet to legs in a version of lab, in the module and
@@ -148,5 +152,135 @@ func TestAProjectForANewerAppSaysWhichItNeeds(t *testing.T) {
 	}
 	if _, err := s.OpenProjectFile(file, OpenOptions{}); err == nil || !strings.Contains(err.Error(), "Lab needs Taktwin 99.0.0 or newer") {
 		t.Errorf("got %v", err)
+	}
+}
+
+// A project made with a newer app opens where its files only have fields this one does not
+// know, and keeps them through whatever is changed and saved here: the settings, the exercise,
+// and its station in the builder. What is handed out has those of the exercise and its station,
+// but not those of the project, which could be the teacher's own.
+func TestWhatANewerAppAddedStaysInTheFiles(t *testing.T) {
+	s, _ := newService(t)
+	expertOn(t)
+	if _, err := s.NewExercise("Sort"); err != nil {
+		t.Fatal(err)
+	}
+	d, err := s.ExerciseDraft()
+	if err != nil {
+		t.Fatal(err)
+	}
+	d.Exercise.Steps = []model.StepDef{{Place: "conveyor.put", Kind: "pallet"}, {Line: "It is on", Until: `count("conveyor.surface") == 1`, Within: 2}}
+	if _, err := s.SaveExercise(d.Exercise, ""); err != nil {
+		t.Fatal(err)
+	}
+	file := s.Project().Path
+	s.SaveProject()
+	s.CloseProject()
+	files := map[string][]byte{}
+	for name, data := range zipFiles(t, file) {
+		files[name] = []byte(data)
+	}
+	add := func(name, before, field string) {
+		t.Helper()
+		text := string(files[name])
+		if !strings.Contains(text, before) {
+			t.Fatalf("%s has no %s:\n%s", name, before, text)
+		}
+		files[name] = []byte(strings.Replace(text, before, field+", "+before, 1))
+	}
+	add(ProjectFile, `"base"`, `"mentor": {"seen": [1, 2]}`)
+	add(ExerciseFile, `"station"`, `"lesson": true`)
+	add(ExerciseFile, `"line"`, `"hint": "Look at the belt"`)
+	add(StationFile, `"modules"`, `"look": "dark"`)
+	add(StationFile, `"id": "conveyor"`, `"later": 1`)
+	if err := writeZipOver(file, files); err != nil {
+		t.Fatal(err)
+	}
+
+	if _, err := s.OpenProjectFile(file, OpenOptions{}); err != nil {
+		t.Fatal(err)
+	}
+	if err := s.SetParameter("speed", 0.25); err != nil {
+		t.Fatal(err)
+	}
+	if d, err = s.ExerciseDraft(); err != nil {
+		t.Fatal(err)
+	}
+	// It goes to the page and back, which knows only what this app does.
+	var back model.ExerciseDef
+	data, _ := json.Marshal(d.Exercise)
+	if err := json.Unmarshal(data, &back); err != nil {
+		t.Fatal(err)
+	}
+	back.Description = "Changed here."
+	back.Steps = append([]model.StepDef{{Wait: 1}}, back.Steps...)
+	if _, err := s.SaveExercise(back, ""); err != nil {
+		t.Fatal(err)
+	}
+	b := NewBuilderService(s)
+	t.Cleanup(b.Close)
+	if _, err := b.Edit(); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := b.SetStation("Changed here", ""); err != nil {
+		t.Fatal(err)
+	}
+	b.Close()
+	if st := s.SaveProject(); st.State != SaveSaved {
+		t.Fatalf("not saved: %+v", st)
+	}
+
+	check := func(file, project string) {
+		t.Helper()
+		got := zipFiles(t, file)
+		if !strings.Contains(got[ExerciseFile], "Changed here.") || !strings.Contains(got[StationFile], "Changed here") {
+			t.Error("the changes are not in it")
+		}
+		for name, want := range map[string]struct {
+			into any
+			text string
+		}{
+			ProjectFile:  {ProjectDef{}, project},
+			ExerciseFile: {model.ExerciseDef{}, "steps[3].hint lesson"},
+			StationFile:  {model.StationDef{}, "modules[conveyor].later look"},
+		} {
+			if text := strings.Join(fields.Unknown([]byte(got[name]), want.into), " "); text != want.text {
+				t.Errorf("%s has %q, want %q", name, text, want.text)
+			}
+		}
+	}
+	check(file, "mentor")
+	to := file + "-handed" + ProjectExtension
+	all, err := s.projectFiles(file)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := handOut(all, to, false); err != nil {
+		t.Fatal(err)
+	}
+	check(to, "")
+}
+
+// The builder keeps the fast counters of a station's PLC, which it does not show.
+func TestTheBuilderKeepsFastCounters(t *testing.T) {
+	s, _ := newService(t)
+	if _, err := s.NewProject("Sorter", Base{Station: "parcel-sorting"}); err != nil {
+		t.Fatal(err)
+	}
+	b := NewBuilderService(s)
+	t.Cleanup(b.Close)
+	if _, err := b.Edit(); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := b.SetStation("Mine", ""); err != nil {
+		t.Fatal(err)
+	}
+	_, data, err := s.editedStation()
+	if err != nil {
+		t.Fatal(err)
+	}
+	var st model.StationDef
+	if err := json.Unmarshal(data, &st); err != nil || len(st.PLC.Counters) != 1 || st.Name != "Mine" {
+		t.Errorf("counters: %+v, %v", st.PLC.Counters, err)
 	}
 }

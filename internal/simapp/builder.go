@@ -19,6 +19,7 @@ import (
 	"github.com/wailsapp/wails/v3/pkg/application"
 
 	"github.com/toblu96/taktwin/internal/engine"
+	"github.com/toblu96/taktwin/internal/fields"
 	"github.com/toblu96/taktwin/internal/model"
 	"github.com/toblu96/taktwin/internal/plcio"
 	"github.com/toblu96/taktwin/internal/sim"
@@ -189,8 +190,8 @@ func (s *BuilderService) Start(from string) (BuilderState, error) {
 	if err != nil {
 		return BuilderState{}, err
 	}
-	d := &draft{}
-	if err := json.Unmarshal(data, d); err != nil {
+	d, err := readDraft(data)
+	if err != nil {
 		return BuilderState{}, fmt.Errorf("station %s: %w", from, err)
 	}
 	// The copy finds the modules of the original's collection first, whatever its id.
@@ -212,8 +213,8 @@ func (s *BuilderService) Edit() (BuilderState, error) {
 	if err != nil {
 		return BuilderState{}, err
 	}
-	d := &draft{}
-	if err := json.Unmarshal(data, d); err != nil {
+	d, err := readDraft(data)
+	if err != nil {
 		return BuilderState{}, fmt.Errorf("%s of %s: %w", StationFile, name, err)
 	}
 	student := s.sim.studentOpen()
@@ -1646,13 +1647,24 @@ type draft struct {
 	PLC         draftPLC           `json:"plc"`
 	// PLCs are the PLCs besides the first one, on other stands of the station.
 	PLCs []draftPLC `json:"plcs,omitempty"`
+
+	// read is the file it was read from, for the fields in it that this version does not know.
+	read []byte
+}
+
+// readDraft reads a station.json to build on.
+func readDraft(data []byte) (*draft, error) {
+	d := &draft{read: data}
+	return d, json.Unmarshal(data, d)
 }
 
 type draftPLC struct {
-	Program string            `json:"program,omitempty"`
-	Module  string            `json:"module,omitempty"`
-	Signals []draftSignal     `json:"signals,omitempty"`
-	Maps    []json.RawMessage `json:"maps,omitempty"`
+	Program string        `json:"program,omitempty"`
+	Module  string        `json:"module,omitempty"`
+	Signals []draftSignal `json:"signals,omitempty"`
+	// Counters are the PLC's fast counters, which the builder leaves as they are.
+	Counters []json.RawMessage `json:"counters,omitempty"`
+	Maps     []json.RawMessage `json:"maps,omitempty"`
 }
 
 // plcDef is where the station names the signals of a PLC, by its module, the first one for "".
@@ -1716,12 +1728,12 @@ type draftSignal struct {
 
 func (d *draft) bytes() ([]byte, error) {
 	data, err := json.MarshalIndent(d, "", "  ")
-	return append(data, '\n'), err
+	return fields.Keep(d.read, append(data, '\n'), d), err
 }
 
 func (d *draft) clone() *draft {
 	data, _ := json.Marshal(d)
-	c := &draft{}
+	c := &draft{read: d.read}
 	_ = json.Unmarshal(data, c)
 	return c
 }

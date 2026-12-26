@@ -23,6 +23,7 @@ import (
 	"github.com/wailsapp/wails/v3/pkg/application"
 
 	"github.com/toblu96/taktwin/internal/engine"
+	"github.com/toblu96/taktwin/internal/fields"
 	"github.com/toblu96/taktwin/internal/model"
 	"github.com/toblu96/taktwin/internal/plcprog"
 	"github.com/toblu96/taktwin/internal/version"
@@ -94,6 +95,9 @@ type ProjectDef struct {
 	ExerciseHash string `json:"exerciseHash,omitempty"`
 	// PictureOf sums the station that its picture shows, to tell when it needs a new one.
 	PictureOf string `json:"pictureOf,omitempty"`
+
+	// read is the file it was read from, for the fields in it that this version does not know.
+	read []byte
 }
 
 // Requirement is a collection a project needs, with the version it was made with.
@@ -420,6 +424,7 @@ func parseProject(data []byte) (ProjectDef, error) {
 	if err := json.Unmarshal(data, &def); err != nil {
 		return def, fmt.Errorf("%s: %w", ProjectFile, err)
 	}
+	def.read = data
 	switch {
 	case def.Format > ProjectFormat:
 		return def, fmt.Errorf("the project is of a newer version of Taktwin (format %d)", def.Format)
@@ -437,7 +442,7 @@ func projectJSON(def ProjectDef, ioList bool) ([]byte, error) {
 		def.Format = ProjectFormat
 	}
 	data, err := json.MarshalIndent(def, "", "  ")
-	return append(data, '\n'), err
+	return fields.Keep(def.read, append(data, '\n'), def), err
 }
 
 // programsUseIOList says whether a program among a project's files, its start or its

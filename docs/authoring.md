@@ -185,7 +185,7 @@ To hand it out:
 
 ## Before sharing
 
-- `taktwin-cli -validate` passes, and **Problems** is empty while the station is edited. It loads every station and module, and runs the examples in the modules' help.
+- `taktwin-cli -validate` passes, and **Problems** is empty while the station is edited. It loads every station and module, runs the examples in the modules' help, and names every field that Taktwin does not know, such as a misspelt one.
 - A collection with `help` in a module has `app` in its `collection.json`, as Taktwin 0.6.0 and older do not read module format 4.
 - Every check passes with a good program.
 - `version` in `collection.json` is raised.
