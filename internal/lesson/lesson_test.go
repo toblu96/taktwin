@@ -3,6 +3,7 @@ package lesson_test
 import (
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 
 	"github.com/toblu96/taktwin/catalog"
@@ -89,6 +90,67 @@ var firstTries = []try{
 	{6, false, "always", prg("", "lGreen := start;\nlAmber := TRUE;")},
 }
 
+// chained puts steps into the step chain of the third lesson, and s0, s10 and s20 are its steps.
+func chained(steps ...string) string {
+	return prg("\tcurrentStep : INT;\n", "CASE currentStep OF\n"+strings.Join(steps, "\n")+"\nEND_CASE")
+}
+
+const (
+	s0    = "0:\nbeltRun := FALSE;\nIF cartonAtStart THEN\ncurrentStep := 10;\nEND_IF"
+	s0off = "0:\nbeltRun := FALSE;\nlGreen := FALSE;\nIF cartonAtStart THEN\ncurrentStep := 10;\nEND_IF"
+	s10   = "10:\nbeltRun := TRUE;\nIF cartonAtEnd THEN\ncurrentStep := 20;\nEND_IF"
+	s20   = "20:\nbeltRun := FALSE;\nlGreen := TRUE;"
+	back  = "\nIF NOT cartonAtEnd THEN\ncurrentStep := 0;\nEND_IF"
+	w0    = "0:\nbeltRun := FALSE;\nlGreen := FALSE;\nlStart := cartonAtStart;\nIF cartonAtStart AND start THEN\ncurrentStep := 10;\nEND_IF"
+	w10   = "10:\nlStart := FALSE;\nbeltRun := TRUE;\nIF cartonAtEnd THEN\ncurrentStep := 20;\nEND_IF"
+)
+
+// chainTries are programs for the steps of the third lesson that wait for one.
+var chainTries = []try{
+	{2, true, "as shown", chained(s0, "10:\nbeltRun := TRUE;")},
+	{2, true, "already with the condition", chained(s0, s10)},
+	{2, false, "nothing written", chained(s0)},
+	{2, false, "no colon", chained(s0, "10\nbeltRun := TRUE;")},
+	{2, false, "no semicolon", chained(s0, "10:\nbeltRun := TRUE")},
+	{2, false, "another number", chained(s0, "20:\nbeltRun := TRUE;")},
+	{2, false, "below END_CASE", prg("\tcurrentStep : INT;\n", "CASE currentStep OF\n"+s0+"\nEND_CASE\nbeltRun := TRUE;")},
+	{2, false, "10: below END_CASE", prg("\tcurrentStep : INT;\n", "CASE currentStep OF\n"+s0+"\nEND_CASE\n10:\nbeltRun := TRUE;")},
+	{2, false, "in step 0", chained("0:\nbeltRun := TRUE;\nIF cartonAtStart THEN\ncurrentStep := 10;\nEND_IF")},
+	{2, false, "switches the light instead", chained(s0, "10:\nlGreen := TRUE;")},
+	{3, true, "as shown", chained(s0, s10)},
+	{3, true, "with the next step", chained(s0, s10, s20)},
+	{3, true, "with ELSE", chained(s0, "10:\nbeltRun := TRUE;\nIF cartonAtEnd THEN\ncurrentStep := 20;\nELSE\ncurrentStep := 10;\nEND_IF")},
+	{3, false, "the condition first", chained(s0, "10:\nIF cartonAtEnd THEN\ncurrentStep := 20;\nEND_IF\nbeltRun := TRUE;")},
+	{3, false, "nothing added", chained(s0, "10:\nbeltRun := TRUE;")},
+	{3, false, "without IF", chained(s0, "10:\nbeltRun := TRUE;\ncurrentStep := 20;")},
+	{3, false, "the wrong barrier", chained(s0, "10:\nbeltRun := TRUE;\nIF cartonAtStart THEN\ncurrentStep := 20;\nEND_IF")},
+	{3, false, "NOT too many", chained(s0, "10:\nbeltRun := TRUE;\nIF NOT cartonAtEnd THEN\ncurrentStep := 20;\nEND_IF")},
+	{3, false, "another number", chained(s0, "10:\nbeltRun := TRUE;\nIF cartonAtEnd THEN\ncurrentStep := 200;\nEND_IF")},
+	{3, false, "= for :=", chained(s0, "10:\nbeltRun := TRUE;\nIF cartonAtEnd THEN\ncurrentStep = 20;\nEND_IF")},
+	{3, false, "no END_IF", chained(s0, "10:\nbeltRun := TRUE;\nIF cartonAtEnd THEN\ncurrentStep := 20;")},
+	{3, false, "no THEN", chained(s0, "10:\nbeltRun := TRUE;\nIF cartonAtEnd\ncurrentStep := 20;\nEND_IF")},
+	{4, true, "as shown", chained(s0, s10, s20)},
+	{4, true, "with the way back", chained(s0off, s10, s20+back)},
+	{4, false, "step 20 not there", chained(s0, s10)},
+	{4, false, "the belt runs on", chained(s0, s10, "20:\nlGreen := TRUE;")},
+	{4, false, "no light", chained(s0, s10, "20:\nbeltRun := FALSE;")},
+	{4, false, "the light all the time", chained(s0+"\nlGreen := TRUE;", s10, s20)},
+	{4, false, "step 10 twice", chained(s0, s10, "10:\nbeltRun := FALSE;\nlGreen := TRUE;")},
+	{5, true, "as shown", chained(s0off, s10, s20+back)},
+	{5, true, "the light off on the way out", chained(s0, s10, "20:\nbeltRun := FALSE;\nlGreen := TRUE;\nIF NOT cartonAtEnd THEN\nlGreen := FALSE;\ncurrentStep := 0;\nEND_IF")},
+	{5, false, "no way back", chained(s0off, s10, s20)},
+	{5, false, "the light stays on", chained(s0, s10, s20+back)},
+	{5, false, "NOT forgotten", chained(s0off, s10, "20:\nbeltRun := FALSE;\nlGreen := TRUE;\nIF cartonAtEnd THEN\ncurrentStep := 0;\nEND_IF")},
+	{5, false, "the condition first", chained(s0off, s10, "20:\nIF NOT cartonAtEnd THEN\ncurrentStep := 0;\nEND_IF\nbeltRun := FALSE;\nlGreen := TRUE;")},
+	{6, true, "as we do it", chained(w0, w10, s20+back)},
+	{6, true, "a step of its own", chained(strings.Replace(s0off, "10;", "5;", 1), "5:\nlStart := TRUE;\nIF start THEN\ncurrentStep := 10;\nEND_IF", w10, s20+back)},
+	{6, false, "nothing added", chained(s0off, s10, s20+back)},
+	{6, false, "the lamp stays on", chained(w0, s10, s20+back)},
+	{6, false, "no lamp", chained("0:\nbeltRun := FALSE;\nlGreen := FALSE;\nIF cartonAtStart AND start THEN\ncurrentStep := 10;\nEND_IF", s10, s20+back)},
+	{6, false, "OR for AND", chained(strings.Replace(w0, "AND", "OR", 1), w10, s20+back)},
+	{6, false, "Start forgotten", chained(strings.Replace(w0, " AND start", "", 1), w10, s20+back)},
+}
+
 var library = model.NewLibrary(catalog.Reference, catalog.Base)
 
 func judge(t *testing.T, id string, step int, src string, ran, look bool) lesson.Verdict {
@@ -119,7 +181,7 @@ func judge(t *testing.T, id string, step int, src string, ran, look bool) lesson
 // Programs as students write them, right and wrong ones, are judged as a teacher would, and one
 // that is not right yet hears why.
 func TestStudentsAreUnderstood(t *testing.T) {
-	for id, list := range map[string][]try{"flashing-light": tries, "first-program": firstTries} {
+	for id, list := range map[string][]try{"flashing-light": tries, "first-program": firstTries, "step-chain": chainTries} {
 		for _, y := range list {
 			t.Run(id+"/"+y.name, func(t *testing.T) {
 				t.Parallel()
@@ -170,7 +232,7 @@ func TestLessonsTestThemselves(t *testing.T) {
 			before = after
 		}
 	}
-	if lessons < 2 {
+	if lessons < 3 {
 		t.Errorf("there are %d lessons", lessons)
 	}
 }

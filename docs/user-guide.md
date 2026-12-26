@@ -50,11 +50,11 @@ They also notice when someone does not get any further. After 20 minutes of work
 
 ## Lessons
 
-A lesson teaches one thing on a small station, step by step. **New project › Lesson** lists them, with a tick on those you have finished, and the empty **Projects** page offers the first. A lesson is a project like any other: leave it at any time, and it opens again at the step you were at. To repeat one, make a new project of it.
+A lesson teaches one thing on a small station, step by step. **New project › Lesson** lists them, from **Your first program** over **A light that flashes** to **Your first step chain**, with a tick on those you have finished, and the empty **Projects** page offers the first. A lesson is a project like any other: leave it at any time, and it opens again at the step you were at. To repeat one, make a new project of it.
 
 What to do stands at the right, the program below the machine, and what Takt and Twin say about it at the bottom right. A step says why, then what to do. Some ask a question first: choose what you think, and the machine shows whether it is so.
 
-A step ticks itself off once it is done, whether that is a button pressed on the machine, a line in the program, or what the program does. Look at the result, then press **Go on**. To see what a program does, the app runs it on a station of its own, so yours is left alone. Nobody compares texts: any program that does it is right. What is missing is said after **Run** (F5), or when you ask, never while you type.
+A step ticks itself off once it is done, whether that is a button pressed on the machine, a line in the program, or what the program does. Look at the result, then press **Go on**. To see what a program does, the app runs it on a station of its own, so yours is left alone. Nobody compares texts: any program that does it is right. **Your first step chain** also looks at the order in a step: first what happens, then when it goes on. What is missing is said after **Run** (F5), or when you ask, never while you type.
 
 - **Show me where** frames the button, the lines or the machine it is about. Everything stays usable.
 - **What's missing?** says in a sentence what your program lacks now.

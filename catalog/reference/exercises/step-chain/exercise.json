@@ -1,0 +1,337 @@
+{
+  "format": 2,
+  "id": "step-chain",
+  "name": "Your first step chain",
+  "description": "Let the machine do one thing after the other, and begin again.",
+  "station": "practice-stand",
+  "order": 3,
+  "rules": [
+    {
+      "kind": "carton-large",
+      "waitsAt": "belt.surface"
+    }
+  ],
+  "steps": [],
+  "lesson": [
+    {
+      "title": "Watch one step",
+      "why": "A machine does one thing after the other. A step chain does the same: `currentStep` says which step it is in, and `CASE` runs only the lines of that step.",
+      "do": "Press Run, then put a carton on the belt. Watch `currentStep` in the program.",
+      "show": "placing",
+      "until": {
+        "sees": "step == 10"
+      },
+      "done": "The carton came, and `currentStep` went from 0 to 10. There is no step 10 yet, so nothing more happens."
+    },
+    {
+      "title": "Say what happens",
+      "why": "A step begins with its number and a colon. Below it stands what happens in it.",
+      "do": "Below the last `END_IF`, add step 10. It switches `beltRun` on. Then run it, with a carton at the start.",
+      "show": "program",
+      "until": {
+        "check": [
+          {
+            "line": "Without a carton, the belt stands still",
+            "holds": "!out.M1",
+            "for": 0.5
+          },
+          {
+            "place": "belt.put",
+            "kind": "carton-large"
+          },
+          {
+            "line": "With a carton at the start, the belt runs",
+            "until": "out.M1",
+            "within": 5
+          },
+          {
+            "line": "The carton leaves the start",
+            "until": "!in.B1",
+            "within": 5
+          },
+          {
+            "line": "The belt goes on running",
+            "holds": "out.M1",
+            "for": 1
+          }
+        ]
+      },
+      "done": "A carton starts the belt, and it doesn’t stop, even with the carton at its end. Nothing leads out of step 10."
+    },
+    {
+      "title": "Say when it goes on",
+      "why": "In each step, first write what happens, then when it goes on. Step 0 shows how: `IF`, and the number of the next step.",
+      "ask": {
+        "question": "Once the chain has left step 10, what does the belt do?",
+        "answers": [
+          "It stops",
+          "It runs on"
+        ],
+        "right": 2,
+        "because": "An output keeps its value until a line gives it another. No line switches the belt off yet."
+      },
+      "do": "Below the line of the belt, go to step 20 as soon as `cartonAtEnd` is on. Empty the belt at the left, then run it with a new carton.",
+      "show": "program",
+      "until": {
+        "check": [
+          {
+            "line": "Without a carton, the belt stands still",
+            "holds": "!out.M1",
+            "for": 0.5
+          },
+          {
+            "place": "belt.put",
+            "kind": "carton-large"
+          },
+          {
+            "line": "With a carton at the start, the belt runs",
+            "until": "out.M1",
+            "within": 5
+          },
+          {
+            "line": "The carton leaves the start",
+            "until": "!in.B1",
+            "within": 5
+          },
+          {
+            "line": "On the way, currentStep stays 10",
+            "holds": "step == 10",
+            "for": 1
+          },
+          {
+            "line": "The carton comes to the end",
+            "until": "in.B2",
+            "within": 15
+          },
+          {
+            "line": "With the carton at the end, currentStep becomes 20",
+            "until": "step == 20",
+            "within": 1
+          }
+        ],
+        "actionsFirst": true
+      },
+      "done": "With the carton at the end, `currentStep` is 20, and the belt still runs."
+    },
+    {
+      "title": "Stop, and give a sign",
+      "why": "What a step doesn’t mention stays as it was. So step 20 has to switch the belt off itself.",
+      "do": "Add step 20. It switches `beltRun` off and `lGreen` on. Then run it with a new carton.",
+      "show": "program",
+      "until": {
+        "check": [
+          {
+            "line": "Without a carton, the belt stands still",
+            "holds": "!out.M1",
+            "for": 0.5
+          },
+          {
+            "place": "belt.put",
+            "kind": "carton-large"
+          },
+          {
+            "line": "With a carton at the start, the belt runs",
+            "until": "out.M1",
+            "within": 5
+          },
+          {
+            "line": "The carton leaves the start",
+            "until": "!in.B1",
+            "within": 5
+          },
+          {
+            "line": "On the way, the green light is off",
+            "holds": "!out.P3",
+            "for": 1
+          },
+          {
+            "line": "The carton comes to the end",
+            "until": "in.B2",
+            "within": 15
+          },
+          {
+            "line": "At the end, the belt stops and the green light is on",
+            "until": "!out.M1 && out.P3",
+            "within": 1
+          },
+          {
+            "line": "It stays so while the carton is there",
+            "holds": "!out.M1 && out.P3",
+            "for": 1
+          }
+        ],
+        "actionsFirst": true
+      },
+      "done": "At the end, the belt stops, and the green light asks for the carton to be taken away."
+    },
+    {
+      "title": "Back to the start",
+      "why": "The last step leads back to the first, so the next carton can come. Step 0 puts everything back as it was.",
+      "do": "In step 20, go back to step 0 once the carton is gone: `NOT cartonAtEnd`. In step 0, switch `lGreen` off. Then run it, take the carton away at the end, and send another.",
+      "show": "program",
+      "until": {
+        "check": [
+          {
+            "line": "Without a carton, the belt stands still",
+            "holds": "!out.M1",
+            "for": 0.5
+          },
+          {
+            "place": "belt.put",
+            "kind": "carton-large"
+          },
+          {
+            "line": "With a carton at the start, the belt runs",
+            "until": "out.M1",
+            "within": 5
+          },
+          {
+            "line": "The carton comes to the end",
+            "until": "in.B2",
+            "within": 15
+          },
+          {
+            "line": "At the end, the belt stops and the green light is on",
+            "until": "!out.M1 && out.P3",
+            "within": 1
+          },
+          {
+            "line": "It stays so while the carton is there",
+            "holds": "!out.M1 && out.P3",
+            "for": 1
+          },
+          {
+            "take": true
+          },
+          {
+            "line": "With the carton gone, the green light goes off",
+            "until": "!out.P3",
+            "within": 2
+          },
+          {
+            "line": "The belt stands still until the next carton",
+            "holds": "!out.M1",
+            "for": 0.5
+          },
+          {
+            "place": "belt.put",
+            "kind": "carton-large"
+          },
+          {
+            "line": "The next carton runs too",
+            "until": "out.M1",
+            "within": 5
+          },
+          {
+            "line": "The carton comes to the end",
+            "until": "in.B2",
+            "within": 15
+          },
+          {
+            "line": "At the end, the belt stops and the green light is on",
+            "until": "!out.M1 && out.P3",
+            "within": 1
+          }
+        ],
+        "actionsFirst": true
+      },
+      "done": "That is a whole step chain. Each step says what happens, then when it goes on."
+    },
+    {
+      "title": "Now you",
+      "why": "This step has no solution to look at. You know all you need.",
+      "do": "The carton now waits for Start. While it waits, the Start lamp `lStart` is on. Pressing `start` sends it off, and on the way the lamp is off. The rest stays as it is.",
+      "alone": true,
+      "until": {
+        "check": [
+          {
+            "line": "Without a carton, the Start lamp is off",
+            "holds": "!out.P1",
+            "for": 0.5
+          },
+          {
+            "press": "console.start"
+          },
+          {
+            "line": "Without a carton, Start does nothing",
+            "holds": "!out.M1",
+            "for": 0.5
+          },
+          {
+            "place": "belt.put",
+            "kind": "carton-large"
+          },
+          {
+            "line": "With a carton at the start, the Start lamp is on",
+            "until": "out.P1",
+            "within": 5
+          },
+          {
+            "line": "The carton waits for Start",
+            "holds": "out.P1 && !out.M1",
+            "for": 1
+          },
+          {
+            "press": "console.start"
+          },
+          {
+            "line": "Start sends it off",
+            "until": "out.M1",
+            "within": 1
+          },
+          {
+            "line": "The carton leaves the start",
+            "until": "!in.B1",
+            "within": 5
+          },
+          {
+            "line": "On the way, the Start lamp is off",
+            "holds": "!out.P1",
+            "for": 1
+          },
+          {
+            "line": "The carton comes to the end",
+            "until": "in.B2",
+            "within": 15
+          },
+          {
+            "line": "At the end, the belt stops and the green light is on",
+            "until": "!out.M1 && out.P3",
+            "within": 1
+          },
+          {
+            "line": "It stays so while the carton is there",
+            "holds": "!out.M1 && out.P3",
+            "for": 1
+          },
+          {
+            "take": true
+          },
+          {
+            "line": "With the carton gone, the green light goes off",
+            "until": "!out.P3",
+            "within": 2
+          },
+          {
+            "place": "belt.put",
+            "kind": "carton-large"
+          },
+          {
+            "line": "The next carton waits for Start too",
+            "until": "out.P1 && !out.M1",
+            "within": 5
+          },
+          {
+            "press": "console.start"
+          },
+          {
+            "line": "Start sends the next one off",
+            "until": "out.M1",
+            "within": 1
+          }
+        ]
+      },
+      "done": "The carton waits, Start sends it off, and the chain begins again. A bigger machine has more steps, written the same way."
+    }
+  ]
+}

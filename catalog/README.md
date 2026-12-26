@@ -483,6 +483,7 @@ A lesson is an exercise with a `lesson`: a list of steps that teach one thing. I
 | `sees` | An expression to hold on the student's own station, as `in.S1`, however short |
 | `runs` | The program to be run |
 | `uses`, `calls` | A variable of a function block's type, as `BLINK`; or one that is called with all its inputs given |
-| `check` | The program to do something once it was run: the steps of an exercise, on a station of its own that the student does not see. `rhythm`, with a `line`, checks how long a signal is on and off: `{"of": "out.P3", "on": 0.5, "off": 0.5}` |
+| `check` | The program to do something once it was run: the steps of an exercise, on a station of its own that the student does not see. `rhythm`, with a `line`, checks how long a signal is on and off: `{"of": "out.P3", "on": 0.5, "off": 0.5}`. `step` is the step of the program's step chain, held in `currentStep` |
+| `actionsFirst` | Beside a `check`, once that has passed: in each step of the program's step chain, a `CASE`, the outputs to be switched above the line that says when to go on |
 
 What is missing is worked out from the compiler's messages, from general rules and from the `line` that did not pass, so a lesson has no texts for mistakes. The program after a step has to pass that step, and the one before it must not.

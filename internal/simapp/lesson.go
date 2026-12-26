@@ -4,6 +4,7 @@ import (
 	"errors"
 	"fmt"
 	"path/filepath"
+	"regexp"
 	"slices"
 	"strings"
 	"sync/atomic"
@@ -145,7 +146,7 @@ func (l *LessonService) State() (LessonState, error) {
 		}
 		st.Steps = append(st.Steps, LessonView{
 			Title: s.Title, Why: s.Why, Ask: s.Ask, Do: s.Do, Show: s.Show, Done: s.Done, Alone: s.Alone, Block: block,
-			Sees: g.Sees != "", Drives: strings.Contains(g.Sees, "out."), Writes: g.Sees == "" && !g.Runs && len(g.Check) == 0, Solves: after != "" && after != before,
+			Sees: g.Sees != "", Drives: driven.MatchString(g.Sees), Writes: g.Sees == "" && !g.Runs && len(g.Check) == 0, Solves: after != "" && after != before,
 		})
 	}
 	return st, l.watch(ex, p)
@@ -179,6 +180,9 @@ func (l *LessonService) watch(ex *model.ExerciseDef, p LessonProgress) error {
 	}})
 	return nil
 }
+
+// driven matches what only a running program can bring about: an output, or the step it is in.
+var driven = regexp.MustCompile(`\bout\.|\bstep\b`)
 
 // seer looks at the station every few steps, and says once that a condition holds.
 type seer struct {
@@ -340,11 +344,13 @@ func (s *Service) startLesson(id string) error {
 	if err := proj.Write(lessonFile, src); err != nil {
 		return err
 	}
-	// The template's step is that of its step chain, which a lesson's program does not have.
-	meta := proj.Meta
-	meta.Step = ""
-	if err := proj.SetMeta(meta); err != nil {
-		return err
+	// The template's step is that of its step chain. The program of a lesson may have none.
+	if _, name, _ := strings.Cut(proj.Meta.Step, "."); !strings.Contains(src, name) {
+		meta := proj.Meta
+		meta.Step = ""
+		if err := proj.SetMeta(meta); err != nil {
+			return err
+		}
 	}
 	s.mu.Lock()
 	defer s.mu.Unlock()
