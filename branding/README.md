@@ -72,7 +72,7 @@ Takt and Twin have moods. Each has one meaning, so the same mood always says the
 | <img src="moods/playful.svg" width="72" alt=""> | `playful` | Loading, or an empty page | Twin hides and surprises Takt |
 | <img src="moods/angry.svg" width="72" alt=""> | `angry` | Clicked too often in About, and nothing else | Tremble, stamp, and hold up a sign |
 
-`search`, `building`, `playful` and `angry` are for pages of the app. The others are for the mentor that is being built, which helps students with their program.
+`search`, `building`, `playful` and `angry` are for pages of the app. The others are for the mentor (`components/mentor/`), which helps students with their program.
 
 - **No mood without something to say.** It shows a state the app knows, such as a check that failed. It is never there only to look nice.
 - **The words are enough.** Say the state in words too: the mascot is hidden from screen readers.

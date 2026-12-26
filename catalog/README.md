@@ -448,6 +448,7 @@ An exercise is a task on a station, and the check of a run of it, line by line a
 | `steps` | What is done and checked, in order |
 | `changes` | How the exercise sets the station up: `params` of its modules or their parts, `pins` swapped on a terminal, and `placing` and `docks` that replace the station's, as places that offer only some of the workpieces |
 | `unlocks` | What students may change of the station, each part on its own: `pins` of I/O terminals as `conveyor/io.T.I2`, `cables` by a connector as `cabinet.X1`, `names` of signals by the sensor or actuator pin that reaches them as `conveyor/end.W.out` (or by PLC and address as `:%IX0.5` where none does), and `settings` of modules or their parts as `conveyor.speed` or `belt/mid.speed`. A cable moves at an end that is open. Not with `changes`, which the app folds into the station first |
+| `noMentor` | `true` switches the app's mentor off while the exercise is open, as for a test |
 
 | Step | Does |
 |---|---|

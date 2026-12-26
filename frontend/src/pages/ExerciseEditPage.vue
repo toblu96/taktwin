@@ -12,6 +12,7 @@ import {
   load,
   loadProblem,
   makeOwn,
+  mentor,
   mayLeave,
   name,
   notSetUp,
@@ -34,6 +35,8 @@ import {
 import { exerciseHelpOpen, exerciseHelpWidth, treeWidth } from '../state/layout'
 import { leaving, programming, programmingMode, programmingOn, programmingVersion, project } from '../state/sim'
 import UiPanel from '../ui/UiPanel.vue'
+import UiSwitch from '../ui/UiSwitch.vue'
+import MentorFoot from '../components/mentor/MentorFoot.vue'
 import UiPanelHeader from '../ui/UiPanelHeader.vue'
 import UiButton from '../ui/UiButton.vue'
 import UiIconButton from '../ui/UiIconButton.vue'
@@ -259,6 +262,10 @@ async function reveal(p: Problem) {
                     <span class="t-label">What it asks for, in a sentence or two</span>
                     <textarea v-model="description" rows="4" class="t-input h-auto py-1.5 leading-normal" />
                   </label>
+                  <div>
+                    <UiSwitch v-model="mentor" label="Students can ask the mentor" :disabled="!draft.own" />
+                    <p class="m-0 mt-1 text-xs text-muted">It says why the station does not do what it should. Switch it off for a test.</p>
+                  </div>
                   <p class="m-0 text-xs text-muted">
                     On the station {{ project?.stationName }}. To change the station for this exercise, switch to Simulation or Wiring while editing.
                   </p>
@@ -367,6 +374,7 @@ The diverters have no sensors for the parcels: use the encoder to know where eac
         tabindex="0"
         class="min-h-0 flex-1 overflow-auto px-3 pt-1 pb-4 leading-normal select-text focus-visible:-outline-offset-2 [&_code]:rounded-sm [&_code]:bg-s3 [&_code]:px-1 [&_code]:font-mono [&_code]:text-xs [&_code]:[overflow-wrap:anywhere] [&_code]:text-fg [&_h4]:m-0 [&_h4]:mt-4 [&_h4]:mb-1 [&_h4]:text-body [&_h4]:font-semibold [&_h4]:text-fg [&_h4:first-child]:mt-0 [&_li]:my-1 [&_p]:m-0 [&_p+p]:mt-2 [&_table]:text-xs [&_table+p]:mt-2 [&_td]:py-1 [&_td]:align-top [&_ul]:m-0 [&_ul]:pl-5"
       />
+      <MentorFoot place="page" />
     </UiPanel>
   </div>
 </template>

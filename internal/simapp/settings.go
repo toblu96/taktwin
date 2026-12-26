@@ -37,6 +37,28 @@ func (SettingsService) SetExpertMode(on bool) error {
 	return writeSettings(set)
 }
 
+// MentorEvent tells every window whether the mentor was switched on or off in one of them.
+const MentorEvent = "mentor:changed"
+
+// Mentor says whether the app offers its mentor, which is on until it is switched off.
+func (SettingsService) Mentor() bool {
+	on := readSettings().Mentor
+	return on == nil || *on
+}
+
+// SetMentor switches the mentor on or off in every window, kept between runs.
+func (SettingsService) SetMentor(on bool) error {
+	set := readSettings()
+	set.Mentor = &on
+	if err := writeSettings(set); err != nil {
+		return err
+	}
+	if app := application.Get(); app != nil {
+		app.Event.Emit(MentorEvent, on)
+	}
+	return nil
+}
+
 // The looks of the app. As the system does is how it starts, until another is chosen.
 const (
 	LookSystem = "system"

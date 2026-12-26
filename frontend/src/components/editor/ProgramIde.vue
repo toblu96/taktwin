@@ -5,8 +5,12 @@ import { ProgramService, Service } from '../../../bindings/github.com/toblu96/ta
 import type { EditorState, ProgramProject, ProgramStation, ProgramStatus } from '../../../bindings/github.com/toblu96/taktwin/internal/simapp/models'
 import type { Diagnostic, WatchVar } from '../../../bindings/github.com/toblu96/taktwin/st/models'
 import { putBack } from '../../state/original'
-import { project as openProject } from '../../state/sim'
+import { followStation, project as openProject } from '../../state/sim'
 import SaveStatus from '../shell/SaveStatus.vue'
+import MentorButton from '../mentor/MentorButton.vue'
+import MentorCorner from '../mentor/MentorCorner.vue'
+import MentorFoot from '../mentor/MentorFoot.vue'
+import { openAt, type Tool } from '../../state/mentor'
 import TitleBar from '../shell/TitleBar.vue'
 import UiChoiceMenu from '../../ui/UiChoiceMenu.vue'
 import { versionIcons, versionOptions } from './versions'
@@ -1224,6 +1228,7 @@ async function follow() {
     for (const k of Object.keys(progs)) delete progs[k]
     message.value = 'The simulation changed to another project: these are the programs of its PLCs.'
     await load()
+    if (props.window) await followStation()
   } finally {
     following = false
   }
@@ -1286,6 +1291,9 @@ function onKey(e: KeyboardEvent) {
 
 // In a sheet, its keys are the sheet's; in a window, the page's.
 const layer = injectLayer()
+// The mentor's card on the page is behind the program, and the one here goes with it.
+onMounted(() => (openAt.value = null))
+onUnmounted(() => (openAt.value = null))
 onMounted(async () => {
   timer = window.setInterval(poll, 300)
   keysOff = onLayerKey(layer, onKey)
@@ -1369,6 +1377,16 @@ const lineCol = computed(() => {
 })
 const errors = computed(() => problems.value.filter((x) => x.d.severity === 'error').length)
 const warnings = computed(() => problems.value.length - errors.value)
+// What the mentor's card asks this tool, and has it do.
+const forMentor: Tool = {
+  unsaved: () => unsaved.value,
+  mistakes: () => errors.value,
+  run: start,
+  show: () => {
+    const first = problems.value.find((x) => x.d.severity === 'error')
+    if (first) return jump(first.plc, first.d)
+  },
+}
 const lamp = computed(() => lampOf(status.value))
 
 const bottomTabs = computed(() => [
@@ -1387,7 +1405,7 @@ defineExpose({ closeEditor, title, solution })
   <div
     class="flex min-h-0 flex-1 flex-col bg-ground"
     :class="[
-      window ? 'fixed inset-0 z-20' : 'h-full',
+      window ? 'fixed inset-0 z-20' : 'relative h-full',
       window && solution ? 'after:pointer-events-none after:absolute after:inset-0 after:z-30 after:border-2 after:border-solid after:border-accent after:content-[\'\']' : '',
     ]"
   >
@@ -1707,7 +1725,8 @@ defineExpose({ closeEditor, title, solution })
         </UiPanel>
       </div>
       <UiPanel v-if="helpOpen" v-model:size="helpWidth" edge="right" :min="300" :max="720" size-label="Width of the help">
-        <HelpPanel ref="help" @close="closeHelp" />
+        <HelpPanel ref="help" class="min-h-0 flex-1" @close="closeHelp" />
+        <MentorFoot place="program" :tool="forMentor" />
       </UiPanel>
     </div>
     <NewPou v-model:open="adding" :plc="addingPlc" :version="version" :kind="addingKind" :where="many ? nameOf(addingPlc) : ''" @added="added" />
@@ -1735,6 +1754,8 @@ defineExpose({ closeEditor, title, solution })
       </button>
       <span v-if="lineCol" class="px-1.5">{{ lineCol }}</span>
       <SaveStatus :unsaved="unsaved ? 'Not saved yet (Ctrl+S or ⌘S): the program has changes' : undefined" />
+      <MentorButton place="program" />
     </footer>
+    <MentorCorner place="program" :tool="forMentor" />
   </div>
 </template>

@@ -107,6 +107,11 @@ export interface ExerciseDef {
      * stays as the exercise has it.
      */
     "unlocks"?: UnlocksDef | null;
+
+    /**
+     * NoMentor switches the app's mentor off while the exercise is open, as for a test.
+     */
+    "noMentor"?: boolean;
 }
 
 /**

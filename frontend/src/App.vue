@@ -18,6 +18,8 @@ import { pictureSoon } from './state/picture'
 import { connectUpdates } from './state/update'
 import { trackEvents } from './state/events'
 import { panelKeys } from './state/panel'
+import { followMentor } from './state/mentor'
+import MentorCorner from './components/mentor/MentorCorner.vue'
 
 const route = useRoute()
 
@@ -31,12 +33,13 @@ onMounted(() => {
   connectUpdates()
   trackEvents()
   panelKeys()
+  followMentor()
 })
 </script>
 
 <template>
   <!-- The frame: the window's bar with the open project, the page's sections with the main menu before them, and the status bar, all on the ground. -->
-  <div class="flex h-full flex-col bg-ground">
+  <div class="relative flex h-full flex-col bg-ground">
     <TitleBar>
       <TopBar v-if="route.meta.project && project" />
       <span v-else class="pl-1.5 font-semibold text-muted">Taktwin</span>
@@ -52,6 +55,7 @@ onMounted(() => {
       </div>
     </div>
     <StatusBar v-if="!loadError" />
+    <MentorCorner place="page" />
   </div>
   <WindowFrame />
   <HandOutDialog />

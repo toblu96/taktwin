@@ -442,6 +442,16 @@ export async function disconnectPlc(id: string) {
   connectionsChanged.value++
 }
 
+// A window beside the app's own, such as a program's, only hears how the station does. It asks
+// again when the simulation changed to another project.
+let following = false
+export async function followStation() {
+  if (!following) Events.On('sim:snapshot', (event) => (simulation.snapshot.value = event.data as Snapshot))
+  following = true
+  await refreshProject()
+  simulation.scene.value = project.value ? await Service.Scene() : null
+}
+
 export function connect() {
   Events.On('sim:snapshot', (event) => {
     simulation.snapshot.value = event.data as Snapshot

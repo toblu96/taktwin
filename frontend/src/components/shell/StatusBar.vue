@@ -8,10 +8,11 @@ import { project } from '../../state/sim'
 import { downloaded, installing, showUpdate, step, update } from '../../state/update'
 import IconPanel from '~icons/fluent/panel-bottom-20-regular'
 import SaveStatus from './SaveStatus.vue'
+import MentorButton from '../mentor/MentorButton.vue'
 import { panelHere, panelOpen, togglePanel } from '../../state/panel'
 
 // The status bar, quiet as VS Code's is now: the app and its version on the left, with an
-// update if there is one, then whether the open project's station is being built, and on the right where the project is kept. Each
+// update if there is one, then whether the open project's station is being built, and on the right where the project is kept, and the mentor. Each
 // item shows a state, and a click goes to where it is changed. How the PLCs run is in the
 // simulation's side bar, the I/O test in the top bar.
 const route = useRoute()
@@ -56,5 +57,6 @@ const button = `${item} hover:bg-hover hover:text-fg focus-visible:-outline-offs
       <IconPanel class="size-3.5" />Panel
     </button>
     <SaveStatus :unsaved="unsaved" :failed="exerciseState === 'refused'" />
+    <MentorButton place="page" />
   </footer>
 </template>
