@@ -34,7 +34,7 @@ async function act() {
 </script>
 
 <template>
-  <section class="grid min-h-34 grid-cols-[96px_minmax(0,1fr)] items-center gap-x-3 py-2.5 pr-2.5 pl-3" aria-label="Mentor" @keydown.esc.stop.prevent="openAt = null">
+  <section class="grid min-h-34 grid-cols-[96px_minmax(0,1fr)] items-center gap-x-3 py-2.5 pr-2.5 pl-3" aria-label="Mentor" data-mentor @keydown.esc.stop.prevent="openAt = null">
     <TaktwinMascot :mood="advice?.mood ?? 'idle'" ground />
     <div class="min-w-0" role="status">
       <template v-if="advice">

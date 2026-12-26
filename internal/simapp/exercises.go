@@ -16,6 +16,7 @@ import (
 	"github.com/wailsapp/wails/v3/pkg/application"
 
 	"github.com/toblu96/taktwin/internal/exercise"
+	"github.com/toblu96/taktwin/internal/lookback"
 	"github.com/toblu96/taktwin/internal/model"
 	"github.com/toblu96/taktwin/internal/plcio"
 )
@@ -60,6 +61,14 @@ type CheckState struct {
 	// Version is the version of an exercise's programs that a check of them ran with, the
 	// start or the solution; a check of the PLC as it is connected has none.
 	Version string `json:"version,omitempty"`
+	// Recorded says that the line that failed can be looked back at (LastSteps). Fails is how
+	// many times in a row the same line has failed, each time with something changed, Unchanged
+	// says that nothing was since the last time, and FailedBefore that a check that passed had
+	// failed before.
+	Recorded     bool `json:"recorded,omitempty"`
+	Fails        int  `json:"fails,omitempty"`
+	Unchanged    bool `json:"unchanged,omitempty"`
+	FailedBefore bool `json:"failedBefore,omitempty"`
 }
 
 // checking is the check that runs, if any.
@@ -67,6 +76,9 @@ type checking struct {
 	mu    sync.Mutex
 	state CheckState
 	stop  context.CancelFunc
+	// recorder has the last check of the station, if it was recorded.
+	recorder *lookback.Recorder
+	tries    tries
 }
 
 // Exercises lists the exercises of the station in the simulation.
@@ -184,6 +196,7 @@ func (s *Service) StartCheck(id string) error {
 	// From here on the check moves the station, with the soft PLCs on its time.
 	e.BeginCheck()
 	e.Reset()
+	with, recorded := s.setup(), s.record(e, ex)
 	e.SetPaused(false)
 	s.emitCheck()
 	go func() {
@@ -213,7 +226,11 @@ func (s *Service) StartCheck(id string) error {
 		lines := s.check.state.Lines
 		if !stopped && err == nil && len(lines) > 0 && !lines[len(lines)-1].OK {
 			e.SetPaused(true)
-			s.check.state.Paused = true
+			s.check.state.Paused, s.check.state.Recorded = true, s.check.recorder != nil
+		}
+		recorded()
+		if !stopped && err == nil {
+			s.check.count(project, with)
 		}
 		// Let go before anyone hears that the check is over and starts the next.
 		e.EndCheck()

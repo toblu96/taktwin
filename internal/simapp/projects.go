@@ -899,6 +899,7 @@ func (s *Service) openFile(file string, pf *projectFile, restore bool) (model.Sc
 	}
 	s.mu.Lock()
 	s.engine, s.bundle, s.plcs, s.exercise = e, bundle, map[string]PLCConfig{}, exercise
+	s.check.forget()
 	s.proj = project{name: nameOf(doc.path), def: def, doc: doc}
 	s.autoConnect()
 	s.run()
@@ -945,6 +946,7 @@ func (s *Service) reload(keep bool) (model.Scene, error) {
 	}
 	old, stop, was := s.engine, s.stop, s.plcs
 	s.engine, s.bundle, s.plcs, s.exercise = e, bundle, map[string]PLCConfig{}, exercise
+	s.check.forget()
 	var problem error
 	if keep {
 		for k, c := range was {
@@ -1038,6 +1040,7 @@ func (s *Service) closeProject(discard bool) {
 	s.mu.Lock()
 	e, stop, doc := s.engine, s.stop, s.proj.doc
 	s.engine, s.bundle, s.stop, s.plcs, s.exercise, s.proj = nil, nil, nil, map[string]PLCConfig{}, "", project{}
+	s.check.forget()
 	s.mu.Unlock()
 	if stop != nil {
 		stop()

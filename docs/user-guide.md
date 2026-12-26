@@ -22,6 +22,15 @@ The app also reads stations from a `Taktwin` folder in your documents folder, wh
 
 **Mentor**, at the right end of the bottom bar of an open project and of the programming tool, asks Takt and Twin why the station does not do what it should. They look at the simple reasons first and say the first that is so, with a button to put it right: the I/O test is on, no PLC is connected, the station is paused, the program has a mistake or is stopped, something fell or was hit, your changes do not run yet, or a value is forced. If it is none of them, everything runs, and what is missing is in the program. The card follows the station while it is open. **Settings › General** switches the mentor off, and an exercise can go without it, as for a test: then its button is grey.
 
+When you check an exercise, Takt and Twin come by themselves and watch. When a line fails, the station stays paused, and **Show the last steps** goes through what the program did before that:
+
+- The **Last steps** tab below the station lists the last steps of the program, with the name each has in its comment and how long it took. Click one, drag the bar or press Play, and the station shows as it was then, with its lamps, inputs and outputs. **Back to now** ends that, as does going on with the station.
+- Beside the list stands what was measured: what let the step go on, which outputs it switched on, or which signal it still waited for. Its lines in the program are below, and **Open in the program** goes there.
+- **And now?** asks which part should have moved. Click it in the 3D view, and they say which outputs switch it, whether they were on, and where the program switches them.
+- **Give me a hint** says more where the program shows the mistake for certain: a step nothing leads to, or steps that go round and round. Otherwise it only says where to look.
+
+Of a PLC outside the app they only know its signals, so the tab lists the moments at which those changed. A message nobody looks at folds after ten seconds of other work, and the button stays amber.
+
 **Expert mode**, for teachers, is switched on in **Settings › General**. It adds an **Edit** switch to the top bar of an open project, beside the **I/O test**, which goes from running its views to editing them: edited, **Simulation** builds the station, **Wiring** rewires it and **Exercise** writes the exercise (see [Writing an exercise](#writing-an-exercise)). It shows more, but locks nothing away from students. Building puts a station together without editing files. A project made from an empty station opens there. Every project builds on its own copy of its station, an exercise's too, which only expert mode changes. Then:
 
 - The left side has the station's name and what it is about, then **Modules**, its modules as a tree, each stand with what stands on it, **Add**, what can be put in, from one collection at a time, with a search, and **Workpieces**.

@@ -41,7 +41,7 @@ func (p *Project) Channels() []Channel {
 	out := []Channel{}
 	seen := map[string]bool{}
 	for _, s := range p.signals {
-		at := s.at()
+		at := s.Place()
 		seen[at] = true
 		out = append(out, Channel{At: at, Type: cmpOr(s.Type, "BOOL"), Input: s.Input, Group: groupOf(s), Pin: s.Pin, Variable: p.Meta.IO[at], Signal: s.Name,
 			Description: s.Description, Suggested: Suggestion(p.signals, at)})
@@ -94,7 +94,7 @@ func ioList(names map[string]string, signals []Signal) string {
 	b.WriteString("(* The I/O list: the names the program gives the PLC's inputs and outputs, at their addresses.\n   Taktwin writes it from the names in the I/O list; change them there. *)\nVAR_GLOBAL\n")
 	seen := map[string]bool{}
 	for _, s := range signals {
-		at := s.at()
+		at := s.Place()
 		seen[at] = true
 		n := names[at]
 		if n == "" {
@@ -127,7 +127,7 @@ func (p *Project) SetIO(at, name string) error {
 		return errors.New("the program has no I/O list: it was made with the Bits list")
 	}
 	name = strings.TrimSpace(name)
-	if _, named := p.Meta.IO[at]; !named && !slices.ContainsFunc(p.signals, func(s Signal) bool { return s.at() == at }) {
+	if _, named := p.Meta.IO[at]; !named && !slices.ContainsFunc(p.signals, func(s Signal) bool { return s.Place() == at }) {
 		return fmt.Errorf("the PLC has no input or output %s", at)
 	}
 	io := maps.Clone(p.Meta.IO)
@@ -204,9 +204,9 @@ func (p *Project) UseIOList() error {
 			return fmt.Errorf("IO_Mapping does more than name the inputs and outputs (%s): move that into another POU first", line)
 		}
 		if s, ok := bitsNames[strings.ToUpper(m[2])]; ok && s.Input {
-			io[s.at()] = m[1]
+			io[s.Place()] = m[1]
 		} else if s, ok := bitsNames[strings.ToUpper(m[1])]; ok && !s.Input {
-			io[s.at()] = m[2]
+			io[s.Place()] = m[2]
 		} else {
 			return fmt.Errorf("IO_Mapping does more than name the inputs and outputs (%s): move that into another POU first", line)
 		}
@@ -269,7 +269,7 @@ func (p *Project) UseIOList() error {
 		if bitsRef != nil {
 			out = bitsRef.ReplaceAllStringFunc(out, func(ref string) string {
 				s := bitsNames[strings.ToUpper(bitsRef.FindStringSubmatch(ref)[1])]
-				return cmpOr(io[s.at()], s.at())
+				return cmpOr(io[s.Place()], s.Place())
 			})
 		}
 		out = regexp.MustCompile(`(?im)^[ \t]*IO_Mapping[ \t]*\([ \t]*\)[ \t]*;[ \t]*\r?\n?`).ReplaceAllString(out, "")

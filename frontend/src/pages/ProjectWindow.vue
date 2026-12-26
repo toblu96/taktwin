@@ -8,7 +8,11 @@ import MentorFoot from '../components/mentor/MentorFoot.vue'
 import StationViewer from '../components/station/StationViewer.vue'
 import PagePanel from '../components/shell/PagePanel.vue'
 import EventsPanel from '../components/simulation/EventsPanel.vue'
+import LastSteps from '../components/simulation/LastSteps.vue'
+import LookingBack from '../components/simulation/LookingBack.vue'
 import { events } from '../state/events'
+import { moments } from '../state/laststeps'
+import { panelTab } from '../state/panel'
 import ContextPanel from '../components/simulation/ContextPanel.vue'
 import StageAlerts from '../components/simulation/StageAlerts.vue'
 import SimulationSide from '../components/simulation/SimulationSide.vue'
@@ -32,14 +36,18 @@ const bindingsOf = computed(() => {
   return s?.instances?.find((m) => m.id === id)?.name ?? 'the PLC'
 })
 const active = () => route.name === 'simulate'
-const panelTabs = computed(() => [{ value: 'events', label: 'Events', count: events.value.filter((e) => e.kind !== 'restart').length }])
+const panelTabs = computed(() => [
+  { value: 'events', label: 'Events', count: events.value.filter((e) => e.kind !== 'restart').length },
+  // The mentor's, once a line of a check failed.
+  ...(moments.value.length ? [{ value: 'steps', label: 'Last steps', fill: true }] : []),
+])
 
 // Delete or Backspace takes the picked workpiece off the station, unless a field is being typed
 // in. ⌘J or Ctrl+J for the panel is the app's (panel.ts).
 function key(e: KeyboardEvent) {
   if (!active()) return
   const typing = e.target instanceof HTMLElement && (e.target.isContentEditable || /^(input|textarea|select)$/i.test(e.target.tagName))
-  if ((e.key === 'Delete' || e.key === 'Backspace') && !typing && simulation.workpiece.value !== null) {
+  if ((e.key === 'Delete' || e.key === 'Backspace') && !typing && simulation.workpiece.value !== null && !simulation.looksBack.value) {
     e.preventDefault()
     void simulation.takeWorkpiece()
   }
@@ -59,10 +67,12 @@ onUnmounted(() => keysOff?.())
       <UiPanel
         ><div class="relative grid min-h-0 flex-1">
           <StationViewer :active="active()" />
-          <StageAlerts /></div
+          <StageAlerts />
+          <LookingBack /></div
       ></UiPanel>
-      <PagePanel :tabs="panelTabs">
+      <PagePanel v-model:tab="panelTab" :tabs="panelTabs">
         <template #events><EventsPanel /></template>
+        <template #steps><LastSteps /></template>
       </PagePanel>
       <ProgramSheet
         v-if="programming !== null && programmingOn === 'simulation'"

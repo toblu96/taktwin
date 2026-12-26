@@ -98,6 +98,10 @@ type Runtime struct {
 	err     *RuntimeError
 	forced  map[string]forcing
 	cycles  int64
+
+	// Trace, where it is set, hears of each statement as it runs, by its position, for telling
+	// afterwards which way the program went.
+	Trace func(Pos)
 }
 
 // cycleBudget is how many statements one cycle may run before the watchdog stops it.

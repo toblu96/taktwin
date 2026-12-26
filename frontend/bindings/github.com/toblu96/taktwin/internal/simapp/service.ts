@@ -21,6 +21,9 @@ import * as exercise$0 from "../exercise/models.js";
 import * as link$0 from "../link/models.js";
 // eslint-disable-next-line @typescript-eslint/ban-ts-comment
 // @ts-ignore: Unused imports
+import * as lookback$0 from "../lookback/models.js";
+// eslint-disable-next-line @typescript-eslint/ban-ts-comment
+// @ts-ignore: Unused imports
 import * as model$0 from "../model/models.js";
 // eslint-disable-next-line @typescript-eslint/ban-ts-comment
 // @ts-ignore: Unused imports
@@ -295,6 +298,28 @@ export function KeepSolution(): $CancellablePromise<$models.SolutionInfo> {
  */
 export function KeepSolutionOpen(): $CancellablePromise<$models.SolutionInfo> {
     return $Call.ByID(229204252);
+}
+
+/**
+ * LastMoment is the station as it was at a moment of that check, in seconds of its time.
+ */
+export function LastMoment(t: number): $CancellablePromise<engine$0.Snapshot> {
+    return $Call.ByID(3342541622, t);
+}
+
+/**
+ * LastPart goes back from a module of the station, by its id, to the outputs that switch it, how
+ * they were in the last steps, and where the program switches them.
+ */
+export function LastPart($module: string): $CancellablePromise<lookback$0.Part> {
+    return $Call.ByID(2466568995, $module);
+}
+
+/**
+ * LastSteps are the last steps of the check that failed, before its line did.
+ */
+export function LastSteps(): $CancellablePromise<lookback$0.Steps> {
+    return $Call.ByID(1082090377);
 }
 
 /**

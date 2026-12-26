@@ -102,6 +102,14 @@ func (idle) Cycle() time.Duration         { return 10 * time.Millisecond }
 func (idle) Scan(plcio.Image) plcio.Image { return plcio.Image{} }
 func (idle) Reset()                       {}
 
+// Recorder hears what the station does as it runs: each scan of a PLC, by its place, and each step
+// of the station, with a way to take a snapshot of it. It is called while the engine is locked, so
+// it must not call it.
+type Recorder interface {
+	Scanned(plc int, at time.Duration, in, out plcio.Image)
+	Moved(at time.Duration, snapshot func() Snapshot)
+}
+
 // Engine owns the simulation. All methods are safe for concurrent use. A station with
 // several PLCs, as a line of stations, runs a program on each; the methods without a PLC
 // act on the first one.
@@ -129,6 +137,8 @@ type Engine struct {
 	// station keeps up with the speed set.
 	asking bool
 	pace   pace
+	// recorder hears what happens, if one is set.
+	recorder Recorder
 	// cues are still to be played, from cuesFrom on, and cued the signals they have switched.
 	cues     []Cue
 	cuesFrom time.Duration
@@ -251,13 +261,27 @@ func (e *Engine) advance(d time.Duration) {
 			if e.ioTest {
 				run.out = run.testOut
 			} else if e.now >= run.nextScan {
-				run.out = run.ctl.Scan(e.plant.InputsOf(k))
+				in := e.plant.InputsOf(k)
+				run.out = run.ctl.Scan(in)
 				run.nextScan += run.ctl.Cycle()
+				if e.recorder != nil {
+					e.recorder.Scanned(k, e.now, in, run.out)
+				}
 			}
 			outs[k] = run.out
 		}
 		e.plant.StepAll(TickStep.Seconds(), outs)
+		if e.recorder != nil {
+			e.recorder.Moved(e.now, e.snapshot)
+		}
 	}
+}
+
+// Record has a recorder hear what the station does from now on, or none.
+func (e *Engine) Record(r Recorder) {
+	e.mu.Lock()
+	defer e.mu.Unlock()
+	e.recorder = r
 }
 
 // AdvanceUntil runs until cond holds or timeout passes, and reports whether cond

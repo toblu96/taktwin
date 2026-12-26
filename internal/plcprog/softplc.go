@@ -42,6 +42,40 @@ type Soft struct {
 	// loaded is when the program was downloaded, and sum what it was built from.
 	loaded time.Time
 	sum    string
+	// texts are the sources it was built from, by file, and watcher hears of each cycle the
+	// station runs.
+	texts   map[string]string
+	watcher Watcher
+}
+
+// Watcher hears what the program does while the station runs it, cycle by cycle: each statement
+// that ran, then the end of the cycle, with a way to read the program's variables. It is called
+// while the PLC is locked, so it must not call it.
+type Watcher interface {
+	Ran(at st.Pos)
+	Cycled(read func(path string) (string, error))
+}
+
+// Watch has a watcher hear of the program's cycles from now on, or none.
+func (s *Soft) Watch(w Watcher) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	s.watcher = w
+}
+
+// Sources are the texts of the program that is loaded, by file, whatever the project's files say
+// by now. A program loaded without a project has none.
+func (s *Soft) Sources() map[string]string {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	return maps.Clone(s.texts)
+}
+
+// Sum says what the program that is loaded was built from, "" for none.
+func (s *Soft) Sum() string {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	return s.sum
 }
 
 // NewSoft makes a soft PLC without a program, named as the simulation shows it.
@@ -119,7 +153,14 @@ func (s *Soft) scanFollowing(in plcio.Image) plcio.Image {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	s.at += s.cycle
+	if s.watcher == nil || s.rt == nil {
+		s.out = s.scan(in)
+		return s.out
+	}
+	s.rt.Trace = s.watcher.Ran
 	s.out = s.scan(in)
+	s.rt.Trace = nil
+	s.watcher.Cycled(s.rt.Read)
 	return s.out
 }
 
@@ -160,13 +201,13 @@ func (s *Soft) Step() plcio.StepInfo {
 // as a programming tool's login with download does. The step is the path of the variable
 // that holds the sequence's step, or empty.
 func (s *Soft) Download(prog *st.Program, step string) error {
-	return s.download(prog, step, "")
+	return s.download(prog, step, "", nil)
 }
 
 // Load downloads the program a project's last Build gave, keeping what it was built from, so
 // that Loaded can tell whether the project has changed since.
 func (s *Soft) Load(p *Project, prog *st.Program) error {
-	return s.download(prog, p.Meta.Step, p.built)
+	return s.download(prog, p.Meta.Step, p.built, p.texts)
 }
 
 // Loaded says whether the soft PLC has the program that the project builds now: it has one, and
@@ -183,9 +224,9 @@ func (s *Soft) Loaded(p *Project) (bool, error) {
 	return now == sum, err
 }
 
-func (s *Soft) download(prog *st.Program, step, sum string) error {
+func (s *Soft) download(prog *st.Program, step, sum string, texts map[string]string) error {
 	s.mu.Lock()
-	s.prog, s.rt, s.step, s.loaded, s.sum = prog, st.NewRuntime(prog), step, time.Now(), sum
+	s.prog, s.rt, s.step, s.loaded, s.sum, s.texts = prog, st.NewRuntime(prog), step, time.Now(), sum, texts
 	restart := s.server != nil && prog.Cycle() != s.cycle
 	s.cycle = prog.Cycle()
 	ctx := s.ctx

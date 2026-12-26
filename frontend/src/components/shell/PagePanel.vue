@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { onActivated, onBeforeUnmount, onDeactivated, onMounted, ref, watch } from 'vue'
+import { onActivated, onBeforeUnmount, onDeactivated, onMounted, watch } from 'vue'
 import { panelHeight } from '../../state/layout'
 import { panelArrived, panelLeft, panelOpen } from '../../state/panel'
 import UiPanel from '../../ui/UiPanel.vue'
@@ -11,14 +11,16 @@ import IconClose from '~icons/fluent/dismiss-16-regular'
 // running station or the problems of one being built. Each tab's content goes into the slot of
 // its value. It is open or closed, and as high, on every page that has one (panel.ts); its top
 // edge drags. A page in a kept-alive view counts as gone while another shows.
-const props = defineProps<{ tabs: { value: string; label: string; count?: number }[] }>()
+const props = defineProps<{ tabs: { value: string; label: string; count?: number; fill?: boolean }[] }>()
 
-const tab = ref(props.tabs[0]?.value ?? '')
+// The tab in front, which the page can choose too.
+const tab = defineModel<string>('tab', { default: '' })
 watch(
   () => props.tabs.map((t) => t.value),
   (values) => {
     if (!values.includes(tab.value)) tab.value = values[0] ?? ''
   },
+  { immediate: true },
 )
 
 let here = false
