@@ -4,6 +4,8 @@ import (
 	"fmt"
 	"path"
 	"sort"
+
+	"github.com/toblu96/taktwin/internal/fields"
 )
 
 // ExerciseFormat is the newest format of exercise files this build reads, and writes for an
@@ -39,7 +41,21 @@ type ExerciseDef struct {
 	// Unlocks opens parts of the station to students, who may change them, while the rest
 	// stays as the exercise has it.
 	Unlocks *UnlocksDef `json:"unlocks,omitempty"`
+
+	// read is the file it was read from, for the fields in it that this version does not know.
+	read []byte
 }
+
+// ReadAs gives the exercise as one that was read from the same file as another, such as one that
+// comes back changed from the page.
+func (ex ExerciseDef) ReadAs(other ExerciseDef) ExerciseDef {
+	ex.read = other.read
+	return ex
+}
+
+// Keep gives the exercise as it is to be written with the fields of its file that this version
+// does not know, such as what a newer one added.
+func (ex ExerciseDef) Keep(data []byte) []byte { return fields.Keep(ex.read, data, ex) }
 
 // UnlocksDef lists what of an exercise's station students may change, each item by how the
 // station names it:
@@ -140,10 +156,11 @@ func (l *Library) Exercise(id string) (*ExerciseDef, error) {
 	if !safeID.MatchString(id) {
 		return nil, fmt.Errorf("invalid exercise id %q", id)
 	}
-	ex := &ExerciseDef{}
-	if err := l.read(path.Join("exercises", id, "exercise.json"), ex); err != nil {
+	ex, file := &ExerciseDef{}, path.Join("exercises", id, "exercise.json")
+	if err := l.read(file, ex); err != nil {
 		return nil, err
 	}
+	ex.read, _ = l.ReadFile(file)
 	if err := checkFormat("exercise "+id, ex.Format, OldestExerciseFormat, ExerciseFormat); err != nil {
 		return nil, err
 	}

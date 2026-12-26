@@ -106,7 +106,7 @@ func exerciseJSON(def model.ExerciseDef) ([]byte, error) {
 		def.Steps = []model.StepDef{}
 	}
 	data, err := json.MarshalIndent(def, "", "  ")
-	return append(data, '\n'), err
+	return def.Keep(append(data, '\n')), err
 }
 
 // NewExercise makes a new project file from the open project, which is on no exercise, and
@@ -278,6 +278,7 @@ func (s *Service) SaveExercise(def model.ExerciseDef, instructions string) (Exer
 	if !d.Own {
 		return ExerciseDraft{}, errors.New("the exercise comes from a collection: make it your own first")
 	}
+	def = def.ReadAs(d.Exercise)
 	def.Format, def.ID, def.Station, def.Changes, def.Unlocks = d.Exercise.Format, d.Exercise.ID, d.Exercise.Station, d.Exercise.Changes, d.Exercise.Unlocks
 	def.Name, def.Description = strings.TrimSpace(def.Name), strings.TrimSpace(def.Description)
 	if len(def.Rules) == 0 {

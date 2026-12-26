@@ -60,3 +60,13 @@ func TestValidateSaysWhichModuleDoesNotLoad(t *testing.T) {
 		t.Error("an empty folder passes")
 	}
 }
+
+// TestValidateNamesUnknownFields shows that a field nothing reads, such as a misspelt one, fails
+// the check with its file and where it is in it, though the module loads.
+func TestValidateNamesUnknownFields(t *testing.T) {
+	var out strings.Builder
+	err := validate(&out, folder(t, `"format": 4`, `"format": 4, "descripton": "A laser"`), nil)
+	if err == nil || !strings.Contains(out.String(), "ok    1 module loads") || !strings.Contains(out.String(), "field modules/my-laser/module.json: Taktwin does not know descripton\n") {
+		t.Errorf("it gives %v and\n%s", err, &out)
+	}
+}

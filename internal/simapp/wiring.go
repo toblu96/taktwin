@@ -2,7 +2,6 @@ package simapp
 
 import (
 	"cmp"
-	"encoding/json"
 	"errors"
 	"fmt"
 	"regexp"
@@ -105,8 +104,8 @@ func (s *BuilderService) StationWiring() (WiringState, error) {
 	if err != nil {
 		return WiringState{}, err
 	}
-	d := &draft{}
-	if err := json.Unmarshal(data, d); err != nil {
+	d, err := readDraft(data)
+	if err != nil {
 		return WiringState{}, fmt.Errorf("%s: %w", StationFile, err)
 	}
 	view := &BuilderService{lib: s.sim.library(), draft: d, bundle: bundle, plan: plan}
