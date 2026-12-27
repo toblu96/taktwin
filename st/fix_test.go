@@ -40,6 +40,28 @@ END_PROGRAM`))
 	}
 }
 
+// TestABlockLeftOpenIsNamed shows that a forgotten END_IF or END_FOR is said of the block it is
+// missing from, also where the next label or the end of the block around it comes first, and that
+// nothing else is reported because of it.
+func TestABlockLeftOpenIsNamed(t *testing.T) {
+	in := func(body string) map[string]string {
+		return prg("PROGRAM PLC_PRG\nVAR\n\tn, i : INT;\nEND_VAR\n" + body + "\nEND_PROGRAM")
+	}
+	for body, want := range map[string]string{
+		"CASE n OF\n0:\nIF n = 0 THEN\nn := 10;\n10:\nn := 0;\nEND_CASE": "PLC_PRG.st:7:1: error: this IF is not closed with END_IF",
+		"CASE n OF\n0:\nIF n = 0 THEN\nn := 10;\nEND_CASE":               "PLC_PRG.st:7:1: error: this IF is not closed with END_IF",
+		"IF n = 0 THEN\nn := 10;":                                        "PLC_PRG.st:5:1: error: this IF is not closed with END_IF",
+		"FOR i := 1 TO 3 DO\nn := i;":                                    "PLC_PRG.st:5:1: error: this FOR is not closed with END_FOR",
+		"CASE n OF\n0:\nn := 10;":                                        "PLC_PRG.st:5:1: error: this CASE is not closed with END_CASE",
+		"CASE n OF\n0:\nn := 10;\n10\nn := 0;\nEND_CASE":                 "PLC_PRG.st:8:3: error: a : expected after \"10\"",
+		"CASE n OF\n0:\nn := 10;\nEND_CASE\n10:\nn := 0;":                "PLC_PRG.st:9:1: error: 10: is a label, and stands outside of a CASE here",
+	} {
+		if got := errorsOf(t, in(body)); got != want {
+			t.Errorf("%q gives:\n%s\nwant:\n%s", body, got, want)
+		}
+	}
+}
+
 // TestFixAllMendsWhatItCan shows FixAll adding a missing ;, THEN, DO and OF at the end of a
 // line and writing := for =, so that the file compiles, and leaving a mistake it cannot mend.
 func TestFixAllMendsWhatItCan(t *testing.T) {

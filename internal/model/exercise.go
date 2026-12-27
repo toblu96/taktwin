@@ -193,6 +193,9 @@ type LessonGoal struct {
 	// Check runs the program, once the student has run it, on a station of its own, and waits
 	// for all of it to pass.
 	Check []LessonCheck `json:"check,omitempty"`
+	// ActionsFirst waits, once the check has passed, for each step of the program's step chain to
+	// say what happens in it before it says when to go on.
+	ActionsFirst bool `json:"actionsFirst,omitempty"`
 }
 
 // LessonCheck is a step of a check, as an exercise has them, or a signal that has to go on and
@@ -228,6 +231,9 @@ func checkLesson(steps []LessonStep) error {
 			return wrong(fmt.Sprintf("there is no place %q to show", s.Show))
 		case s.Ask != nil && (len(s.Ask.Answers) < 2 || s.Ask.Right < 1 || s.Ask.Right > len(s.Ask.Answers)):
 			return wrong("its question needs two answers or more, and the right one of them")
+		}
+		if g.ActionsFirst && len(g.Check) == 0 {
+			return wrong("the order of a step chain is looked at after a check, and it has none")
 		}
 		for _, c := range g.Check {
 			if c.Rhythm != nil && (c.Rhythm.Of == "" || c.Rhythm.On < 0.1 || c.Rhythm.Off < 0.1) {

@@ -147,6 +147,10 @@
       "additionalProperties": false,
       "description": "LessonGoal is what a step waits for, all of what it has.",
       "properties": {
+        "actionsFirst": {
+          "description": "ActionsFirst waits, once the check has passed, for each step of the program's step chain to say what happens in it before it says when to go on.",
+          "type": "boolean"
+        },
         "calls": {
           "type": "string"
         },

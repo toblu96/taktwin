@@ -209,6 +209,12 @@ export interface LessonGoal {
      * for all of it to pass.
      */
     "check"?: LessonCheck[] | null;
+
+    /**
+     * ActionsFirst waits, once the check has passed, for each step of the program's step chain to
+     * say what happens in it before it says when to go on.
+     */
+    "actionsFirst"?: boolean;
 }
 
 /**

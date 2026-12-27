@@ -33,7 +33,7 @@ func writes(t *testing.T, s *Service, p *ProgramService, lines string) string {
 func TestALessonOpensAsAProject(t *testing.T) {
 	s, l, p := aLesson(t)
 	list := l.Lessons()
-	if len(list) < 2 || list[0].ID != "first-program" || list[1].ID != "flashing-light" || list[0].Steps != 6 {
+	if len(list) < 3 || list[2].ID != "step-chain" || list[0].ID != "first-program" || list[1].ID != "flashing-light" || list[0].Steps != 6 {
 		t.Errorf("the lessons are %+v", list)
 	}
 	for _, e := range s.AllExercises() {
@@ -91,6 +91,27 @@ func TestALessonNoticesTheStation(t *testing.T) {
 	if st, err := l.State(); err != nil || st.Done != 1 {
 		t.Errorf("opened again, the lesson is %+v, %v", st, err)
 	}
+}
+
+// A lesson on a step chain shows which step it is in, so a step of the lesson can wait for that.
+func TestALessonSeesTheStepChain(t *testing.T) {
+	s, _ := newService(t)
+	if _, err := s.NewProject("Chain", Base{Exercise: "step-chain"}); err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(softPLCs.Close)
+	p := NewProgramService(s)
+	l := NewLessonService(s, p)
+	if st, err := l.State(); err != nil || !st.Steps[0].Sees || !st.Steps[0].Drives {
+		t.Fatalf("the first step is %+v, %v", st, err)
+	}
+	if res, err := p.Run("", ""); err != nil || !res.OK {
+		t.Fatalf("%+v, %v", res, err)
+	}
+	if err := s.RunAction("belt.put", map[string]string{"kind": "carton-large"}); err != nil {
+		t.Fatal(err)
+	}
+	waitFor(t, "step 10 to be seen", func() bool { return s.Project().Lesson.Done == 1 })
 }
 
 // Running the program is what a step can wait for, and what it then does; asking what is missing

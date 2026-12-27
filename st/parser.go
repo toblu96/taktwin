@@ -76,7 +76,12 @@ type parser struct {
 	toks []Token
 	i    int
 	errs []*SyntaxError
+	// open are the words that end each block being read, the innermost last, with caseLabel for
+	// one that the next label of its CASE ends too.
+	open [][]string
 }
+
+const caseLabel = "a label"
 
 // bail stops reading a statement or declaration at a mistake, which is reported with its place.
 type bail struct{ err *SyntaxError }
@@ -518,6 +523,7 @@ func (p *parser) typeDecl() *TypeDecl {
 
 // stmts reads statements up to one of the ending keywords.
 func (p *parser) stmts(ends ...string) []Stmt {
+	defer p.within(ends...)()
 	var out []Stmt
 	for {
 		for _, e := range ends {
@@ -528,8 +534,42 @@ func (p *parser) stmts(ends ...string) []Stmt {
 		if p.tok().Kind == tokEOF {
 			p.fail(p.tok().Pos, "%s expected before the end of the file", strings.Join(ends, " or "))
 		}
+		if p.endsOuter(len(p.open) - 1) {
+			return out
+		}
 		out = append(out, p.stmtOrSkip())
 	}
+}
+
+// within notes that a block is being read which ends give, until what it returns is called.
+func (p *parser) within(ends ...string) func() {
+	n := len(p.open)
+	p.open = append(p.open, ends)
+	return func() { p.open = p.open[:n] }
+}
+
+// endsOuter reports whether one of the n outermost blocks being read ends here, so that the one
+// inside it was never closed. An END_IF does not count: it can be left over from an IF with a mistake.
+func (p *parser) endsOuter(n int) bool {
+	t := p.tok()
+	for _, ends := range p.open[:n] {
+		for _, e := range ends {
+			if e == caseLabel && p.newLine() && p.atCaseLabel() || e == t.Text && t.Kind == tokKeyword && strings.HasPrefix(e, "END_") && e != "END_IF" {
+				return true
+			}
+		}
+	}
+	return false
+}
+
+// close reads the word that ends the block that word began at pos. Where the block around it ends
+// first, it keeps that as the mistake and goes on as if the word were there.
+func (p *parser) close(end, word string, pos Pos) Token {
+	if !p.is(end) && p.endsOuter(len(p.open)) {
+		p.note(&SyntaxError{Pos: pos, Msg: fmt.Sprintf("this %s is not closed with %s", word, end)})
+		return Token{Kind: tokKeyword, Text: end, Pos: p.tok().Pos}
+	}
+	return p.expect(end)
 }
 
 // stmtOrSkip reads a statement. After a mistake in it, it keeps the mistake and skips to where
@@ -558,7 +598,7 @@ func (p *parser) stmt() Stmt {
 		if p.accept("ELSE") {
 			s.Else = p.stmts("END_IF")
 		}
-		p.expect("END_IF")
+		p.close("END_IF", "IF", t.Pos)
 		p.accept(";")
 		return s
 	case p.accept("CASE"):
@@ -567,6 +607,9 @@ func (p *parser) stmt() Stmt {
 		for !p.is("ELSE") && !p.is("END_CASE") {
 			if p.tok().Kind == tokEOF {
 				p.fail(t.Pos, "this CASE is not closed with END_CASE")
+			}
+			if p.endsOuter(len(p.open)) {
+				break
 			}
 			c := CaseClause{Pos: p.tok().Pos}
 			for {
@@ -580,7 +623,7 @@ func (p *parser) stmt() Stmt {
 					break
 				}
 			}
-			p.expect(":")
+			p.colon()
 			c.Body = p.caseBody()
 			s.Clauses = append(s.Clauses, c)
 		}
@@ -588,7 +631,7 @@ func (p *parser) stmt() Stmt {
 			s.HasElse = true
 			s.Else = p.stmts("END_CASE")
 		}
-		p.expect("END_CASE")
+		p.close("END_CASE", "CASE", t.Pos)
 		p.accept(";")
 		return s
 	case p.accept("FOR"):
@@ -604,14 +647,14 @@ func (p *parser) stmt() Stmt {
 		}
 		p.expect("DO")
 		s.Body = p.stmts("END_FOR")
-		s.EndPos = p.expect("END_FOR").Pos
+		s.EndPos = p.close("END_FOR", "FOR", t.Pos).Pos
 		p.accept(";")
 		return s
 	case p.accept("WHILE"):
 		s := &WhileStmt{Pos: t.Pos, Cond: p.expr()}
 		p.expect("DO")
 		s.Body = p.stmts("END_WHILE")
-		p.expect("END_WHILE")
+		p.close("END_WHILE", "WHILE", t.Pos)
 		p.accept(";")
 		return s
 	case p.accept("REPEAT"):
@@ -631,6 +674,9 @@ func (p *parser) stmt() Stmt {
 	case p.accept("RETURN"):
 		p.expect(";")
 		return &ReturnStmt{Pos: t.Pos}
+	}
+	if t.Kind == tokInt && p.atCaseLabel() {
+		p.fail(t.Pos, "%s: is a label, and stands outside of a CASE here", t.Text)
 	}
 	if t.Kind != tokIdent && t.Kind != tokAddress {
 		p.fail(t.Pos, "a statement expected, found %s", describe(t))
@@ -660,13 +706,31 @@ func (p *parser) stmt() Stmt {
 // caseBody reads the statements of a case clause, which end where the next label begins: a
 // value followed by : or .. or ,.
 func (p *parser) caseBody() []Stmt {
+	defer p.within("END_CASE", caseLabel)()
 	var out []Stmt
 	for {
-		if p.is("ELSE") || p.is("END_CASE") || p.tok().Kind == tokEOF || p.atCaseLabel() {
+		if p.is("ELSE") || p.is("END_CASE") || p.tok().Kind == tokEOF || p.atCaseLabel() || p.atBareLabel() || p.endsOuter(len(p.open)-1) {
 			return out
 		}
 		out = append(out, p.stmtOrSkip())
 	}
+}
+
+// atBareLabel reports whether a number stands alone on its line, as a label whose : is missing.
+func (p *parser) atBareLabel() bool {
+	return p.tok().Kind == tokInt && p.newLine() && p.i+1 < len(p.toks) && p.toks[p.i+1].Pos.Line > p.tok().Pos.Line
+}
+
+// colon reads the : after a label. Where it is missing at the end of the line, the mistake is kept
+// with its fix, and reading goes on as if it were there.
+func (p *parser) colon() {
+	if prev := p.toks[p.i-1]; !p.is(":") && p.newLine() {
+		end := prev.Pos
+		end.Col += len([]rune(prev.Text))
+		p.note(&SyntaxError{Pos: end, Msg: "a : expected after " + describe(prev), Fix: &Fix{Title: "Add :", Insert: ":"}})
+		return
+	}
+	p.expect(":")
 }
 
 func (p *parser) atCaseLabel() bool {

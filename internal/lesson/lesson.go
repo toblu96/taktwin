@@ -76,7 +76,7 @@ func Judge(lib *model.Library, exerciseID string, step int, proj *plcprog.Projec
 		}
 		return Verdict{OK: true}, nil
 	}
-	return run(bundle, ex, goal.Check, prog, proj, x)
+	return run(bundle, ex, goal, prog, proj, x)
 }
 
 // all gives the texts of a project's files, some as given.
@@ -110,7 +110,8 @@ func (c *timed) Scan(in plcio.Image) plcio.Image {
 }
 
 // run runs the program on a station of its own and checks what it does there.
-func run(bundle *model.Bundle, ex *model.ExerciseDef, check []model.LessonCheck, prog *st.Program, proj *plcprog.Project, x source) (Verdict, error) {
+func run(bundle *model.Bundle, ex *model.ExerciseDef, goal model.LessonGoal, prog *st.Program, proj *plcprog.Project, x source) (Verdict, error) {
+	check := goal.Check
 	e, err := engine.NewPreview(bundle)
 	if err != nil {
 		return Verdict{}, err
@@ -143,10 +144,6 @@ func run(bundle *model.Bundle, ex *model.ExerciseDef, check []model.LessonCheck,
 	if err != nil {
 		return Verdict{}, err
 	}
-	if exercise.Passed(lines) {
-		return Verdict{OK: true}, nil
-	}
-	last := lines[len(lines)-1]
 	name := func(signal string) string {
 		for _, s := range signals {
 			if s.Name == signal {
@@ -159,6 +156,15 @@ func run(bundle *model.Bundle, ex *model.ExerciseDef, check []model.LessonCheck,
 	for s := range t.ons {
 		outputs[strings.ToUpper(name(s))] = true
 	}
+	if exercise.Passed(lines) {
+		if goal.ActionsFirst {
+			if why := x.order(outputs); why != "" {
+				return Verdict{Say: why}, nil
+			}
+		}
+		return Verdict{OK: true}, nil
+	}
+	last := lines[len(lines)-1]
 	// The checks have no rounds, so a line's step is its place, from 1.
 	at, _ := strconv.Atoi(last.Step)
 	if at < 1 || at > len(steps) {
@@ -173,6 +179,10 @@ func run(bundle *model.Bundle, ex *model.ExerciseDef, check []model.LessonCheck,
 	say := fmt.Sprintf("“%s” did not pass.", last.Line)
 	for _, s := range about {
 		say += " " + t.did(s, name(s), check[from[at-1]].Rhythm != nil)
+	}
+	// Where a step chain stopped is half of why. A line about the step itself needs no more.
+	if now := e.Snapshot().Step; now != nil && len(x.chains) > 0 {
+		say += x.at(int(now.Number), !stepName.MatchString(steps[at-1].Until+steps[at-1].Holds))
 	}
 	return Verdict{Say: strings.TrimSpace(say)}, nil
 }
@@ -209,6 +219,8 @@ func Steps(check []model.LessonCheck) (out []model.StepDef, from []int) {
 
 // slack is how far a time may be off: a fifth of it, and not less than three cycles of a PLC.
 func slack(s float64) float64 { return max(0.06, min(s/5, 0.1)) }
+
+var stepName = regexp.MustCompile(`\bstep\b`)
 
 var signalName = regexp.MustCompile(`\bout\.([A-Za-z_][A-Za-z0-9_]*)`)
 
