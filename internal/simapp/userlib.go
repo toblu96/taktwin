@@ -43,6 +43,9 @@ type settings struct {
 	// Mentor says whether the app offers its mentor, which helps when a station does not run as
 	// it should; on when unset.
 	Mentor *bool `json:"mentor,omitempty"`
+	// StepRules says whether the mentor looks at step chains too when it looks a program over,
+	// which it does unless it is switched off.
+	StepRules *bool `json:"stepRules,omitempty"`
 	// Look is how the app looks: LookDark or LookLight, or empty for as the system does.
 	Look string `json:"look,omitempty"`
 	// Recent are the project files opened, the latest first, for the projects page to list

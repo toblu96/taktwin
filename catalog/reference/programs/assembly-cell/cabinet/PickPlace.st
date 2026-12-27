@@ -162,7 +162,7 @@ CASE step OF
 	20, 60: timer(IN := TRUE, PT := T#700ms);
 	30: timer(IN := TRUE, PT := T#1s);
 	70: timer(IN := TRUE, PT := T#200ms);
-ELSE
-	timer(IN := FALSE);
+	ELSE
+		timer(IN := FALSE);
 END_CASE
 END_FUNCTION_BLOCK

@@ -158,7 +158,7 @@ func run(bundle *model.Bundle, ex *model.ExerciseDef, goal model.LessonGoal, pro
 	}
 	if exercise.Passed(lines) {
 		if goal.ActionsFirst {
-			if why := x.order(outputs); why != "" {
+			if why := x.order(); why != "" {
 				return Verdict{Say: why}, nil
 			}
 		}

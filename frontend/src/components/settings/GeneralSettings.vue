@@ -38,6 +38,14 @@ function show(info: { path: string; default: boolean; fixed: boolean }) {
 }
 onMounted(async () => show(await SettingsService.Folder()))
 
+// Whether the mentor looks at step chains too, when it looks a program over.
+const stepRules = ref(true)
+onMounted(async () => (stepRules.value = await SettingsService.StepRules()))
+async function setStepRules(on: boolean) {
+  stepRules.value = on
+  await SettingsService.SetStepRules(on)
+}
+
 // Another folder: the lists and the station in the simulation read it at once.
 async function change(choose: boolean) {
   failed.value = ''
@@ -110,6 +118,16 @@ const more = computed(() => [{ label: 'Use the default folder', icon: IconReset,
   <UiSettings title="Help">
     <UiSettingsRow title="Mentor" hint="Takt and Twin say why a station does not do what it should, with their button at the bottom right">
       <UiSwitch :model-value="mentorOn" label="Mentor" hide-label tip="" @update:model-value="(on: boolean) => void setMentor(on)" />
+    </UiSettingsRow>
+    <UiSettingsRow title="Rules for step chains" hint="Looking a program over, they also look at its steps: first what happens, then when it goes on">
+      <UiSwitch
+        :model-value="stepRules"
+        label="Rules for step chains"
+        hide-label
+        :tip="mentorOn ? '' : 'Rules for step chains: they need the mentor'"
+        :disabled="!mentorOn"
+        @update:model-value="(on: boolean) => void setStepRules(on)"
+      />
     </UiSettingsRow>
   </UiSettings>
 

@@ -18,6 +18,9 @@ import * as model$0 from "../model/models.js";
 import * as plcprog$0 from "../plcprog/models.js";
 // eslint-disable-next-line @typescript-eslint/ban-ts-comment
 // @ts-ignore: Unused imports
+import * as review$0 from "../review/models.js";
+// eslint-disable-next-line @typescript-eslint/ban-ts-comment
+// @ts-ignore: Unused imports
 import * as sim$0 from "../sim/models.js";
 // eslint-disable-next-line @typescript-eslint/ban-ts-comment
 // @ts-ignore: Unused imports
@@ -928,6 +931,15 @@ export interface Requirement {
      * project now no longer does once it is updated.
      */
     "raises"?: boolean;
+}
+
+/**
+ * ReviewResult is what looking a program over found, the most useful first. OK is false while the
+ * program has a mistake it cannot be read for.
+ */
+export interface ReviewResult {
+    "ok": boolean;
+    "findings": review$0.Finding[] | null;
 }
 
 /**

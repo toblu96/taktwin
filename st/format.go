@@ -195,7 +195,8 @@ func layout(toks []fmtToken) string {
 	lines = append(lines, cur)
 
 	var stack []fmtFrame
-	depth := 0 // brackets open across lines
+	depth := 0         // brackets open across lines
+	var ended fmtToken // the last token of the lines before that is not a comment
 	var b strings.Builder
 	for n, line := range lines {
 		line = trim(line)
@@ -227,6 +228,9 @@ func layout(toks []fmtToken) string {
 		switch t := top(); {
 		case depth > 0:
 			level = body + 1
+		case (joins(ended) || joins(line[0])) && !(t != nil && t.kind == "CASE" && isLabel(line)):
+			// The rest of an expression that goes on from the line before.
+			level = body + 1
 		case closers[first] != "":
 			// An end without a block of its own, such as END_STRUCT after TYPE X : STRUCT on
 			// one line, stands where the block around it started.
@@ -253,6 +257,9 @@ func layout(toks []fmtToken) string {
 		b.WriteString(spaced(line, inside))
 		// What the line opens and closes, for the lines after it.
 		for _, t := range line {
+			if t.kind != fmtSpace && t.kind != fmtComment {
+				ended = t
+			}
 			switch {
 			case t.kind == fmtOp && (t.text == "(" || t.text == "["):
 				depth++
@@ -279,6 +286,16 @@ func layout(toks []fmtToken) string {
 	}
 	out := strings.TrimRight(b.String(), "\n")
 	return out + "\n"
+}
+
+// joins says whether a token joins two parts of an expression, so that a line ending or starting
+// with it belongs to the one next to it.
+func joins(t fmtToken) bool {
+	switch strings.ToUpper(t.text) {
+	case "AND", "OR", "XOR", "MOD", "AND_THEN", "OR_ELSE":
+		return t.kind == fmtWord
+	}
+	return t.kind == fmtOp && fmtBinary[t.text]
 }
 
 // opensOnLine says whether a line opens a block of a kind itself.

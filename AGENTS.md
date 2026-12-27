@@ -104,6 +104,7 @@ Then open `http://127.0.0.1:8765/`. Questions are the app's own there too, and w
 - `internal/modhelp`: the help of a module, worked out by running it, with what its author wrote in `help`. A mistake there never keeps the module from loading: it is a `Problem`, which the Library shows and `-validate` fails on.
 - `internal/lookback`: the last steps of a check that failed, recorded and told for the mentor. It says what was measured, never what the mistake is.
 - `internal/lesson`: whether a step of a lesson is done, and what is missing, by general rules for any lesson. The open project's lesson is in `internal/simapp/lesson.go`.
+- `internal/review`: what would make a program easier to read, by general rules. The example programs of the app must give it nothing to say.
 - `internal/link`: connections to external PLCs.
 - `internal/plcprog`, `st/`: the soft PLC and its compiler.
 - `frontend/src`: `ui/` has the general controls and the theme, `components/` the app's own parts with a folder for each area (`shell`, `settings`, `project`, `station`, `simulation`, `builder`, `wiring`, `plc`, `io`, `exercise`, `lesson`, `help`, `mentor`, `library` and `editor`, the programming tool on CodeMirror 6), `pages/` a file for each page in the router, `state/` what they share, `utils/` helpers without state, `viewer/` the 3D engine (plain three.js, no Vue) and `lab/` the lab.

@@ -29,7 +29,7 @@ VAR
 	stepDelay : TIME;       (* how long it waits before it goes there *)
 	stepTimer : TON;
 
-	part : ARRAY [1..8] OF INT;   (* what is in the nest at each station *)
+	part : ARRAY[1..8] OF INT;   (* what is in the nest at each station *)
 	i : INT;
 	last : INT;                   (* the nest that comes round from station 8 *)
 	running : BOOL;               (* started and not yet stopped *)
@@ -40,7 +40,7 @@ VAR
 	jobLoad, jobMark, jobInsert, jobPress, jobInspect, jobEject, jobUnload : INT;
 	load, insert, unload : PickPlace;
 	pressStep, ejectStep, unloadStep, magStep : INT;
-	pressTimer, pressLimit, markTimer, markLimit, loadWait, inspectTimer, bushingTimer, rfidTimer, releaseTimer : TON;
+	pressTimer, pressLimit, markTimer, markLimit, loadWait, inspectTimer, bushingTimer, releaseTimer : TON;
 
 	count : INT;                  (* encoder steps since the dial set off *)
 	encEdge : R_TRIG;
@@ -226,17 +226,17 @@ END_IF
 
 (* The magazine pushes the next housing out whenever none waits and the gripper is up. *)
 CASE magStep OF
-	0:
+	0: (* Wait until the pick place is free *)
 		IF running AND NOT magAtPick AND NOT magEmpty AND loadUp THEN
 			magStep := 1;
 		END_IF
-	1:
+	1: (* Push a housing out *)
 		magPush := TRUE;
 		IF magOut THEN
 			magPush := FALSE;
 			magStep := 2;
 		END_IF
-	2:
+	2: (* The pusher back *)
 		IF magBack THEN
 			magStep := 0;
 		END_IF
@@ -286,7 +286,7 @@ END_IF
 
 (* Station 4: press the bushing home, and judge how far the ram came down. *)
 CASE pressStep OF
-	0:
+	0: (* Wait for a part to press *)
 		pressDown := FALSE;
 		pressUp := FALSE;
 		IF jobPress = 1 THEN
@@ -331,18 +331,18 @@ END_IF
 
 (* Station 6: push out whatever is not good. *)
 CASE ejectStep OF
-	0:
+	0: (* Wait for a part to push out *)
 		eject := FALSE;
 		IF jobEject = 1 THEN
 			ejectStep := 10;
 		END_IF
-	10:
+	10: (* Push it out *)
 		eject := TRUE;
 		IF ejectOut THEN
 			eject := FALSE;
 			ejectStep := 20;
 		END_IF
-	20:
+	20: (* The pusher back *)
 		IF ejectBack THEN
 			part[6] := 0;
 			jobEject := 2;
@@ -358,7 +358,7 @@ unlToOuter := unload.toOuter;
 unlDown := unload.down;
 unlVacuum := unload.hold;
 CASE unloadStep OF
-	0:
+	0: (* Wait for a part to take off *)
 		IF jobUnload = 1 THEN
 			unloadStep := 10;
 		END_IF
@@ -387,7 +387,7 @@ CASE unloadStep OF
 			releaseTimer(IN := FALSE);
 			unloadStep := 40;
 		END_IF
-	40:
+	40: (* Done: wait for the next part *)
 		jobUnload := 2;
 		unloadStep := 0;
 END_CASE

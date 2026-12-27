@@ -7,8 +7,8 @@ import UiMessage from '../../ui/UiMessage.vue'
 import TaktwinMascot from '../shell/TaktwinMascot.vue'
 import IconFold from '~icons/fluent/chevron-down-16-regular'
 
-// What the mentor says: Takt and Twin in the mood that fits, what is so, what it means, and one
-// button to do something about it. It follows the station while it is open, so that the next
+// What the mentor says: Takt and Twin in the mood that fits, what is so, what it means, and a
+// button or two to do something about it. It follows the station while it is open, so that the next
 // reason shows once the first is put right, and has the same height for each of them. Where it is
 // placed is its parent's to say.
 const props = defineProps<{ place: Place; tool?: Tool }>()
@@ -20,11 +20,11 @@ watch(
   () => advice.value?.title,
   () => (problem.value = ''),
 )
-async function act() {
+async function act(run: () => unknown) {
   busy.value = true
   problem.value = ''
   try {
-    await advice.value?.action?.run()
+    await run()
   } catch (e) {
     problem.value = (e as Error).message ?? String(e)
   } finally {
@@ -41,7 +41,9 @@ async function act() {
       <template v-if="advice">
         <p class="m-0 pr-7 font-semibold">{{ advice.title }}</p>
         <p class="m-0 mt-0.5 wrap-anywhere">{{ advice.text }}</p>
-        <UiButton v-if="advice.action" class="mt-2" :disabled="busy" @click="act">{{ advice.action.label }}</UiButton>
+        <div v-if="advice.action || advice.also" class="mt-2 flex flex-wrap gap-1.5">
+          <UiButton v-for="a in [advice.action, advice.also].filter((a) => !!a)" :key="a.label" :disabled="busy" @click="act(a.run)">{{ a.label }}</UiButton>
+        </div>
         <UiMessage v-if="problem" class="mt-1.5" shape="line">{{ problem }}</UiMessage>
       </template>
     </div>

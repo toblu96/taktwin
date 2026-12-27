@@ -65,6 +65,8 @@ type chain struct {
 	goes map[string]bool
 	// shared says that several instances run the same lines, so that a line that ran is of any.
 	shared bool
+	// rest says that the CASE has an ELSE.
+	rest bool
 }
 
 // step is one branch of the CASE.
@@ -75,6 +77,7 @@ type step struct {
 	// number is what its label says and name its comment.
 	number, name string
 	ways         []way
+	late         []Late
 }
 
 type label struct {
@@ -371,11 +374,11 @@ func (c *chart) findChains(scope string, list []st.Stmt) {
 			// that moves the chain on is the chain.
 			if i := slices.IndexFunc(c.chains, func(x chain) bool { return x.path == p }); i >= 0 {
 				if ways > c.chains[i].count() {
-					c.chains[i].steps = steps
+					c.chains[i].steps, c.chains[i].rest = steps, k.HasElse
 				}
 				continue
 			}
-			c.chains = append(c.chains, chain{path: p, name: chainName(p), key: key, steps: steps, goes: goes, shared: len(paths) > 1})
+			c.chains = append(c.chains, chain{path: p, name: chainName(p), key: key, steps: steps, goes: goes, shared: len(paths) > 1, rest: k.HasElse})
 		}
 	})
 }
@@ -488,6 +491,7 @@ func (c *chart) step(scope string, k st.CaseClause, goes map[string]bool) step {
 		x.end++
 	}
 	x.name = comment(lines, k.Pos)
+	x.late = c.late(scope, k.Body, goes)
 	// Staying where it is is no way on.
 	own := func(n int64) bool { return x.is(strconv.FormatInt(n, 10)) }
 	for _, w := range c.ways(scope, k.Body, goes, nil, 0) {

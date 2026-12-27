@@ -53,7 +53,8 @@ export const footLeft = (place: Place) => void feet.value[place]--
 export const hasFoot = (place: Place) => feet.value[place] > 0
 
 // What they say: a mood, what is so, what it means, and what to do about it.
-export type Advice = { mood: Mood; title: string; text: string; action?: { label: string; run: () => Promise<unknown> | unknown } }
+type Action = { label: string; run: () => Promise<unknown> | unknown }
+export type Advice = { mood: Mood; title: string; text: string; action?: Action; also?: Action }
 
 // How the programs of the soft PLCs stand, by PLC, asked while the card is open: the simulation
 // itself only knows that a PLC is connected.
@@ -111,6 +112,13 @@ router.afterEach((to, from) => {
 async function toProgram(id: string, at: { file: string; line: number } | null = null) {
   await router.push({ name: 'simulate' })
   openProgram(id, programs.value[id]?.version ?? '', 'edit', 'simulation', at)
+}
+// Has the programming tool look a program over as it opens: the review, for a program that works, or
+// whenever someone asks.
+export const reviewAsked = ref(false)
+async function lookOver(id: string) {
+  reviewAsked.value = true
+  await toProgram(id)
 }
 export const openPlace = (at: ProgramPlace) => toProgram(at.plc === simulation.scene.value?.plcs?.[0]?.module ? '' : at.plc, at)
 async function toPlc(module: string | null) {
@@ -314,10 +322,15 @@ function result(): Advice | null {
   const last = st?.lines?.at(-1)
   if (!talk.value || !st || !last || st.running || st.exercise !== project.value?.exercise) return null
   const n = st.lines!.length
-  if (last.ok)
-    return st.failedBefore
-      ? { mood: 'party', title: n === 1 ? 'It passes, at last!' : `All ${n} lines, at last!`, text: 'It works.' }
-      : { mood: 'happy', title: n === 1 ? 'It passes!' : `All ${n} lines!`, text: 'It works.' }
+  if (last.ok) {
+    const own = Object.keys(programs.value)
+    return {
+      mood: st.failedBefore ? 'party' : 'happy',
+      title: `${n === 1 ? 'It passes' : `All ${n} lines`}${st.failedBefore ? ', at last' : ''}!`,
+      text: own.length ? 'It works. Want to make the program good, too?' : 'It works.',
+      action: own.length ? { label: 'Look it over', run: () => lookOver(own[0]) } : undefined,
+    }
+  }
 
   const list = moments.value
   const show = list.length ? { label: 'Show the last steps', run: showSteps } : undefined
@@ -381,14 +394,35 @@ function result(): Advice | null {
 // What the programming tool knows that the simulation does not: whether it shows changes that are not
 // saved yet, how many mistakes are in the programs, how it saves, loads and runs the one in front,
 // how it goes to the first mistake, and how it makes room for the station,
-// which it covers unless it has a window of its own.
-export type Tool = { leave?: () => unknown; unsaved: () => boolean; mistakes: () => number; run: () => unknown; show: () => unknown }
+// which it covers unless it has a window of its own. lookOver starts a review of the program, and
+// review is what they say while one is open.
+export type Tool = {
+  leave?: () => unknown
+  unsaved: () => boolean
+  mistakes: () => number
+  run: () => unknown
+  show: () => unknown
+  lookOver: () => unknown
+  review: () => Advice | null
+}
 
 // Loads and runs a program; one with mistakes opens, as they are marked there.
 const runs = (id: string, tool?: Tool) => async () => {
   if (tool) return tool.run()
   const result = await ProgramService.Run(id, programs.value[id]?.version ?? '')
   if (!result.ok) await toProgram(id)
+}
+
+// Mistakes that keep the program from being built.
+function mistaken(tool: Tool): Advice | null {
+  const n = tool.mistakes()
+  if (!n) return null
+  return {
+    mood: 'showing',
+    title: n === 1 ? 'There is a mistake' : `There are ${n} mistakes`,
+    text: `The program can’t run until ${n === 1 ? 'it is' : 'they are'} put right.`,
+    action: { label: 'Show me where', run: tool.show },
+  }
 }
 
 // A program that does not run: stopped by a mistake, or not started.
@@ -431,6 +465,9 @@ export function useAdvice(place: Place, tool?: Tool) {
     }
 
     if (nudge.value?.stage === 'ask') return toAsk(nudge.value.line)
+
+    const look = tool?.review()
+    if (look) return mistaken(tool!) ?? look
 
     if (s.ioTest)
       return {
@@ -506,14 +543,8 @@ export function useAdvice(place: Place, tool?: Tool) {
         action: { label: 'Resume', run: () => Service.SetPaused(false) },
       }
 
-    const mistakes = tool?.mistakes() ?? 0
-    if (mistakes)
-      return {
-        mood: 'showing',
-        title: mistakes === 1 ? 'There is a mistake' : `There are ${mistakes} mistakes`,
-        text: `The program can’t run until ${mistakes === 1 ? 'it is' : 'they are'} put right.`,
-        action: { label: 'Show me where', run: tool!.show },
-      }
+    const wrong = tool && mistaken(tool)
+    if (wrong) return wrong
     if (halted) return halted
 
     if ((s.fellOff || s.hits?.length) && !nudge.value)
@@ -551,7 +582,8 @@ export function useAdvice(place: Place, tool?: Tool) {
       mood: 'running',
       title: 'Everything runs',
       text: `${where} What is missing is in the program.`,
-      action: soft.length && !tool ? { label: 'Open the program', run: () => toProgram(soft[0].id) } : undefined,
+      action: soft.length ? { label: 'Look it over', run: () => (tool ? tool.lookOver() : lookOver(soft[0].id)) } : undefined,
+      also: soft.length && !tool ? { label: 'Open the program', run: () => toProgram(soft[0].id) } : undefined,
     }
   })
 }

@@ -36,6 +36,7 @@ VAR CONSTANT
 	RING : INT := 16;
 	DOSER_ROOM : INT := 2;        (* cups that fit before the doser's stop, the one at it too *)
 	LID_ROOM : INT := 4;          (* cups that fit between the doser and the lid placer's stop *)
+	STOPWATCH : TIME := T#1h;     (* longer than any step takes: these timers only count *)
 END_VAR
 VAR
 	currentStep : INT;      (* the step the chain is in: the simulation shows it *)
@@ -49,7 +50,7 @@ VAR
 	idle : TON;                   (* nothing to do for a while: the line stops *)
 	waited : TON;                 (* a cup has stood at the separator for a moment *)
 
-	verdict : ARRAY [0..15] OF INT;
+	verdict : ARRAY[0..15] OF INT;
 	nextIn : INT;                 (* the number the next cup from the filler gets *)
 	atDoser, atLevel, atLid, atColour, atGate : INT;   (* the next cup to come to each *)
 	returning : INT;              (* rejects on their way back to the tipper *)
@@ -157,7 +158,7 @@ END_CASE
 
 (* The filler: one cup at a time through the separator, onto the weighing belt and to its
    stop, filled there by weight and let go. *)
-fillTimer(IN := fillStep = fillLast, PT := T#1h);
+fillTimer(IN := fillStep = fillLast, PT := STOPWATCH);
 fillLast := fillStep;
 weighRun := (running OR stopping) AND (fillStep < 30 OR fillStep = 70);
 waited(IN := cupWaiting, PT := T#1s);
@@ -239,7 +240,7 @@ tabletEdge(CLK := tablet);
 IF tabletEdge.Q THEN
 	counted := counted + 1;
 END_IF
-doseTimer(IN := doseStep = doseLast, PT := T#1h);
+doseTimer(IN := doseStep = doseLast, PT := STOPWATCH);
 doseLast := doseStep;
 CASE doseStep OF
 	0: (* A cup at the stop, once it has left the filler *)
@@ -261,7 +262,7 @@ CASE doseStep OF
 			doseStep := 20;
 		END_IF
 
-	20:
+	20: (* Until the tablet is out *)
 		IF doserOut THEN
 			dose := FALSE;
 			strokes := strokes + 1;
@@ -314,24 +315,24 @@ END_IF
 (* The lid magazine: a lid ready on the pick plate whenever there is none and the arm is not
    taking one. *)
 CASE magStep OF
-	0:
+	0: (* Wait until the pick plate is free *)
 		IF (running OR stopping) AND NOT lidReady AND NOT lidsEmpty AND lidPushBack AND lidUp THEN
 			magStep := 10;
 		END_IF
-	10:
+	10: (* Push a lid out *)
 		lidPush := TRUE;
 		IF lidPushOut THEN
 			lidPush := FALSE;
 			magStep := 20;
 		END_IF
-	20:
+	20: (* The pusher back *)
 		IF lidPushBack THEN
 			magStep := 0;
 		END_IF
 END_CASE
 
 (* The lid placer: a lid onto each good cup at its stop. *)
-lidTimer(IN := lidStep = lidLast, PT := T#1h);
+lidTimer(IN := lidStep = lidLast, PT := STOPWATCH);
 lidLast := lidStep;
 CASE lidStep OF
 	0: (* A cup at the stop, once the level sensor has had its say *)
@@ -418,7 +419,7 @@ END_IF
 (* The cup tipper: a reject off the end of the chute, emptied over the bin and set back onto
    the infeed belt once its start is free. The carriage goes to place 0, the chute, 1, the
    bin, or 2, the belt, as go comes on, and says when it is there. *)
-tipTimer(IN := tipStep = tipLast, PT := T#1h);
+tipTimer(IN := tipStep = tipLast, PT := STOPWATCH);
 tipLast := tipStep;
 CASE tipStep OF
 	0: (* A reject waits at the end of the chute *)
@@ -491,7 +492,7 @@ CASE tipStep OF
 			tipStep := 130;
 		END_IF
 
-	140:
+	140: (* Done: wait for the next reject *)
 		tipStep := 0;
 END_CASE
 

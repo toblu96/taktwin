@@ -28,6 +28,12 @@
      carriage (yTarget): 0 pick place, 1 front row, 2 rear row
      mast     (zTarget): 0 up, 1 pick height, 2 first layer, 3 second layer *)
 PROGRAM PLC_PRG
+VAR CONSTANT
+	SET_UP : TIME := T#100ms;    (* how long a position number stands before its go signal *)
+	GO_ON : TIME := T#200ms;     (* how long the go signal stands before the axis answers it *)
+	FULL_RUN : TIME := T#30s;    (* how long a pallet may take along the conveyor *)
+	SETTLE : TIME := T#3s;       (* from the sensor until the pallet rests against the stop or bumper *)
+END_VAR
 VAR
 	currentStep : INT;      (* the step the chain is in: the simulation shows it *)
 	nextStep : INT;         (* the step it goes to next *)
@@ -168,11 +174,11 @@ CASE currentStep OF
 		END_IF
 
 	40: (* Run the pallet to the stop, and on until it rests against it *)
-		limit := T#30s;
+		limit := FULL_RUN;
 		conveyorRun := TRUE;
 		IF palletAtStop THEN
 			nextStep := 50;
-			stepDelay := T#3s;
+			stepDelay := SETTLE;
 		END_IF
 
 	50: (* Clamp it where it is *)
@@ -197,15 +203,15 @@ CASE currentStep OF
 		xTarget := 0;
 		yTarget := 0;
 		nextStep := 115;
-		stepDelay := T#100ms;
+		stepDelay := SET_UP;
 
-	115:
+	115: (* Bridge and carriage set off *)
 		xGo := TRUE;
 		yGo := TRUE;
 		nextStep := 120;
-		stepDelay := T#200ms;
+		stepDelay := GO_ON;
 
-	120:
+	120: (* Until both are there *)
 		xGo := TRUE;
 		yGo := TRUE;
 		IF xDone AND yDone THEN
@@ -216,14 +222,14 @@ CASE currentStep OF
 	130: (* Mast down onto the carton *)
 		zTarget := 1;
 		nextStep := 135;
-		stepDelay := T#100ms;
+		stepDelay := SET_UP;
 
-	135:
+	135: (* The mast sets off *)
 		zGo := TRUE;
 		nextStep := 140;
-		stepDelay := T#200ms;
+		stepDelay := GO_ON;
 
-	140:
+	140: (* Until it is down, then take hold *)
 		zGo := TRUE;
 		IF zDone THEN
 			vacuum := TRUE;
@@ -235,15 +241,15 @@ CASE currentStep OF
 		IF vacuumOk THEN
 			zTarget := 0;
 			nextStep := 160;
-			stepDelay := T#100ms;
+			stepDelay := SET_UP;
 		END_IF
 
-	160:
+	160: (* The mast sets off *)
 		zGo := TRUE;
 		nextStep := 170;
-		stepDelay := T#200ms;
+		stepDelay := GO_ON;
 
-	170:
+	170: (* Until it is up *)
 		zGo := TRUE;
 		IF zDone THEN
 			nextStep := 180;
@@ -255,15 +261,15 @@ CASE currentStep OF
 		xTarget := 1 + place MOD 2;
 		yTarget := 1 + place / 2;
 		nextStep := 185;
-		stepDelay := T#100ms;
+		stepDelay := SET_UP;
 
-	185:
+	185: (* Bridge and carriage set off *)
 		xGo := TRUE;
 		yGo := TRUE;
 		nextStep := 190;
-		stepDelay := T#200ms;
+		stepDelay := GO_ON;
 
-	190:
+	190: (* Until both are there *)
 		xGo := TRUE;
 		yGo := TRUE;
 		IF xDone AND yDone THEN
@@ -274,14 +280,14 @@ CASE currentStep OF
 	200: (* Down to its layer, and let go *)
 		zTarget := 2 + cartons / 4;
 		nextStep := 205;
-		stepDelay := T#100ms;
+		stepDelay := SET_UP;
 
-	205:
+	205: (* The mast sets off *)
 		zGo := TRUE;
 		nextStep := 210;
-		stepDelay := T#200ms;
+		stepDelay := GO_ON;
 
-	210:
+	210: (* Until it is down, then let go *)
 		zGo := TRUE;
 		IF zDone THEN
 			vacuum := FALSE;
@@ -292,14 +298,14 @@ CASE currentStep OF
 	220: (* Mast up again *)
 		zTarget := 0;
 		nextStep := 225;
-		stepDelay := T#100ms;
+		stepDelay := SET_UP;
 
-	225:
+	225: (* The mast sets off *)
 		zGo := TRUE;
 		nextStep := 230;
-		stepDelay := T#200ms;
+		stepDelay := GO_ON;
 
-	230:
+	230: (* Until it is up: the next carton, or the pallet is full *)
 		zGo := TRUE;
 		IF zDone THEN
 			cartons := cartons + 1;
@@ -313,18 +319,18 @@ CASE currentStep OF
 
 	300: (* The pallet is full: let it go, lower the stop and run it to the end, until it rests
 	        against the bumper. An unloaded one is not full *)
-		limit := T#30s;
+		limit := FULL_RUN;
 		notFull := cartons = 0;
 		clampPallet := FALSE;
 		stopRelease := TRUE;
 		conveyorRun := TRUE;
 		IF palletAtEnd THEN
 			nextStep := 10;
-			stepDelay := T#3s;
+			stepDelay := SETTLE;
 		END_IF
 
 	400: (* Unloading: run the full pallet back, with the stop lowered, until it is past it *)
-		limit := T#30s;
+		limit := FULL_RUN;
 		stopRelease := TRUE;
 		conveyorBack := TRUE;
 		IF palletAtStop THEN
@@ -332,7 +338,7 @@ CASE currentStep OF
 			stepDelay := T#0ms;
 		END_IF
 
-	405:
+	405: (* On until it is past the stop *)
 		stopRelease := TRUE;
 		conveyorBack := TRUE;
 		IF NOT palletAtStop THEN
@@ -341,14 +347,14 @@ CASE currentStep OF
 		END_IF
 
 	410: (* The stop up again: run the pallet forward against it, and clamp it *)
-		limit := T#30s;
+		limit := FULL_RUN;
 		conveyorRun := TRUE;
 		IF palletAtStop THEN
 			nextStep := 415;
-			stepDelay := T#3s;
+			stepDelay := SETTLE;
 		END_IF
 
-	415:
+	415: (* Clamp it where it is *)
 		clampPallet := TRUE;
 		IF palletClamped THEN
 			nextStep := 420;
@@ -360,15 +366,15 @@ CASE currentStep OF
 		xTarget := 1 + place MOD 2;
 		yTarget := 1 + place / 2;
 		nextStep := 425;
-		stepDelay := T#100ms;
+		stepDelay := SET_UP;
 
-	425:
+	425: (* Bridge and carriage set off *)
 		xGo := TRUE;
 		yGo := TRUE;
 		nextStep := 430;
-		stepDelay := T#200ms;
+		stepDelay := GO_ON;
 
-	430:
+	430: (* Until both are there *)
 		xGo := TRUE;
 		yGo := TRUE;
 		IF xDone AND yDone THEN
@@ -379,14 +385,14 @@ CASE currentStep OF
 	440: (* Down onto it, at the height of its layer *)
 		zTarget := 2 + (cartons - 1) / 4;
 		nextStep := 445;
-		stepDelay := T#100ms;
+		stepDelay := SET_UP;
 
-	445:
+	445: (* The mast sets off *)
 		zGo := TRUE;
 		nextStep := 450;
-		stepDelay := T#200ms;
+		stepDelay := GO_ON;
 
-	450:
+	450: (* Until it is down, then take hold *)
 		zGo := TRUE;
 		IF zDone THEN
 			vacuum := TRUE;
@@ -398,15 +404,15 @@ CASE currentStep OF
 		IF vacuumOk THEN
 			zTarget := 0;
 			nextStep := 465;
-			stepDelay := T#100ms;
+			stepDelay := SET_UP;
 		END_IF
 
-	465:
+	465: (* The mast sets off *)
 		zGo := TRUE;
 		nextStep := 470;
-		stepDelay := T#200ms;
+		stepDelay := GO_ON;
 
-	470:
+	470: (* Until it is up *)
 		zGo := TRUE;
 		IF zDone THEN
 			nextStep := 480;
@@ -417,15 +423,15 @@ CASE currentStep OF
 		xTarget := 0;
 		yTarget := 0;
 		nextStep := 485;
-		stepDelay := T#100ms;
+		stepDelay := SET_UP;
 
-	485:
+	485: (* Bridge and carriage set off *)
 		xGo := TRUE;
 		yGo := TRUE;
 		nextStep := 490;
-		stepDelay := T#200ms;
+		stepDelay := GO_ON;
 
-	490:
+	490: (* Until both are there *)
 		xGo := TRUE;
 		yGo := TRUE;
 		IF xDone AND yDone THEN
@@ -436,14 +442,14 @@ CASE currentStep OF
 	500: (* Down onto the belt, and let go *)
 		zTarget := 1;
 		nextStep := 505;
-		stepDelay := T#100ms;
+		stepDelay := SET_UP;
 
-	505:
+	505: (* The mast sets off *)
 		zGo := TRUE;
 		nextStep := 510;
-		stepDelay := T#200ms;
+		stepDelay := GO_ON;
 
-	510:
+	510: (* Until it is down, then let go *)
 		zGo := TRUE;
 		IF zDone THEN
 			vacuum := FALSE;
@@ -454,14 +460,14 @@ CASE currentStep OF
 	520: (* Mast up again *)
 		zTarget := 0;
 		nextStep := 525;
-		stepDelay := T#100ms;
+		stepDelay := SET_UP;
 
-	525:
+	525: (* The mast sets off *)
 		zGo := TRUE;
 		nextStep := 530;
-		stepDelay := T#200ms;
+		stepDelay := GO_ON;
 
-	530:
+	530: (* Until it is up *)
 		zGo := TRUE;
 		IF zDone THEN
 			nextStep := 540;
@@ -485,14 +491,14 @@ CASE currentStep OF
 	600: (* Clearing up: the mast up first, clear of everything *)
 		zTarget := 0;
 		nextStep := 605;
-		stepDelay := T#100ms;
+		stepDelay := SET_UP;
 
-	605:
+	605: (* The mast sets off *)
 		zGo := TRUE;
 		nextStep := 610;
-		stepDelay := T#200ms;
+		stepDelay := GO_ON;
 
-	610:
+	610: (* Until it is up *)
 		zGo := TRUE;
 		IF zDone THEN
 			nextStep := 620;
@@ -503,15 +509,15 @@ CASE currentStep OF
 		xTarget := 0;
 		yTarget := 0;
 		nextStep := 625;
-		stepDelay := T#100ms;
+		stepDelay := SET_UP;
 
-	625:
+	625: (* Bridge and carriage set off *)
 		xGo := TRUE;
 		yGo := TRUE;
 		nextStep := 630;
-		stepDelay := T#200ms;
+		stepDelay := GO_ON;
 
-	630:
+	630: (* Until both are there: then see what the earlier run left *)
 		xGo := TRUE;
 		yGo := TRUE;
 		IF xDone AND yDone THEN
@@ -534,7 +540,7 @@ CASE currentStep OF
 			cutShort := FALSE;
 			notFull := TRUE;
 			nextStep := 10;
-			stepDelay := T#3s;
+			stepDelay := SETTLE;
 		ELSIF clearTimer.Q AND NOT palletIn AND NOT palletAtStop THEN
 			cutShort := FALSE;
 			nextStep := 10;
