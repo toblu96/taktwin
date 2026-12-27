@@ -197,6 +197,15 @@ export function Reset(plc: string, cold: boolean): $CancellablePromise<void> {
 }
 
 /**
+ * Review looks a PLC's program over, with the files being typed as they are now, by name, and says
+ * what would make it easier to read and to change. It changes nothing, and says nothing of whether
+ * the program is right.
+ */
+export function Review(plc: string, version: string, texts: { [_ in string]?: string } | null): $CancellablePromise<$models.ReviewResult> {
+    return $Call.ByID(3003611172, plc, version, texts);
+}
+
+/**
  * Run builds a version of a PLC's program, loads it into the soft PLC and runs it, with the
  * simulation connected to it: Run in simulation, which tries the start or the solution of an
  * exercise on the station.

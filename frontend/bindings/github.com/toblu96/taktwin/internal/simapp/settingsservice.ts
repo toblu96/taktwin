@@ -88,11 +88,26 @@ export function SetMentor(on: boolean): $CancellablePromise<void> {
 }
 
 /**
+ * SetStepRules switches the rules for step chains on or off, kept between runs.
+ */
+export function SetStepRules(on: boolean): $CancellablePromise<void> {
+    return $Call.ByID(480334502, on);
+}
+
+/**
  * SetUserFolder makes a folder the user folder, creating its stations folder in it, or goes
  * back to the default one for an empty path. The stations already in the old one stay there.
  */
 export function SetUserFolder(path: string): $CancellablePromise<$models.FolderInfo> {
     return $Call.ByID(3960446650, path);
+}
+
+/**
+ * StepRules says whether the mentor looks at step chains too when it looks a program over: that
+ * each step says what happens before it says when to go on, and has a name and a way on.
+ */
+export function StepRules(): $CancellablePromise<boolean> {
+    return $Call.ByID(1910789320);
 }
 
 /**

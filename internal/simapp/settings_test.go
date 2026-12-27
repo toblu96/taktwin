@@ -98,6 +98,18 @@ func TestTheMentorIsOnUntilItIsSwitchedOff(t *testing.T) {
 	}
 }
 
+// So are the rules for step chains, on their own.
+func TestTheRulesForStepChainsAreOnUntilSwitchedOff(t *testing.T) {
+	t.Setenv("TAKTWIN_CONFIG", t.TempDir())
+	var s SettingsService
+	if !s.StepRules() {
+		t.Fatal("they start on")
+	}
+	if err := s.SetStepRules(false); err != nil || s.StepRules() || !s.Mentor() {
+		t.Errorf("switched off, they are %v and the mentor %v: %v", s.StepRules(), s.Mentor(), err)
+	}
+}
+
 // The details to copy name the app, the system and the collections, and never a folder, as its
 // path may hold a person's name.
 func TestTheDetailsNameNoFolder(t *testing.T) {

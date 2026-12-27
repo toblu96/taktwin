@@ -59,6 +59,20 @@ func (SettingsService) SetMentor(on bool) error {
 	return nil
 }
 
+// StepRules says whether the mentor looks at step chains too when it looks a program over: that
+// each step says what happens before it says when to go on, and has a name and a way on.
+func (SettingsService) StepRules() bool {
+	on := readSettings().StepRules
+	return on == nil || *on
+}
+
+// SetStepRules switches the rules for step chains on or off, kept between runs.
+func (SettingsService) SetStepRules(on bool) error {
+	set := readSettings()
+	set.StepRules = &on
+	return writeSettings(set)
+}
+
 // The looks of the app. As the system does is how it starts, until another is chosen.
 const (
 	LookSystem = "system"

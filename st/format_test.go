@@ -140,6 +140,42 @@ func TestFormatKeepsBlocksAndComments(t *testing.T) {
 	}
 }
 
+// The rest of an expression that goes on over several lines stands a level further in, so that it
+// is not read as a statement of its own.
+func TestFormatIndentsTheRestOfAnExpression(t *testing.T) {
+	src := strings.Join([]string{
+		"PROGRAM P",
+		"VAR",
+		"\ta,",
+		"\tb : BOOL;",
+		"END_VAR",
+		"a := b (* both *)",
+		"\tAND NOT a",
+		"\tAND b;",
+		"IF a AND",
+		"\t\tb THEN",
+		"\ta :=",
+		"\t\tb;",
+		"END_IF",
+		"CASE n OF",
+		"\t1:",
+		"\t\ta := TRUE;",
+		"\t-1:",
+		"\t\ta := b",
+		"\t\t\tOR a;",
+		"END_CASE",
+		"END_PROGRAM",
+		"",
+	}, "\n")
+	got, err := Format("P.st", src)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got != src {
+		t.Errorf("got\n%s", got)
+	}
+}
+
 // A file with a syntax error is given back as it is, with the error.
 func TestFormatLeavesAFileWithAnError(t *testing.T) {
 	src := "PROGRAM Main\nx := ;\n"

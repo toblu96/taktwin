@@ -4,13 +4,15 @@ import { computed, nextTick, onMounted, onUnmounted, reactive, ref, watch } from
 import { ProgramService, Service } from '../../../bindings/github.com/toblu96/taktwin/internal/simapp'
 import type { EditorState, ProgramProject, ProgramStation, ProgramStatus } from '../../../bindings/github.com/toblu96/taktwin/internal/simapp/models'
 import type { Diagnostic, WatchVar } from '../../../bindings/github.com/toblu96/taktwin/st/models'
+import { router } from '../../router'
 import { putBack } from '../../state/original'
 import { followStation, programmingAt, project as openProject } from '../../state/sim'
 import SaveStatus from '../shell/SaveStatus.vue'
 import MentorButton from '../mentor/MentorButton.vue'
 import MentorCorner from '../mentor/MentorCorner.vue'
 import MentorFoot from '../mentor/MentorFoot.vue'
-import { openAt, type Tool } from '../../state/mentor'
+import { openAt, reviewAsked, type Tool } from '../../state/mentor'
+import { checkState, startCheck } from '../../state/check'
 import TitleBar from '../shell/TitleBar.vue'
 import UiChoiceMenu from '../../ui/UiChoiceMenu.vue'
 import { versionIcons, versionOptions } from './versions'
@@ -31,6 +33,9 @@ import ProgramDiff from './ProgramDiff.vue'
 import IoList from './IoList.vue'
 import WatchTree from './WatchTree.vue'
 import HelpPanel from './HelpPanel.vue'
+import ReviewPanel from './ReviewPanel.vue'
+import { useReview } from './review'
+import type { Finding } from '../../../bindings/github.com/toblu96/taktwin/internal/review'
 import { loadLibrary, topicAt, type Topic } from './library'
 import { useValues } from './values'
 import IconRun from '~icons/fluent/play-16-filled'
@@ -1196,6 +1201,7 @@ async function follow() {
 
 // openHelp shows the help at a topic, or its list and search without one.
 async function openHelp(t: Topic = {}) {
+  review.close()
   helpOpen.value = true
   await nextTick()
   await help.value?.show(t)
@@ -1215,6 +1221,70 @@ function helpAt(offset: number) {
 function closeHelp() {
   helpOpen.value = false
   editor.value?.focus()
+}
+
+// The review looks the program of a PLC over, as it is being typed, and stands where the help
+// does. It is about the version that was in front when it began.
+const reviewed = ref('')
+const review = useReview(() => {
+  const own = tabs.value.filter((t) => t.plc === reviewed.value && !t.diff && !t.readOnly)
+  return ProgramService.Review(reviewed.value, version.value, Object.fromEntries(own.map((t) => [t.name, t.text])))
+})
+const { ideas, picked, more } = review
+async function lookOver() {
+  reviewed.value = cur.value
+  try {
+    if (!(await review.start())) return showPanel('problems')
+    openAt.value = 'program'
+  } catch (e) {
+    fail(e)
+  }
+}
+watch(reviewAsked, (asked) => {
+  if (!asked || !restored) return
+  reviewAsked.value = false
+  void lookOver()
+})
+let reviewTimer = 0
+watch(
+  () => [...tabs.value.map((t) => (t.plc === reviewed.value && !t.diff ? t.text : '')), progs[reviewed.value]?.project?.files?.length],
+  () => {
+    window.clearTimeout(reviewTimer)
+    if (ideas.value) reviewTimer = window.setTimeout(() => void review.follow().catch(fail), 500)
+  },
+)
+watch(version, () => review.close())
+// The layout of the files is put right in their tabs, where Undo takes it back.
+async function tidy(f: Finding) {
+  for (const file of new Set((f.places ?? []).map((p) => p.file))) {
+    await openFile(reviewed.value, file)
+    await format()
+  }
+}
+// The review stands over the help, which comes back once it is closed.
+const helpShown = computed(() => helpOpen.value && !ideas.value?.length)
+// Where there was nothing to say, folding the card ends it.
+watch(openAt, (now) => {
+  if (!now && !ideas.value?.length) review.close()
+})
+function closeReview() {
+  review.close()
+  editor.value?.focus()
+}
+// Whether it still does its work is for the check of its exercise, which shows on the page.
+const checkAgain = async () => {
+  await saveAll()
+  // A check runs what the PLC has, so it gets the program as it is now.
+  for (const g of softPlcs()) await checkStale(g)
+  await runAll()
+  if (softPlcs().some((g) => g.built === 'failed')) return
+  if (!props.window) {
+    if (!['simulate', 'exercise'].includes(String(router.currentRoute.value.name))) await router.push({ name: 'simulate' })
+    emit('close')
+    // The card here folds as the tool closes, and the check then opens the one on the page.
+    await nextTick()
+  }
+  await startCheck(openProject.value!.exercise!)
 }
 
 function onKey(e: KeyboardEvent) {
@@ -1253,7 +1323,9 @@ function onKey(e: KeyboardEvent) {
 const layer = injectLayer()
 // The mentor's card on the page is behind the program, and the one here goes with it.
 onMounted(() => (openAt.value = null))
-onUnmounted(() => (openAt.value = null))
+onUnmounted(() => {
+  if (openAt.value === 'program') openAt.value = null
+})
 onMounted(async () => {
   timer = window.setInterval(poll, 300)
   keysOff = onLayerKey(layer, onKey)
@@ -1264,10 +1336,15 @@ onMounted(async () => {
   const at = props.window ? null : programmingAt.value
   programmingAt.value = null
   if (at) await goTo(home.value, at.file, at.line)
+  if (reviewAsked.value && !props.window) {
+    reviewAsked.value = false
+    await lookOver()
+  }
 })
 onUnmounted(() => {
   window.clearInterval(timer)
   for (const t of Object.values(checkTimers)) window.clearTimeout(t)
+  window.clearTimeout(reviewTimer)
   window.clearTimeout(stateTimer)
   keysOff?.()
 })
@@ -1351,6 +1428,17 @@ const forMentor: Tool = {
     const first = problems.value.find((x) => x.d.severity === 'error')
     if (first) return jump(first.plc, first.d)
   },
+  lookOver,
+  review: () => {
+    const exercise = openProject.value?.exercise
+    const st = checkState.value
+    const passed = !!exercise && st?.exercise === exercise && !st.running && !!st.lines?.at(-1)?.ok
+    return review.advice(
+      (at) => goTo(reviewed.value, at.file, at.line),
+      passed && !solution.value,
+      exercise && !solution.value && !openProject.value?.lesson ? checkAgain : undefined,
+    )
+  },
 }
 const lamp = computed(() => lampOf(status.value))
 
@@ -1402,10 +1490,10 @@ defineExpose({ closeEditor, title, solution })
       </span>
       <span class="flex-1" />
       <UiIconButton
-        :label="helpOpen ? 'Close the help (Esc)' : 'Help (F1)'"
-        :tip="helpOpen ? 'Close the help (Esc)' : 'Help (F1): the function blocks and functions of the PLC. F1 in the code opens it at what the cursor is on'"
-        :pressed="helpOpen"
-        @click="helpOpen ? closeHelp() : openHelp()"
+        :label="helpShown ? 'Close the help (Esc)' : 'Help (F1)'"
+        :tip="helpShown ? 'Close the help (Esc)' : 'Help (F1): the function blocks and functions of the PLC. F1 in the code opens it at what the cursor is on'"
+        :pressed="helpShown"
+        @click="helpShown ? closeHelp() : openHelp()"
       >
         <IconHelp />
       </UiIconButton>
@@ -1689,8 +1777,27 @@ defineExpose({ closeEditor, title, solution })
           </UiTabs>
         </UiPanel>
       </div>
-      <UiPanel v-if="helpOpen" v-model:size="helpWidth" edge="right" :min="300" :max="720" size-label="Width of the help">
-        <HelpPanel ref="help" class="min-h-0 flex-1" @close="closeHelp" />
+      <UiPanel
+        v-if="ideas?.length || helpOpen"
+        v-model:size="helpWidth"
+        edge="right"
+        :min="300"
+        :max="720"
+        :size-label="ideas?.length ? 'Width of the review' : 'Width of the help'"
+      >
+        <ReviewPanel
+          v-if="ideas?.length"
+          v-model:picked="picked"
+          class="min-h-0 flex-1"
+          :ideas="ideas"
+          :more="more"
+          :read-only="busy"
+          :plc="many ? nameOf(reviewed) : undefined"
+          @go="(at) => goTo(reviewed, at.file, at.line)"
+          @tidy="tidy"
+          @close="closeReview"
+        />
+        <HelpPanel v-else ref="help" class="min-h-0 flex-1" @close="closeHelp" />
         <MentorFoot place="program" :tool="forMentor" />
       </UiPanel>
     </div>
