@@ -524,6 +524,84 @@ export interface LastCheck {
 }
 
 /**
+ * LessonInfo is a lesson as a project can be made of it.
+ */
+export interface LessonInfo {
+    "id": string;
+    "name": string;
+    "description": string;
+    "station": string;
+    "stationName": string;
+
+    /**
+     * Collection is the collection it comes from, "" for the user's own.
+     */
+    "collection"?: string;
+
+    /**
+     * Changes says how the exercise sets the station up, one line each, and Open whether the
+     * station in the simulation is set up so. One without changes is always open.
+     */
+    "changes": string[] | null;
+    "open": boolean;
+    "steps": number;
+}
+
+/**
+ * LessonProgress is how far a project on a lesson is: the step it is at, from 0, and how many
+ * steps are done.
+ */
+export interface LessonProgress {
+    "at": number;
+    "done": number;
+}
+
+/**
+ * LessonState is the lesson of the open project and how far it is.
+ */
+export interface LessonState {
+    "name": string;
+    "steps": LessonView[] | null;
+    "at": number;
+    "done": number;
+}
+
+/**
+ * LessonView is a step of a lesson as its panel shows it.
+ */
+export interface LessonView {
+    "title": string;
+    "why": string;
+    "ask"?: model$0.LessonQuestion | null;
+    "do": string;
+    "show"?: string;
+    "done": string;
+    "alone"?: boolean;
+
+    /**
+     * Sees says that it waits for the station, and Writes that it waits for the program's text
+     * alone, so that it can be done while someone types.
+     */
+    "sees": boolean;
+    "writes": boolean;
+
+    /**
+     * Drives says that what it waits for needs the program to run, as a light does.
+     */
+    "drives": boolean;
+
+    /**
+     * Solves says that there is a solution to look at.
+     */
+    "solves": boolean;
+
+    /**
+     * Block is the function block it is about, for its help.
+     */
+    "block"?: string;
+}
+
+/**
  * Nudge is what the mentor says to someone who does not get any further.
  */
 export interface Nudge {
@@ -778,6 +856,12 @@ export interface ProjectInfo {
      * NoMentor says that its exercise goes without the mentor.
      */
     "noMentor"?: boolean;
+
+    /**
+     * Lesson is how far it is, if its exercise is a lesson, of LessonSteps steps.
+     */
+    "lesson"?: LessonProgress | null;
+    "lessonSteps"?: number;
 
     /**
      * Modified is when its file was last written, as RFC 3339.

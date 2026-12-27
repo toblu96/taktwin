@@ -1,0 +1,171 @@
+{
+  "format": 2,
+  "id": "flashing-light",
+  "name": "A light that flashes",
+  "description": "Use your first function block, BLINK: name it, call it, and take what it gives.",
+  "station": "practice-stand",
+  "order": 2,
+  "rules": [
+    {
+      "kind": "carton-large",
+      "waitsAt": "belt.surface",
+      "at": 350
+    }
+  ],
+  "steps": [],
+  "lesson": [
+    {
+      "title": "Run what is there",
+      "why": "The program has one line. It switches the green light on. Run it once, so you know what you start from.",
+      "do": "Press Run, then look at the green light.",
+      "show": "run",
+      "until": {
+        "check": [
+          {
+            "line": "The green light is on",
+            "until": "out.P3",
+            "within": 2
+          },
+          {
+            "line": "The green light stays on",
+            "holds": "out.P3",
+            "for": 1
+          }
+        ]
+      },
+      "done": "The light is on, and it stays on: the program says `TRUE`, always."
+    },
+    {
+      "title": "Give the block a name",
+      "why": "To flash, something has to count time. The block `BLINK` does that. It must remember how far it is, so it needs a place of its own, with a name.",
+      "do": "Between `VAR` and `END_VAR`, write a name, a colon and `BLINK`. Call it `flash`.",
+      "show": "variables",
+      "until": {
+        "uses": "BLINK"
+      },
+      "done": "`flash` exists now. The light doesn’t change, as nothing uses it yet."
+    },
+    {
+      "title": "Call it",
+      "why": "A block does nothing by itself. The program has to call it, and say how.",
+      "do": "Above the line of the light, call `flash`. Switch `ENABLE` on, and give half a second each to `TIMELOW` and `TIMEHIGH`.",
+      "show": "program",
+      "until": {
+        "calls": "BLINK"
+      },
+      "done": "`flash` is called. When it runs, it switches its output `OUT` on and off. The light doesn’t know about it yet."
+    },
+    {
+      "title": "Take the result to the light",
+      "why": "The line of the light still says `TRUE`. It has to take what `flash` gives.",
+      "do": "Give `lGreen` the value of `flash.OUT`, then run it.",
+      "show": "program",
+      "until": {
+        "check": [
+          {
+            "line": "The green light is on for 0.5 s and off for 0.5 s",
+            "rhythm": {
+              "of": "out.P3",
+              "on": 0.5,
+              "off": 0.5
+            }
+          }
+        ]
+      },
+      "done": "It flashes: half a second on, half a second off. In the program, both values change together."
+    },
+    {
+      "title": "Change the rhythm",
+      "why": "A short flash says something else than a slow one. Make it short: on for 0.2 s, off for 1 s.",
+      "ask": {
+        "question": "Which time do you make shorter?",
+        "answers": [
+          "TIMELOW",
+          "TIMEHIGH"
+        ],
+        "right": 2,
+        "because": "`TIMEHIGH` is how long it is on."
+      },
+      "do": "Change the two times, then run it.",
+      "show": "program",
+      "until": {
+        "check": [
+          {
+            "line": "The green light is on for 0.2 s and off for 1 s",
+            "rhythm": {
+              "of": "out.P3",
+              "on": 0.2,
+              "off": 1
+            }
+          }
+        ]
+      },
+      "done": "On for 0.2 s, off for 1 s."
+    },
+    {
+      "title": "Now you",
+      "why": "This step has no solution to look at. You know all you need.",
+      "do": "While a carton stands at the start of the belt, the amber light flashes: 0.25 s on, 0.25 s off. No carton, no amber light. The green light keeps its rhythm.",
+      "alone": true,
+      "until": {
+        "check": [
+          {
+            "line": "The green light keeps its rhythm",
+            "rhythm": {
+              "of": "out.P3",
+              "on": 0.2,
+              "off": 1
+            }
+          },
+          {
+            "wait": 1
+          },
+          {
+            "line": "No carton, no amber light",
+            "holds": "!out.P4",
+            "for": 2
+          },
+          {
+            "place": "belt.put",
+            "kind": "carton-large"
+          },
+          {
+            "until": "in.B1",
+            "within": 5,
+            "line": "The carton is at the start of the belt"
+          },
+          {
+            "line": "With a carton, the amber light is on for 0.25 s and off for 0.25 s",
+            "rhythm": {
+              "of": "out.P4",
+              "on": 0.25,
+              "off": 0.25
+            }
+          },
+          {
+            "until": "out.P4",
+            "within": 1,
+            "line": "The amber light goes on flashing"
+          },
+          {
+            "take": true
+          },
+          {
+            "until": "!in.B1",
+            "within": 5,
+            "line": "The carton is gone"
+          },
+          {
+            "wait": 1
+          },
+          {
+            "line": "No carton, no amber light",
+            "holds": "!out.P4",
+            "for": 2
+          }
+        ]
+      },
+      "done": "Two blocks, two rhythms. You can name a block, call it and use what it gives."
+    }
+  ]
+}

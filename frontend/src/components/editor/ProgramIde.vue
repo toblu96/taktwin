@@ -32,7 +32,7 @@ import IoList from './IoList.vue'
 import WatchTree from './WatchTree.vue'
 import HelpPanel from './HelpPanel.vue'
 import { loadLibrary, topicAt, type Topic } from './library'
-import { declared, type Monitored } from './st'
+import { useValues } from './values'
 import IconRun from '~icons/fluent/play-16-filled'
 import IconStop from '~icons/fluent/stop-16-filled'
 import IconReset from '~icons/fluent/arrow-counterclockwise-16-regular'
@@ -694,50 +694,7 @@ const allOk = computed(() => Object.values(progs).every((g) => g.built !== 'fail
 // The variables of the PLC in front that have a value of their own, by their path, to show in
 // the code.
 const vars = computed(() => prog.value?.vars ?? [])
-const values = computed(() => {
-  const m = new Map<string, WatchVar>()
-  const walk = (list: WatchVar[] | null | undefined) => {
-    for (const v of list ?? []) {
-      if (v.value !== '' && !v.children?.length) m.set(v.path.toUpperCase(), v)
-      walk(v.children)
-    }
-  }
-  walk(vars.value)
-  return m
-})
-const lists = computed(() => vars.value.filter((v) => v.type === 'GVL').map((v) => v.name))
-
-// scope is whose variables the open file shows, as CODESYS shows a POU online: a program's
-// own, or for a function block, those of its first instance.
-const scope = computed(() => {
-  const d = tab.value ? declared(tab.value.text) : null
-  if (d?.kind === 'PROGRAM') return d.name
-  if (d?.kind === 'FUNCTION_BLOCK') {
-    const find = (list: WatchVar[] | null | undefined): string => {
-      for (const v of list ?? []) {
-        if (v.type.toUpperCase() === d.name.toUpperCase()) return v.path
-        const inner = find(v.children)
-        if (inner) return inner
-      }
-      return ''
-    }
-    return find(vars.value)
-  }
-  if (d?.kind === 'GVL') return tab.value!.name.replace(/\.st$/, '')
-  return ''
-})
-
-function monitor(name: string): Monitored | null {
-  const candidates: string[] = []
-  if (scope.value) candidates.push(`${scope.value}.${name}`)
-  for (const l of lists.value) candidates.push(`${l}.${name}`)
-  candidates.push(name)
-  for (const c of candidates) {
-    const v = values.value.get(c.toUpperCase())
-    if (v) return { path: v.path, value: v.value, type: v.type, forced: v.forced, writable: v.writable }
-  }
-  return null
-}
+const { scope, monitor } = useValues(tab, vars)
 
 const prepared = computed(() => prog.value?.prepared ?? {})
 function prepare(path: string, value: string | null) {

@@ -33,13 +33,13 @@ function openFromText() {
       class="relative block aspect-2/1 w-full cursor-default overflow-hidden border-0 bg-view p-0 focus-visible:outline-offset-[-3px]"
       :class="p.problem ? 'opacity-60' : ''"
       :disabled="busy || !!p.problem"
-      :aria-label="`Open ${p.name}${p.exercise ? ', Exercise' : ''}`"
+      :aria-label="`Open ${p.name}${p.lessonSteps ? ', Lesson' : p.exercise ? ', Exercise' : ''}`"
       v-tip="p.problem"
       @click="emit('open')"
     >
       <img v-if="p.thumbnail" :src="p.thumbnail" alt="" class="block size-full object-cover" :class="p.problem ? 'grayscale' : ''" />
       <img v-else src="/logo.svg" alt="" class="absolute top-1/2 left-1/2 size-14 -translate-1/2" />
-      <UiTag v-if="p.exercise" solid class="absolute top-2 left-2">Exercise</UiTag>
+      <UiTag v-if="p.exercise" solid class="absolute top-2 left-2">{{ p.lessonSteps ? 'Lesson' : 'Exercise' }}</UiTag>
     </button>
     <!-- The text below the picture opens the project as well; its menu and the name being typed do not. -->
     <div class="pt-1.5 pr-2 pb-2.5 pl-3" @click="openFromText">

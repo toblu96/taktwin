@@ -22,6 +22,7 @@ func init() {
 	application.RegisterEvent[simapp.CheckState](simapp.CheckEvent)
 	application.RegisterEvent[simapp.CheckState](simapp.SolutionCheckEvent)
 	application.RegisterEvent[string](simapp.MenuCommandEvent)
+	application.RegisterEvent[int](simapp.LessonSeenEvent)
 	application.RegisterEvent[[]string](simapp.FilesDroppedEvent)
 	application.RegisterEvent[string](simapp.FileOpenedEvent)
 	application.RegisterEvent[simapp.FilePick](simapp.FilePickEvent)
@@ -64,6 +65,7 @@ func main() {
 		log.Fatal(err)
 	}
 
+	programs := simapp.NewProgramService(service)
 	app := application.New(application.Options{
 		Name:        "Taktwin",
 		Description: "PLC training simulator with a 3D digital twin of production stations",
@@ -72,7 +74,8 @@ func main() {
 			application.NewService(simapp.NewLibraryService()),
 			application.NewService(&simapp.SettingsService{}),
 			application.NewService(simapp.NewBuilderService(service)),
-			application.NewService(simapp.NewProgramService(service)),
+			application.NewService(programs),
+			application.NewService(simapp.NewLessonService(service, programs)),
 			application.NewService(simapp.NewUpdateService()),
 		},
 		Assets: application.AssetOptions{

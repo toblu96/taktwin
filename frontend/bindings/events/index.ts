@@ -29,6 +29,11 @@ export const FilesDropped = "files:dropped";
 export const FilesOpened = "files:opened";
 
 /**
+ * Name of the custom event "lesson:seen".
+ */
+export const LessonSeen = "lesson:seen";
+
+/**
  * Name of the custom event "library:snapshot".
  */
 export const LibrarySnapshot = "library:snapshot";

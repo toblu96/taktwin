@@ -356,6 +356,8 @@ END_PROGRAM`,
 func TestMistakesAreReportedWhereTheyAre(t *testing.T) {
 	cases := map[string]struct{ src, want string }{
 		"undeclared":      {"PROGRAM PLC_PRG\nx := 1;\nEND_PROGRAM", "PLC_PRG.st:2:1: error: x is not declared"},
+		"bare time":       {"PROGRAM PLC_PRG\nVAR t : TON; END_VAR\nt(IN := TRUE, PT := 1000);\nEND_PROGRAM", "write a time as T#1000MS"},
+		"instance read":   {"PROGRAM PLC_PRG\nVAR f : BLINK; b : BOOL; END_VAR\nb := f;\nEND_PROGRAM", "read one of its outputs as f.OUT"},
 		"narrowing":       {"PROGRAM PLC_PRG\nVAR a : INT; b : DINT; END_VAR\na := b;\nEND_PROGRAM", "cannot assign DINT to INT: convert it with DINT_TO_INT"},
 		"equals":          {"PROGRAM PLC_PRG\nVAR a : INT; END_VAR\na = 1;\nEND_PROGRAM", "= compares; to assign a value, write :="},
 		"semicolon":       {"PROGRAM PLC_PRG\nVAR a : INT; END_VAR\na := 1\nEND_PROGRAM", "3:7: error: ; expected after"},

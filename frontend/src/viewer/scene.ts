@@ -653,6 +653,25 @@ export class StationScene {
     return { instance: null, press: null, toggle: false, workpiece: null }
   }
 
+  // Where a module is on the screen, as far as the view shows it, to frame it there.
+  areaOf(instance: string): DOMRect | null {
+    const box = this.moduleBox(instance)
+    if (!box) return null
+    const view = this.canvas.getBoundingClientRect()
+    const xs: number[] = []
+    const ys: number[] = []
+    for (let i = 0; i < 8; i++) {
+      const p = new THREE.Vector3(i & 1 ? box.max.x : box.min.x, i & 2 ? box.max.y : box.min.y, i & 4 ? box.max.z : box.min.z).project(this.camera)
+      xs.push(view.left + ((p.x + 1) / 2) * view.width)
+      ys.push(view.top + ((1 - p.y) / 2) * view.height)
+    }
+    const left = Math.max(Math.min(...xs), view.left + 8)
+    const top = Math.max(Math.min(...ys), view.top + 8)
+    const right = Math.min(Math.max(...xs), view.right - 8)
+    const bottom = Math.min(Math.max(...ys), view.bottom - 8)
+    return right > left && bottom > top ? new DOMRect(left, top, right - left, bottom - top) : null
+  }
+
   // Marks what a station check is about: a red box around each module and a dot at the spot.
   highlight(instances: string[], at: { x: number; y: number; z: number } | null) {
     // oxlint-disable-next-line unicorn/no-useless-spread -- a copy, as the loop removes children from the list
@@ -691,6 +710,9 @@ export class StationScene {
       this.events.control(this.pressed.name, false, this.pressed.toggle)
       this.pressed = null
       this.controls.enabled = true
+      // Pressing a button is not a click on its module: what was selected stays so.
+      this.downAt = null
+      return
     }
     if (!this.downAt || event.target !== this.canvas) {
       this.downAt = null

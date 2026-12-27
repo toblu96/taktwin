@@ -1,0 +1,7 @@
+PROGRAM PLC_PRG
+VAR
+	flash : BLINK;
+END_VAR
+
+lGreen := TRUE;
+END_PROGRAM

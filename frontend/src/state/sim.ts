@@ -58,6 +58,8 @@ export function createSim(api: SimApi) {
   const selection = ref<string | null>(null)
 
   // A station check the user picked, shown in the 3D view, or null.
+  // Where a module is on the screen, which the 3D view knows while it is there.
+  const areaOf = shallowRef<((instance: string) => DOMRect | null) | null>(null)
   const highlight = shallowRef<{ instances: string[]; at: { x: number; y: number; z: number } | null } | null>(null)
 
   const selected = computed<SceneInstance | null>(() => scene.value?.instances?.find((i) => i.id === selection.value) ?? null)
@@ -158,6 +160,7 @@ export function createSim(api: SimApi) {
     pickWorkpiece,
     takeWorkpiece,
     highlight,
+    areaOf,
     stateOn,
     operate,
     actionMessage,

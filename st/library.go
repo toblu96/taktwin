@@ -263,7 +263,7 @@ var library = []Entry{
 			"It keeps its rhythm whatever the cycle time: OUT switches in the first cycle after its time is up.",
 			"OUT stays as it is when ENABLE goes off: to have the lamp off, write lamp := flash.OUT AND fault.",
 		},
-		Example: "VAR\n\tflash : BLINK;\nEND_VAR\nflash(ENABLE := fault,\n\tTIMELOW := T#250MS, TIMEHIGH := T#250MS);\nlamp := flash.OUT;",
+		Example: "VAR\n\tflash : BLINK;\nEND_VAR\nflash(ENABLE := fault,\n\tTIMELOW := T#250MS, TIMEHIGH := T#250MS);\nlamp := flash.OUT AND fault;",
 		See:     []string{"TON", "TP"},
 		Words:   "blink flash flashing lamp frequency clock pulse",
 	},

@@ -1,0 +1,8 @@
+PROGRAM PLC_PRG
+VAR
+	flash : BLINK;
+END_VAR
+
+flash(ENABLE := TRUE, TIMELOW := T#500MS, TIMEHIGH := T#500MS);
+lGreen := flash.OUT;
+END_PROGRAM

@@ -19,6 +19,7 @@ declare module "@wailsio/runtime" {
             "file:pick": simapp$0.FilePick;
             "files:dropped": string[] | null;
             "files:opened": string;
+            "lesson:seen": number;
             "library:snapshot": engine$0.Snapshot;
             "menu:command": string;
             "project:save": simapp$0.SaveState;

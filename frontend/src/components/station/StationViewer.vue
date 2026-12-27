@@ -46,7 +46,7 @@ const emit = defineEmits<{
   addBeside: [side: number]
 }>()
 
-const { actionMessage, highlight, operate, pickWorkpiece, scene: sceneData, selected, selection, service, snapshot, workpiece } = useSim()
+const { actionMessage, areaOf, highlight, operate, pickWorkpiece, scene: sceneData, selected, selection, service, snapshot, workpiece } = useSim()
 
 const host = ref<HTMLDivElement>()
 const failed = ref(false)
@@ -173,6 +173,7 @@ function placePopup() {
 }
 
 onMounted(start)
+onMounted(() => (areaOf.value = (id) => scene?.areaOf(id) ?? null))
 
 // A new scene in a preview: a parameter can change the shape, and the camera stays
 // where it is unless it is another entry.
@@ -222,6 +223,7 @@ watch(selection, (id) => {
 
 onBeforeUnmount(() => {
   observer?.disconnect()
+  areaOf.value = null
   scene?.dispose()
   if (renderer) giveBack(renderer)
 })

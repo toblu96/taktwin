@@ -2,7 +2,7 @@
 import { computed, defineAsyncComponent, onMounted, onUnmounted, ref } from 'vue'
 import { useRoute } from 'vue-router'
 import { editingConnection, programming, programmingMode, programmingOn, programmingVersion, simulation } from '../state/sim'
-import { detailsWidth as details, treeWidth as tree } from '../state/layout'
+import { detailsWidth as details, lessonProgramHeight, treeWidth as tree } from '../state/layout'
 import UiPanel from '../ui/UiPanel.vue'
 import MentorFoot from '../components/mentor/MentorFoot.vue'
 import StationViewer from '../components/station/StationViewer.vue'
@@ -13,6 +13,9 @@ import LookingBack from '../components/simulation/LookingBack.vue'
 import { events } from '../state/events'
 import { moments } from '../state/laststeps'
 import { panelTab } from '../state/panel'
+import { inLesson } from '../state/lesson'
+import LessonFoot from '../components/lesson/LessonFoot.vue'
+import LessonFrame from '../components/lesson/LessonFrame.vue'
 import ContextPanel from '../components/simulation/ContextPanel.vue'
 import StageAlerts from '../components/simulation/StageAlerts.vue'
 import SimulationSide from '../components/simulation/SimulationSide.vue'
@@ -22,6 +25,7 @@ import { onPageKey } from '../ui/modal'
 
 // The programming tool, with its code editor, loads when a PLC's program is first opened.
 const ProgramSheet = defineAsyncComponent(() => import('../components/editor/ProgramSheet.vue'))
+const LessonProgram = defineAsyncComponent(() => import('../components/lesson/LessonProgram.vue'))
 
 // The simulation of an open project as it runs, laid out as VS Code lays out a folder: the
 // station's PLCs and controls on the left, the 3D view in the middle with the panel below it,
@@ -70,7 +74,11 @@ onUnmounted(() => keysOff?.())
           <StageAlerts />
           <LookingBack /></div
       ></UiPanel>
-      <PagePanel v-model:tab="panelTab" :tabs="panelTabs">
+      <!-- In a lesson, its program stands below the machine, so that both are in sight. -->
+      <UiPanel v-if="inLesson" v-model:size="lessonProgramHeight" class="max-h-[70vh]" edge="bottom" :min="180" :max="720" size-label="Height of the program">
+        <LessonProgram />
+      </UiPanel>
+      <PagePanel v-else v-model:tab="panelTab" :tabs="panelTabs">
         <template #events><EventsPanel /></template>
         <template #steps><LastSteps /></template>
       </PagePanel>
@@ -85,8 +93,11 @@ onUnmounted(() => keysOff?.())
 
     <UiPanel v-model:size="details" edge="right" :min="260" :max="560" size-label="Width of the details">
       <ContextPanel class="min-h-0 flex-1" />
-      <MentorFoot place="page" />
+      <LessonFoot v-if="inLesson" />
+      <MentorFoot v-else place="page" />
     </UiPanel>
+
+    <LessonFrame v-if="inLesson && active()" />
 
     <UiDialog
       v-if="editingConnection"

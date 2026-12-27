@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed } from 'vue'
+import { computed, defineAsyncComponent, nextTick, ref, watch } from 'vue'
 import { project, simulation, useSim } from '../../state/sim'
 import { exerciseSide, moduleSide } from '../../state/layout'
 import UiPanelHeader from '../../ui/UiPanelHeader.vue'
@@ -9,6 +9,8 @@ import UiIconButton from '../../ui/UiIconButton.vue'
 import ModuleHelp from '../help/ModuleHelp.vue'
 import { says, useModuleHelp } from '../help/moduleHelp'
 import { firstSentence } from '../../utils/text'
+import { blockHelp, inLesson, lessonSide } from '../../state/lesson'
+import LessonPanel from '../lesson/LessonPanel.vue'
 import CheckList from '../exercise/CheckList.vue'
 import ConnectorsSection from '../wiring/ConnectorsSection.vue'
 import PlcSection from '../plc/PlcSection.vue'
@@ -23,7 +25,8 @@ import IconBack from '~icons/fluent/arrow-left-16-regular'
 // I/O connectors with their live pins and the help on what they do, or for a PLC how it is connected and its program. The arrow in its header,
 // or clicking beside it in the 3D view, goes back to the inputs and outputs; how the station is
 // built and wired is for the other views. A project on an exercise has its check there too, in a
-// tab beside the inputs and outputs, to watch the station while it is checked.
+// tab beside the inputs and outputs, to watch the station while it is checked, and one on a lesson
+// the lesson, whose help on a block takes the place of both.
 const sim = useSim()
 const { pickWorkpiece, pickedWorkpiece, scene, selected, selection, takeWorkpiece } = sim
 function back() {
@@ -38,6 +41,16 @@ const hasSignals = computed(() => (selected.value?.connectors ?? []).some((c) =>
 const helps = computed(() => !!help.value?.parts?.some(says))
 // Only the running simulation has an exercise to check, not a module's preview in the library.
 const exercise = computed(() => (sim === simulation ? (project.value?.exercise ?? '') : ''))
+const teaches = computed(() => sim === simulation && inLesson.value)
+
+// The help comes with the programming tool.
+const HelpPanel = defineAsyncComponent(() => import('../editor/HelpPanel.vue'))
+const blockPage = ref<{ show: (t: { entry?: string }) => unknown } | null>(null)
+watch([blockPage, blockHelp], async ([page, name]) => {
+  if (!page || !name) return
+  await nextTick()
+  page.show({ entry: name })
+})
 </script>
 
 <template>
@@ -93,6 +106,21 @@ const exercise = computed(() => (sim === simulation ? (project.value?.exercise ?
         </div>
       </template>
     </template>
+    <HelpPanel v-else-if="teaches && blockHelp" ref="blockPage" class="min-h-0 flex-1" @close="blockHelp = null" />
+    <UiTabs
+      v-else-if="teaches"
+      v-model="lessonSide"
+      label="Beside the station"
+      flush
+      class="min-h-0 flex-1"
+      :tabs="[
+        { value: 'lesson', label: 'Lesson' },
+        { value: 'io', label: 'Inputs and outputs' },
+      ]"
+    >
+      <template #lesson><LessonPanel /></template>
+      <template #io><IoPanel class="h-full overflow-y-auto" /></template>
+    </UiTabs>
     <UiTabs
       v-else-if="exercise"
       v-model="exerciseSide"

@@ -108,7 +108,7 @@ func (s *Service) nudged(f func(c *clock)) {
 	if project == "" || id == "" {
 		return
 	}
-	if ex, err := s.library().Exercise(id); err != nil || ex.NoMentor {
+	if ex, err := s.library().Exercise(id); err != nil || ex.NoMentor || len(ex.Lesson) > 0 {
 		return
 	}
 	s.check.mu.Lock()

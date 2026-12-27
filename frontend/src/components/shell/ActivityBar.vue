@@ -41,7 +41,7 @@ const items = computed<Item[]>(() => {
     { id: 'back', label: 'Close the project and go back to your projects', icon: IconBack, active: false, run: closeProject, back: true },
     { id: 'simulation', label: 'Simulation', icon: IconPlay, on: IconPlayOn, active: route.meta.view === 'simulation', run: () => showView('simulation') },
     { id: 'wiring', label: 'Wiring', icon: IconWiring, on: IconWiringOn, active: route.meta.view === 'wiring', run: () => showView('wiring') },
-    ...(project.value.exercise
+    ...(project.value.exercise && !project.value.lessonSteps
       ? [{ id: 'exercise', label: 'Exercise', icon: IconExercise, on: IconExerciseOn, active: route.meta.view === 'exercise', run: () => showView('exercise') }]
       : []),
   ]
