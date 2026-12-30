@@ -3,16 +3,16 @@ module github.com/toblu96/taktwin
 go 1.26.0
 
 require (
-	github.com/gopcua/opcua v0.9.4
+	github.com/gopcua/opcua v0.9.5
 	github.com/santhosh-tekuri/jsonschema/v6 v6.0.3
 	github.com/toblu96/taktwin/st v0.0.0
-	github.com/wailsapp/wails/v3 v3.1.0
+	github.com/wailsapp/wails/v3 v3.2.0
 	golang.org/x/text v0.45.0
 )
 
 require (
 	github.com/coder/websocket v1.8.14 // indirect
-	github.com/ebitengine/purego v0.11.1 // indirect
+	github.com/ebitengine/purego v0.11.3 // indirect
 	github.com/go-ole/go-ole v1.3.0 // indirect
 	github.com/godbus/dbus/v5 v5.2.2 // indirect
 	github.com/google/uuid v1.6.0 // indirect
